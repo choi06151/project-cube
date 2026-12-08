@@ -105,14 +105,17 @@ namespace CUBE.WorldSelect
             Int3 origin = CubePlacement.OriginalPositionOf(slotId);
             var first = new Int3(origin.X * size, origin.Y * size, origin.Z * size);
 
-            var solid = new bool[size * size * size];
-            for (int z = 0; z < size; z++)
+            // 슬롯 상자 밖으로 봉우리가 솟을 수 있어서 격자를 사방 margin 칸씩 넓힌다. 인덱스 = 지역 좌표 + margin.
+            int margin = TerrainField.MaxProtrusion;
+            int span = size + (2 * margin);
+            var solid = new bool[span * span * span];
+            for (int z = -margin; z < size + margin; z++)
             {
-                for (int y = 0; y < size; y++)
+                for (int y = -margin; y < size + margin; y++)
                 {
-                    for (int x = 0; x < size; x++)
+                    for (int x = -margin; x < size + margin; x++)
                     {
-                        solid[x + (size * (y + (size * z)))] = terrain.IsSolid(first + new Int3(x, y, z));
+                        solid[GridIndex(x, y, z, margin, span)] = IsSlotCellSolid(terrain, first, new Int3(x, y, z), size);
                     }
                 }
             }
@@ -120,13 +123,13 @@ namespace CUBE.WorldSelect
             var vertices = new List<Vector3>();
             var normals = new List<Vector3>();
             var triangles = new List<int>[Palette.Length];
-            for (int z = 0; z < size; z++)
+            for (int z = -margin; z < size + margin; z++)
             {
-                for (int y = 0; y < size; y++)
+                for (int y = -margin; y < size + margin; y++)
                 {
-                    for (int x = 0; x < size; x++)
+                    for (int x = -margin; x < size + margin; x++)
                     {
-                        if (!solid[x + (size * (y + (size * z)))])
+                        if (!solid[GridIndex(x, y, z, margin, span)])
                         {
                             continue;
                         }
@@ -136,10 +139,13 @@ namespace CUBE.WorldSelect
                         foreach (Int3 direction in Directions)
                         {
                             Int3 next = local + direction;
-                            bool insideSlot = (uint)next.X < size && (uint)next.Y < size && (uint)next.Z < size;
+                            bool insideGrid = next.X >= -margin && next.X < size + margin
+                                && next.Y >= -margin && next.Y < size + margin
+                                && next.Z >= -margin && next.Z < size + margin;
 
                             // 슬롯 경계 면은 항상 만든다: 층을 돌리거나 벌렸을 때 구멍이 보이면 안 된다.
-                            if (insideSlot && solid[next.X + (size * (next.Y + (size * next.Z)))])
+                            // (이웃 슬롯 칸은 이 격자에서 비어 있으므로 경계 면이 만들어진다.)
+                            if (insideGrid && solid[GridIndex(next.X, next.Y, next.Z, margin, span)])
                             {
                                 continue;
                             }
@@ -176,11 +182,33 @@ namespace CUBE.WorldSelect
             SetHighlighted(slotId, false);
         }
 
+        private static int GridIndex(int x, int y, int z, int margin, int span)
+        {
+            return (x + margin) + (span * ((y + margin) + (span * (z + margin))));
+        }
+
+        // 슬롯 상자 안 칸은 원본 지형 그대로, 상자 밖 칸은 이 슬롯의 봉우리일 때만 고체다
+        // (정확히 한 축만 상자 밖이고 그 칸이 원본 큐브 밖일 때). 그 밖의 상자 밖 칸은 이웃 슬롯의 것이라 비워 둔다.
+        private static bool IsSlotCellSolid(TerrainField terrain, Int3 first, Int3 local, int size)
+        {
+            int outside = 0;
+            outside += (uint)local.X >= size ? 1 : 0;
+            outside += (uint)local.Y >= size ? 1 : 0;
+            outside += (uint)local.Z >= size ? 1 : 0;
+            Int3 source = first + local;
+            if (outside == 0)
+            {
+                return terrain.IsSolid(source);
+            }
+
+            return outside == 1 && !terrain.Contains(source) && terrain.IsSolidExtended(source);
+        }
+
         private static int ColorIndex(TerrainField terrain, Int3 cell)
         {
             int depth = terrain.DepthOf(cell);
             int kind;
-            if (depth == 0)
+            if (depth <= 0)
             {
                 kind = 0;
             }

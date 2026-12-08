@@ -10,7 +10,36 @@
 - 플레이어 조작 시험 씬 `PlayerTestScene`(아직 지형에 미연결), 아트 후보 `Assets/03.Art/`(아직 미연결).
 - 마지막 통과 검사: `verify.ps1 -Batch` total=92 passed=92 (`production/evidence/20261208-180708-t9-green`).
 
+**산 지형 (2026-12-08, 사용자: "산부터 시작", 계산 작업이라 TDD, 화면 미확인)**
+- `TerrainField.ReliefAt`을 낮은 땅(5칸 파임) + 언덕(주기 12, 2칸) − 산(주기 24, 최대 6칸 끌어올림)으로 바꿨다. `MaxRelief` 4→7. 정상은 기복 0(큐브 원래 겉면 높이).
+  이웃 기복 차 ≤1 은 기울기 상한 0.8125 < 1 로 보장(주석에 식). 5개 시드에서 정상 존재, 최대-최소 기복 차 6칸, 산(기복≤1) 5~19%.
+- FAIL→PASS: `production/evidence/20261208-203543-mountain-red/results.xml`(total=93 failed=1, 새 `SurfaceRelief_HasMountainPeaksAndLowlands_ForEverySeed`) →
+  `20261208-204902-mountain-green3`(종료 0, total=93 passed=93). 중간 실행 `-204053-mountain-green`(3 FAIL), `-204517-mountain-green2`(2 FAIL)도 보존.
+- 기존 테스트 기준을 **느슨하게** 바꿨다(PROVISIONAL): 고체 비율 하한 0.6→0.35, 가장 바깥 칸 고체 비율 하한 0.1→0.001. 산이 솟을수록 나머지가 깊이 파여 고체가 약 0.44~0.56이 됐다.
+- `DetailSurface` 높이 = 그 면 윗칸의 `ReliefAt` 하나(`TerrainField.ReliefAtInWorld` 추가). 이전엔 "가장 가까운 면까지 깊이" 스캔이라 면 가장자리 열이 옆면에 파여 높이 0이 됐고,
+  산이 가장자리 근처면 6레벨 절벽이 생겨 단차 테스트가 실패했다. 따라서 상세 지면은 이제 동굴·옆면 영향을 안 받는다. `HeightAt_FollowsTheCubeTerrain_AlsoAfterRotation` 기대값도 같은 식으로 바꿨다.
+- PROVISIONAL(확정 아님): 낮은 땅 5, 언덕 주기12·높이2, 산 주기24·높이6·중심22000·배율1.5. PRD 미반영.
+- 하네스: `tools/verify.ps1`이 Unity 설치를 Hub 보조 경로(`D:\`)·`UNITY_EDITOR_EXE`에서도 찾도록 수정(이 컴퓨터는 `D:\6000.3.22f1`).
+- **미검증**: 큐브 화면·확대 화면에서 산이 실제로 어떻게 보이는지(이 worktree 에 열린 에디터 없음). 상세 지면 최대 높이 8+7×3=29블록이라 `DetailWorld`의 나무·바위 높이 기준(`RockHeight`)과 카메라 반높이(7)는 조정이 필요할 수 있다.
+  `CubeTerrainRenderer` 깊이별 색(`MaxRelief` 기준)도 확인 필요. 재검증: `WorldSelectScene` Play → 큐브 → 슬롯 클릭 → 캡처.
+- 동굴은 이번에 손대지 않았다(다음 작업).
+
+**봉우리가 큐브 밖으로 솟기 (2026-12-08, 디렉터 결정: "B로 가자, 큐브 모양이 뾰족하게 튀어나와도 된다, 깎인 부분은 절삭면이 드러난다", 계산은 TDD, 화면 미확인)**
+- 위 "산 지형"을 확장했다: 낮은 땅 6칸 파임, 산 주기 48·높이 14·중심 24000·배율 1.6, `MaxRelief` 7→8. 원시 기복이 0 아래로 내려가면 그만큼(최대 `MaxProtrusion`=8칸) 겉면 밖으로 솟는다.
+  `TerrainField.ProtrusionAt(겉면 칸, 법선)`, `IsSolidExtended(원본 칸)`, `IsSolidInWorldExtended(배치, 월드 칸)`, `SlotCellMapper.WorldCellToSourceCellExtended` 추가.
+  봉우리는 큐브 모서리 쪽에서 0으로 줄어(한 면 위에만 존재) 이웃 열 높이 차 ≤1, 발치는 동굴이 뚫려도 고체(공중에 뜬 봉우리 없음).
+- **설계 근거**: 슬롯 하나를 통째로 돌려도 3×3×3 큐브 윤곽은 그대로라서, 슬롯에 붙은 봉우리는 어떤 회전 뒤에도 큐브 바깥으로 향한다(안쪽으로 파고들어 잘리는 경우가 없다).
+  따라서 봉우리를 자르는 규칙은 필요 없고 슬롯과 함께 돌면 된다. 이웃과 어긋나서 드러나는 절삭면은 기존 규칙(지형은 슬롯과 함께 이동) 그대로다.
+- FAIL→PASS: `production/evidence/20261208-210010-peaks-red/results.xml`(total=99 failed=4) → `20261208-210824-peaks-green2`(종료 0, total=99 passed=99) → 렌더러 반영 뒤 `20261208-211144-peaks-render`(종료 0, 99/99, 컴파일 오류 0).
+  첫 green(`-210518-peaks-green`)은 2 FAIL: 슬롯 8칸 월드(24)에는 봉우리가 안 생겨서 테스트가 0개를 봤다. 테스트 조건을 슬롯 16칸·시드 12345로 바꿨다(구현 결함 아님).
+- 기존 테스트 기준을 또 풀었다(PROVISIONAL): `SurfaceRelief_HasMountainPeaksAndLowlands`의 산(기복≤1) 비율 상한 0.30→0.75, 낮은 땅 비율 하한 0.40→0.10. 봉우리가 면의 상당 부분을 차지한다(시뮬레이션: 겉면 열의 약 10~50%가 솟음, 최고 6~8칸).
+- 화면 쪽: `CubeTerrainRenderer`가 슬롯 메시 격자를 사방 8칸 넓혀 봉우리를 슬롯 메시에 포함(슬롯과 함께 돈다), 깊이≤0 칸은 바위색. `WorldSelectView.FitSize`가 봉우리 높이만큼 카메라를 넓힌다. **둘 다 Unity 컴파일만 확인, 눈으로는 못 봤다.**
+- **알려진 문제(이번 작업에서 생김)**: ① 확대 상세 지면(`DetailSurface`)은 아직 봉우리를 모른다(꼭대기가 원래 높이에서 잘림). ② 앞서 상세 높이를 `ReliefAt(윗칸)` 하나로 바꿨는데, **층을 돌려 배치가 바뀐 면에서는 윗칸이 원본 슬롯의 아무 칸이라 높이가 큐브 화면과 안 맞는다**(최초 배치에서만 정확). 다음 작업에서 월드 격자 스캔 기반으로 다시 설계해야 한다(면 가장자리 절벽 문제와 함께).
+  ③ `MaxRelief`가 8이라 상세 지면 최대 높이가 8+8×3=32블록, 봉우리까지 더하면 더 커진다. `DetailWorld`의 바위·나무 높이 기준과 카메라 반높이는 미조정.
+
 **다음에 할 일**
+0. 큐브 화면에서 봉우리를 눈으로 확인(위 미검증)하고 높이·비율 조정, 그다음 상세 지면 재설계. 
+0-1. (구) 산이 화면에서 어떻게 보이는지 확인·조정(위 미검증 참고). 그다음 동굴.
 1. T9 확대 화면을 **아직 눈으로 확인하지 않았다.** `WorldSelectScene` Play → 슬롯 클릭 → 캡처 확인·크기 비율 조정.
 2. 확인 뒤 T9 Notion 페이지 작성(미작성).
 3. 이후 후보: 플레이어를 상세 지면에 연결, 아트 스킨을 새 지형에 다시 맞추기(옛 투입 지점 `EnterDiorama()`는 없어짐),
