@@ -102,7 +102,14 @@ claude mcp add elevenlabs --scope user --env ELEVENLABS_API_KEY=<키> -- uvx ele
 # PixelLab — 프로젝트 폴더에서 실행(이 프로젝트에만 등록)
 claude mcp add pixellab https://api.pixellab.ai/mcp --transport http --header "Authorization: Bearer <토큰>"
 ```
-- Chickxel(도트 에디터)은 기존 PC에서도 **미등록**이다. 쓰려면 `production/todo-player-art-after-merge.md` 참조.
+
+Chickxel(도트 에디터, 기존 PC 버전 1.14.168). 기존 PC에서도 Claude Code에는 **미등록**이다.
+1. 앱 설치(설치 파일 받는 곳은 기록이 없다). 기본 위치 `%LOCALAPPDATA%\Programs\Chickxel\Chickxel.exe`.
+2. 앱을 켜고 환경 설정 > AI 상태 > "외부 AI 연결 허용".
+3. 프로젝트 폴더의 PowerShell에서 등록한 뒤 Claude Code 새 세션:
+   `claude mcp add --scope local chickxel -- "$env:LOCALAPPDATA\Programs\Chickxel\Chickxel.exe" --mcp`
+- 직접 그리기 도구는 앱만 켜져 있으면 되고, AI 생성(`generate_pixel_art`)은 Codex 사용량을 쓰므로 먼저 승인받는다.
+- 이어서 할 아트 작업: `production/todo-player-art-after-merge.md`.
 
 ## 7. 동작 확인 (순서대로)
 ```powershell
