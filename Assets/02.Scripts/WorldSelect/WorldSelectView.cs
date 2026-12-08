@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 namespace CUBE.WorldSelect
 {
     /// <summary>
-    /// 월드 선택 확인 장면. 27개 슬롯을 색 큐브로 보여 주고 마우스 드래그나 키보드로 층을 돌려 본다.
+    /// 월드 선택 확인 장면. 시드로 만든 지형을 3×3×3 큐브로 보여 주고 층을 돌려 본다. 슬롯을 클릭하면 같은 큐브로 다가가 탐험한다.
     /// 확인용 도구이며 게임 화면이 아니다. 배치 계산은 <see cref="CubePlacement"/> 가 하고 이 클래스는 결과를 그리기만 한다.
     /// </summary>
     public sealed class WorldSelectView : MonoBehaviour
@@ -17,8 +17,29 @@ namespace CUBE.WorldSelect
             Dragging,
         }
 
+        private enum ViewMode
+        {
+            Overview,
+            ZoomingIn,
+            InSlot,
+            ZoomingOut,
+        }
+
+        // PROVISIONAL(확정 아님): 큐브 화면(개요 층)의 슬롯 한 변 칸 수. 탐험 크기는 DetailSurface 가 정한다.
+        private const int SlotCells = 16;
+
+        // 슬롯이 틈 없이 맞붙어야 지형이 이어져 보인다.
+        private const float AssembledSpacing = 1f;
+
+        // PROVISIONAL(확정 아님): 큐브를 이만큼(직교 크기)까지 확대한 뒤 상세 지면으로 바꾼다.
+        private const float CubeZoomSize = 0.3f;
+        private const float ArrivalSeconds = 0.7f;
+        private const float DetailCameraDistance = 40f;
+
+        // PROVISIONAL(확정 아님): 슬롯 확대(인게임 진입) 시간.
+        [SerializeField] private float _zoomSeconds = 0.9f;
+
         // PROVISIONAL(확정 아님): 시험용 표시·조작 수치.
-        [SerializeField] private float _slotSpacing = 1.08f;
         [SerializeField] private float _explodedSpacing = 2.4f;
         [SerializeField] private float _keyRotateSeconds = 0.3f;
         [SerializeField] private float _snapSeconds = 0.15f;
@@ -26,12 +47,20 @@ namespace CUBE.WorldSelect
         [SerializeField] private float _dragSlotsPerQuarterTurn = 1.8f;
 
         private readonly Transform[] _slots = new Transform[CubePlacement.SlotCount];
-        private readonly Material[] _materials = new Material[CubePlacement.SlotCount];
-        private readonly Color[] _baseColors = new Color[CubePlacement.SlotCount];
         private readonly bool[] _layerSlots = new bool[CubePlacement.SlotCount];
-        private Material _topMarkerMaterial;
-        private Material _sideMarkerMaterial;
+        private CubeTerrainRenderer _terrainRenderer;
+        private TerrainField _terrain;
 
+        // 시작 빛 표시: 슬롯의 자식이 아니라 월드 칸에 고정된다(PRD §1 3항). 회전해도 이 자리에 그대로 있다.
+        private Transform _startLight;
+        private Material _startLightMaterial;
+        private Light _startLightSource;
+
+        // PROVISIONAL(확정 아님): T1 시험 시드. Play 를 시작할 때의 월드다.
+        private const int TestWorldSeed = 12345;
+
+        private readonly GameRun _run = new GameRun(TestWorldSeed);
+        private StartLight _startLightData = StartLight.ForSeed(TestWorldSeed);
         private CubePlacement _placement;
         private CubePlacement _nextPlacement;
         private Axis _selectedAxis = Axis.Y;
@@ -60,41 +89,88 @@ namespace CUBE.WorldSelect
         private float _dragPixelsPerSlot;
         private float _dragAngle;
 
+        // 슬롯 확대(인게임 진입).
+        private ViewMode _mode;
+        private float _zoomElapsed;
+        private int _focusSlotId = -1;
+        private Vector3 _overviewCameraPosition;
+        private Light _sceneSun;
+        private Quaternion _overviewSunRotation;
+        private Quaternion _overviewCameraRotation;
+        private Vector3 _overviewFocus;
+        private float _cameraDistance;
+        private SlotExplorer _explorer;
+        private Color _overviewBackground;
+        private float _arrival;
+
+        // 큐브 ↔ 상세 지면을 바꾸는 순간을 덮는 흰색 페이드(0~1).
+        private float _flash;
+
         private GUIStyle _hudStyle;
         private Camera _camera;
 
         private void Start()
         {
             _camera = Camera.main;
+            _overviewCameraPosition = _camera.transform.position;
+            _overviewCameraRotation = _camera.transform.rotation;
+            foreach (Light sceneLight in FindObjectsByType<Light>(FindObjectsSortMode.None))
+            {
+                if (sceneLight.type == LightType.Directional)
+                {
+                    _sceneSun = sceneLight;
+                    break;
+                }
+            }
+
+            _cameraDistance = Vector3.Dot(-_overviewCameraPosition, _camera.transform.forward);
+            _overviewFocus = _overviewCameraPosition + (_camera.transform.forward * _cameraDistance);
+            if (_sceneSun != null)
+            {
+                _overviewSunRotation = _sceneSun.transform.rotation;
+            }
+
+            _overviewBackground = _camera.backgroundColor;
+            ApplyLighting();
             BuildSlots();
+            BuildTerrain();
+            BuildStartLight();
             ResetPlacement();
             FitCamera();
         }
 
+        // PROVISIONAL(확정 아님): 지형 색이 하얗게 날리지 않는 조명 값. 칸이 작아 실시간 그림자는 가장자리가 깨져 끈다.
+        private void ApplyLighting()
+        {
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.58f, 0.58f, 0.68f);
+            if (_sceneSun != null)
+            {
+                _sceneSun.intensity = 0.95f;
+                _sceneSun.shadows = LightShadows.None;
+            }
+        }
+
         private void OnDestroy()
         {
-            for (int i = 0; i < _materials.Length; i++)
+            _explorer?.Dispose();
+            _terrainRenderer?.Dispose();
+            if (_startLightMaterial != null)
             {
-                if (_materials[i] != null)
-                {
-                    Destroy(_materials[i]);
-                }
-            }
-
-            if (_topMarkerMaterial != null)
-            {
-                Destroy(_topMarkerMaterial);
-            }
-
-            if (_sideMarkerMaterial != null)
-            {
-                Destroy(_sideMarkerMaterial);
+                Destroy(_startLightMaterial);
             }
         }
 
         private void Update()
         {
             FitCamera();
+            UpdateStartLight();
+            if (_mode != ViewMode.Overview)
+            {
+                UpdateZoomMode(Keyboard.current);
+                return;
+            }
+
             if (_animating)
             {
                 AdvanceAnimation(Time.deltaTime);
@@ -116,6 +192,17 @@ namespace CUBE.WorldSelect
 
         private void OnGUI()
         {
+            DrawHud();
+            if (_flash > 0.001f)
+            {
+                GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(_flash));
+                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+            }
+        }
+
+        private void DrawHud()
+        {
             if (_hudStyle == null)
             {
                 _hudStyle = new GUIStyle(GUI.skin.label) { fontSize = 16, richText = true };
@@ -124,29 +211,262 @@ namespace CUBE.WorldSelect
 
             bool restored = _placement != null && _placement.IsSameAs(CubePlacement.CreateInitial());
             string state = restored ? "<color=#1b7f3b>same as initial</color>" : "<color=#b04a00>changed</color>";
+            int lightSlot = _startLightData.SlotIdUnder(_placement);
+            if (_mode != ViewMode.Overview)
+            {
+                string where = _mode == ViewMode.InSlot ? "Exploring" : "Zooming";
+                string inSlot = _explorer == null
+                    ? string.Empty
+                    : $"Standing on slot <b>{_explorer.StandingSlotId}</b> at {_explorer.PositionInSlot} of {_explorer.SlotWidth} blocks";
+                GUI.Label(
+                    new Rect(12, 8, 1200, 120),
+                    $"{where}: entered slot <b>{_focusSlotId}</b>   {inSlot}   World seed: <b>{_run.Seed}</b>\n"
+                    + "WASD/arrows walk   Q/E zoom   Esc: back to cube",
+                    _hudStyle);
+
+                if (_mode == ViewMode.InSlot && GUI.Button(ButtonRect(0), "Back to cube (Esc)"))
+                {
+                    ExitSlot();
+                }
+
+                return;
+            }
+
             GUI.Label(
                 new Rect(12, 8, 900, 120),
-                $"World select check (T2)\nAxis: <b>{_selectedAxis}</b>   Layer: <b>{_selectedLayer + 1}</b>   Moves: {_moveCount}   Placement: {state}\n"
-                + "Mouse: drag a cube face   Keys: X/Y/Z axis, 1/2/3 layer, Q/E rotate, R reset, Space explode",
+                $"World select check (T2/T3)   World seed: <b>{_run.Seed}</b>\nAxis: <b>{_selectedAxis}</b>   Layer: <b>{_selectedLayer + 1}</b>   Moves: {_moveCount}   Placement: {state}\n"
+                + $"Start light cell: {_startLightData.Cell} (fixed in world)   Slot under light: <b>{lightSlot}</b> (initial: {CubePlacement.IdOf(_startLightData.Cell)})\n"
+                + "Mouse: click a cube to zoom in, drag a face to rotate   Keys: X/Y/Z axis, 1/2/3 layer, Q/E rotate, R reset seed (before exploring only), N new game, Space explode",
                 _hudStyle);
+
+            // 테스트 버튼(우측 하단): 탐험 시작 전에만 시드를 초기화할 수 있다. 탐험 중에는 잠긴다.
+            bool canInteract = !_animating && _dragPhase == DragPhase.None;
+            bool wasEnabled = GUI.enabled;
+            GUI.enabled = canInteract && _run.CanResetSeed;
+            string resetLabel = _run.CanResetSeed ? "Reset world seed (test)" : "Reset locked (exploring)";
+            if (GUI.Button(ButtonRect(0), resetLabel))
+            {
+                ResetWorldSeed();
+            }
+
+            // 새 게임(시험용): 어느 때나 새 시드로 처음부터 시작하고 잠금을 푼다.
+            GUI.enabled = canInteract;
+            if (GUI.Button(ButtonRect(1), "New game (test)"))
+            {
+                NewGame();
+            }
+
+            GUI.enabled = wasEnabled;
+        }
+
+        // 우측 하단 버튼 영역(IMGUI 좌표, 위가 0). index 0 이 맨 아래, 1 은 그 위.
+        // 클릭 판정에서 이 영역은 큐브 선택으로 치지 않는다.
+        private static Rect ButtonRect(int index)
+        {
+            const float buttonWidth = 220f;
+            const float buttonHeight = 48f;
+            const float gap = 8f;
+            float y = Screen.height - buttonHeight - 16f - (index * (buttonHeight + gap));
+            return new Rect(Screen.width - buttonWidth - 16f, y, buttonWidth, buttonHeight);
+        }
+
+        private static bool IsOverButton(Vector2 imguiPosition)
+        {
+            return ButtonRect(0).Contains(imguiPosition) || ButtonRect(1).Contains(imguiPosition);
         }
 
         // 화면 비율(가로·세로 모두)에 맞춰 큐브 전체가 들어오도록 직교 카메라 크기를 맞춘다.
         // 큐브를 감싸는 구의 반지름을 쓰므로 어느 방향으로 돌아가도 잘리지 않는다.
         private void FitCamera()
         {
-            if (_camera == null || !_camera.orthographic)
+            if (_camera == null || !_camera.orthographic || _mode != ViewMode.Overview)
             {
                 return;
             }
 
+            _camera.orthographicSize = FitSize();
+        }
+
+        private float FitSize()
+        {
             float radius = (CurrentSpacing() + 0.5f) * 1.7321f * 1.08f;
-            _camera.orthographicSize = Mathf.Max(radius, radius / Mathf.Max(_camera.aspect, 0.01f));
+            return Mathf.Max(radius, radius / Mathf.Max(_camera.aspect, 0.01f));
+        }
+
+        // 슬롯의 바깥면을 클릭하면 카메라가 같은 큐브로 다가가며, 클릭한 면이 바닥이 되도록 돌아간다.
+        private void EnterSlot(int slotId, Vector3 faceNormal)
+        {
+            if (_mode != ViewMode.Overview || _animating || (uint)slotId >= CubePlacement.SlotCount)
+            {
+                return;
+            }
+
+            var normal = new Int3(Mathf.RoundToInt(faceNormal.x), Mathf.RoundToInt(faceNormal.y), Mathf.RoundToInt(faceNormal.z));
+            Int3 position = _placement.GetPose(slotId).Position;
+            if (!IsOuterFace(position, normal))
+            {
+                // 벌려 보기에서 보이는 안쪽 면은 걸을 수 있는 바닥이 아니다.
+                return;
+            }
+
+            if (_exploded)
+            {
+                _exploded = false;
+                ApplyPlacement(_placement);
+            }
+
+            // 슬롯에 들어가는 순간 탐험이 시작되어 시드 초기화가 잠긴다.
+            _run.BeginExploration();
+            _focusSlotId = slotId;
+            _explorer = new SlotExplorer(transform, _terrain, _placement, position, normal);
+            _startLight.gameObject.SetActive(false);
+            _mode = ViewMode.ZoomingIn;
+            _zoomElapsed = 0f;
+            for (int id = 0; id < CubePlacement.SlotCount; id++)
+            {
+                _terrainRenderer.SetHighlighted(id, false);
+            }
+        }
+
+        private static bool IsOuterFace(Int3 position, Int3 normal)
+        {
+            int outer = CubePlacement.AxisLength - 1;
+            return (normal.X != 0 && position.X == (normal.X > 0 ? outer : 0))
+                || (normal.Y != 0 && position.Y == (normal.Y > 0 ? outer : 0))
+                || (normal.Z != 0 && position.Z == (normal.Z > 0 ? outer : 0));
+        }
+
+        private void ExitSlot()
+        {
+            if (_mode != ViewMode.InSlot)
+            {
+                return;
+            }
+
+            LeaveDetail();
+            _zoomElapsed = 0f;
+            _mode = ViewMode.ZoomingOut;
+        }
+
+        private void UpdateZoomMode(Keyboard keyboard)
+        {
+            if (_mode == ViewMode.InSlot)
+            {
+                if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+                {
+                    ExitSlot();
+                    return;
+                }
+
+                _explorer.Tick(Time.deltaTime, keyboard);
+                _arrival = Mathf.MoveTowards(_arrival, 1f, Time.deltaTime / ArrivalSeconds);
+                _flash = Mathf.MoveTowards(_flash, 0f, Time.deltaTime * 3f);
+                ShowDetail();
+                return;
+            }
+
+            _zoomElapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(_zoomElapsed / Mathf.Max(_zoomSeconds, 0.01f));
+            float amount = _mode == ViewMode.ZoomingIn ? t : 1f - t;
+            ShowZoom(amount * amount * (3f - (2f * amount)));
+            _flash = _mode == ViewMode.ZoomingIn
+                ? Mathf.Clamp01((t - 0.7f) / 0.3f)
+                : Mathf.MoveTowards(_flash, 0f, Time.deltaTime * 3f);
+            if (t < 1f)
+            {
+                return;
+            }
+
+            if (_mode == ViewMode.ZoomingIn)
+            {
+                _mode = ViewMode.InSlot;
+                EnterDetail();
+            }
+            else
+            {
+                _mode = ViewMode.Overview;
+                _focusSlotId = -1;
+                _flash = 0f;
+                _explorer.Dispose();
+                _explorer = null;
+                _startLight.gameObject.SetActive(true);
+                RefreshHighlight();
+                FitCamera();
+            }
+        }
+
+        // amount 0 = 큐브 전체, 1 = 진입 지점 가까이. 클릭한 면이 바닥이 되도록 돌아간다.
+        private void ShowZoom(float amount)
+        {
+            Quaternion rotation = Quaternion.Slerp(_overviewCameraRotation, _explorer.CubeCameraRotation, amount);
+
+            // 크기는 비율로 보간해야 확대 속도가 일정하게 느껴진다.
+            float size = FitSize() * Mathf.Pow(CubeZoomSize / FitSize(), amount);
+
+            // 보는 점은 화면에 보이는 범위가 줄어드는 만큼 옮겨야 목표가 화면 밖으로 밀리지 않는다.
+            float travel = Mathf.InverseLerp(FitSize(), CubeZoomSize, size);
+            Vector3 focus = Vector3.Lerp(_overviewFocus, _explorer.CubeFocus, travel);
+            _camera.orthographicSize = size;
+            _camera.transform.SetPositionAndRotation(focus - (rotation * Vector3.forward * _cameraDistance), rotation);
+        }
+
+        // 상세 지면의 아이소메트릭 카메라. 도착 직후에는 조금 멀리서 다가가 확대가 이어지는 느낌을 준다.
+        private void ShowDetail()
+        {
+            Quaternion rotation = Quaternion.Euler(35.264f, 45f, 0f);
+            float eased = _arrival * _arrival * (3f - (2f * _arrival));
+            _camera.orthographicSize = Mathf.Lerp(SlotExplorer.ArrivalViewHalfHeight, _explorer.ViewHalfHeight, eased);
+            _camera.transform.SetPositionAndRotation(
+                _explorer.Focus - (rotation * Vector3.forward * DetailCameraDistance),
+                rotation);
+        }
+
+        // 큐브를 숨기고 상세 지면을 보인다. 조명은 DioramaTestScene 과 같다.
+        private void EnterDetail()
+        {
+            SetCubeVisible(false);
+            _explorer.Visible = true;
+            _camera.backgroundColor = new Color(0.74f, 0.88f, 0.98f);
+            RenderSettings.ambientLight = new Color(0.78f, 0.78f, 0.86f);
+            if (_sceneSun != null)
+            {
+                _sceneSun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+                _sceneSun.color = new Color(1f, 0.96f, 0.9f);
+                _sceneSun.intensity = 1.1f;
+                _sceneSun.shadows = LightShadows.Soft;
+            }
+
+            _arrival = 0f;
+            _flash = 1f;
+            ShowDetail();
+        }
+
+        private void LeaveDetail()
+        {
+            _explorer.Visible = false;
+            SetCubeVisible(true);
+            _camera.backgroundColor = _overviewBackground;
+            if (_sceneSun != null)
+            {
+                _sceneSun.transform.rotation = _overviewSunRotation;
+            }
+
+            ApplyLighting();
+            _flash = 1f;
+            ShowZoom(1f);
+        }
+
+        private void SetCubeVisible(bool visible)
+        {
+            foreach (Transform slot in _slots)
+            {
+                slot.gameObject.SetActive(visible);
+            }
         }
 
         private float CurrentSpacing()
         {
-            return _exploded ? _explodedSpacing : _slotSpacing;
+            return _exploded ? _explodedSpacing : AssembledSpacing;
         }
 
         private void HandleKeyboard(Keyboard keyboard)
@@ -185,7 +505,11 @@ namespace CUBE.WorldSelect
             }
             else if (keyboard.rKey.wasPressedThisFrame)
             {
-                ResetPlacement();
+                ResetWorldSeed();
+            }
+            else if (keyboard.nKey.wasPressedThisFrame)
+            {
+                NewGame();
             }
             else if (keyboard.spaceKey.wasPressedThisFrame)
             {
@@ -209,7 +533,9 @@ namespace CUBE.WorldSelect
                 case DragPhase.Pressed:
                     if (mouse.leftButton.wasReleasedThisFrame || !mouse.leftButton.isPressed)
                     {
+                        // 끌지 않고 놓았으면 클릭이다: 그 슬롯으로 확대한다.
                         _dragPhase = DragPhase.None;
+                        EnterSlot(_pressSlotId, _pressNormal);
                     }
                     else if ((position - _pressScreen).sqrMagnitude >= _dragStartPixels * _dragStartPixels)
                     {
@@ -232,6 +558,12 @@ namespace CUBE.WorldSelect
         private void BeginPress(Vector2 screenPosition)
         {
             if (_camera == null)
+            {
+                return;
+            }
+
+            // 우측 하단 버튼 위의 클릭은 큐브 선택이 아니다(IMGUI 좌표는 위가 0, 마우스 좌표는 아래가 0).
+            if (IsOverButton(new Vector2(screenPosition.x, Screen.height - screenPosition.y)))
             {
                 return;
             }
@@ -320,47 +652,108 @@ namespace CUBE.WorldSelect
 
         private void BuildSlots()
         {
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            _topMarkerMaterial = new Material(shader) { color = new Color(0.25f, 0.22f, 0.3f) };
-            _sideMarkerMaterial = new Material(shader) { color = new Color(0.98f, 0.98f, 0.98f) };
-
             for (int id = 0; id < CubePlacement.SlotCount; id++)
             {
-                Int3 origin = CubePlacement.OriginalPositionOf(id);
-                Color baseColor = CubePlacement.IsCoreSlot(id)
-                    ? new Color(1f, 0.82f, 0.3f)
-                    : Color.Lerp(Color.white, new Color(origin.X / 2f, origin.Y / 2f, origin.Z / 2f), 0.55f);
-
-                var slot = new GameObject($"Slot {id} {origin}").transform;
+                var slot = new GameObject($"Slot {id} {CubePlacement.OriginalPositionOf(id)}").transform;
                 slot.SetParent(transform, false);
 
-                // 본체만 충돌체를 둔다(마우스로 누른 면을 찾는 데 쓴다). 슬롯 번호는 형제 순서와 같다.
-                GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                body.name = "Body";
+                // 충돌체만 둔 몸체(마우스로 누른 면을 찾는 데 쓴다). 슬롯 번호는 형제 순서와 같다.
+                var body = new GameObject("Body");
                 body.transform.SetParent(slot, false);
-                body.transform.localScale = Vector3.one * 0.94f;
-                var material = new Material(shader) { color = baseColor };
-                body.GetComponent<Renderer>().sharedMaterial = material;
-
-                // 방향이 보이도록 위(+Y)와 오른쪽(+X)에 표식을 붙인다.
-                AddMarker(slot, "TopMarker", new Vector3(0f, 0.47f, 0f), new Vector3(0.5f, 0.1f, 0.5f), _topMarkerMaterial);
-                AddMarker(slot, "SideMarker", new Vector3(0.47f, 0f, 0f), new Vector3(0.1f, 0.4f, 0.4f), _sideMarkerMaterial);
+                body.AddComponent<BoxCollider>();
 
                 _slots[id] = slot;
-                _materials[id] = material;
-                _baseColors[id] = baseColor;
             }
+
+            _terrainRenderer = new CubeTerrainRenderer(_slots);
         }
 
-        private static void AddMarker(Transform parent, string markerName, Vector3 localPosition, Vector3 localScale, Material material)
+        // 현재 시드의 지형을 만든다. 층 회전은 슬롯 Transform 만 바꾸므로 시드가 바뀔 때만 다시 만든다.
+        private void BuildTerrain()
         {
-            GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            marker.name = markerName;
-            marker.transform.SetParent(parent, false);
-            marker.transform.localPosition = localPosition;
-            marker.transform.localScale = localScale;
-            Destroy(marker.GetComponent<Collider>());
-            marker.GetComponent<Renderer>().sharedMaterial = material;
+            _terrain = new TerrainField(_run.Seed, SlotCells);
+            _terrainRenderer.Build(_terrain);
+        }
+
+        private void BuildStartLight()
+        {
+            var lightObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            lightObject.name = "StartLight";
+            Destroy(lightObject.GetComponent<Collider>());
+            _startLightMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(1f, 0.85f, 0.35f) };
+            lightObject.GetComponent<Renderer>().sharedMaterial = _startLightMaterial;
+            _startLight = lightObject.transform;
+
+            // 주변 큐브 윗면을 따뜻하게 비추는 점광원.
+            var source = new GameObject("StartLightSource");
+            source.transform.SetParent(_startLight, false);
+            _startLightSource = source.AddComponent<Light>();
+            _startLightSource.type = LightType.Point;
+            _startLightSource.color = new Color(1f, 0.8f, 0.4f);
+            _startLightSource.range = 3.5f;
+            _startLightSource.intensity = 3f;
+        }
+
+        // 빛 칸 위(월드 좌표)에 떠 있는 발광 구. 슬롯 배치와 무관하게 위치가 고정이다. 은은히 깜빡인다.
+        private void UpdateStartLight()
+        {
+            if (_startLight == null)
+            {
+                return;
+            }
+
+            // 그 칸의 보이는 면 한 장의 중심에 구를 붙인다(위 > 앞 -Z > 앞 -X 순). 어느 칸의 빛인지 분명하게 한다.
+            Int3 cell = _startLightData.Cell;
+            Vector3 normal;
+            if (cell.Y == CubePlacement.AxisLength - 1)
+            {
+                normal = Vector3.up;
+            }
+            else if (cell.Z == 0)
+            {
+                normal = Vector3.back;
+            }
+            else
+            {
+                normal = Vector3.left;
+            }
+
+            // 슬롯 반 변 0.5 보다 조금 띄워 지형 위에 얹힌 모양으로 둔다.
+            _startLight.position = PositionOf(cell) + (normal * 0.62f);
+            float pulse = 1f + (0.18f * Mathf.Sin(Time.time * 3f));
+            _startLight.localScale = Vector3.one * 0.38f * pulse;
+            _startLightSource.intensity = 1.5f * pulse;
+        }
+
+        // 테스트 버튼과 R 키가 같이 쓴다. 탐험을 시작한 뒤에는 거부된다(게임 디렉터 결정 2026-12-08).
+        private void ResetWorldSeed()
+        {
+            if (!_run.TryResetSeed(Random.Range(1, int.MaxValue)))
+            {
+                return;
+            }
+
+            ApplyNewSeed();
+        }
+
+        // 새 게임(시험용 대역): 탐험 중이어도 새 시드로 처음부터 시작한다. N 키와 버튼이 같이 쓴다.
+        private void NewGame()
+        {
+            if (_mode != ViewMode.Overview)
+            {
+                return;
+            }
+
+            _run.NewGame(Random.Range(1, int.MaxValue));
+            ApplyNewSeed();
+        }
+
+        // 시드가 바뀌면 지형과 시작 빛 칸이 함께 바뀐다.
+        private void ApplyNewSeed()
+        {
+            _startLightData = StartLight.ForSeed(_run.Seed);
+            BuildTerrain();
+            ResetPlacement();
         }
 
         private void ResetPlacement()
@@ -462,8 +855,7 @@ namespace CUBE.WorldSelect
         {
             for (int id = 0; id < CubePlacement.SlotCount; id++)
             {
-                bool selected = _placement.GetPose(id).Position.Get(_selectedAxis) == _selectedLayer;
-                _materials[id].color = selected ? Color.Lerp(_baseColors[id], Color.white, 0.45f) : _baseColors[id];
+                _terrainRenderer.SetHighlighted(id, _placement.GetPose(id).Position.Get(_selectedAxis) == _selectedLayer);
             }
         }
 
