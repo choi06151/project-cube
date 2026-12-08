@@ -3,6 +3,25 @@
 저장소: `https://github.com/choi06151/project-cube` (비공개, `main`). 기준일 2026-12-08, Windows 11.
 Git에는 규칙·스킬·코드·문서가 들어 있고, **플러그인 활성화·MCP 연결·계정 연동은 들어 있지 않다.** 아래를 순서대로 한다.
 
+## 0. 체크리스트 (git 받기 외에 할 일)
+**필수** — 이것만 하면 개발을 이어갈 수 있다.
+- [ ] Git, GitHub CLI 설치와 `gh auth login` (§1, §2)
+- [ ] Unity **6000.3.22f1** 설치, Unity 계정 로그인·라이선스 활성화 (§1, §4)
+- [ ] Claude Code 설치·로그인 (§1)
+- [ ] 플러그인 2개 설치 (§3)
+- [ ] Unity CLI 설치와 `unity-editor-mcp` 등록 (§5)
+- [ ] 동작 확인: `verify.ps1 -Batch` 92개 통과 (§7)
+
+**해당 작업을 할 때만**
+- [ ] 도트 작업: Aseprite(유료) 설치 + `/pixel-setup` (§3)
+- [ ] `pixelcore`/`pixelfx`: Node.js (§1)
+- [ ] Notion 정리: claude.ai Notion 커넥터 연결 (§6)
+- [ ] 유료 생성·효과음 MCP 재등록, Chickxel (§6)
+
+**따라오지 않는 것**: Claude Code 대화 기록과 메모리, MCP 등록·API 키, Unity `Library/`.
+메모리 내용은 `docs/harness/director-notes.md`에 옮겨 뒀고, 이어서 할 일은 `production/state.md` 맨 위에 있다.
+집에서 새 세션의 첫 말 예: "`production/state.md`의 '지금 상태' 읽고 이어서 해줘".
+
 ## 1. 설치할 프로그램
 | 항목 | 기준 | 확인 |
 |---|---|---|
@@ -52,12 +71,20 @@ Claude Code 안에서(프로젝트 폴더에서 `claude` 실행):
 2. 첫 실행은 `Library/`를 처음부터 만들어 오래 걸린다(Git에 없음, 정상).
 3. 패키지는 `Packages/manifest.json` 기준으로 자동 설치된다(`com.unity.pipeline` 1.0.1, URP 17.3.0, Test Framework 1.6.0, 2D Aseprite Importer 3.0.2 등).
 4. 콘솔에 **`Animmal/Vertical Fog` 셰이더 오류**가 나오면 기존 KUBIKOS 애셋의 알려진 문제다(이번 프로젝트 코드 때문이 아님).
-5. 씬은 `Assets/01.Scenes/WorldSelectScene.unity`. 장면을 다시 만들려면 메뉴 `CUBE > Build WorldSelectScene`.
+5. 게임 씬은 `Assets/01.Scenes/WorldSelectScene.unity`(시험 씬: `PlayerTestScene`, `DioramaTestScene`). 장면을 다시 만들려면 메뉴 `CUBE > Build WorldSelectScene`.
 6. Game 뷰 해상도를 가로(예: 1920×1080)로 맞춘다. 게임은 가로형이다(PRD 개요).
 7. 3D 큐브는 `Renderer3D_HD2D` 렌더러로 그려진다(프로젝트 기본은 2D 렌더러). 씬 빌더가 번호를 찾아 쓴다.
 
 ## 5. Unity MCP (`unity-editor-mcp`) 연결
-- 프로젝트 안에 설정 파일이 없다. Unity 플러그인(`unity@unity-agent-plugin`)과 `com.unity.pipeline` 패키지가 연결을 제공한다. 도구 이름은 컴퓨터·세션마다 다를 수 있으니 **실행 시 도구 목록을 조회한다.**
+플러그인만으로는 연결되지 않는다. **Unity CLI를 설치하고 MCP 서버를 사용자 설정에 직접 등록해야 한다**(저장소에 설정 파일 없음).
+```powershell
+irm https://unity.com/install.ps1 | iex      # Unity CLI 설치 (기존 PC: 1.0.0-beta.5, %LOCALAPPDATA%\Unity\bin\unity.exe)
+# 새 PowerShell 창에서
+unity --version
+claude mcp add --scope user unity-editor-mcp -- "$env:LOCALAPPDATA\Unity\bin\unity.exe" mcp
+```
+- 에디터 쪽 `com.unity.pipeline` 패키지는 `Packages/manifest.json`에 있어 자동 설치된다.
+- 도구 이름은 컴퓨터·세션마다 다를 수 있으니 **실행 시 도구 목록을 조회한다.**
 - 연결 확인은 `list_instances`의 `projectPath`가 클론한 폴더와 같은지 본다(다른 Unity가 열려 있으면 다른 값이 나온다).
 - 로컬 HTTP(7800)는 인증이 필요하다(401). 토큰을 찾아다니지 않는다.
 - 상세 절차: `docs/harness/verification.md` "MCP 확인 절차", `CLAUDE.md`.
@@ -67,6 +94,15 @@ claude.ai 커넥터(Notion 등)와 유료 생성 서비스 MCP(PixelLab, ElevenL
 - Notion: claude.ai 커넥터 설정에서 연결·인증. 안 되면 `AGENTS.md` §3.2에 따라 "Notion 미반영 + 원인"을 기록한다.
 - 유료 생성(Meshy, PixelLab, ElevenLabs)은 `production/state.md`의 "승인된 비용"이 있을 때만 쓴다. API 키는 환경 변수·로컬 설정에 두고 문서·로그에 복사하지 않는다.
 - GitHub 푸시는 사용자가 요청할 때만 한다(`AGENTS.md` §6).
+
+기존 PC에 등록돼 있던 MCP(필요할 때 다시 등록. `<...>`는 각 서비스 계정 페이지에서 발급받아 넣는다):
+```powershell
+# ElevenLabs (효과음·음성) — uv 필요: winget install astral-sh.uv
+claude mcp add elevenlabs --scope user --env ELEVENLABS_API_KEY=<키> -- uvx elevenlabs-mcp
+# PixelLab — 프로젝트 폴더에서 실행(이 프로젝트에만 등록)
+claude mcp add pixellab https://api.pixellab.ai/mcp --transport http --header "Authorization: Bearer <토큰>"
+```
+- Chickxel(도트 에디터)은 기존 PC에서도 **미등록**이다. 쓰려면 `production/todo-player-art-after-merge.md` 참조.
 
 ## 7. 동작 확인 (순서대로)
 ```powershell
@@ -79,7 +115,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\verify.ps1 -SelfTest j
 # 3) EditMode 테스트 (수 분, 에디터가 열려 있어도 복사본으로 실행)
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\verify.ps1 -Batch
 ```
-기대: 3번이 **28개 테스트 전부 통과, 종료 코드 0**(2026-12-08 기준). 필수 케이스 목록은 `tools\required-tests.txt`.
+기대: 3번이 **92개 테스트 전부 통과, 종료 코드 0**(2026-12-08, 커밋 `180c6c7` 기준). 필수 케이스 목록은 `tools\required-tests.txt`.
 - 에디터 설치 경로를 못 찾으면 `verify.ps1`이 `editor-install`을 FAIL로 표시한다. 스크립트는 `C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Unity.exe`와 `%LOCALAPPDATA%\Programs\Unity\Hub\Editor\6000.3.22f1\Editor\Unity.exe` 두 곳을 찾는다. 다른 위치에 설치했다면 `tools\verify.ps1` 77~78행을 확인한다.
 - 배치 캐시는 `%LOCALAPPDATA%\cube-batch\`(컴퓨터마다 새로 생김). `-Batch`는 한 번에 하나만 돌린다.
 - PASS 이외의 상태(`FAIL`, `NOT_RUN`, `NOT_CONNECTED`, `NO_TESTS`, `INCOMPLETE`)는 성공이 아니다.
