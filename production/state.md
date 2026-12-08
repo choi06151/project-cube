@@ -100,6 +100,86 @@
   `PixelPipelineImporter.Root = "Assets/PixelPipeline/Generated"`, `HD2DArtRefBuilder`의 `Assets/KUBIKOS - World/...`·`Assets/ArtRef/` — 그대로 두면 HD2D 시안 재생성이 실패하고 PixelPipeline 가져오기는 새 `Assets/PixelPipeline/` 폴더를 따로 만든다.
   문서의 옛 경로(`AGENTS.md` §8, PRD, art-pipeline, 이 파일)도 어긋난다. 수정하지 않고 보고만 했다.
 
+## T3 결과 — 시작 빛 월드 좌표 고정 (2026-12-08, 계산 작업이라 TDD) + 우측 하단 테스트 버튼
+| 단계 | 명령 | 종료 코드 | 결과 | 증거 |
+|---|---|---|---|---|
+| 실패(스텁: 빛이 슬롯을 따라감) | `verify.ps1 -Batch -Label t3-red` | **1** | total=34 passed=32 failed=2 (컴파일 오류 아님) | `production/evidence/20261208-165112-t3-red/results.xml` |
+| 통과(빛 칸에 현재 놓인 슬롯 조회) | `verify.ps1 -Batch -Label t3-green` | **0** | total=34 passed=34 failed=0 skipped=0 inconclusive=0 | 최신 `production/evidence/*-t3-green/results.xml` |
+- 코드: `Assets/Game/Runtime/World/StartLight.cs`(빛 칸 `Cell`, `SlotIdUnderLight`), 테스트 `Assets/Game/Tests/EditMode/StartLightTests.cs`(6개), `tools/required-tests.txt`에 핵심 2개 추가. PRD 기준 6 달성(계산 부분).
+- PROVISIONAL(확정 아님): 시작 빛 칸 (2,2,1), 시험 시드 12345(`WorldSelectView`).
+- 버튼(시각 작업): `WorldSelectView.OnGUI` 우측 하단 "Reset world seed (test)". 누르면 시드를 시험 시드로 되돌리고 배치를 최초 상태로 초기화(R 키와 같은 `ResetWorldSeed`). HUD에 World seed와 "Start light cell / Slot under light" 추가.
+  증거(캡처를 열어 확인): `production/evidence/20261208-t3-check/02-play-button.png`(버튼·HUD 표시).
+- **T3b (2026-12-08, 사용자: "시드 초기화해도 광원 위치가 안 바뀐다, 광원도 랜덤으로")**: 빛 칸을 시드에서 정한다. `StartLight.ForSeed(seed).Cell`(자체 정수 해시, 코어 제외 26칸), `SlotIdUnder(placement)`. 버튼/R 키 = **새 무작위 시드를 뽑고** 빛 칸을 다시 정하고 배치를 최초로 되돌림(이전 "시험 시드로 되돌림" 해석을 바꿨다).
+  | 실패(스텁: 시드 무시) | `verify.ps1 -Batch -Label t3b-red` | **1** | total=37 passed=35 failed=2 | `production/evidence/*-t3b-red/results.xml` |
+  | 통과 | `verify.ps1 -Batch -Label t3b-green` | **0** | total=37 passed=37 failed=0 | `production/evidence/*-t3b-green/results.xml` |
+  화면: `20261208-t3-check/09-seed-reset-b.png`(eval로 `ResetWorldSeed` 호출: 시드 932534533, 빛 칸 (1,0,1)→(1,2,2)로 이동, 열어 확인). 빛 구는 칸에서 큐브 바깥 방향으로 띄운다.
+  **한계**: 카메라에서 안 보이는 면(뒷면·아랫면) 칸이 걸리면 구가 큐브에 가려진다(HUD 칸 좌표는 항상 표시). 버튼 실제 클릭은 여전히 미검증(MCP 합성 입력 불가). `required-tests.txt`의 옛 케이스명 1개를 새 이름으로 바꾸고 다양성 케이스 1개 추가.
+- **T3c (2026-12-08, 사용자: "광원은 항상 카메라에 보이는 위치에서만, 큐브의 위·앞·옆만")**: 빛 칸 후보를 카메라에 보이는 면(+Y 윗층, -X, -Z 면)에 닿는 코어 아닌 19칸으로 제한. `StartLight.IsOnVisibleFace`. 카메라(35.26°, 45°)에 맞춘 PROVISIONAL이라 카메라가 바뀌면 같이 바꾼다. 구는 보이는 면 쪽으로만 띄움.
+  | 실패(스텁: 전 칸 허용) | `verify.ps1 -Batch -Label t3c-red` | **1** | total=39 passed=37 failed=2 | `production/evidence/*-t3c-red/results.xml` |
+  | 통과 | `verify.ps1 -Batch -Label t3c-green` | **0** | total=39 passed=39 failed=0 | `production/evidence/*-t3c-green/results.xml` |
+  화면: `20261208-t3-check/10-visible-only-a.png`(칸 (0,2,1)), `11-visible-only-b.png`(칸 (1,1,0)) — 둘 다 구가 보임(열어 확인). 6회 초기화 칸 전부 보이는 면. `required-tests.txt` 갱신(보이는 면 케이스 3개).
+- **슬롯 선택 → 줌인 → 확대(인게임) 진입 (2026-12-08, 시각·기능 작업, 지형 알고리즘 앞 단계)**: `WorldSelectView`에 `ViewMode`(Overview/ZoomingIn/InSlot/ZoomingOut) 추가.
+  큐브를 **끌지 않고 클릭**하면 그 슬롯으로 카메라가 이동·확대(0.6초, 위치·직교 크기 보간)하고 이웃 슬롯·빛 구는 도착 시 숨긴다. 확대 화면은 **지형 없는 자리표시자**: 슬롯 월드 윗면 위에 빨간 캡슐, WASD로 카메라 기준 이동(슬롯 윗면 안으로 제한), Esc 또는 우측 하단 "Back to cube (Esc)" 버튼으로 줌아웃. 확대 중엔 회전·시드 버튼 비활성.
+  PROVISIONAL(확정 아님): 줌 0.6초, 확대 직교 크기 1.1, 캡슐 크기·이동 속도 0.35, 바닥은 "월드 위쪽을 향한 면"(슬롯이 눕혀져도 그 면). 확대 화면의 실제 규모(슬롯 약 300칸)와 지형은 지형 작업에서 정한다.
+  PRD §1 5항("배치를 확정하면 카메라가 시작 좌표로 확대")과의 관계: 지금은 **아무 슬롯이나 클릭하면 진입**한다. 배치 확정 단계와 시작 빛 슬롯으로의 자동 확대는 아직 없다(디렉터 결정 필요).
+  증거(열어 확인): `production/evidence/20261208-slot-zoom/` — 02 도착(슬롯 26), 03·04 줌 중간(8초로 늘려 캡처), 05 도착(슬롯 4). 줌아웃 뒤 개요 복귀는 eval 로 모드·카메라 크기 확인(Overview, 2.96).
+  `verify.ps1 -Batch -Label slot-zoom`: 종료 0, total=39 passed=39 failed=0(새 FAIL 없음).
+  **미검증**: ① 실제 마우스 클릭으로 진입, WASD 걷기(합성 입력이 안 먹어 `EnterSlot`/`ExitSlot`를 eval 로 호출함), 버튼 클릭 ② 확대 중 이동 제한 경계 ③ 모서리 넘기·중력 전환(PRD 8)은 이후 작업.
+- **T6 — 큐브 원본 3D 지형 `TerrainField` (2026-12-08, 계산 작업이라 TDD, 디렉터가 아래 3가지 가정을 확인함)**
+  가정(확정): ① 큐브 = 속이 찬 덩어리 + 바깥 6면 겉면 기복 + 내부 동굴 ② 층을 돌려도 지형은 다시 만들지 않고 슬롯과 함께 이동하므로 돌린 뒤 경계가 어긋나는 건 정상(경계 군계 혼합은 나중) ③ 확대 화면 상세 지형(T5)은 이 개요 데이터를 윤곽으로 따로 만든다.
+  구현: `Assets/Game/Runtime/World/TerrainField.cs` — `IsSolid(원본 월드 칸)`, `IsSolidInWorld(배치, 월드 칸)`(기존 `SlotCellMapper` 사용), `ReliefAt`, `DepthOf`. 정수 고정소수점 3D 값 노이즈(플랫폼 무관 결정적). 겉면 기복 0~4칸, 동굴 = 두 노이즈 등고면 교차. 테스트 `Assets/Game/Tests/EditMode/TerrainFieldTests.cs`(9개).
+  | 단계 | 종료 | 결과 | 증거 |
+  |---|---|---|---|
+  | 실패(스텁: 항상 빈 공간) | 1 | total=48 failed=4 (다른 시드·고체 비율·섞은 뒤 지형 변화·동굴 연결) | `production/evidence/20261208-172823-t6-red2/results.xml` (첫 실행 `-172642-t6-red`는 동굴 검사가 헐거워 3개 실패라 보강 후 재실행) |
+  | 구현 첫 시도 | 1 | failed=1: 기복 늘림 2.2배로 이웃 사이 기복 차 2(인공 단차) — 테스트가 실제 결함을 잡음 | `production/evidence/20261208-173036-t6-green/results.xml` |
+  | 수정 후 통과 | **0** | total=48 passed=48 failed=0 skipped=0 inconclusive=0 | `production/evidence/20261208-173245-t6-green2/results.xml` |
+  수정: 격자 주기 12→14, 늘림 배율 2.2→1.5, 기복 기준점 26000(평지 더 많게). 에디터 eval 통계(슬롯 16, 시드 4개): 고체 비율 0.68~0.72, 바깥 칸 고체 0.19~0.28, 이웃 기복 차 최대 1.
+  PROVISIONAL(확정 아님): 슬롯 16칸(월드 48), 최대 기복 4, 노이즈 주기(기복 14, 동굴 10·14), 동굴 굵기 7000/65535, 기복 배율·기준점. PRD에 올리지 않음.
+  `required-tests.txt`에 핵심 5개 추가. 시각 해당 없음(순수 계산, 화면 표시는 다음 단계). 기존 T1 `TerrainGenerator`/`HeightField`와 테스트는 지우지 않고 그대로 둠(정리 여부는 화면 연결 뒤 결정).
+  **미검증/한계**: 동굴이 겉면 어디에 입구를 내는지·모양은 눈으로 안 봤다(통계와 연결성 테스트만). 시나리오 A/B(능선 횡단, 동굴 단면 노출)는 아직 아니다(T4, 규칙 결정 필요). 군계 없음. 곡면 없음.
+  다음: 2단계 — 큐브 화면에 실제 지형 겉면 표시(시각 작업), 그다음 슬롯 클릭 → 확대 지형 연결(T5 상세 층).
+- **T9 — 탐험 크기 비율 맞추기 + 디오라마 느낌 복원 (2026-12-08, 사용자: "우선 크기 비율부터 맞추자", 상태: 계산 완료 · 화면 미확인)**
+  슬롯 한 변 304블록(초당 5블록 약 61초), 면 전체 912블록. 큐브를 확대한 뒤 흰 페이드로 상세 지면(블록 1개 = 1단위)으로 바뀐다. 비율·조명은 `DioramaTestScene`과 같고(캐릭터 약 1블록, 화면 반높이 6), 나무·꽃·작은 바위·그림자를 되살렸다. 상세 지면은 큐브 지형의 겉면 높이를 윤곽으로 만든다.
+  코드: `Assets/Game/Runtime/World/DetailSurface.cs`(계산, TDD), `Assets/02.Scripts/WorldSelect/DetailWorld.cs`(구획 스트리밍·장식), `SlotExplorer.cs`·`WorldSelectView.cs` 수정, `TerrainField.Seed` 추가.
+  FAIL→PASS: `production/evidence/20261208-180337-t9-red2/results.xml`(total=92 failed=7) → `20261208-180708-t9-green`(종료 0, total=92 passed=92; 다른 세션의 플레이어 테스트 포함).
+  PROVISIONAL(확정 아님): 칸당 19블록, 깊이 한 단계 3블록, 최저 높이 8, 나무 격자 9·45%, 꽃·바위 비율, 확대 전환 수치.
+  **미검증**: Play 화면 전부(에디터에서 사용자가 `PlayerTestScene`을 Play 중이어서 중단하지 않았다). 재검증: Play 종료 후 `WorldSelectScene`에서 슬롯 클릭 → 캡처.
+  **한계**: 상세 지면에는 동굴 속이 없다(입구는 낮은 땅으로만 보임). 컷어웨이·모서리 넘기 없음. 층을 돌려 어긋난 경계는 완만한 비탈이 된다.
+- **T8 — 실제 지형 연결: 큐브 전체 = 하나의 이어진 지형 (2026-12-08, 사용자: "큐브를 진짜 확대한 것처럼 모든 슬롯이 연결돼 있어야")**
+  큐브 화면이 `TerrainField`의 지형을 슬롯별 메시로 그린다(틈 없음, 층 회전 때 지형이 함께 이동, 새 시드면 다시 생성). 슬롯 바깥면을 클릭하면 장면을 바꾸지 않고 같은 큐브로 카메라가 다가가며 그 면이 바닥이 된다. 캐릭터는 그 면 전체를 걸어 다른 슬롯으로 넘어간다. Esc 로 줌아웃.
+  **`DioramaTestView` 교체 화면은 제거**(파일·`DioramaTestScene`은 남음, 도트 캐릭터 스프라이트만 재사용). 이전 T-항목의 "확대 화면 = 디오라마", 흰색 페이드, 색 큐브 설명은 과거 기록이다.
+  코드: `Assets/Game/Runtime/World/FaceFrame.cs`·`FaceWalker.cs`(계산, TDD), `Assets/02.Scripts/WorldSelect/CubeTerrainRenderer.cs`·`SlotExplorer.cs`(시각), `WorldSelectView.cs`.
+  FAIL→PASS: `production/evidence/20261208-174535-t8-red/results.xml`(total=63 failed=8) → `20261208-175402-t8-final`(종료 0, total=63 passed=63). `required-tests.txt`에 3개 추가.
+  Play 확인(eval 호출): 회전 뒤 메시 위치와 `SlotCellMapper` 불일치 0/1728, 앞면 진입 후 걸어서 슬롯 4→5, 26 방문, 복귀 후 카메라 원복. 캡처(열어 확인) `20261208-t8-check/` (02~04는 조명 조정 전).
+  PROVISIONAL(확정 아님): 슬롯 16칸, 확대 시점 반높이 7칸(5~30), 걷기 5칸/초, 오르기 1·내려가기 3·머리 위 2칸, 깊이별 색, 조명 값, 실시간 그림자 끔.
+  **PRD 와의 차이(디렉터 확인 필요)**: PRD §1 "확대 화면 지형은 같은 데이터가 아니라 외관이 비슷하게, 슬롯 하나 약 1분". 지금은 같은 데이터라 슬롯 하나가 약 3초다. 상세 층(T5)은 미구현. PRD 는 바꾸지 않았다.
+  **미검증**: 실제 클릭·WASD·Q/E·Esc, 줌 움직임의 부드러움. 다른 시드에서 시작 위치 품질.
+  **한계**: 모서리 넘기 없음, 동굴·지붕 밑에서는 캐릭터가 흐린 실루엣으로만 보임(컷어웨이 없음), 나무·꽃 없음, 구름 가림 없음, 어디서 시작할지는 클릭한 슬롯(시작 빛과 무관).
+  **아트 세션과의 충돌**: "아트 스킨 준비" 절의 투입 지점 `EnterDiorama()`는 이제 없다. `DioramaSkin`은 새 지형에 그대로 붙지 않는다(두 세션에 메시지 전달).
+  Notion 현황(비공개 초안): https://app.notion.com/p/430e0826c84c81d0b8cec06e452db93a
+- **T7 — 탐험 시작 뒤 시드 초기화 잠금 (2026-12-08, 디렉터 결정, PRD 흐름 7번 반영)**
+  규칙: 슬롯에 한 번이라도 들어가면 시드 초기화 불가. 새 게임에서만 초기화. 큐브 화면으로 돌아와도 잠금 유지.
+  구현: `Assets/Game/Runtime/World/GameRun.cs` + `GameRunTests.cs`(5개). `WorldSelectView`는 `EnterSlot`에서 `BeginExploration`, Reset 버튼·R 키는 잠기면 거부, "New game (test)" 버튼·N 키 추가(정식 새 게임 흐름이 생기기 전 시험용 대역).
+  FAIL→PASS: `production/evidence/20261208-173629-t7-red/results.xml`(total=53 failed=2) → `20261208-173943-t7-green/results.xml`(종료 0, total=53 passed=53). `required-tests.txt`에 3개 추가.
+  Play 확인(eval 로 메서드 호출): 진입 전 초기화 가능 → 슬롯 6 진입 후 잠김 → 복귀 후 초기화해도 시드 불변 → 새 게임 후 해제. 캡처(열어 확인): `20261208-t7-check/01-locked-after-exploring.png`, `02-after-new-game.png`. 콘솔 새 오류 0.
+  **미검증**: 실제 버튼 클릭·R/N 키(합성 입력 불가). 사람이 Play 에서 확인.
+  **한계**: 저장 기능이 없어 잠금은 메모리에만 있다. Play 를 다시 시작하면 새 판이 된다.
+  **알려진 문제**: Play 중에 스크립트가 다시 컴파일되면 `OnGUI`에서 NullReferenceException 이 반복된다(콘솔에 17:34 기록). Play 를 껐다 켜면 사라진다. 미수정.
+  Notion 현황(비공개 초안): https://app.notion.com/p/430e0826c84c81ee862afccf8e0e82de
+- **확대 화면을 DioramaTestScene 으로 교체 (2026-12-08, 디렉터: "이런 느낌으로 확대를 원해, 이미 구현된 걸 활용")**: 슬롯 확대가 끝나면 기존 `DioramaTestView`(큐브 초원·산·동굴·나무·도트 캐릭터, 아이소메트릭)를 같은 카메라로 코드 생성해 보여 준다.
+  앞의 자리표시자 캡슐은 제거. `DioramaTestView`에는 `Initialize(Camera, Light)`(코드 생성용)와 `OnDestroy`에서 카메라 targetTexture 해제만 추가(기존 `DioramaTestScene` 동작은 그대로).
+  `WorldSelectView`: 확대 도착 시 큐브 27개·시작 빛·큐브 장면 태양을 끄고 시험 장면과 같은 태양·하늘색으로 전환(`EnterDiorama`), Esc/버튼으로 나가면 제거하고 카메라 회전·배경·앰비언트·조명 복원 후 줌아웃(`LeaveDiorama`). 전환 때 컷이 튀지 않게 흰색 페이드(도착 직전 덮고 이후 걷힘).
+  **한계**: 지금은 어느 슬롯이든 **같은 시험 지형**이다(슬롯·시드와 무관). 슬롯별 실제 지형은 지형 알고리즘 작업에서 연결한다. 확대 화면의 조작(WASD·Q/E 줌·Tab A/B)은 DioramaTestView 의 것.
+  증거(열어 확인): `20261208-slot-zoom/06-diorama-entered.png`(슬롯 26 진입), `07-back-to-cube.png`(복귀 중 큐브), `08-diorama-second-entry.png`(슬롯 4 재진입). eval: 복귀 후 Overview·카메라 크기 2.96·위치 원복·하늘색 원복, 재진입 후 `DioramaTestView` 1개.
+  `verify.ps1 -Batch -Label slot-zoom-diorama`: 종료 0, total=39 passed=39(새 FAIL 없음).
+  **미검증**: 실제 클릭·Esc·WASD(합성 입력 불가, `EnterSlot`/`ExitSlot` 를 eval 호출), 흰색 페이드의 실제 모습(캡처로는 중간 프레임을 못 잡음), 확대 화면에서 Tab(B 모드)가 큐브 장면 카메라와 충돌 없는지.
+- **슬롯 선택 → 줌인 → 확대(인게임) 진입 (2026-12-08, 시각·기능 작업, 지형 알고리즘 앞 단계)**의 앞 단계 기록은 아래 항목과 같다.
+- **빛 표시 추가(사용자 지적: 화면에 빛이 없었다)**: `WorldSelectView`에 월드 칸 (2,2,1) 위에 떠 있는 노란 발광 구 + 점광원(슬롯의 자식이 아님, 은은히 깜빡임).
+  증거(열어 확인): `20261208-t3-check/04-light-visible.png`(초기), `06-rotated-light-fixed.png`(윗층 회전 뒤: HUD Slot under light 17→25, 빛 위치는 그대로, Moves 1).
+  회전은 키 입력이 아니라 eval 리플렉션으로 `RotateSelectedLayer`를 호출해 확인했다. `07-after-button.png`: MCP `simulate_pointer`로 버튼 위치를 눌렀지만 화면이 안 바뀜(IMGUI에 합성 입력이 안 먹는 것으로 보임, 버튼 오작동 증거는 아님).
+- **미검증**: ① 버튼을 실제로 클릭해 초기화되는 것(MCP `simulate_key`·pointer는 이 세션에서 입력이 반영되지 않았다: E 키 후 화면 불변). 사람이 Play에서 눌러 확인 필요. ② 이 장면은 아직 지형·빛을 그리지 않으므로 시드는 표시 값일 뿐 실제 지형 재생성은 없다. ③ "월드 시드 초기화"를 "시험 시드로 되돌림+배치 초기화"로 해석했다(새 무작위 시드 뽑기가 아님).
+- 콘솔: 이번 작업 후 `compilationFailed=false`. Notion T3 페이지는 아직 만들지 않았다.
+
 ## 첫 명령 (항상 이것부터)
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\verify.ps1
@@ -188,6 +268,32 @@ PRD §4의 검증 기준 1, 2를 첫 테스트로 만든다. 게임 규칙 변�
   §1 확정, §2 방향·선호(신설), §3 미정·보류, §4 검증 기준(기존 §3). 검증 기준 번호 1~6은 유지, 7(슬롯과 함께 이동)·8(모서리 중력·카메라 전환)을 추가했다.
   v0.2와 오늘 결정이 다른 곳: 아트 방향(v0.2는 미정, 오늘 HD-2D 확정) — 오늘 결정을 유지. 이 파일의 "PRD §3 번호" 언급은 모두 "PRD §4"로 고쳤다(과거 증거 파일의 옛 표기는 당시 기록이라 두었다).
 
+- 아트 제작 착수 결정(2026-12-08, 디렉터):
+  ① 기존 HD-2D 시안(`hd2d-ref-A.png`)은 품질이 낮아 **참고하지 않는다**(방향은 PRD §1 그대로, 시안만 폐기).
+  ② 큐브 외관은 KUBIKOS 프리팹을 **그대로 쓰지 않고 다듬어서** 쓴다.
+  ③ 캐릭터 도트 크기는 **맵 크기에 따라 정한다**(고정 32px 아님) → 픽셀 밀도(px/m)로 정의하는 쪽으로 진행.
+  ④ 캐릭터는 3D 안에서 탑다운 시점, **4방향**으로 시작하고 필요하면 늘린다.
+  카메라는 **아이소메트릭 쿼터뷰**로 확인됨(디렉터, PRD §1과 동일, 수정 불필요). ④의 "탑다운"은 3D 안에서 위에서 내려다보는 뜻.
+  ⑤ 구성 확정: 맵(지형·산·동굴·자연물)=3D 렌더, 캐릭터·적·아이템·전투 이펙트·UI=2D 도트(빌보드). 지하는 컷어웨이로 표현.
+  ⑥ 레퍼런스 "A Short Hike"는 **분위기만** 참고(저해상도 렌더, 포근한 색감). 도트 캐릭터·쿼터뷰는 그대로 유지(그 게임의 3D 캐릭터·3인칭은 따르지 않음).
+  **시험 장면 제작 완료(2026-12-08, 시각 작업, 디렉터 요청: 에셋 없이 큐브·캡슐로 느낌만)**: `Assets/01.Scenes/DioramaTestScene.unity`
+  (메뉴 `CUBE/Build DioramaTestScene`, 코드 `Assets/02.Scripts/DioramaTest/DioramaTestView.cs`, `Assets/02.Scripts/Editor/DioramaTestSceneBuilder.cs`). 월드는 Play 때 코드로 생성(씬 파일에는 카메라·조명·컴포넌트만).
+  내용: 파스텔 큐브 초원 + 큐브 산(높이 12) + 산을 관통하는 동굴 터널(폭 3·높이 3) + 큐브 나무 7그루 + 캡슐 캐릭터, 아이소메트릭 쿼터뷰.
+  조작: WASD/방향키 이동(화면 기준), Tab = A(일반 해상도)/B(저해상도 270px 높이 확대) 전환, Q/E 줌. HUD에 렌더 높이·px/m·캐릭터 예상 픽셀 높이 표시.
+  컷어웨이: 캐릭터에서 카메라 쪽 통로에 걸리는 큐브를 그림자만 남기고 숨김(발보다 낮은 큐브는 제외). 동굴 안에서는 태양·환경광이 어두워지고 캐릭터 횃불이 켜짐.
+  증거(캡처를 열어 확인함): `production/evidence/20261208-diorama-test/` — 01/02 시작 A·B, 03/03b 광각 A·B, 04 동굴 입구, 05/06 동굴 안 A·B, 07 산 정상.
+  확인된 것: A/B 모두 렌더됨, 이동·산 오르기(한 칸 오르기 규칙)·동굴 진입, 컷어웨이로 동굴 안이 보임, 동굴 안 어두워짐.
+  **발견한 문제(시각 판단용)**: ① 산이 단색 라벤더라 동굴 입구가 어둡게 안 읽힘(입구 안쪽 색을 어둡게/아치 강조 필요). ② 동굴 안에서 월드 전체가 어두워짐(전역 광원 조절) — 바깥은 그대로 두는 방식 필요. ③ 횃불 색이 연두빛으로 번져 이상함. ④ 컷어웨이가 좁은 창 하나로 보여 어수선함. ⑤ 큐브만이라 곡면 없음(곡면 표현법은 미결). ⑥ 나무가 입구 앞을 가림.
+  미검증: 실제 키보드 입력(캡처는 같은 메서드를 eval로 호출), B 모드의 화면 표시(OnGUI 텍스처 그리기, 캡처는 별도 경로), 팔레트 제한·외곽선은 미적용(저해상도 확대만 구현).
+  PROVISIONAL: 렌더 높이 270px, 줌 6(=22.5px/m 가정), 이동 5m/s, 캐릭터 1.8m, 모든 색·크기 수치. PRD에 올리지 않음.
+  작업 중 사용자 씬: `WorldSelectScene`은 미저장 변경(dirty)이 있는 채로 두었고 건드리지 않음(시험은 Play 모드 안에서만 추가 로드, 종료 시 폐기).
+  **완성 예상 이미지 시도(2026-12-08, 디렉터 요청 "예상 완성 씬 이미지")**: 같은 시험 씬을 다듬어 렌더링(이미지 생성 AI·유료 도구 미사용, 비용 0).
+  추가: 도트 캐릭터 임시 도안(16x21, 빌보드, 1px=0.05m, 코드로 생성 — 채택된 캐릭터 아트가 아님), 꽃·작은 바위, 섬 아랫부분 테이퍼, 동굴 수정 광원, 구름, 저해상도 240px(=20px/m, 줌 6).
+  증거: `production/evidence/20261208-diorama-mockup/` — 05/06 입구 A·B(최신), 07/08 섬 전경 A·B. 01~04는 중간 단계(01/02는 코드 반영 전 예전 모습).
+  확인된 것: 도트 캐릭터가 B(저해상도)에서 지형과 같은 픽셀 격자로 어울림. 꽃·바위로 아기자기함 증가. A는 도트가 선명하고 지형이 매끈해 질감 차이가 큼.
+  남은 문제: ① 동굴 입구가 여전히 어두운 구멍으로 안 읽힘(입구 쪽 산이 낮아 터널이 땅속 통로처럼 보임) ② 구름이 납작한 흰 판으로 보임(뭉게구름 아님) ③ 섬 아랫부분 테이퍼가 광각에서도 잘 안 보임 ④ 컷어웨이 때 동굴 안 모습은 이번에 다시 안 찍음(앞 단계 캡처만 있음).
+  다음: 디렉터가 A/B 중 방향을 고르면(저해상도 B의 해상도 포함) 그에 맞춰 위 문제 ①~④ 개선 → 캐릭터 px/m 확정 → 캐릭터 도트 제작.
+
 ## 결정 대기 (게임 디렉터)
 없음. (드래그 회전은 90° 스냅으로 확정 — PRD §1 반영. 위 "에이전트 제안(PROVISIONAL)"의 90° 단위 가정은 확정이 됐고, 입력 단계 처리는 나중에 다룬다.
 상세 군계·통로 알고리즘, 아트 세부 수치는 해당 작업 시점에 올린다.)
@@ -226,3 +332,42 @@ PRD §4의 검증 기준 1, 2를 첫 테스트로 만든다. 게임 규칙 변�
 
 ## Git (2026-12-08)
 - 첫 커밋 8ce3c0d 후 비공개 저장소 https://github.com/choi06151/project-cube (main)로 푸시. .gitignore(Unity 표준 + .claude/settings.local.json, csproj/sln), .gitattributes(텍스트 정규화, UnityYAMLMerge). 비밀값 스캔 결과 없음, 20MB 초과 파일 없음(LFS 불필요).
+
+## 플레이어 몸체 후보 v1 (2026-12-08, 후보 — 채택 아님)
+- 레퍼런스: `production/art-candidates/player/reference.png`(디렉터 제공 캐릭터 시트). 무료 경로(Aseprite CLI Lua 생성 → Aseprite로 다듬기), PixelLab 미사용(쿼터 0 소모).
+- 산출물(`Assets/` 밖): `player_v1.aseprite`(64x64, 88프레임, 태그 `S|E|N|W_idle(4)/walk(6)/attack(5)/dashStart(3)/dashEnd(3)` + `cloud_loop(4)`), `sheet_v1.png/json`, `overview.png`, 생성기 `gen/player_gen.lua`.
+- 의미: 좌클릭=맨손 휘두르기(attack), 우클릭=빠른 이동(dashStart 분해 → cloud_loop 입자 군집 이동 → dashEnd 재구성). VFX는 추후 별도.
+- PROVISIONAL: 프레임 64x64, 캐릭터 약 34px 높이(=맵 px/m 미정), 팔레트 7색은 레퍼런스에서 추출. 서쪽은 동쪽 반전.
+- 미검증: Unity 임포트·게임 뷰 확인 안 함. 디렉터의 외형 확인 전. 다음: 외형 승인 → Aseprite 다듬기 → Unity 임포트(Point 필터, PPU).
+
+## 플레이어 후보 v2 (2026-12-08, 후보 — 채택 아님)
+- PixelLab `pro`로 레퍼런스 기반 8방향 생성(character ed3ed974-0282-4fc5-9833-7b984ead1295, 체험 쿼터 10회 소모, 현금 지출 0, 사전 승인 없이 실행함). 원본 `production/art-candidates/player/pl/`.
+- Aseprite 눈 교정(바이저 → 세로 두 눈): `pl_fixed/`, `player_pl_fixed.aseprite`, 미리보기 `pl_fixed_overview.png`, 스크립트 `gen/fix_eyes.lua`. 애니메이션·Unity 임포트는 아직 없음(미검증).
+- Chickxel(`%LOCALAPPDATA%\Programs\Chickxel\Chickxel.exe --mcp`) 확인: 앱 실행 + "외부 AI 연결 허용" 필요. 아직 MCP 미등록.
+- 유료/쿼터 생성은 디렉터 승인 전까지 추가 실행하지 않는다.
+
+- **보류(2026-12-08): 플레이어 에셋** — 병합 후 할 일은 `production/todo-player-art-after-merge.md` 참조(Codex 사용량 소진).
+
+## 아트 스킨 준비 (2026-12-08, 시각 작업, 기능 개발과 병렬)
+- 디렉터 결정: KUBIKOS 적극 활용, "깔끔한 복셀"(A Short Hike 참고). 바로 투입할 수 있게 준비만. **아직 어떤 장면에도 연결하지 않았다.**
+- 추가 파일: `Assets/03.Art/` (`DioramaSkin`, `VoxelSkinProfile`, `SkinKind`, 프로필 빌더, 생성 머티리얼·텍스처). 기존 파일 수정 없음.
+- 투입: `WorldSelectView.EnterDiorama()` 에서 `DioramaTestView` 를 AddComponent 한 바로 다음 줄에 `_diorama.AddComponent<CUBE.Art.DioramaSkin>();` (`DioramaTestScene` 은 DioramaTest 오브젝트에 컴포넌트 추가).
+- PROVISIONAL(확정 아님): 프리팹 선택, 텍스처 완화값, 큐브 겹침 1.04, 소품 크기·밀도, 색 보정값, 저해상도 기본 ON, 색으로 칸 종류를 되짚는 방식.
+- 색 보정: `Assets/Settings/Renderer3D_HD2D.asset` 의 Post Process Data 가 비어 있어 현재 적용되지 않는다. 채우는 것은 미결(설정 에셋).
+- 증거: `production/evidence/20261208-art-skin/` (편집 모드 프리뷰 장면 렌더. 04·05 는 Post Process Data 를 메모리에서만 채운 상태).
+- 검증: `verify.ps1 -Batch` exit 1 — `WorldSelectView.cs(730,740)` CS0103 `_layerSlots`(기능 작업 중인 파일, 아트와 무관). 증거 `20261208-174734-project`.
+- 미검증: Play 모드(장면 전환·복귀 시 원복·이동·성능), 빌드. 재검증: 컴파일 오류 해소 후 위 한 줄을 넣고 Play.
+- 콘솔: 프리뷰 렌더가 `DioramaTestView` 의 `Destroy` 를 편집 모드에서 호출해 "Destroy may not be called from edit mode" 오류를 남겼다(게임 동작과 무관).
+- Notion: 미반영(연결 전 단계라 기능 완료로 치지 않음).
+
+## 플레이어 조작 (2026-12-08, 후보 v4)
+- 장면 `Assets/01.Scenes/PlayerTestScene.unity`: WASD / 좌클릭 휘두르기 / 우클릭 분해 대시. 코드 `Assets/Game/Runtime/Player/`, `Assets/02.Scripts/Player/`.
+- 증거: FAIL `evidence/20261208-player-red` → PASS `evidence/20261208-player-green`(22/22), 캡처 `evidence/20261208-player-test`.
+- 원본 `verify.ps1 -Batch`: `evidence/20261208-180503-project` total 92 / passed 85 / failed 7(모두 병행 작업 중인 DetailSurfaceTests), 플레이어 22/22 PASS.
+- 미검증: 실제 키·마우스 플레이, 지형 연결. PROVISIONAL: 속도 5, 대시 4m/0.24s/재사용 0.6s, PPU 20, 커서 조준.
+- Notion(비공개 초안): https://app.notion.com/p/430e0826c84c811a874ef2a682667ebc
+
+### 아트 방향 갱신 (2026-12-08, 위 "아트 스킨 준비" 이후)
+- 디렉터 피드백: KUBIKOS 큐브 지형(칸마다 테두리)과 둥근 나무는 "별로". 둥근 형태를 없애고, 둥근 느낌은 작은 큐브 여러 개로 낸다.
+- 새 후보: 단색 지형 + `Assets/03.Art/Runtime/VoxelPropMesh.cs`(나무·돌·꽃). 증거 `20261208-art-skin/06~09`. **미리보기만이며 `DioramaSkin` 은 아직 KUBIKOS 방식 그대로**(디렉터 확인 대기).
+- 남은 흠: 나무 밑동 아래 네모 구멍, 그림자 속 밝은 선, 산이 단색.
