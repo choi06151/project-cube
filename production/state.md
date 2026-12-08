@@ -223,3 +223,6 @@ PRD §4의 검증 기준 1, 2를 첫 테스트로 만든다. 게임 규칙 변�
 - KUBIKOS 사용법: URP 프리팹만 쓴다. 단 `Animmal (URP)/Cloud` 셰이더는 이 환경에서 검게 나옴 → 시안은 복셀 큐브 구름으로 대체. 데모 씬 일부는 Missing Prefab 오류(에셋 자체 문제, 이번 작업과 무관).
 - 캡처 주의: MCP `game_view source=camera`는 불투명 메시를 못 그림 → `eval`로 RenderTexture에 `Camera.Render()` 후 PNG 저장. 빌드 직후 첫 렌더는 셰이더 컴파일 전이라 일부 오브젝트가 빠짐(2회 예열 후 캡처).
 - 미검증/한계: 테스트 없음(시각 시안). 큐브 회전·모서리 넘기·카메라 전환은 이 시안에 없음. 지형은 직각 계단뿐(곡면 표현 미구현). 다음: 시나리오 A(높은 이웃+능선 횡단) 장면, 곡면 표현 방법 결정.
+
+## Git (2026-12-08)
+- 첫 커밋 8ce3c0d 후 비공개 저장소 https://github.com/choi06151/project-cube (main)로 푸시. .gitignore(Unity 표준 + .claude/settings.local.json, csproj/sln), .gitattributes(텍스트 정규화, UnityYAMLMerge). 비밀값 스캔 결과 없음, 20MB 초과 파일 없음(LFS 불필요).

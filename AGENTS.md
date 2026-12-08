@@ -7,7 +7,8 @@
 - 위치: `C:\Users\choi0\Desktop\Projects\UnityPluginTest` (Windows, PowerShell)
 - Unity 6000.3.22f1, URP(2D Renderer 에셋 사용), Unity Test Framework 1.6.0, 2D Aseprite Importer 3.0.2.
 - 사용자는 **게임 디렉터**: 게임 규칙, 아트 방향, 비용·범위를 결정한다.
-- 버전관리(Git 등)가 **없다.** 지우거나 덮어쓰기 전에 대상을 확인한다.
+- Git 사용(2026-12-08 시작): 원격 `https://github.com/choi06151/project-cube`(비공개), 브랜치 `main`. `.gitignore`·`.gitattributes` 설정됨.
+  푸시는 §6에 따라 사용자 결정이다(요청 없이 푸시하지 않는다). 그래도 지우거나 덮어쓰기 전에 대상을 확인한다.
   변경 전 기준선 해시: `production/evidence/baseline-2026-12-08-hashes.txt`.
 
 ## 2. 먼저 읽을 것 (순서대로)
