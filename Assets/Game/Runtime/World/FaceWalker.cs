@@ -1,0 +1,110 @@
+using System;
+
+namespace CUBE.World
+{
+    /// <summary>
+    /// 한 면 위를 걸을 때 설 수 있는 바닥을 찾는다. 높이는 면 좌표의 h(발 높이 = 딛은 칸의 h + 1)다.
+    /// </summary>
+    public sealed class FaceWalker
+    {
+        // PROVISIONAL(확정 아님): 보행 시험 수치.
+        private const int MaxClimb = 1;
+        private const int MaxDrop = 3;
+        private const int Headroom = 2;
+        private const float FootRadius = 0.35f;
+
+        private readonly FaceFrame _frame;
+        private readonly Func<Int3, bool> _isSolidWorldCell;
+
+        /// <param name="frame">걷는 면의 좌표계.</param>
+        /// <param name="isSolidWorldCell">월드 칸이 고체인가. 월드 안의 칸만 물어본다.</param>
+        public FaceWalker(FaceFrame frame, Func<Int3, bool> isSolidWorldCell)
+        {
+            _frame = frame ?? throw new ArgumentNullException(nameof(frame));
+            _isSolidWorldCell = isSolidWorldCell ?? throw new ArgumentNullException(nameof(isSolidWorldCell));
+        }
+
+        /// <summary>
+        /// 발 높이 <paramref name="feet"/> 에서 (u, v) 로 옮겨 설 수 있는가. 발자국의 네 모서리가 모두 바닥을 가져야 한다.
+        /// </summary>
+        public bool TryStand(float u, float v, int feet, out int newFeet)
+        {
+            newFeet = 0;
+            for (int corner = 0; corner < 4; corner++)
+            {
+                float cornerU = u + (corner % 2 == 0 ? -FootRadius : FootRadius);
+                float cornerV = v + (corner < 2 ? -FootRadius : FootRadius);
+                if (!TryFindStep((int)Math.Floor(cornerU), (int)Math.Floor(cornerV), feet, out int floor))
+                {
+                    newFeet = 0;
+                    return false;
+                }
+
+                newFeet = Math.Max(newFeet, floor);
+            }
+
+            return true;
+        }
+
+        /// <summary>열 (u, v) 에서 바깥에서부터 처음 만나는 바닥.</summary>
+        public bool TryFindSurface(int u, int v, out int feet)
+        {
+            if (IsOnFace(u, v))
+            {
+                for (int h = _frame.Size - 1; h >= 0; h--)
+                {
+                    if (IsSolid(u, h, v))
+                    {
+                        feet = h + 1;
+                        return true;
+                    }
+                }
+            }
+
+            feet = 0;
+            return false;
+        }
+
+        private bool TryFindStep(int u, int v, int feet, out int floor)
+        {
+            if (IsOnFace(u, v))
+            {
+                int standing = feet - 1;
+                for (int h = standing + MaxClimb; h >= standing - MaxDrop; h--)
+                {
+                    if (IsSolid(u, h, v) && HasHeadroom(u, h, v))
+                    {
+                        floor = h + 1;
+                        return true;
+                    }
+                }
+            }
+
+            floor = 0;
+            return false;
+        }
+
+        private bool HasHeadroom(int u, int h, int v)
+        {
+            for (int i = 1; i <= Headroom; i++)
+            {
+                if (IsSolid(u, h + i, v))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private bool IsOnFace(int u, int v)
+        {
+            return (uint)u < _frame.Size && (uint)v < _frame.Size;
+        }
+
+        private bool IsSolid(int u, int h, int v)
+        {
+            return (uint)h < _frame.Size && _isSolidWorldCell(_frame.ToWorldCell(new Int3(u, h, v)));
+        }
+    }
+}

@@ -1,0 +1,429 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="63" result="Passed" total="63" passed="63" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-08 08:55:22Z" end-time="2026-12-08 08:55:26Z" duration="3.6823284">
+  <test-suite type="TestSuite" id="1000" name="UnityPluginTest" fullname="UnityPluginTest" runstate="Runnable" testcasecount="63" result="Passed" start-time="2026-12-08 08:55:22Z" end-time="2026-12-08 08:55:26Z" duration="3.682328" total="63" passed="63" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1072" name="CUBE.Tests.EditMode.dll" fullname="C:/Users/choi0/AppData/Local/cube-batch/UnityPluginTest/Library/ScriptAssemblies/CUBE.Tests.EditMode.dll" runstate="Runnable" testcasecount="63" result="Passed" start-time="2026-12-08 08:55:22Z" end-time="2026-12-08 08:55:26Z" duration="3.670883" total="63" passed="63" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="64628" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1073" name="CUBE" fullname="CUBE" runstate="Runnable" testcasecount="63" result="Passed" start-time="2026-12-08 08:55:22Z" end-time="2026-12-08 08:55:26Z" duration="3.669914" total="63" passed="63" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1074" name="Tests" fullname="CUBE.Tests" runstate="Runnable" testcasecount="63" result="Passed" start-time="2026-12-08 08:55:22Z" end-time="2026-12-08 08:55:26Z" duration="3.669781" total="63" passed="63" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1075" name="EditMode" fullname="CUBE.Tests.EditMode" runstate="Runnable" testcasecount="63" result="Passed" start-time="2026-12-08 08:55:22Z" end-time="2026-12-08 08:55:26Z" duration="3.669453" total="63" passed="63" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1001" name="CubePlacementTests" fullname="CUBE.Tests.EditMode.CubePlacementTests" classname="CUBE.Tests.EditMode.CubePlacementTests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-08 08:55:22Z" end-time="2026-12-08 08:55:23Z" duration="0.156516" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1002" name="CreateInitial_HasTwentySevenSlots_WithCoreAtCenter" fullname="CUBE.Tests.EditMode.CubePlacementTests.CreateInitial_HasTwentySevenSlots_WithCoreAtCenter" methodname="CreateInitial_HasTwentySevenSlots_WithCoreAtCenter" classname="CUBE.Tests.EditMode.CubePlacementTests" runstate="Runnable" seed="641629407" result="Passed" start-time="2026-12-08 08:55:22Z" end-time="2026-12-08 08:55:22Z" duration="0.031030" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1005" name="RotateLayer_ChangesPlacement_ForEveryAxisAndLayer" fullname="CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_ChangesPlacement_ForEveryAxisAndLayer" methodname="RotateLayer_ChangesPlacement_ForEveryAxisAndLayer" classname="CUBE.Tests.EditMode.CubePlacementTests" runstate="Runnable" seed="576039899" result="Passed" start-time="2026-12-08 08:55:22Z" end-time="2026-12-08 08:55:22Z" duration="0.003894" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1012" name="RotateLayer_DoesNotChangeTheOriginalPlacement" fullname="CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_DoesNotChangeTheOriginalPlacement" methodname="RotateLayer_DoesNotChangeTheOriginalPlacement" classname="CUBE.Tests.EditMode.CubePlacementTests" runstate="Runnable" seed="1245238777" result="Passed" start-time="2026-12-08 08:55:22Z" end-time="2026-12-08 08:55:22Z" duration="0.001767" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1003" name="RotateLayer_FourQuarterTurns_RestoresPlacement_ForEveryAxisAndLayer" fullname="CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_FourQuarterTurns_RestoresPlacement_ForEveryAxisAndLayer" methodname="RotateLayer_FourQuarterTurns_RestoresPlacement_ForEveryAxisAndLayer" classname="CUBE.Tests.EditMode.CubePlacementTests" runstate="Runnable" seed="199333507" result="Passed" start-time="2026-12-08 08:55:22Z" end-time="2026-12-08 08:55:22Z" duration="0.002286" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1013" name="RotateLayer_InvalidLayerIndex_Throws" fullname="CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_InvalidLayerIndex_Throws" methodname="RotateLayer_InvalidLayerIndex_Throws" classname="CUBE.Tests.EditMode.CubePlacementTests" runstate="Runnable" seed="68680426" result="Passed" start-time="2026-12-08 08:55:22Z" end-time="2026-12-08 08:55:22Z" duration="0.009283" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1010" name="RotateLayer_ManyRandomTurns_KeepsTwentySevenDistinctPositions" fullname="CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_ManyRandomTurns_KeepsTwentySevenDistinctPositions" methodname="RotateLayer_ManyRandomTurns_KeepsTwentySevenDistinctPositions" classname="CUBE.Tests.EditMode.CubePlacementTests" runstate="Runnable" seed="843833064" result="Passed" start-time="2026-12-08 08:55:22Z" end-time="2026-12-08 08:55:23Z" duration="0.052735" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1011" name="RotateLayer_ManyRandomTurns_ThenReversed_RestoresPlacement" fullname="CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_ManyRandomTurns_ThenReversed_RestoresPlacement" methodname="RotateLayer_ManyRandomTurns_ThenReversed_RestoresPlacement" classname="CUBE.Tests.EditMode.CubePlacementTests" runstate="Runnable" seed="1248865654" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.003855" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1008" name="RotateLayer_MiddleLayer_KeepsCoreAtCenterButTurnsIt" fullname="CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_MiddleLayer_KeepsCoreAtCenterButTurnsIt" methodname="RotateLayer_MiddleLayer_KeepsCoreAtCenterButTurnsIt" classname="CUBE.Tests.EditMode.CubePlacementTests" runstate="Runnable" seed="777548510" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.001932" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1006" name="RotateLayer_MovesSlotToExpectedPosition" fullname="CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_MovesSlotToExpectedPosition" methodname="RotateLayer_MovesSlotToExpectedPosition" classname="CUBE.Tests.EditMode.CubePlacementTests" runstate="Runnable" seed="1193215951" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.001208" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1007" name="RotateLayer_OnlyMovesTheTurnedLayer" fullname="CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_OnlyMovesTheTurnedLayer" methodname="RotateLayer_OnlyMovesTheTurnedLayer" classname="CUBE.Tests.EditMode.CubePlacementTests" runstate="Runnable" seed="1797104977" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.001086" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1009" name="RotateLayer_OuterLayer_LeavesCoreUntouched" fullname="CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_OuterLayer_LeavesCoreUntouched" methodname="RotateLayer_OuterLayer_LeavesCoreUntouched" classname="CUBE.Tests.EditMode.CubePlacementTests" runstate="Runnable" seed="1531369688" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000470" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1004" name="RotateLayer_ThenOppositeTurn_RestoresPlacement_ForEveryAxisAndLayer" fullname="CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_ThenOppositeTurn_RestoresPlacement_ForEveryAxisAndLayer" methodname="RotateLayer_ThenOppositeTurn_RestoresPlacement_ForEveryAxisAndLayer" classname="CUBE.Tests.EditMode.CubePlacementTests" runstate="Runnable" seed="1717443082" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000234" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1014" name="FaceWalkTests" fullname="CUBE.Tests.EditMode.FaceWalkTests" classname="CUBE.Tests.EditMode.FaceWalkTests" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.068306" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1015" name="ForNormal_EveryFace_HasRightHandedAxes" fullname="CUBE.Tests.EditMode.FaceWalkTests.ForNormal_EveryFace_HasRightHandedAxes" methodname="ForNormal_EveryFace_HasRightHandedAxes" classname="CUBE.Tests.EditMode.FaceWalkTests" runstate="Runnable" seed="717544642" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000883" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1016" name="ForNormal_NotAUnitAxis_Throws" fullname="CUBE.Tests.EditMode.FaceWalkTests.ForNormal_NotAUnitAxis_Throws" methodname="ForNormal_NotAUnitAxis_Throws" classname="CUBE.Tests.EditMode.FaceWalkTests" runstate="Runnable" seed="1491994569" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000376" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1018" name="ToWorldCell_ThenToFaceCell_RoundTripsEveryCell" fullname="CUBE.Tests.EditMode.FaceWalkTests.ToWorldCell_ThenToFaceCell_RoundTripsEveryCell" methodname="ToWorldCell_ThenToFaceCell_RoundTripsEveryCell" classname="CUBE.Tests.EditMode.FaceWalkTests" runstate="Runnable" seed="619509676" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.060659" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1017" name="ToWorldCell_TopHeight_LandsOnThatOuterFace" fullname="CUBE.Tests.EditMode.FaceWalkTests.ToWorldCell_TopHeight_LandsOnThatOuterFace" methodname="ToWorldCell_TopHeight_LandsOnThatOuterFace" classname="CUBE.Tests.EditMode.FaceWalkTests" runstate="Runnable" seed="1651935775" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.001870" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1024" name="TryFindSurface_ReturnsTopmostFloor" fullname="CUBE.Tests.EditMode.FaceWalkTests.TryFindSurface_ReturnsTopmostFloor" methodname="TryFindSurface_ReturnsTopmostFloor" classname="CUBE.Tests.EditMode.FaceWalkTests" runstate="Runnable" seed="44228158" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000940" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1020" name="TryStand_ClimbsOneStepButNotTwo" fullname="CUBE.Tests.EditMode.FaceWalkTests.TryStand_ClimbsOneStepButNotTwo" methodname="TryStand_ClimbsOneStepButNotTwo" classname="CUBE.Tests.EditMode.FaceWalkTests" runstate="Runnable" seed="747233281" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000469" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1021" name="TryStand_DropsThreeButNotFour" fullname="CUBE.Tests.EditMode.FaceWalkTests.TryStand_DropsThreeButNotFour" methodname="TryStand_DropsThreeButNotFour" classname="CUBE.Tests.EditMode.FaceWalkTests" runstate="Runnable" seed="1864133333" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000239" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1019" name="TryStand_FlatGround_WorksOnEveryFace" fullname="CUBE.Tests.EditMode.FaceWalkTests.TryStand_FlatGround_WorksOnEveryFace" methodname="TryStand_FlatGround_WorksOnEveryFace" classname="CUBE.Tests.EditMode.FaceWalkTests" runstate="Runnable" seed="611154386" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000493" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1023" name="TryStand_FootprintHangingOffTheFace_IsBlocked" fullname="CUBE.Tests.EditMode.FaceWalkTests.TryStand_FootprintHangingOffTheFace_IsBlocked" methodname="TryStand_FootprintHangingOffTheFace_IsBlocked" classname="CUBE.Tests.EditMode.FaceWalkTests" runstate="Runnable" seed="812017923" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000218" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1022" name="TryStand_NeedsTwoCellsOfHeadroom" fullname="CUBE.Tests.EditMode.FaceWalkTests.TryStand_NeedsTwoCellsOfHeadroom" methodname="TryStand_NeedsTwoCellsOfHeadroom" classname="CUBE.Tests.EditMode.FaceWalkTests" runstate="Runnable" seed="380185565" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000188" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1025" name="GameRunTests" fullname="CUBE.Tests.EditMode.GameRunTests" classname="CUBE.Tests.EditMode.GameRunTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.001867" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1028" name="AfterBeginExploration_CannotResetSeed" fullname="CUBE.Tests.EditMode.GameRunTests.AfterBeginExploration_CannotResetSeed" methodname="AfterBeginExploration_CannotResetSeed" classname="CUBE.Tests.EditMode.GameRunTests" runstate="Runnable" seed="294307926" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000436" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1029" name="BeginExploration_Twice_StaysExploring" fullname="CUBE.Tests.EditMode.GameRunTests.BeginExploration_Twice_StaysExploring" methodname="BeginExploration_Twice_StaysExploring" classname="CUBE.Tests.EditMode.GameRunTests" runstate="Runnable" seed="21973150" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000127" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1030" name="NewGame_AfterExploring_StartsFreshWithNewSeed_AndUnlocksReset" fullname="CUBE.Tests.EditMode.GameRunTests.NewGame_AfterExploring_StartsFreshWithNewSeed_AndUnlocksReset" methodname="NewGame_AfterExploring_StartsFreshWithNewSeed_AndUnlocksReset" classname="CUBE.Tests.EditMode.GameRunTests" runstate="Runnable" seed="264608309" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000134" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1026" name="NewRun_HasSeed_NotExploring_AndCanReset" fullname="CUBE.Tests.EditMode.GameRunTests.NewRun_HasSeed_NotExploring_AndCanReset" methodname="NewRun_HasSeed_NotExploring_AndCanReset" classname="CUBE.Tests.EditMode.GameRunTests" runstate="Runnable" seed="933799246" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000090" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1027" name="TryResetSeed_BeforeExploring_ChangesTheSeed" fullname="CUBE.Tests.EditMode.GameRunTests.TryResetSeed_BeforeExploring_ChangesTheSeed" methodname="TryResetSeed_BeforeExploring_ChangesTheSeed" classname="CUBE.Tests.EditMode.GameRunTests" runstate="Runnable" seed="482157345" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000116" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1031" name="OrientationTests" fullname="CUBE.Tests.EditMode.OrientationTests" classname="CUBE.Tests.EditMode.OrientationTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.002156" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1035" name="Rotation_FourQuarterTurns_IsIdentityForEveryAxis" fullname="CUBE.Tests.EditMode.OrientationTests.Rotation_FourQuarterTurns_IsIdentityForEveryAxis" methodname="Rotation_FourQuarterTurns_IsIdentityForEveryAxis" classname="CUBE.Tests.EditMode.OrientationTests" runstate="Runnable" seed="1587076666" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000538" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1036" name="Rotation_NegativeTurn_IsInverseOfPositiveTurn" fullname="CUBE.Tests.EditMode.OrientationTests.Rotation_NegativeTurn_IsInverseOfPositiveTurn" methodname="Rotation_NegativeTurn_IsInverseOfPositiveTurn" classname="CUBE.Tests.EditMode.OrientationTests" runstate="Runnable" seed="1431739007" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000323" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1032" name="Rotation_OneQuarterTurnAboutX_MapsYToZ" fullname="CUBE.Tests.EditMode.OrientationTests.Rotation_OneQuarterTurnAboutX_MapsYToZ" methodname="Rotation_OneQuarterTurnAboutX_MapsYToZ" classname="CUBE.Tests.EditMode.OrientationTests" runstate="Runnable" seed="1991545829" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000138" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1033" name="Rotation_OneQuarterTurnAboutY_MapsZToX" fullname="CUBE.Tests.EditMode.OrientationTests.Rotation_OneQuarterTurnAboutY_MapsZToX" methodname="Rotation_OneQuarterTurnAboutY_MapsZToX" classname="CUBE.Tests.EditMode.OrientationTests" runstate="Runnable" seed="904586342" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000122" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1034" name="Rotation_OneQuarterTurnAboutZ_MapsXToY" fullname="CUBE.Tests.EditMode.OrientationTests.Rotation_OneQuarterTurnAboutZ_MapsXToY" methodname="Rotation_OneQuarterTurnAboutZ_MapsXToY" classname="CUBE.Tests.EditMode.OrientationTests" runstate="Runnable" seed="1403315906" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000111" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1037" name="Then_WithInverse_IsIdentity" fullname="CUBE.Tests.EditMode.OrientationTests.Then_WithInverse_IsIdentity" methodname="Then_WithInverse_IsIdentity" classname="CUBE.Tests.EditMode.OrientationTests" runstate="Runnable" seed="1863153452" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000123" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1038" name="SlotCellMapperTests" fullname="CUBE.Tests.EditMode.SlotCellMapperTests" classname="CUBE.Tests.EditMode.SlotCellMapperTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.034798" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1039" name="InitialPlacement_MapsEveryCellToItself" fullname="CUBE.Tests.EditMode.SlotCellMapperTests.InitialPlacement_MapsEveryCellToItself" methodname="InitialPlacement_MapsEveryCellToItself" classname="CUBE.Tests.EditMode.SlotCellMapperTests" runstate="Runnable" seed="1566214347" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.006135" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1040" name="RotatedPlacement_MapsKnownCellToExpectedSourceCell" fullname="CUBE.Tests.EditMode.SlotCellMapperTests.RotatedPlacement_MapsKnownCellToExpectedSourceCell" methodname="RotatedPlacement_MapsKnownCellToExpectedSourceCell" classname="CUBE.Tests.EditMode.SlotCellMapperTests" runstate="Runnable" seed="728945162" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000236" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1043" name="ScrambledPlacement_KeepsNeighborsInsideASlotAdjacent" fullname="CUBE.Tests.EditMode.SlotCellMapperTests.ScrambledPlacement_KeepsNeighborsInsideASlotAdjacent" methodname="ScrambledPlacement_KeepsNeighborsInsideASlotAdjacent" classname="CUBE.Tests.EditMode.SlotCellMapperTests" runstate="Runnable" seed="1169908706" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.011484" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1041" name="ScrambledPlacement_MapsCellsOneToOne" fullname="CUBE.Tests.EditMode.SlotCellMapperTests.ScrambledPlacement_MapsCellsOneToOne" methodname="ScrambledPlacement_MapsCellsOneToOne" classname="CUBE.Tests.EditMode.SlotCellMapperTests" runstate="Runnable" seed="406338532" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.002945" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1042" name="ScrambledPlacement_TerrainMovesWithItsSlot" fullname="CUBE.Tests.EditMode.SlotCellMapperTests.ScrambledPlacement_TerrainMovesWithItsSlot" methodname="ScrambledPlacement_TerrainMovesWithItsSlot" classname="CUBE.Tests.EditMode.SlotCellMapperTests" runstate="Runnable" seed="812695054" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.004052" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1044" name="ScrambledThenRestored_MapsEveryCellToItself" fullname="CUBE.Tests.EditMode.SlotCellMapperTests.ScrambledThenRestored_MapsEveryCellToItself" methodname="ScrambledThenRestored_MapsEveryCellToItself" classname="CUBE.Tests.EditMode.SlotCellMapperTests" runstate="Runnable" seed="841826235" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.008200" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1045" name="WorldCellToSourceCell_OutsideWorld_Throws" fullname="CUBE.Tests.EditMode.SlotCellMapperTests.WorldCellToSourceCell_OutsideWorld_Throws" methodname="WorldCellToSourceCell_OutsideWorld_Throws" classname="CUBE.Tests.EditMode.SlotCellMapperTests" runstate="Runnable" seed="1803956654" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000475" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1046" name="StartLightTests" fullname="CUBE.Tests.EditMode.StartLightTests" classname="CUBE.Tests.EditMode.StartLightTests" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.026955" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1056" name="AfterManyRandomTurns_SlotUnderLight_IsAlwaysTheSlotLocatedAtTheLightCell" fullname="CUBE.Tests.EditMode.StartLightTests.AfterManyRandomTurns_SlotUnderLight_IsAlwaysTheSlotLocatedAtTheLightCell" methodname="AfterManyRandomTurns_SlotUnderLight_IsAlwaysTheSlotLocatedAtTheLightCell" classname="CUBE.Tests.EditMode.StartLightTests" runstate="Runnable" seed="1577871891" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.001704" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1049" name="ForSeed_Cell_IsAlwaysOnAFaceTheCameraSees_TopOrFrontSides" fullname="CUBE.Tests.EditMode.StartLightTests.ForSeed_Cell_IsAlwaysOnAFaceTheCameraSees_TopOrFrontSides" methodname="ForSeed_Cell_IsAlwaysOnAFaceTheCameraSees_TopOrFrontSides" classname="CUBE.Tests.EditMode.StartLightTests" runstate="Runnable" seed="387185983" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.003756" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1048" name="ForSeed_Cell_IsInsideCube_AndNeverTheCore" fullname="CUBE.Tests.EditMode.StartLightTests.ForSeed_Cell_IsInsideCube_AndNeverTheCore" methodname="ForSeed_Cell_IsInsideCube_AndNeverTheCore" classname="CUBE.Tests.EditMode.StartLightTests" runstate="Runnable" seed="964196168" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.017234" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1052" name="ForSeed_ConsecutiveSeeds_ChangeTheCell" fullname="CUBE.Tests.EditMode.StartLightTests.ForSeed_ConsecutiveSeeds_ChangeTheCell" methodname="ForSeed_ConsecutiveSeeds_ChangeTheCell" classname="CUBE.Tests.EditMode.StartLightTests" runstate="Runnable" seed="1225463460" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000573" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1051" name="ForSeed_DifferentSeeds_ReachAllNineteenVisibleCells" fullname="CUBE.Tests.EditMode.StartLightTests.ForSeed_DifferentSeeds_ReachAllNineteenVisibleCells" methodname="ForSeed_DifferentSeeds_ReachAllNineteenVisibleCells" classname="CUBE.Tests.EditMode.StartLightTests" runstate="Runnable" seed="1087141553" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000455" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1047" name="ForSeed_SameSeed_GivesSameCell" fullname="CUBE.Tests.EditMode.StartLightTests.ForSeed_SameSeed_GivesSameCell" methodname="ForSeed_SameSeed_GivesSameCell" classname="CUBE.Tests.EditMode.StartLightTests" runstate="Runnable" seed="1951301430" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000189" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1053" name="InitialPlacement_SlotUnderLight_IsTheSlotAtTheLightCell" fullname="CUBE.Tests.EditMode.StartLightTests.InitialPlacement_SlotUnderLight_IsTheSlotAtTheLightCell" methodname="InitialPlacement_SlotUnderLight_IsTheSlotAtTheLightCell" classname="CUBE.Tests.EditMode.StartLightTests" runstate="Runnable" seed="144464263" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000158" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1050" name="IsOnVisibleFace_MatchesTopAndTwoFrontSides" fullname="CUBE.Tests.EditMode.StartLightTests.IsOnVisibleFace_MatchesTopAndTwoFrontSides" methodname="IsOnVisibleFace_MatchesTopAndTwoFrontSides" classname="CUBE.Tests.EditMode.StartLightTests" runstate="Runnable" seed="956589566" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000457" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1057" name="RotateAndReverse_RestoresSlotUnderLight" fullname="CUBE.Tests.EditMode.StartLightTests.RotateAndReverse_RestoresSlotUnderLight" methodname="RotateAndReverse_RestoresSlotUnderLight" classname="CUBE.Tests.EditMode.StartLightTests" runstate="Runnable" seed="1013731508" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000238" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1055" name="RotateLayerNotContainingLightCell_KeepsSlotUnderLight" fullname="CUBE.Tests.EditMode.StartLightTests.RotateLayerNotContainingLightCell_KeepsSlotUnderLight" methodname="RotateLayerNotContainingLightCell_KeepsSlotUnderLight" classname="CUBE.Tests.EditMode.StartLightTests" runstate="Runnable" seed="356362562" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000335" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1054" name="RotateLayerThroughLightCell_ChangesSlotUnderLight" fullname="CUBE.Tests.EditMode.StartLightTests.RotateLayerThroughLightCell_ChangesSlotUnderLight" methodname="RotateLayerThroughLightCell_ChangesSlotUnderLight" classname="CUBE.Tests.EditMode.StartLightTests" runstate="Runnable" seed="52266360" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000329" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1058" name="TerrainFieldTests" fullname="CUBE.Tests.EditMode.TerrainFieldTests" classname="CUBE.Tests.EditMode.TerrainFieldTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:26Z" duration="3.369174" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1067" name="Caves_ConnectTheSurfaceToTheInterior" fullname="CUBE.Tests.EditMode.TerrainFieldTests.Caves_ConnectTheSurfaceToTheInterior" methodname="Caves_ConnectTheSurfaceToTheInterior" classname="CUBE.Tests.EditMode.TerrainFieldTests" runstate="Runnable" seed="400804731" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.096219" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1064" name="InitialPlacement_SlotSeams_HaveNoArtificialStep" fullname="CUBE.Tests.EditMode.TerrainFieldTests.InitialPlacement_SlotSeams_HaveNoArtificialStep" methodname="InitialPlacement_SlotSeams_HaveNoArtificialStep" classname="CUBE.Tests.EditMode.TerrainFieldTests" runstate="Runnable" seed="9195221" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.405602" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1060" name="IsSolid_DifferentSeeds_GiveDifferentTerrain" fullname="CUBE.Tests.EditMode.TerrainFieldTests.IsSolid_DifferentSeeds_GiveDifferentTerrain" methodname="IsSolid_DifferentSeeds_GiveDifferentTerrain" classname="CUBE.Tests.EditMode.TerrainFieldTests" runstate="Runnable" seed="1618883862" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.028519" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1061" name="IsSolid_OutsideTheCube_IsAlwaysAir" fullname="CUBE.Tests.EditMode.TerrainFieldTests.IsSolid_OutsideTheCube_IsAlwaysAir" methodname="IsSolid_OutsideTheCube_IsAlwaysAir" classname="CUBE.Tests.EditMode.TerrainFieldTests" runstate="Runnable" seed="2061861846" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:23Z" duration="0.000408" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1059" name="IsSolid_SameSeed_GivesIdenticalGrid" fullname="CUBE.Tests.EditMode.TerrainFieldTests.IsSolid_SameSeed_GivesIdenticalGrid" methodname="IsSolid_SameSeed_GivesIdenticalGrid" classname="CUBE.Tests.EditMode.TerrainFieldTests" runstate="Runnable" seed="1453666973" result="Passed" start-time="2026-12-08 08:55:23Z" end-time="2026-12-08 08:55:24Z" duration="1.124527" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1066" name="ManyRandomTurns_ThenReversed_RestoresEveryCell" fullname="CUBE.Tests.EditMode.TerrainFieldTests.ManyRandomTurns_ThenReversed_RestoresEveryCell" methodname="ManyRandomTurns_ThenReversed_RestoresEveryCell" classname="CUBE.Tests.EditMode.TerrainFieldTests" runstate="Runnable" seed="1006230316" result="Passed" start-time="2026-12-08 08:55:24Z" end-time="2026-12-08 08:55:24Z" duration="0.055572" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1063" name="ReliefAt_IsWithinRange_AndNeverStepsMoreThanOneBetweenNeighbors" fullname="CUBE.Tests.EditMode.TerrainFieldTests.ReliefAt_IsWithinRange_AndNeverStepsMoreThanOneBetweenNeighbors" methodname="ReliefAt_IsWithinRange_AndNeverStepsMoreThanOneBetweenNeighbors" classname="CUBE.Tests.EditMode.TerrainFieldTests" runstate="Runnable" seed="1144130803" result="Passed" start-time="2026-12-08 08:55:24Z" end-time="2026-12-08 08:55:25Z" duration="0.876965" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1065" name="RotateLayer_TerrainMovesWithItsSlot_ForEveryAxisAndLayer" fullname="CUBE.Tests.EditMode.TerrainFieldTests.RotateLayer_TerrainMovesWithItsSlot_ForEveryAxisAndLayer" methodname="RotateLayer_TerrainMovesWithItsSlot_ForEveryAxisAndLayer" classname="CUBE.Tests.EditMode.TerrainFieldTests" runstate="Runnable" seed="1049828015" result="Passed" start-time="2026-12-08 08:55:25Z" end-time="2026-12-08 08:55:26Z" duration="0.742468" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1062" name="Terrain_IsMostlySolidInside_WithCavesAndSurfaceRelief" fullname="CUBE.Tests.EditMode.TerrainFieldTests.Terrain_IsMostlySolidInside_WithCavesAndSurfaceRelief" methodname="Terrain_IsMostlySolidInside_WithCavesAndSurfaceRelief" classname="CUBE.Tests.EditMode.TerrainFieldTests" runstate="Runnable" seed="1389059330" result="Passed" start-time="2026-12-08 08:55:26Z" end-time="2026-12-08 08:55:26Z" duration="0.036943" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1068" name="TerrainTests" fullname="CUBE.Tests.EditMode.TerrainTests" classname="CUBE.Tests.EditMode.TerrainTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-08 08:55:26Z" end-time="2026-12-08 08:55:26Z" duration="0.007616" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1070" name="Generate_DifferentSeeds_ProduceDifferentFields" fullname="CUBE.Tests.EditMode.TerrainTests.Generate_DifferentSeeds_ProduceDifferentFields" methodname="Generate_DifferentSeeds_ProduceDifferentFields" classname="CUBE.Tests.EditMode.TerrainTests" runstate="Runnable" seed="1256212531" result="Passed" start-time="2026-12-08 08:55:26Z" end-time="2026-12-08 08:55:26Z" duration="0.000726" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1069" name="Generate_SameSeed_ProducesIdenticalField" fullname="CUBE.Tests.EditMode.TerrainTests.Generate_SameSeed_ProducesIdenticalField" methodname="Generate_SameSeed_ProducesIdenticalField" classname="CUBE.Tests.EditMode.TerrainTests" runstate="Runnable" seed="504779793" result="Passed" start-time="2026-12-08 08:55:26Z" end-time="2026-12-08 08:55:26Z" duration="0.000338" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1071" name="InitialPlacement_SlotSeams_HaveNoArtificialStep" fullname="CUBE.Tests.EditMode.TerrainTests.InitialPlacement_SlotSeams_HaveNoArtificialStep" methodname="InitialPlacement_SlotSeams_HaveNoArtificialStep" classname="CUBE.Tests.EditMode.TerrainTests" runstate="Runnable" seed="255612727" result="Passed" start-time="2026-12-08 08:55:26Z" end-time="2026-12-08 08:55:26Z" duration="0.001387" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: C:/Users/choi0/AppData/LocalLow/DefaultCompany/UnityPluginTest\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
