@@ -1,0 +1,51 @@
+﻿# Unity generated
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# IDE / solution files (Unity regenerates)
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Build outputs
+*.apk
+*.aab
+*.unitypackage
+*.app
+crashlytics-build.properties
+
+# Unity code-gen / misc
+/Assets/AssetStoreTools*
+sysinfo.txt
+*.log
+
+# Local tooling (secrets / per-machine)
+.claude/settings.local.json
+.env
+.env.*
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

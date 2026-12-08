@@ -1,0 +1,1 @@
+{ "name": "PixelPipeline.Editor", "references": ["PixelPipeline.Runtime"], "includePlatforms": ["Editor"], "autoReferenced": true }

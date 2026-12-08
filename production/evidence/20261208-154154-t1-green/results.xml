@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="3" result="Passed" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-08 06:43:13Z" end-time="2026-12-08 06:43:13Z" duration="0.0347144">
+  <test-suite type="TestSuite" id="1000" name="UnityPluginTest" fullname="UnityPluginTest" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-08 06:43:13Z" end-time="2026-12-08 06:43:13Z" duration="0.034714" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1005" name="CUBE.Tests.EditMode.dll" fullname="C:/Users/choi0/AppData/Local/cube-batch/UnityPluginTest/Library/ScriptAssemblies/CUBE.Tests.EditMode.dll" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-08 06:43:13Z" end-time="2026-12-08 06:43:13Z" duration="0.029302" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="44068" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1006" name="CUBE" fullname="CUBE" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-08 06:43:13Z" end-time="2026-12-08 06:43:13Z" duration="0.028901" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1007" name="Tests" fullname="CUBE.Tests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-08 06:43:13Z" end-time="2026-12-08 06:43:13Z" duration="0.028800" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1008" name="EditMode" fullname="CUBE.Tests.EditMode" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-08 06:43:13Z" end-time="2026-12-08 06:43:13Z" duration="0.028700" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1001" name="TerrainTests" fullname="CUBE.Tests.EditMode.TerrainTests" classname="CUBE.Tests.EditMode.TerrainTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-08 06:43:13Z" end-time="2026-12-08 06:43:13Z" duration="0.027875" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1003" name="Generate_DifferentSeeds_ProduceDifferentFields" fullname="CUBE.Tests.EditMode.TerrainTests.Generate_DifferentSeeds_ProduceDifferentFields" methodname="Generate_DifferentSeeds_ProduceDifferentFields" classname="CUBE.Tests.EditMode.TerrainTests" runstate="Runnable" seed="1053244221" result="Passed" start-time="2026-12-08 06:43:13Z" end-time="2026-12-08 06:43:13Z" duration="0.014400" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1002" name="Generate_SameSeed_ProducesIdenticalField" fullname="CUBE.Tests.EditMode.TerrainTests.Generate_SameSeed_ProducesIdenticalField" methodname="Generate_SameSeed_ProducesIdenticalField" classname="CUBE.Tests.EditMode.TerrainTests" runstate="Runnable" seed="458283891" result="Passed" start-time="2026-12-08 06:43:13Z" end-time="2026-12-08 06:43:13Z" duration="0.000495" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1004" name="InitialPlacement_SlotSeams_HaveNoArtificialStep" fullname="CUBE.Tests.EditMode.TerrainTests.InitialPlacement_SlotSeams_HaveNoArtificialStep" methodname="InitialPlacement_SlotSeams_HaveNoArtificialStep" classname="CUBE.Tests.EditMode.TerrainTests" runstate="Runnable" seed="1294202296" result="Passed" start-time="2026-12-08 06:43:13Z" end-time="2026-12-08 06:43:13Z" duration="0.002104" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: C:/Users/choi0/AppData/LocalLow/DefaultCompany/UnityPluginTest\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

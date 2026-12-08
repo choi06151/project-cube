@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 -28 1680 743" width="1680" height="743">
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#1e1e1e" />
+    </marker>
+  </defs>
+  <rect x="10" y="-28" width="1680" height="743" fill="#ffffff" />
+  <rect x="50" y="200" width="200" height="96" rx="8" ry="8" fill="#a5d8ff" stroke="#1971c2" stroke-width="2" opacity="1" />
+  <rect x="330" y="200" width="200" height="96" rx="8" ry="8" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2" opacity="1" />
+  <rect x="610" y="200" width="200" height="96" rx="8" ry="8" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2" opacity="1" />
+  <rect x="890" y="200" width="200" height="96" rx="8" ry="8" fill="#ffd8a8" stroke="#e8590c" stroke-width="2" opacity="1" />
+  <rect x="1170" y="200" width="200" height="96" rx="8" ry="8" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2" opacity="1" />
+  <rect x="1450" y="200" width="200" height="96" rx="8" ry="8" fill="#ffd8a8" stroke="#e8590c" stroke-width="2" opacity="1" />
+  <rect x="210" y="40" width="400" height="80" rx="8" ry="8" fill="#ffc9c9" stroke="#e03131" stroke-width="2" opacity="1" />
+  <rect x="50" y="480" width="200" height="96" rx="8" ry="8" fill="#d0bfff" stroke="#7048e8" stroke-width="2" opacity="1" />
+  <rect x="330" y="480" width="200" height="96" rx="8" ry="8" fill="#dee2e6" stroke="#495057" stroke-width="2" opacity="1" />
+  <rect x="610" y="480" width="200" height="96" rx="8" ry="8" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2" opacity="1" />
+  <rect x="890" y="480" width="200" height="96" rx="8" ry="8" fill="#ffec99" stroke="#f08c00" stroke-width="2" opacity="1" />
+  <rect x="1170" y="480" width="200" height="96" rx="8" ry="8" fill="#a5d8ff" stroke="#1971c2" stroke-width="2" opacity="1" />
+  <rect x="1450" y="480" width="200" height="96" rx="8" ry="8" fill="#dee2e6" stroke="#495057" stroke-width="2" opacity="1" stroke-dasharray="8 4" />
+  <polyline points="250,248 330,248" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="530,248 610,248" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="810,248 890,248" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="1090,248 1170,248" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="1370,248 1450,248" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="150,200 150,80 210,80" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="430,120 430,200" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="1550,200 1550,160 1270,160 1270,200" fill="none" stroke="#e03131" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="1550,296 1550,360 150,360 150,480" fill="none" stroke="#2f9e44" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="250,528 330,528" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="530,528 610,528" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="810,528 890,528" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="1090,528 1170,528" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="1370,528 1450,528" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="750,480 750,420 1230,420 1230,296" fill="none" stroke="#e03131" stroke-width="2" marker-end="url(#arrowhead)" />
+  <text x="50" y="36" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="24" fill="#1e1e1e" text-anchor="start">
+    <tspan x="50" dy="0">기능 정의서 한 장에서 커밋까지 (Project CUBE 하네스)</tspan>
+  </text>
+  <text x="150" y="244" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="150" dy="0">기능 정의서 한 장</tspan>
+    <tspan x="150" dy="20">(PRD 확정/미정 확인)</tspan>
+  </text>
+  <text x="430" y="234" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="430" dy="0">작업 분해</tspan>
+    <tspan x="430" dy="20">production/state.md</tspan>
+    <tspan x="430" dy="20">(작업 하나만 선택)</tspan>
+  </text>
+  <text x="710" y="244" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="710" dy="0">테스트 먼저 작성</tspan>
+    <tspan x="710" dy="20">(EditMode)</tspan>
+  </text>
+  <text x="990" y="234" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="990" dy="0">verify.ps1 -Batch</tspan>
+    <tspan x="990" dy="20">FAIL 확인 (종료코드 1)</tspan>
+    <tspan x="990" dy="20">증거 폴더 보존</tspan>
+  </text>
+  <text x="1270" y="244" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="1270" dy="0">최소 구현</tspan>
+    <tspan x="1270" dy="20">(Assets/Game/Runtime)</tspan>
+  </text>
+  <text x="1550" y="234" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="1550" dy="0">verify.ps1 -Batch</tspan>
+    <tspan x="1550" dy="20">PASS 확인 (종료코드 0)</tspan>
+    <tspan x="1550" dy="20">증거 폴더 보존</tspan>
+  </text>
+  <text x="410" y="76" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="410" dy="0">사용자 결정 게이트 (게임 디렉터)</tspan>
+    <tspan x="410" dy="20">규칙 · 아트 방향 · 초과 비용 · 파괴적 작업</tspan>
+  </text>
+  <text x="150" y="514" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="150" dy="0">Unity MCP 점검</tspan>
+    <tspan x="150" dy="20">콘솔 전후 비교</tspan>
+    <tspan x="150" dy="20">캡처 확인 (시각 작업만)</tspan>
+  </text>
+  <text x="430" y="514" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="430" dy="0">독립 리뷰 (선택)</tspan>
+    <tspan x="430" dy="20">/code-review 또는</tspan>
+    <tspan x="430" dy="20">서브 에이전트</tspan>
+  </text>
+  <text x="710" y="524" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="710" dy="0">완료 조건 점검</tspan>
+    <tspan x="710" dy="20">AGENTS.md §5</tspan>
+  </text>
+  <text x="990" y="514" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="990" dy="0">state.md 갱신</tspan>
+    <tspan x="990" dy="20">통과 검사 · 변경 파일</tspan>
+    <tspan x="990" dy="20">증거 경로 · 다음 명령</tspan>
+  </text>
+  <text x="1270" y="514" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="1270" dy="0">커밋 (현재 Git 없음)</tspan>
+    <tspan x="1270" dy="20">= state.md 갱신 +</tspan>
+    <tspan x="1270" dy="20">증거 폴더 확정</tspan>
+  </text>
+  <text x="1550" y="524" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="1550" dy="0">Git 도입 후에만</tspan>
+    <tspan x="1550" dy="20">git commit</tspan>
+  </text>
+  <text x="290" y="229" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="13" fill="#495057" text-anchor="middle">
+    <tspan x="290" dy="0">범위 안</tspan>
+  </text>
+  <text x="1130" y="229" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="13" fill="#495057" text-anchor="middle">
+    <tspan x="1130" dy="0">테스트 FAIL</tspan>
+  </text>
+  <text x="1410" y="229" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="13" fill="#495057" text-anchor="middle">
+    <tspan x="1410" dy="0">구현 완료</tspan>
+  </text>
+  <text x="150" y="153" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="13" fill="#e03131" text-anchor="middle">
+    <tspan x="150" dy="0">범위 밖 변경?</tspan>
+  </text>
+  <text x="471" y="155" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="13" fill="#e03131" text-anchor="middle">
+    <tspan x="471" dy="0">결정 후</tspan>
+  </text>
+  <text x="1390" y="147" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="13" fill="#e03131" text-anchor="middle">
+    <tspan x="1390" dy="0">FAIL이면 수정 반복</tspan>
+  </text>
+  <text x="1588" y="333" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="13" fill="#2f9e44" text-anchor="middle">
+    <tspan x="1588" dy="0">PASS</tspan>
+  </text>
+  <text x="850" y="509" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="13" fill="#495057" text-anchor="middle">
+    <tspan x="850" dy="0">충족</tspan>
+  </text>
+  <text x="1410" y="509" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="13" fill="#495057" text-anchor="middle">
+    <tspan x="1410" dy="0">도입 후</tspan>
+  </text>
+  <text x="870" y="437" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="13" fill="#e03131" text-anchor="middle">
+    <tspan x="870" dy="0">미충족 → 구현으로 복귀</tspan>
+  </text>
+  <text x="50" y="654" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="14" fill="#495057" text-anchor="start">
+    <tspan x="50" dy="0">※ 이 프로젝트는 현재 Git이 없다. '커밋'은 state.md 갱신 + 증거 폴더(실패 → 통과 한 쌍) 확정으로 대신한다. 점선 단계는 Git 도입 후에만 추가된다.</tspan>
+    <tspan x="50" dy="17.5">※ 빨간 화살표는 되돌림, 초록 화살표는 통과 경로. 시각 결과가 없는 작업은 '시각 해당 없음'으로 보고한다.</tspan>
+  </text>
+</svg>

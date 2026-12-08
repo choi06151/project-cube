@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Failed(Child)" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-08 06:28:35Z" end-time="2026-12-08 06:28:35Z" duration="0.0307259">
+  <test-suite type="TestSuite" id="1000" name="UnityPluginTest" fullname="UnityPluginTest" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-12-08 06:28:35Z" end-time="2026-12-08 06:28:35Z" duration="0.030726" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1003" name="Harness.SelfTest.dll" fullname="C:/Users/choi0/AppData/Local/cube-batch/UnityPluginTest/Library/ScriptAssemblies/Harness.SelfTest.dll" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-12-08 06:28:35Z" end-time="2026-12-08 06:28:35Z" duration="0.025320" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="43292" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1004" name="HarnessSelfTest" fullname="HarnessSelfTest" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-12-08 06:28:35Z" end-time="2026-12-08 06:28:35Z" duration="0.024925" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestFixture" id="1001" name="CalcTests" fullname="HarnessSelfTest.CalcTests" classname="HarnessSelfTest.CalcTests" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-12-08 06:28:35Z" end-time="2026-12-08 06:28:35Z" duration="0.024173" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-case id="1002" name="Add_ReturnsSum" fullname="HarnessSelfTest.CalcTests.Add_ReturnsSum" methodname="Add_ReturnsSum" classname="HarnessSelfTest.CalcTests" runstate="Runnable" seed="1486804109" result="Failed" start-time="2026-12-08 06:28:35Z" end-time="2026-12-08 06:28:35Z" duration="0.013150" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+            <failure>
+              <message><![CDATA[  Expected: 5
+  But was:  -1
+]]></message>
+              <stack-trace><![CDATA[at HarnessSelfTest.CalcTests.Add_ReturnsSum () [0x00000] in C:\Users\choi0\AppData\Local\cube-batch\UnityPluginTest\Assets\_HarnessSelfTest\CalcTests.cs:11
+]]></stack-trace>
+            </failure>
+            <output><![CDATA[Saving results to: C:/Users/choi0/AppData/LocalLow/DefaultCompany/UnityPluginTest\TestResults.xml
+]]></output>
+          </test-case>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

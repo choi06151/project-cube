@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+  <test-suite type="TestFixture" name="T" fullname="Fx.T">
+    <te

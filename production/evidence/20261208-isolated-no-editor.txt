@@ -1,0 +1,80 @@
+### A. 무인 배치 판정 + 에디터 미연결(격리 루트) + pass.xml  → 기대 exit 0
+
+Check            Status        Detail                                                                                                              
+-----            ------        ------                                                                                                              
+project          PASS          root=C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\fixtures\noeditor unity=6000.3.22f1                      
+editor-install   PASS          C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Unity.exe                                                      
+editor-open      NOT_CONNECTED 이 프로젝트를 연 에디터 없음 (EditorInstance.json 없음/프로세스 없음)                                                                   
+unity-mcp        NOT_RUN       MCP 도구 노출·인스턴스 연결은 에이전트가 실행 시 조회: list_instances 의 projectPath 를 -McpProjectPath 로 전달 (docs/harness/verification.md)
+tests-discovered NO_TESTS      테스트 어셈블리 0개, 테스트 케이스 0개 (게임 기능 테스트가 아직 없음)                                                                          
+unity-tests      PASS          total=2 passed=2 failed=0 skipped=0 inconclusive=0 unityExit=0 reason=ok xml=tools\fixtures\results\pass.xml        
+
+
+
+[verify] exit=0 (0=전부 PASS, 1=FAIL, 2=미연결/미실행/일부 미실행, 3=NO_TESTS)
+
+actual exit=0
+### B. 대화형(-Batch 없음) + 에디터 미연결(격리 루트) → 기대 exit 3 [정정: 기대값을 2로 잘못 적었음. 이 프로젝트는 테스트 0개라 NO_TESTS(3)가 우선이며 NOT_CONNECTED 는 표에 별도 표시됨. interactive+NOT_CONNECTED=2 는 fixture 케이스 pass-editor-absent-interactive 가 검증]
+
+Check            Status        Detail                                                                                                              
+-----            ------        ------                                                                                                              
+project          PASS          root=C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\fixtures\noeditor unity=6000.3.22f1                      
+editor-install   PASS          C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Unity.exe                                                      
+editor-open      NOT_CONNECTED 이 프로젝트를 연 에디터 없음 (EditorInstance.json 없음/프로세스 없음)                                                                   
+unity-mcp        NOT_RUN       MCP 도구 노출·인스턴스 연결은 에이전트가 실행 시 조회: list_instances 의 projectPath 를 -McpProjectPath 로 전달 (docs/harness/verification.md)
+tests-discovered NO_TESTS      테스트 어셈블리 0개, 테스트 케이스 0개 (게임 기능 테스트가 아직 없음)                                                                          
+unity-tests      NOT_RUN       -Batch 를 지정하지 않음                                                                                                    
+
+
+
+[verify] exit=3 (0=전부 PASS, 1=FAIL, 2=미연결/미실행/일부 미실행, 3=NO_TESTS)
+
+actual exit=3
+### C. 무인 배치 + 에디터 미연결 + fail.xml (unityExit 2) → 기대 exit 1
+
+Check            Status        Detail                                                                                                              
+-----            ------        ------                                                                                                              
+project          PASS          root=C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\fixtures\noeditor unity=6000.3.22f1                      
+editor-install   PASS          C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Unity.exe                                                      
+editor-open      NOT_CONNECTED 이 프로젝트를 연 에디터 없음 (EditorInstance.json 없음/프로세스 없음)                                                                   
+unity-mcp        NOT_RUN       MCP 도구 노출·인스턴스 연결은 에이전트가 실행 시 조회: list_instances 의 projectPath 를 -McpProjectPath 로 전달 (docs/harness/verification.md)
+tests-discovered NO_TESTS      테스트 어셈블리 0개, 테스트 케이스 0개 (게임 기능 테스트가 아직 없음)                                                                          
+unity-tests      FAIL          total=2 passed=1 failed=1 skipped=0 inconclusive=0 unityExit=2 reason=실패 1개 xml=tools\fixtures\results\fail.xml     
+
+
+
+[verify] exit=1 (0=전부 PASS, 1=FAIL, 2=미연결/미실행/일부 미실행, 3=NO_TESTS)
+
+actual exit=1
+### D. 대화형 + MCP projectPath 불일치 (다른 Unity 프로젝트) → 기대 unity-mcp NOT_CONNECTED, exit 3 [정정: 위와 같은 이유로 NO_TESTS 우선. interactive+mcp 불일치=2 는 fixture 케이스 pass-mcp-wrongproject-interactive 가 검증]
+
+Check            Status        Detail                                                                                                    
+-----            ------        ------                                                                                                    
+project          PASS          root=C:\Users\choi0\Desktop\Projects\UnityPluginTest unity=6000.3.22f1                                    
+editor-install   PASS          C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Unity.exe                                            
+editor-open      PASS          이 프로젝트를 연 에디터 pid=38668 (프로젝트 잠김: 배치 실행은 복사본 사용)                                                          
+unity-mcp        NOT_CONNECTED projectPath 불일치: mcp=C:\Other\CapybaraCliker 대상=C:\Users\choi0\Desktop\Projects\UnityPluginTest (쓰기 작업 금지)
+tests-discovered NO_TESTS      테스트 어셈블리 0개, 테스트 케이스 0개 (게임 기능 테스트가 아직 없음)                                                                
+unity-tests      NOT_RUN       -Batch 를 지정하지 않음                                                                                          
+
+
+
+[verify] exit=3 (0=전부 PASS, 1=FAIL, 2=미연결/미실행/일부 미실행, 3=NO_TESTS)
+
+actual exit=3
+### E. 대화형 + MCP projectPath 일치(list_instances 결과 그대로)
+
+Check            Status   Detail                                                                                                                    
+-----            ------   ------                                                                                                                    
+project          PASS     root=C:\Users\choi0\Desktop\Projects\UnityPluginTest unity=6000.3.22f1                                                    
+editor-install   PASS     C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Unity.exe                                                            
+editor-open      PASS     이 프로젝트를 연 에디터 pid=38668 (프로젝트 잠김: 배치 실행은 복사본 사용)                                                                          
+unity-mcp        PASS     list_instances projectPath 가 이 프로젝트와 일치 (C:\Users\choi0\Desktop\Projects\UnityPluginTest). 이것은 '인스턴스 연결'만 증명하며 테스트 성공이 아니다
+tests-discovered NO_TESTS 테스트 어셈블리 0개, 테스트 케이스 0개 (게임 기능 테스트가 아직 없음)                                                                                
+unity-tests      NOT_RUN  -Batch 를 지정하지 않음                                                                                                          
+
+
+
+[verify] exit=3 (0=전부 PASS, 1=FAIL, 2=미연결/미실행/일부 미실행, 3=NO_TESTS)
+
+actual exit=3

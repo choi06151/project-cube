@@ -1,0 +1,1703 @@
+fileFormatVersion: 2
+guid: 254ba8028ee83c5478cf629e98ed8589
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -3602373312689510089
+    second: fire_torch_ice_0
+  - first:
+      213: -1558797514323816277
+    second: fire_torch_ice_1
+  - first:
+      213: -2897504742605029802
+    second: fire_torch_ice_2
+  - first:
+      213: 5536843504816529593
+    second: fire_torch_ice_3
+  - first:
+      213: 630086913548814182
+    second: fire_torch_ice_4
+  - first:
+      213: -4211694251369849383
+    second: fire_torch_ice_5
+  - first:
+      213: 398124445313002192
+    second: fire_torch_ice_6
+  - first:
+      213: -9057161547911013479
+    second: fire_torch_ice_7
+  - first:
+      213: 7772703328876007203
+    second: fire_torch_ice_8
+  - first:
+      213: -455157634354708764
+    second: fire_torch_ice_9
+  - first:
+      213: 4843810531041970141
+    second: fire_torch_ice_10
+  - first:
+      213: -5171460098025494049
+    second: fire_torch_ice_11
+  - first:
+      213: 1914648337639805914
+    second: fire_torch_ice_12
+  - first:
+      213: 3833221017691592177
+    second: fire_torch_ice_13
+  - first:
+      213: -6092674722394113580
+    second: fire_torch_ice_14
+  - first:
+      213: -7465217534224883925
+    second: fire_torch_ice_15
+  - first:
+      213: -6928312762611340860
+    second: fire_torch_ice_16
+  - first:
+      213: -9058169741071968749
+    second: fire_torch_ice_17
+  - first:
+      213: -682675386826141382
+    second: fire_torch_ice_18
+  - first:
+      213: -2665709965372280398
+    second: fire_torch_ice_19
+  - first:
+      213: -1202447945710994505
+    second: fire_torch_ice_20
+  - first:
+      213: 1978104818311964479
+    second: fire_torch_ice_21
+  - first:
+      213: -3192461264332801302
+    second: fire_torch_ice_22
+  - first:
+      213: 4522474320364559366
+    second: fire_torch_ice_23
+  - first:
+      213: 6033189176444183623
+    second: fire_torch_ice_24
+  - first:
+      213: 7178365064721658335
+    second: fire_torch_ice_25
+  - first:
+      213: -3053574264748427248
+    second: fire_torch_ice_26
+  - first:
+      213: -9211245520361658338
+    second: fire_torch_ice_27
+  - first:
+      213: -2041665866776615478
+    second: fire_torch_ice_28
+  - first:
+      213: -4591953321677246349
+    second: fire_torch_ice_29
+  - first:
+      213: -8974119355852965601
+    second: fire_torch_ice_30
+  - first:
+      213: 399656237427660347
+    second: fire_torch_ice_31
+  - first:
+      213: 7395526002974362055
+    second: fire_torch_ice_32
+  - first:
+      213: 8173953689763187105
+    second: fire_torch_ice_33
+  - first:
+      213: 1843763436528546110
+    second: fire_torch_ice_34
+  - first:
+      213: -2025418079867426327
+    second: fire_torch_ice_35
+  - first:
+      213: 3111479098949539931
+    second: fire_torch_ice_36
+  - first:
+      213: -4103666592543738555
+    second: fire_torch_ice_37
+  - first:
+      213: -2230269968556134263
+    second: fire_torch_ice_38
+  - first:
+      213: -2089228677877923360
+    second: fire_torch_ice_39
+  - first:
+      213: 3914767574925290961
+    second: fire_torch_ice_40
+  - first:
+      213: 8057223380949988970
+    second: fire_torch_ice_41
+  - first:
+      213: 5715114798106021494
+    second: fire_torch_ice_42
+  - first:
+      213: 4530673484295236231
+    second: fire_torch_ice_43
+  - first:
+      213: -6868045476169784542
+    second: fire_torch_ice_44
+  - first:
+      213: 5295441020714343479
+    second: fire_torch_ice_45
+  - first:
+      213: -4604493154835059353
+    second: fire_torch_ice_46
+  - first:
+      213: -4525477455846925051
+    second: fire_torch_ice_47
+  - first:
+      213: 1334819673581471159
+    second: fire_torch_ice_48
+  - first:
+      213: -1870655434773419900
+    second: fire_torch_ice_49
+  - first:
+      213: -3868095118954255794
+    second: fire_torch_ice_50
+  - first:
+      213: 4898071749534001947
+    second: fire_torch_ice_51
+  - first:
+      213: -3659908893717849676
+    second: fire_torch_ice_52
+  - first:
+      213: -3046701753107111963
+    second: fire_torch_ice_53
+  - first:
+      213: 4824784618381601523
+    second: fire_torch_ice_54
+  - first:
+      213: 1831716153811677721
+    second: fire_torch_ice_55
+  - first:
+      213: -4488119135631612508
+    second: fire_torch_ice_56
+  - first:
+      213: -2918188786571322446
+    second: fire_torch_ice_57
+  - first:
+      213: 5367637129620277071
+    second: fire_torch_ice_58
+  - first:
+      213: 2625590114279484800
+    second: fire_torch_ice_59
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 30
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 8192
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: fire_torch_ice_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 600
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7396bccee8cc10ec0800000000000000
+      internalID: -3602373312689510089
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_1
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 600
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba097f96be90e5ae0800000000000000
+      internalID: -1558797514323816277
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_2
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 600
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65e740ac9cef9c7d0800000000000000
+      internalID: -2897504742605029802
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_3
+      rect:
+        serializedVersion: 2
+        x: 216
+        y: 600
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b0a48905d1d6dc40800000000000000
+      internalID: 5536843504816529593
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_4
+      rect:
+        serializedVersion: 2
+        x: 288
+        y: 600
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66703b3a5b48eb800800000000000000
+      internalID: 630086913548814182
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_5
+      rect:
+        serializedVersion: 2
+        x: 360
+        y: 600
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9dd9b84946e0d85c0800000000000000
+      internalID: -4211694251369849383
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_6
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 600
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0dae74bd21c668500800000000000000
+      internalID: 398124445313002192
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_7
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 600
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 99bdf6f1f8f7e4280800000000000000
+      internalID: -9057161547911013479
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_8
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 600
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32f862efe703edb60800000000000000
+      internalID: 7772703328876007203
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_9
+      rect:
+        serializedVersion: 2
+        x: 648
+        y: 600
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4eefa770b84fea9f0800000000000000
+      internalID: -455157634354708764
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_10
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 480
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd78d0ea30ca83340800000000000000
+      internalID: 4843810531041970141
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_11
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 480
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd9651fb0784b38b0800000000000000
+      internalID: -5171460098025494049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_12
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 480
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ad310d2d482329a10800000000000000
+      internalID: 1914648337639805914
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_13
+      rect:
+        serializedVersion: 2
+        x: 216
+        y: 480
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f59111d436523530800000000000000
+      internalID: 3833221017691592177
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_14
+      rect:
+        serializedVersion: 2
+        x: 288
+        y: 480
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d972bfce98727ba0800000000000000
+      internalID: -6092674722394113580
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_15
+      rect:
+        serializedVersion: 2
+        x: 360
+        y: 480
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b2f128d7438366890800000000000000
+      internalID: -7465217534224883925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_16
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 480
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c9eebb0040b9df90800000000000000
+      internalID: -6928312762611340860
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_17
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 480
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 316963cdc9aea4280800000000000000
+      internalID: -9058169741071968749
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_18
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 480
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3153574a56a686f0800000000000000
+      internalID: -682675386826141382
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_19
+      rect:
+        serializedVersion: 2
+        x: 648
+        y: 480
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2b134c7f8ee710bd0800000000000000
+      internalID: -2665709965372280398
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_20
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 360
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7bb7ff6d6fb005fe0800000000000000
+      internalID: -1202447945710994505
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_21
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 360
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3729ff0ad3a37b10800000000000000
+      internalID: 1978104818311964479
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_22
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 360
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aeabf3cf46912b3d0800000000000000
+      internalID: -3192461264332801302
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_23
+      rect:
+        serializedVersion: 2
+        x: 216
+        y: 360
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 60cd72bee6e03ce30800000000000000
+      internalID: 4522474320364559366
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_24
+      rect:
+        serializedVersion: 2
+        x: 288
+        y: 360
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 744efac37913ab350800000000000000
+      internalID: 6033189176444183623
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_25
+      rect:
+        serializedVersion: 2
+        x: 360
+        y: 360
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd1fec66efcae9360800000000000000
+      internalID: 7178365064721658335
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_26
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 360
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 018356e72668f95d0800000000000000
+      internalID: -3053574264748427248
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_27
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 360
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e186fe3a0051b2080800000000000000
+      internalID: -9211245520361658338
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_28
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 360
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac56dbc16bb8aa3e0800000000000000
+      internalID: -2041665866776615478
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_29
+      rect:
+        serializedVersion: 2
+        x: 648
+        y: 360
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 370b04c78ca1640c0800000000000000
+      internalID: -4591953321677246349
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_30
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 240
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f193d662ef5857380800000000000000
+      internalID: -8974119355852965601
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_31
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 240
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3615200b3ddb8500800000000000000
+      internalID: 399656237427660347
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_32
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 240
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c9837e67bf22a660800000000000000
+      internalID: 7395526002974362055
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_33
+      rect:
+        serializedVersion: 2
+        x: 216
+        y: 240
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a904d8c297bf6170800000000000000
+      internalID: 8173953689763187105
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_34
+      rect:
+        serializedVersion: 2
+        x: 288
+        y: 240
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e31332ca31d569910800000000000000
+      internalID: 1843763436528546110
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_35
+      rect:
+        serializedVersion: 2
+        x: 360
+        y: 240
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e929dbccf444e3e0800000000000000
+      internalID: -2025418079867426327
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_36
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 240
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5890f251c13e2b20800000000000000
+      internalID: 3111479098949539931
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_37
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 240
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 545facae9f8dc07c0800000000000000
+      internalID: -4103666592543738555
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_38
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 240
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9807df2b74d7c01e0800000000000000
+      internalID: -2230269968556134263
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_39
+      rect:
+        serializedVersion: 2
+        x: 648
+        y: 240
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e1078036919103e0800000000000000
+      internalID: -2089228677877923360
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_40
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 120
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1dda3a93e5c045630800000000000000
+      internalID: 3914767574925290961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_41
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 120
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a66fe79d9f101df60800000000000000
+      internalID: 8057223380949988970
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_42
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 120
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 67e00bff0aa205f40800000000000000
+      internalID: 5715114798106021494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_43
+      rect:
+        serializedVersion: 2
+        x: 216
+        y: 120
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 78ae2b8878f20ee30800000000000000
+      internalID: 4530673484295236231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_44
+      rect:
+        serializedVersion: 2
+        x: 288
+        y: 120
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 223eba3270dcfa0a0800000000000000
+      internalID: -6868045476169784542
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_45
+      rect:
+        serializedVersion: 2
+        x: 360
+        y: 120
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 73cd5b84d8f2d7940800000000000000
+      internalID: 5295441020714343479
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_46
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 120
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 76da65f0fdd8910c0800000000000000
+      internalID: -4604493154835059353
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_47
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 120
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50d943d1b364231c0800000000000000
+      internalID: -4525477455846925051
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_48
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 120
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b5c603cb6b368210800000000000000
+      internalID: 1334819673581471159
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_49
+      rect:
+        serializedVersion: 2
+        x: 648
+        y: 120
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4882d211bc81a06e0800000000000000
+      internalID: -1870655434773419900
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_50
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4a2f4dbbf3c15ac0800000000000000
+      internalID: -3868095118954255794
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_51
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 0
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b1ba95b1e4279f340800000000000000
+      internalID: 4898071749534001947
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_52
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 0
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b997af8044653dc0800000000000000
+      internalID: -3659908893717849676
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_53
+      rect:
+        serializedVersion: 2
+        x: 216
+        y: 0
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ef9d7dc5e0f7b5d0800000000000000
+      internalID: -3046701753107111963
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_54
+      rect:
+        serializedVersion: 2
+        x: 288
+        y: 0
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3fa67603c0415f240800000000000000
+      internalID: 4824784618381601523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_55
+      rect:
+        serializedVersion: 2
+        x: 360
+        y: 0
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9123a4513209b6910800000000000000
+      internalID: 1831716153811677721
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_56
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 0
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a56b0bdc6ff6b1c0800000000000000
+      internalID: -4488119135631612508
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_57
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 0
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2bb53e482c28087d0800000000000000
+      internalID: -2918188786571322446
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_58
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 0
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f47c63ac78dad7a40800000000000000
+      internalID: 5367637129620277071
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_torch_ice_59
+      rect:
+        serializedVersion: 2
+        x: 648
+        y: 0
+        width: 72
+        height: 120
+      alignment: 9
+      pivot: {x: 0.5, y: 0.21666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08de7674c48ff6420800000000000000
+      internalID: 2625590114279484800
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      fire_torch_ice_0: -3602373312689510089
+      fire_torch_ice_1: -1558797514323816277
+      fire_torch_ice_10: 4843810531041970141
+      fire_torch_ice_11: -5171460098025494049
+      fire_torch_ice_12: 1914648337639805914
+      fire_torch_ice_13: 3833221017691592177
+      fire_torch_ice_14: -6092674722394113580
+      fire_torch_ice_15: -7465217534224883925
+      fire_torch_ice_16: -6928312762611340860
+      fire_torch_ice_17: -9058169741071968749
+      fire_torch_ice_18: -682675386826141382
+      fire_torch_ice_19: -2665709965372280398
+      fire_torch_ice_2: -2897504742605029802
+      fire_torch_ice_20: -1202447945710994505
+      fire_torch_ice_21: 1978104818311964479
+      fire_torch_ice_22: -3192461264332801302
+      fire_torch_ice_23: 4522474320364559366
+      fire_torch_ice_24: 6033189176444183623
+      fire_torch_ice_25: 7178365064721658335
+      fire_torch_ice_26: -3053574264748427248
+      fire_torch_ice_27: -9211245520361658338
+      fire_torch_ice_28: -2041665866776615478
+      fire_torch_ice_29: -4591953321677246349
+      fire_torch_ice_3: 5536843504816529593
+      fire_torch_ice_30: -8974119355852965601
+      fire_torch_ice_31: 399656237427660347
+      fire_torch_ice_32: 7395526002974362055
+      fire_torch_ice_33: 8173953689763187105
+      fire_torch_ice_34: 1843763436528546110
+      fire_torch_ice_35: -2025418079867426327
+      fire_torch_ice_36: 3111479098949539931
+      fire_torch_ice_37: -4103666592543738555
+      fire_torch_ice_38: -2230269968556134263
+      fire_torch_ice_39: -2089228677877923360
+      fire_torch_ice_4: 630086913548814182
+      fire_torch_ice_40: 3914767574925290961
+      fire_torch_ice_41: 8057223380949988970
+      fire_torch_ice_42: 5715114798106021494
+      fire_torch_ice_43: 4530673484295236231
+      fire_torch_ice_44: -6868045476169784542
+      fire_torch_ice_45: 5295441020714343479
+      fire_torch_ice_46: -4604493154835059353
+      fire_torch_ice_47: -4525477455846925051
+      fire_torch_ice_48: 1334819673581471159
+      fire_torch_ice_49: -1870655434773419900
+      fire_torch_ice_5: -4211694251369849383
+      fire_torch_ice_50: -3868095118954255794
+      fire_torch_ice_51: 4898071749534001947
+      fire_torch_ice_52: -3659908893717849676
+      fire_torch_ice_53: -3046701753107111963
+      fire_torch_ice_54: 4824784618381601523
+      fire_torch_ice_55: 1831716153811677721
+      fire_torch_ice_56: -4488119135631612508
+      fire_torch_ice_57: -2918188786571322446
+      fire_torch_ice_58: 5367637129620277071
+      fire_torch_ice_59: 2625590114279484800
+      fire_torch_ice_6: 398124445313002192
+      fire_torch_ice_7: -9057161547911013479
+      fire_torch_ice_8: 7772703328876007203
+      fire_torch_ice_9: -455157634354708764
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

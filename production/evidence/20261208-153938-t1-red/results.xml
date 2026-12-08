@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="3" result="Failed(Child)" total="3" passed="1" failed="2" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-08 06:41:38Z" end-time="2026-12-08 06:41:38Z" duration="0.0528874">
+  <test-suite type="TestSuite" id="1000" name="UnityPluginTest" fullname="UnityPluginTest" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-08 06:41:38Z" end-time="2026-12-08 06:41:38Z" duration="0.052887" total="3" passed="1" failed="2" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1005" name="CUBE.Tests.EditMode.dll" fullname="C:/Users/choi0/AppData/Local/cube-batch/UnityPluginTest/Library/ScriptAssemblies/CUBE.Tests.EditMode.dll" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-08 06:41:38Z" end-time="2026-12-08 06:41:38Z" duration="0.046414" total="3" passed="1" failed="2" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="31624" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1006" name="CUBE" fullname="CUBE" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-08 06:41:38Z" end-time="2026-12-08 06:41:38Z" duration="0.045992" total="3" passed="1" failed="2" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1007" name="Tests" fullname="CUBE.Tests" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-08 06:41:38Z" end-time="2026-12-08 06:41:38Z" duration="0.045798" total="3" passed="1" failed="2" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1008" name="EditMode" fullname="CUBE.Tests.EditMode" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-08 06:41:38Z" end-time="2026-12-08 06:41:38Z" duration="0.045629" total="3" passed="1" failed="2" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestFixture" id="1001" name="TerrainTests" fullname="CUBE.Tests.EditMode.TerrainTests" classname="CUBE.Tests.EditMode.TerrainTests" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-08 06:41:38Z" end-time="2026-12-08 06:41:38Z" duration="0.044357" total="3" passed="1" failed="2" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-case id="1003" name="Generate_DifferentSeeds_ProduceDifferentFields" fullname="CUBE.Tests.EditMode.TerrainTests.Generate_DifferentSeeds_ProduceDifferentFields" methodname="Generate_DifferentSeeds_ProduceDifferentFields" classname="CUBE.Tests.EditMode.TerrainTests" runstate="Runnable" seed="1816809080" result="Passed" start-time="2026-12-08 06:41:38Z" end-time="2026-12-08 06:41:38Z" duration="0.021528" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1002" name="Generate_SameSeed_ProducesIdenticalField" fullname="CUBE.Tests.EditMode.TerrainTests.Generate_SameSeed_ProducesIdenticalField" methodname="Generate_SameSeed_ProducesIdenticalField" classname="CUBE.Tests.EditMode.TerrainTests" runstate="Runnable" seed="55110336" result="Failed" start-time="2026-12-08 06:41:38Z" end-time="2026-12-08 06:41:38Z" duration="0.003883" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <failure>
+                  <message><![CDATA[  Expected: 0
+  But was:  2304
+]]></message>
+                  <stack-trace><![CDATA[at CUBE.Tests.EditMode.TerrainTests.Generate_SameSeed_ProducesIdenticalField () [0x0001e] in C:\Users\choi0\AppData\Local\cube-batch\UnityPluginTest\Assets\Game\Tests\EditMode\TerrainTests.cs:23
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-case id="1004" name="InitialPlacement_SlotSeams_HaveNoArtificialStep" fullname="CUBE.Tests.EditMode.TerrainTests.InitialPlacement_SlotSeams_HaveNoArtificialStep" methodname="InitialPlacement_SlotSeams_HaveNoArtificialStep" classname="CUBE.Tests.EditMode.TerrainTests" runstate="Runnable" seed="495226244" result="Failed" start-time="2026-12-08 06:41:38Z" end-time="2026-12-08 06:41:38Z" duration="0.002267" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <failure>
+                  <message><![CDATA[  Expected: less than or equal to 1.00010002f
+  But was:  7.90905523f
+]]></message>
+                  <stack-trace><![CDATA[at CUBE.Tests.EditMode.TerrainTests.InitialPlacement_SlotSeams_HaveNoArtificialStep () [0x0001b] in C:\Users\choi0\AppData\Local\cube-batch\UnityPluginTest\Assets\Game\Tests\EditMode\TerrainTests.cs:42
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[Saving results to: C:/Users/choi0/AppData/LocalLow/DefaultCompany/UnityPluginTest\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

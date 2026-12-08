@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Skipped" total="2" passed="0" failed="0" inconclusive="0" skipped="2" asserts="0">
+  <test-suite type="TestFixture" name="T" fullname="Fx.T">
+    <test-case id="1" name="A" fullname="Fx.T.A" result="Skipped" ></test-case>
+    <test-case id="2" name="B" fullname="Fx.T.B" result="Skipped" ></test-case>
+  </test-suite>
+</test-run>

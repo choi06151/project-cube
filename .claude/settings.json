@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File tools\\verify.ps1*)",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1*)"
+    ]
+  }
+}

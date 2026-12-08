@@ -1,0 +1,9 @@
+﻿# 필수 케이스(전체 fullname, 한 줄에 하나). 여기 적은 케이스가 XML 에 없거나 Passed 가 아니면 verify -Batch 는 FAIL 이다.
+CUBE.Tests.EditMode.TerrainTests.Generate_SameSeed_ProducesIdenticalField
+CUBE.Tests.EditMode.TerrainTests.InitialPlacement_SlotSeams_HaveNoArtificialStep
+CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_FourQuarterTurns_RestoresPlacement_ForEveryAxisAndLayer
+CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_ManyRandomTurns_ThenReversed_RestoresPlacement
+CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_MovesSlotToExpectedPosition
+CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_MiddleLayer_KeepsCoreAtCenterButTurnsIt
+CUBE.Tests.EditMode.SlotCellMapperTests.ScrambledPlacement_TerrainMovesWithItsSlot
+CUBE.Tests.EditMode.SlotCellMapperTests.ScrambledThenRestored_MapsEveryCellToItself

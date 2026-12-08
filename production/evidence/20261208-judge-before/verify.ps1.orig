@@ -1,0 +1,188 @@
+﻿<#
+.SYNOPSIS
+  Project CUBE 공통 검증 진입점 (Windows PowerShell 5.1+).
+
+.DESCRIPTION
+  모든 검사는 다음 상태 중 하나로 보고한다. 성공(PASS)이 아닌 상태는 성공으로 취급하지 않는다.
+    PASS           검사를 실제로 실행했고 통과
+    FAIL           검사를 실제로 실행했고 실패
+    NOT_RUN        실행하지 않음(옵션 미지정 등)
+    NOT_CONNECTED  필요한 대상(Unity 에디터/MCP)에 연결되지 않음
+    NO_TESTS       실행할 테스트가 0개 (성공 아님)
+
+  종료 코드: 0=요약에 FAIL/NO_TESTS/NOT_CONNECTED 없음, 1=FAIL 있음, 2=NOT_CONNECTED/NOT_RUN만 남음, 3=NO_TESTS 있음.
+  (-Batch 없이 실행하면 테스트는 NOT_RUN 이므로 종료 코드는 보통 2다. 이것은 의도다.)
+
+.PARAMETER Batch
+  에디터가 열린 프로젝트는 잠겨 있으므로, 프로젝트 복사본(%LOCALAPPDATA%\cube-batch\...)에서
+  Unity -batchmode -runTests(EditMode)를 실행한다. 원본 Assets/Library는 수정하지 않는다.
+
+.PARAMETER SelfTest
+  pass|fail. tools/fixtures/selftest 를 복사본에만 주입해 하네스 자체를 검증한다.
+  fail 이면 의도적 실패 테스트가 FAIL 로 보고되어야 한다(종료 코드 1이 기대값).
+
+.PARAMETER PlayMode
+  PlayMode 테스트도 실행 (기본은 EditMode만).
+
+.PARAMETER TimeoutMin
+  Unity 배치 실행 제한 시간(분). 기본 25.
+
+.EXAMPLE
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\verify.ps1
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\verify.ps1 -Batch
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\verify.ps1 -Batch -SelfTest fail
+#>
+[CmdletBinding()]
+param(
+  [switch]$Batch,
+  [ValidateSet('', 'pass', 'fail')][string]$SelfTest = '',
+  [switch]$PlayMode,
+  [int]$TimeoutMin = 25
+)
+
+$ErrorActionPreference = 'Stop'
+$Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$Results = New-Object System.Collections.ArrayList
+
+function Add-Result([string]$Name, [string]$Status, [string]$Detail) {
+  [void]$Results.Add([pscustomobject]@{ Check = $Name; Status = $Status; Detail = $Detail })
+}
+
+# ---------- 1. 프로젝트 / Unity 버전 식별 ----------
+$pv = Join-Path $Root 'ProjectSettings\ProjectVersion.txt'
+$UnityVersion = $null
+if (Test-Path $pv) {
+  $m = Select-String -Path $pv -Pattern '^m_EditorVersion:\s*(\S+)' | Select-Object -First 1
+  if ($m) { $UnityVersion = $m.Matches[0].Groups[1].Value }
+}
+if ($UnityVersion) {
+  Add-Result 'project' 'PASS' "root=$Root unity=$UnityVersion"
+} else {
+  Add-Result 'project' 'FAIL' "ProjectSettings\ProjectVersion.txt 에서 Unity 버전을 읽지 못함 ($Root)"
+}
+
+# ---------- 2. 설치된 에디터 ----------
+$UnityExe = $null
+if ($UnityVersion) {
+  $cands = @(
+    "C:\Program Files\Unity\Hub\Editor\$UnityVersion\Editor\Unity.exe",
+    (Join-Path $env:LOCALAPPDATA "Programs\Unity\Hub\Editor\$UnityVersion\Editor\Unity.exe")
+  )
+  $UnityExe = $cands | Where-Object { Test-Path $_ } | Select-Object -First 1
+}
+if ($UnityExe) { Add-Result 'editor-install' 'PASS' $UnityExe }
+else { Add-Result 'editor-install' 'FAIL' "Unity $UnityVersion 설치 경로를 찾지 못함" }
+
+# ---------- 3. 에디터 인스턴스(이 프로젝트를 열고 있는지) ----------
+$ei = Join-Path $Root 'Library\EditorInstance.json'
+$EditorPid = $null
+if (Test-Path $ei) {
+  try {
+    $j = Get-Content $ei -Raw | ConvertFrom-Json
+    $p = Get-Process -Id $j.process_id -ErrorAction SilentlyContinue
+    if ($p -and $p.ProcessName -like 'Unity*') { $EditorPid = $j.process_id }
+  } catch { }
+}
+if ($EditorPid) {
+  Add-Result 'editor-open' 'PASS' "이 프로젝트를 연 에디터 pid=$EditorPid (프로젝트 잠김: 배치 실행은 복사본 사용)"
+} else {
+  Add-Result 'editor-open' 'NOT_CONNECTED' '이 프로젝트를 연 에디터 없음 (EditorInstance.json 없음/프로세스 없음)'
+}
+Add-Result 'unity-mcp' 'NOT_RUN' 'MCP는 에이전트 도구로만 확인 가능: list_instances 의 projectPath 가 위 root 와 같아야 함 (docs/harness/verification.md)'
+
+# ---------- 4. 테스트 탐색 ----------
+$testDefs = @()
+foreach ($dir in 'Assets', 'Packages') {
+  $p = Join-Path $Root $dir
+  if (Test-Path $p) {
+    $testDefs += Get-ChildItem $p -Recurse -Filter *.asmdef -File -ErrorAction SilentlyContinue |
+      Where-Object { (Get-Content $_.FullName -Raw) -match 'UnityEngine\.TestRunner|UNITY_INCLUDE_TESTS' }
+  }
+}
+$testCount = 0
+foreach ($d in $testDefs) {
+  $cs = Get-ChildItem $d.DirectoryName -Recurse -Filter *.cs -File -ErrorAction SilentlyContinue
+  foreach ($f in $cs) {
+    $testCount += ([regex]::Matches((Get-Content $f.FullName -Raw), '\[(Test|UnityTest|TestCase)\b')).Count
+  }
+}
+$hasFramework = (Get-Content (Join-Path $Root 'Packages\manifest.json') -Raw) -match 'com\.unity\.test-framework'
+if (-not $hasFramework) {
+  Add-Result 'tests-discovered' 'FAIL' 'com.unity.test-framework 가 manifest 에 없음'
+} elseif ($SelfTest) {
+  Add-Result 'tests-discovered' 'NOT_RUN' "자체 점검 모드: 원본 프로젝트 테스트는 탐색만 함(어셈블리 $($testDefs.Count)개, 케이스 $($testCount)개). 실행 대상은 주입된 픽스처 1개"
+} elseif ($testCount -eq 0) {
+  Add-Result 'tests-discovered' 'NO_TESTS' "테스트 어셈블리 $($testDefs.Count)개, 테스트 케이스 0개 (게임 기능 테스트가 아직 없음)"
+} else {
+  Add-Result 'tests-discovered' 'PASS' "테스트 어셈블리 $($testDefs.Count)개, 케이스 $($testCount)개"
+}
+
+# ---------- 5. 배치 테스트 (복사본에서) ----------
+if (-not $Batch) {
+  Add-Result 'unity-tests' 'NOT_RUN' '-Batch 를 지정하지 않음'
+} elseif (-not $UnityExe) {
+  Add-Result 'unity-tests' 'NOT_CONNECTED' 'Unity 실행 파일 없음'
+} else {
+  $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+  $label = if ($SelfTest) { "selftest-$SelfTest" } else { 'project' }
+  $evid = Join-Path $Root "production\evidence\$stamp-$label"
+  New-Item -ItemType Directory -Force $evid | Out-Null
+  $copy = Join-Path $env:LOCALAPPDATA 'cube-batch\UnityPluginTest'
+  New-Item -ItemType Directory -Force $copy | Out-Null
+
+  # 복사본 동기화: 원본은 읽기만 한다. Temp/Logs/PixelPipelineInbox 는 제외(인박스 소비 방지).
+  # 제외는 루트 기준 전체 경로로 지정한다(이름만 쓰면 Library\PackageCache 안의 동명 폴더까지 빠진다).
+  $xd = 'Temp', 'Logs', 'obj', '.git', '.vs', 'tools', 'production', 'docs', 'PixelPipelineInbox', 'Builds' |
+    ForEach-Object { Join-Path $Root $_ }
+  $rc = & robocopy $Root $copy /MIR /NFL /NDL /NJH /NJS /NP /R:1 /W:1 /XD @xd /XF UnityLockfile *.csproj *.sln 2>&1
+  if ($LASTEXITCODE -ge 8) {
+    Add-Result 'unity-tests' 'FAIL' "복사본 동기화 실패 (robocopy exit $LASTEXITCODE)"
+  } else {
+    New-Item -ItemType Directory -Force (Join-Path $copy 'PixelPipelineInbox\Fx'), (Join-Path $copy 'PixelPipelineInbox\Parallax') | Out-Null
+    if ($SelfTest) {
+      $inj = Join-Path $copy 'Assets\_HarnessSelfTest'
+      New-Item -ItemType Directory -Force $inj | Out-Null
+      $fx = Join-Path $Root 'tools\fixtures\selftest'
+      Copy-Item (Join-Path $fx 'Harness.SelfTest.asmdef') $inj -Force
+      Copy-Item (Join-Path $fx 'CalcTests.cs') $inj -Force
+      Copy-Item (Join-Path $fx "Calc.$SelfTest.cs.txt") (Join-Path $inj 'Calc.cs') -Force
+    }
+    $platform = if ($PlayMode) { 'PlayMode' } else { 'EditMode' }
+    $xml = Join-Path $evid 'results.xml'
+    $log = Join-Path $evid 'unity.log'
+    $args = @('-batchmode', '-nographics', '-projectPath', $copy, '-runTests', '-testPlatform', $platform,
+              '-testResults', $xml, '-logFile', $log)
+    Write-Host "[verify] Unity 배치 실행 시작 (복사본: $copy)"
+    $proc = Start-Process -FilePath $UnityExe -ArgumentList $args -PassThru -WindowStyle Hidden
+    if (-not $proc.WaitForExit($TimeoutMin * 60 * 1000)) {
+      Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+      Add-Result 'unity-tests' 'FAIL' "시간 초과 ${TimeoutMin}분 (로그: $log)"
+    } else {
+      $code = $proc.ExitCode
+      if (-not (Test-Path $xml)) {
+        Add-Result 'unity-tests' 'FAIL' "결과 XML 없음 (Unity exit $code, 컴파일 오류 가능, 로그: $log)"
+      } else {
+        $doc = [xml](Get-Content $xml -Raw)
+        $run = $doc.'test-run'
+        $total = [int]$run.total; $passed = [int]$run.passed; $failed = [int]$run.failed
+        $detail = "total=$total passed=$passed failed=$failed unityExit=$code xml=$xml"
+        if ($total -eq 0) { Add-Result 'unity-tests' 'NO_TESTS' $detail }
+        elseif ($failed -gt 0 -or $code -ne 0) { Add-Result 'unity-tests' 'FAIL' $detail }
+        else { Add-Result 'unity-tests' 'PASS' $detail }
+      }
+    }
+    Add-Result 'evidence' 'PASS' $evid
+  }
+}
+
+# ---------- 요약 ----------
+$Results | Format-Table -AutoSize -Wrap | Out-String -Width 200 | Write-Host
+# unity-mcp 는 이 스크립트가 확인할 수 없는 항목이라 종료 코드 계산에서 제외한다(표에는 NOT_RUN 으로 남는다).
+$skip = @('unity-mcp'); if ($SelfTest) { $skip += 'tests-discovered' }   # 자체 점검에서는 원본 프로젝트 탐색 결과가 판정 대상이 아니다
+$st = ($Results | Where-Object { $skip -notcontains $_.Check }).Status
+$exit = 0
+if ($st -contains 'FAIL') { $exit = 1 }
+elseif ($st -contains 'NO_TESTS') { $exit = 3 }
+elseif ($st -contains 'NOT_CONNECTED' -or $st -contains 'NOT_RUN') { $exit = 2 }
+Write-Host "[verify] exit=$exit (0=전부 PASS, 1=FAIL, 2=미연결/미실행 있음, 3=NO_TESTS)"
+exit $exit
