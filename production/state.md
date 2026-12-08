@@ -423,3 +423,31 @@ PRD §4의 검증 기준 1, 2를 첫 테스트로 만든다. 게임 규칙 변�
 - 디렉터 피드백: KUBIKOS 큐브 지형(칸마다 테두리)과 둥근 나무는 "별로". 둥근 형태를 없애고, 둥근 느낌은 작은 큐브 여러 개로 낸다.
 - 새 후보: 단색 지형 + `Assets/03.Art/Runtime/VoxelPropMesh.cs`(나무·돌·꽃). 증거 `20261208-art-skin/06~09`. **미리보기만이며 `DioramaSkin` 은 아직 KUBIKOS 방식 그대로**(디렉터 확인 대기).
 - 남은 흠: 나무 밑동 아래 네모 구멍, 그림자 속 밝은 선, 산이 단색.
+
+## 플레이어 후보 v5 — Chickxel 직접 그리기 (2026-12-08, 후보 — 채택 아님)
+- 레퍼런스: 디렉터가 채팅에 올린 이미지(머리 위 작은 큐브, 귀 큐브, 세로 파란 눈, 가슴 청록 구슬, 떠 있는 큐브 손, 링 그림자). 파일로 저장돼 있지 않다.
+- 방법: Chickxel MCP 직접 그리기(`draw_pixels`, `draw_shape`, 효과). `generate_pixel_art`(Codex)와 PixelLab은 쓰지 않았다(비용 0).
+- 산출물: Chickxel 문서 `player_ref2_S`(56x56, 71프레임, 레이어 8). **아직 저장되지 않았다**(MCP로 저장 경로를 못 정함 → 사용자가 Chickxel에서 Ctrl+S).
+- 프레임: S 0~34(idle4·walk8·attack6·dashStart5·cloud6·dashEnd6), N 35~52(idle4·walk8·attack6), E 53~70(같은 구성). W는 E 반전(Unity flipX 가정). 대시 분해/재구성은 모든 방향 공용(S 것 사용).
+- 효과: 둥실거림=`bob`, 분해=`explode`(프레임 19~23), 재구성=`appear Scatter`(30~35), 손 외곽선=`outline`. 구름(24~29)은 `cloud` 레이어에 직접 그림.
+- 미해결: 태그 `S_idle`(0~70)·`dashEnd`(29~70)가 프레임 삽입으로 늘어났다. MCP에 태그 수정이 없어 Chickxel 타임라인에서 `S_idle`=1~4, `dashEnd`=30~35(표시 번호)로 직접 고친다.
+- 미검증: 걷기/휘두르기 재생 감, Unity 임포트(Point 필터, PPU), 휘두르기 스미어 선이 외곽선 효과로 거칠게 보임, N 휘두르기 방향(지금 S와 같은 손 궤적).
+- PROVISIONAL: 캔버스 56x56, 프레임 시간, 레이어 구성, 색값(레퍼런스에서 추출하지 않은 눈대중).
+
+### 플레이어 v5 Unity 적용 (2026-12-08, 후보 적용 — 디렉터 채택 전)
+- 새 시트 `Assets/03.Art/Player/player_sheet_chickxel.png`(1960×224, 셀 56×56, 35열×4행 S/E/N/W) 추가. 기존 v4 `player_sheet.png`는 **덮어쓰지 않고 보존**.
+  E/N행의 대시 열(18-34)은 S 프레임 공유, W행은 E행 좌우 반전. 변환 스크립트는 세션 스크래치패드(`build_sheet.py`, 베이크 PNG 57px 피치 크롭).
+- 변경(D:\project-cube, 미커밋): `PlayerSheet.FrameSize` 64→56, `PlayerController` PPU 20→28 · FeetPivotPixels 12→6 (PROVISIONAL),
+  `PlayerTestSceneBuilder.SheetPath`와 `PlayerTestScene.unity`의 `_sheet` guid를 새 시트(c1c4e1a0…)로 교체. 새 `.meta`는 직접 작성(점 필터, 무압축, 슬라이스 없음).
+- 검증: `unity recompile` 컴파일 오류 0. 플레이 모드 캡처 `production/evidence/20261208-player-chickxel/game_S.png`를 열어 확인(새 로봇 스프라이트 표시, 그림자 링 위치 정상). 콘솔 오류 0(작업 기인).
+- (이전 메모) `verify.ps1 -Batch`는 이 PC에서 Unity 에디터 설치 경로를 못 찾아 FAIL(editor-install) → 테스트 미실행, `unity test`는 에디터가 열려 있어 거부됨. 테스트는 `FrameSize`를 쓰지 않아 영향 없을 것으로 보이나 에디터를 닫고 재실행 필요.
+  N/E/W 방향·걷기·대시 연출의 인게임 확인, PPU/피벗 감각 확인도 미검증.
+- 결정 대기: v4 시트 교체 여부, 스타일 채택, Chickxel 태그(S_idle/dashEnd) 수정.
+
+### 월드 선택 탐험 화면에 v5 적용 (2026-12-08, 후보)
+- `SlotExplorer`가 임시 도트 히어로 대신 `player_sheet_chickxel.png`를 쓴다(`WorldSelectView._playerSheet` 직렬화 필드, 씬·`WorldSelectSceneBuilder`에 연결). 시트가 비면 기존 히어로로 폴백.
+  이동 방향으로 S/E/N/W 행 선택, 정지=idle(4프레임 150ms)·이동=walk(8프레임 100ms). 공격·대시는 탐험 화면에 아직 없음.
+  PROVISIONAL: 48px/블록(캐릭터 약 1블록), 발 피벗 6px.
+- 검증: 플레이 모드에서 슬롯 6 진입 캡처 `production/evidence/20261208-player-chickxel/ws_detail2.png`, 방향별 크롭 `ws_faces.png`(N/E/W 확인)를 열어 확인. 컴파일 오류 0, 콘솔 오류 0.
+  시뮬레이션 키 입력으로는 이동이 안 움직여(에디터 포커스) 걷기 애니메이션 실제 재생은 **미검증**. 마우스 클릭 진입도 시뮬레이션 불가라 리플렉션으로 `EnterSlot` 호출.
+- 테스트: 에디터의 `test run --mode EditMode`로 실행(PlayerMotionTests 전부 Passed 확인). 결과: 92건 전부 Passed, Failed/Skipped 0 (기준선과 같은 92). `verify.ps1 -Batch`는 여전히 이 PC에서 미실행.
