@@ -8,7 +8,7 @@
 - 큐브 화면: 시드 지형 27슬롯, 드래그 층 회전, 시작 빛, 탐험 시작 뒤 시드 잠금(T1~T3, T6~T8).
 - 슬롯 클릭 → 확대 → 상세 지면 걷기(T9, 슬롯 약 1분 크기). 절 "T9" 참조.
 - 플레이어 조작 시험 씬 `PlayerTestScene`(아직 지형에 미연결), 아트 후보 `Assets/03.Art/`(아직 미연결).
-- 마지막 통과 검사: `verify.ps1 -Batch` total=92 passed=92 (`production/evidence/20261208-180708-t9-green`).
+- 마지막 통과 검사: 병합된 `main`의 `verify.ps1 -Batch` total=99 passed=99 (`production/evidence/20261208-213325-main-merged/results.xml`).
 
 **산 지형 (2026-12-08, 사용자: "산부터 시작", 계산 작업이라 TDD, 화면 미확인)**
 - `TerrainField.ReliefAt`을 낮은 땅(5칸 파임) + 언덕(주기 12, 2칸) − 산(주기 24, 최대 6칸 끌어올림)으로 바꿨다. `MaxRelief` 4→7. 정상은 기복 0(큐브 원래 겉면 높이).
@@ -50,6 +50,11 @@
 - 상세 군계·통로 알고리즘(T4)은 규칙을 정해야 시작할 수 있다.
 
 **알려진 문제**: Play 중 스크립트가 재컴파일되면 `OnGUI` NullReferenceException 반복(Play 재시작). `Assets/Assets/` 중첩 폴더 미정리.
+
+**이어하기 확인 (2026-12-08)**
+- Unity `WorldSelectScene` Play 캡처를 실제로 열어 확인: `production/evidence/20261208-continued-check/worldselect.png`. 큐브는 표시되나 봉우리가 뒤쪽 일부에만 약하게 읽히고, 넓은 면은 평평하게 보인다. 외관·비율 조정은 아직 미완료.
+- Play 종료 후 에디터도 정지 상태로 복구. 이번 확인 동안 컴파일 오류 0, Console groundTruth 오류 0. 기존 Console 집계 error 1/warn 33은 이전 기록이며 새 오류로 분류하지 않았다.
+- 확대 화면은 미확인. `EnterSlot` 리플렉션 eval 재현은 실패(호출 방법 문제; 게임 코드 오류로 판정하지 않음). 다음: Unity에서 실제 슬롯 선택으로 확대 화면 진입 후 봉우리 높이·회전 후 지면 높이를 캡처 확인. 높이 불일치가 재현되면 계산 부분은 테스트 우선으로 분리해 수정한다.
 **승인된 비용**: 없음. **디렉터 지시·아트 결정 요약**: `docs/harness/director-notes.md`.
 **첫 명령**: `powershell -NoProfile -ExecutionPolicy Bypass -File tools\verify.ps1`
 
