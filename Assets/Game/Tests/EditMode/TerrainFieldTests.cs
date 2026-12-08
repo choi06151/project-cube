@@ -95,32 +95,45 @@ namespace CUBE.Tests.EditMode
                 Assert.IsFalse(field.IsSolid(cell), $"{cell}");
             }
         }
-
         [Test]
-        public void Terrain_IsMostlySolidInside_WithCavesAndSurfaceRelief()
+        public void Terrain_IsASolidBodyFloatingInAnAirMargin_WithCaves()
         {
             foreach (int seed in SampleSeeds)
             {
                 var field = new TerrainField(seed, Slot);
                 int solid = 0;
-                int outerSolid = 0;
-                int outerTotal = 0;
+                int marginSolid = 0;
+                var topHeights = new HashSet<int>();
                 foreach (Int3 cell in AllCells(field.WorldSize))
                 {
                     bool isSolid = field.IsSolid(cell);
                     solid += isSolid ? 1 : 0;
-                    if (field.DepthOf(cell) == 0)
+                    marginSolid += isSolid && field.DepthOf(cell) < TerrainField.MinRelief && !field.IsMountainCell(cell) ? 1 : 0; // 산은 상자 밖까지 솟는 특수 지형이라 제외
+                }
+
+                int last = field.WorldSize - 1;
+                for (int x = 0; x < field.WorldSize; x++)
+                {
+                    for (int z = 0; z < field.WorldSize; z++)
                     {
-                        outerTotal++;
-                        outerSolid += isSolid ? 1 : 0;
+                        int y = last;
+                        while (y >= 0 && !field.IsSolid(new Int3(x, y, z)))
+                        {
+                            y--;
+                        }
+
+                        topHeights.Add(y);
                     }
                 }
 
                 double total = field.WorldSize * field.WorldSize * (double)field.WorldSize;
-                Assert.That(solid / total, Is.InRange(0.6, 0.97), $"시드 {seed}: 고체 비율");
-                Assert.That(outerSolid / (double)outerTotal, Is.InRange(0.1, 0.9), $"시드 {seed}: 가장 바깥 칸의 고체 비율(기복이 있어야 한다)");
+                Assert.That(TerrainField.MinRelief, Is.GreaterThanOrEqualTo(3), "상자 겉에 여유 공간이 없어 지형이 큐브 윗높이에 눌린다");
+                Assert.That(solid / total, Is.InRange(0.2, 0.8), $"시드 {seed}: 고체 비율");
+                Assert.AreEqual(0, marginSolid, $"시드 {seed}: 큐브 상자 겉(여유 공간)에 땅이 닿았다. 윤곽이 상자로 보인다");
+                Assert.That(topHeights.Count, Is.GreaterThanOrEqualTo(6), $"시드 {seed}: 윗면 높이가 다양하지 않다(윤곽이 평평하다)");
             }
         }
+
 
         [Test]
         public void ReliefAt_IsWithinRange_AndNeverStepsMoreThanOneBetweenNeighbors()
@@ -130,7 +143,7 @@ namespace CUBE.Tests.EditMode
             foreach (Int3 cell in AllCells(field.WorldSize))
             {
                 int relief = field.ReliefAt(cell);
-                Assert.That(relief, Is.InRange(0, TerrainField.MaxRelief), $"{cell}");
+                Assert.That(relief, Is.InRange(TerrainField.MinRelief, TerrainField.MaxRelief), $"{cell}");
                 foreach (Int3 step in directions)
                 {
                     Int3 next = cell + step;
@@ -216,6 +229,75 @@ namespace CUBE.Tests.EditMode
 
             CollectionAssert.AreEqual(SolidGridInWorld(field, start), SolidGridInWorld(field, restored));
             CollectionAssert.AreNotEqual(SolidGridInWorld(field, start), SolidGridInWorld(field, scrambled), "섞었는데 지형 배치가 그대로다");
+        }
+
+        [Test]
+        public void SurfaceRelief_HasBalancedPeaksAndValleys()
+        {
+            foreach (int seed in SampleSeeds)
+            {
+                var field = new TerrainField(seed, Slot);
+                int total = 0;
+                int peaks = 0;
+                int valleys = 0;
+                double sum = 0;
+                foreach (Int3 cell in AllCells(field.WorldSize))
+                {
+                    if (field.DepthOf(cell) != 0)
+                    {
+                        continue;
+                    }
+
+                    int relief = field.ReliefAt(cell);
+                    total++;
+                    sum += relief;
+                    peaks += relief <= TerrainField.MinRelief + 1 ? 1 : 0;
+                    valleys += relief >= TerrainField.MaxRelief - 1 ? 1 : 0;
+                }
+
+                Assert.That(TerrainField.MaxRelief - TerrainField.MinRelief, Is.GreaterThanOrEqualTo(6), "기복 폭이 너무 작아 산·골짜기가 안 생긴다");
+                Assert.That(((sum / total) - TerrainField.MinRelief) / (TerrainField.MaxRelief - TerrainField.MinRelief), Is.InRange(0.3, 0.7), $"시드 {seed}: 평균 높이가 한쪽으로 치우쳤다");
+                Assert.That(peaks / (double)total, Is.GreaterThanOrEqualTo(0.10), $"시드 {seed}: 봉우리(가장 높은 땅)가 너무 적다");
+                Assert.That(valleys / (double)total, Is.GreaterThanOrEqualTo(0.10), $"시드 {seed}: 골짜기(가장 낮은 땅)가 너무 적다");
+            }
+        }
+
+        [Test]
+        public void Caves_AreRoofedChambersBelowTheSurface_NotJustPits()
+        {
+            foreach (int seed in SampleSeeds)
+            {
+                var field = new TerrainField(seed, Slot);
+                int caveCells = 0;
+                int roofed = 0;
+                int deepTotal = 0;
+                int deepAir = 0;
+                foreach (Int3 cell in AllCells(field.WorldSize))
+                {
+                    if (field.IsMountainCell(cell))
+                    {
+                        continue; // 산 밑은 지붕 기준이 상자 겉이라 따로 본다.
+                    }
+
+                    int depth = field.DepthOf(cell);
+                    int relief = field.ReliefAt(cell);
+                    bool air = !field.IsSolid(cell);
+                    if (air && depth >= relief)
+                    {
+                        caveCells++;
+                        roofed += depth >= relief + 2 ? 1 : 0;
+                    }
+
+                    if (depth > TerrainField.MaxRelief + 2)
+                    {
+                        deepTotal++;
+                        deepAir += air ? 1 : 0;
+                    }
+                }
+
+                Assert.That(deepAir / (double)deepTotal, Is.InRange(0.10, 0.35), $"시드 {seed}: 안쪽 동굴 비율");
+                Assert.That(roofed / (double)caveCells, Is.GreaterThanOrEqualTo(0.85), $"시드 {seed}: 동굴 대부분이 지붕 없는 구덩이다");
+            }
         }
 
         [Test]

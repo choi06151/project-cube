@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Unity 없이 순수 로직(Assets/Game/Runtime, noEngineReferences) 테스트를 dotnet NUnit 으로 실행한다.
+    Unity EditMode 테스트와 같은 소스 파일을 컴파일하므로 결과가 같아야 한다. Unity 를 쓰는 테스트는 여기서 못 돈다.
+    실행: tools\verify-logic.ps1
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.5.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.9.0" />
+    <Compile Include="../../Assets/Game/Runtime/**/*.cs" />
+    <Compile Include="../../Assets/Game/Tests/EditMode/*.cs" />
+  </ItemGroup>
+</Project>

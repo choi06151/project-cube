@@ -15,13 +15,15 @@ namespace CUBE.World
 
         private readonly FaceFrame _frame;
         private readonly Func<Int3, bool> _isSolidWorldCell;
+        private readonly int _maxHeight;
 
         /// <param name="frame">걷는 면의 좌표계.</param>
         /// <param name="isSolidWorldCell">월드 칸이 고체인가. 월드 안의 칸만 물어본다.</param>
-        public FaceWalker(FaceFrame frame, Func<Int3, bool> isSolidWorldCell)
+        public FaceWalker(FaceFrame frame, Func<Int3, bool> isSolidWorldCell, int maxHeight = 0)
         {
             _frame = frame ?? throw new ArgumentNullException(nameof(frame));
             _isSolidWorldCell = isSolidWorldCell ?? throw new ArgumentNullException(nameof(isSolidWorldCell));
+            _maxHeight = maxHeight > 0 ? maxHeight : frame.Size;
         }
 
         /// <summary>
@@ -104,7 +106,7 @@ namespace CUBE.World
 
         private bool IsSolid(int u, int h, int v)
         {
-            return (uint)h < _frame.Size && _isSolidWorldCell(_frame.ToWorldCell(new Int3(u, h, v)));
+            return (uint)h < _maxHeight && _isSolidWorldCell(_frame.ToWorldCell(new Int3(u, h, v)));
         }
     }
 }

@@ -14,6 +14,13 @@ namespace CUBE.WorldSelect
     {
         private const int ShadeCount = 3;
 
+        // 슬롯 사이 이음매(레퍼런스 큐브의 홈) 색: 팔레트 마지막 칸.
+        private const int SeamColor = 12;
+        private const int SnowColor = 13;
+
+        // 에베레스트 높이의 이 백분율보다 위는 눈 색. PROVISIONAL(확정 아님).
+        private const int SnowLinePercent = 55;
+
         // PROVISIONAL(확정 아님): 깊이로 고르는 파스텔 시험 색. 순서: 봉우리 바위, 풀, 흙, 깊은 돌 × 명도 3.
         private static readonly Color[] Palette =
         {
@@ -21,6 +28,8 @@ namespace CUBE.WorldSelect
             new(0.66f, 0.84f, 0.52f), new(0.60f, 0.80f, 0.50f), new(0.70f, 0.86f, 0.56f),
             new(0.80f, 0.66f, 0.52f), new(0.75f, 0.61f, 0.48f), new(0.84f, 0.70f, 0.56f),
             new(0.50f, 0.45f, 0.58f), new(0.46f, 0.41f, 0.54f), new(0.54f, 0.49f, 0.62f),
+            new(0.34f, 0.27f, 0.30f),
+            new(0.97f, 0.98f, 1.00f),
         };
 
         private static readonly Int3[] Directions =
@@ -105,14 +114,38 @@ namespace CUBE.WorldSelect
             Int3 origin = CubePlacement.OriginalPositionOf(slotId);
             var first = new Int3(origin.X * size, origin.Y * size, origin.Z * size);
 
-            var solid = new bool[size * size * size];
-            for (int z = 0; z < size; z++)
+            // 산이 있는 바깥면 쪽으로 격자를 늘린다. 산은 슬롯 원본 면에 붙어 있어서 슬롯과 함께 움직인다.
+            var low = new[] { 0, 0, 0 };
+            var high = new[] { size, size, size };
+            foreach (Int3 direction in Directions)
             {
-                for (int y = 0; y < size; y++)
+                if (terrain.FaceMountainHeight(origin, direction) == 0)
                 {
-                    for (int x = 0; x < size; x++)
+                    continue;
+                }
+
+                int axis = direction.X != 0 ? 0 : direction.Y != 0 ? 1 : 2;
+                if (direction.X + direction.Y + direction.Z > 0)
+                {
+                    high[axis] = size + terrain.MaxProtrusion;
+                }
+                else
+                {
+                    low[axis] = -terrain.MaxProtrusion;
+                }
+            }
+
+            int dimX = high[0] - low[0];
+            int dimY = high[1] - low[1];
+            int dimZ = high[2] - low[2];
+            var solid = new bool[dimX * dimY * dimZ];
+            for (int z = low[2]; z < high[2]; z++)
+            {
+                for (int y = low[1]; y < high[1]; y++)
+                {
+                    for (int x = low[0]; x < high[0]; x++)
                     {
-                        solid[x + (size * (y + (size * z)))] = terrain.IsSolid(first + new Int3(x, y, z));
+                        solid[(x - low[0]) + (dimX * ((y - low[1]) + (dimY * (z - low[2]))))] = terrain.IsSolid(first + new Int3(x, y, z));
                     }
                 }
             }
@@ -120,32 +153,39 @@ namespace CUBE.WorldSelect
             var vertices = new List<Vector3>();
             var normals = new List<Vector3>();
             var triangles = new List<int>[Palette.Length];
-            for (int z = 0; z < size; z++)
+            for (int z = low[2]; z < high[2]; z++)
             {
-                for (int y = 0; y < size; y++)
+                for (int y = low[1]; y < high[1]; y++)
                 {
-                    for (int x = 0; x < size; x++)
+                    for (int x = low[0]; x < high[0]; x++)
                     {
-                        if (!solid[x + (size * (y + (size * z)))])
+                        if (!solid[(x - low[0]) + (dimX * ((y - low[1]) + (dimY * (z - low[2]))))])
                         {
                             continue;
                         }
 
                         var local = new Int3(x, y, z);
-                        int color = ColorIndex(terrain, first + local);
+                        int color = -1; // 보이는 면이 있을 때만 계산한다(속 채운 칸이 대부분이라 로딩이 크게 줄어든다).
                         foreach (Int3 direction in Directions)
                         {
                             Int3 next = local + direction;
-                            bool insideSlot = (uint)next.X < size && (uint)next.Y < size && (uint)next.Z < size;
+                            bool inGrid = next.X >= low[0] && next.X < high[0] && next.Y >= low[1] && next.Y < high[1] && next.Z >= low[2] && next.Z < high[2];
 
-                            // 슬롯 경계 면은 항상 만든다: 층을 돌리거나 벌렸을 때 구멍이 보이면 안 된다.
-                            if (insideSlot && solid[next.X + (size * (next.Y + (size * next.Z)))])
+                            // 격자(슬롯) 경계 면은 항상 만든다: 층을 돌리거나 벌렸을 때 구멍이 보이면 안 된다.
+                            if (inGrid && solid[(next.X - low[0]) + (dimX * ((next.Y - low[1]) + (dimY * (next.Z - low[2]))))])
                             {
                                 continue;
                             }
 
-                            triangles[color] ??= new List<int>();
-                            AddFace(vertices, normals, triangles[color], local, direction, size);
+                            // 슬롯 경계 너머가 고체면 조립 상태에선 안 보이는 면이다: 슬롯 사이 홈에서만 보이므로 이음매 색.
+                            if (color < 0)
+                            {
+                                color = ColorIndex(terrain, first + local);
+                            }
+
+                            int faceColor = !inGrid && terrain.IsSolid(first + next) ? SeamColor : color;
+                            triangles[faceColor] ??= new List<int>();
+                            AddFace(vertices, normals, triangles[faceColor], local, direction, size);
                         }
                     }
                 }
@@ -178,19 +218,24 @@ namespace CUBE.WorldSelect
 
         private static int ColorIndex(TerrainField terrain, Int3 cell)
         {
+            // 지면(윗면) 아래로 몇 칸인가로 색을 나눈다. 지면 높이가 칸마다 달라서 상자 겉 기준이 아니다. 산은 지면이 상자 겉 위로 솟는다.
             int depth = terrain.DepthOf(cell);
-            int kind;
-            if (depth == 0)
+            int surface = terrain.SurfaceDepthAt(cell);
+            if (depth < -(terrain.EverestHeight * SnowLinePercent / 100))
             {
-                kind = 0;
+                return SnowColor; // 에베레스트 위쪽만 눈(보통 산은 이 높이에 못 미친다)
             }
-            else if (depth <= TerrainField.MaxRelief)
+
+            int belowSurface = depth - surface;
+            // 팔레트 순서: 0 봉우리 바위, 1 풀, 2 흙, 3 깊은 돌. 지면 두 겹이 풀, 산·높은 봉우리 꼭대기는 바위.
+            int kind;
+            if (belowSurface <= 1)
             {
-                kind = 1;
+                kind = surface <= TerrainField.MinRelief ? 0 : 1;
             }
             else
             {
-                kind = depth <= TerrainField.MaxRelief + 3 ? 2 : 3;
+                kind = belowSurface <= 4 ? 2 : 3;
             }
 
             int shade = ((cell.X * 73856093) ^ (cell.Y * 19349663) ^ (cell.Z * 83492791)) & 0x7fffffff;

@@ -14,10 +14,10 @@ namespace CUBE.WorldSelect
     {
         // PROVISIONAL(확정 아님): 배치·색 수치는 모두 시험용이다(색은 DioramaTestView 의 파스텔 팔레트).
         private const int ChunkSize = 16;
-        private const int TreeGrid = 9;
-        private const int TreePercent = 45;
+        private const int TreeGrid = 6;
         private const int EdgeCliff = 6;
-        private const int RockHeight = DetailSurface.BaseHeight + (3 * DetailSurface.BlocksPerLevel) + 2;
+        // 깊이(지면 아래 칸 수)가 이 값 이하인 높은 땅은 바위 색이다. 지면 높이 = 월드 크기 - 깊이.
+        private const int RockDepth = TerrainField.MinRelief + 2;
 
         private const int Grass = 0;
         private const int Rock = 3;
@@ -28,6 +28,19 @@ namespace CUBE.WorldSelect
         private const int Flower = 16;
         private const int FlowerCount = 4;
 
+        // 지대별 땅 색(명도 3단), 잎 색(명도 3단), 버섯, 눈. 번호는 아래 팔레트 순서와 같다.
+        private const int GrassForest = 20;
+        private const int GrassFlowerField = 23;
+        private const int GrassBoulder = 26;
+        private const int GrassAutumn = 29;
+        private const int GrassBlossom = 32;
+        private const int LeafPine = 35;
+        private const int LeafAutumn = 38;
+        private const int LeafBlossom = 41;
+        private const int MushroomCap = 44;
+        private const int MushroomStem = 45;
+        private const int Snow = 46;
+
         private static readonly Color[] Palette =
         {
             new(0.66f, 0.84f, 0.52f), new(0.60f, 0.80f, 0.50f), new(0.70f, 0.86f, 0.56f),
@@ -37,6 +50,16 @@ namespace CUBE.WorldSelect
             new(0.66f, 0.50f, 0.40f), new(0.60f, 0.45f, 0.36f), new(0.60f, 0.45f, 0.36f),
             new(0.74f, 0.72f, 0.80f),
             new(1f, 0.72f, 0.82f), new(1f, 0.93f, 0.62f), new(0.98f, 0.98f, 1f), new(0.80f, 0.74f, 1f),
+            new(0.52f, 0.74f, 0.46f), new(0.48f, 0.70f, 0.44f), new(0.56f, 0.78f, 0.50f),
+            new(0.78f, 0.90f, 0.60f), new(0.74f, 0.88f, 0.58f), new(0.82f, 0.93f, 0.64f),
+            new(0.68f, 0.76f, 0.56f), new(0.64f, 0.72f, 0.54f), new(0.72f, 0.80f, 0.60f),
+            new(0.80f, 0.80f, 0.50f), new(0.76f, 0.76f, 0.46f), new(0.84f, 0.84f, 0.54f),
+            new(0.72f, 0.88f, 0.70f), new(0.68f, 0.85f, 0.67f), new(0.76f, 0.91f, 0.73f),
+            new(0.30f, 0.58f, 0.46f), new(0.34f, 0.62f, 0.48f), new(0.27f, 0.54f, 0.43f),
+            new(0.96f, 0.62f, 0.30f), new(0.92f, 0.48f, 0.28f), new(0.98f, 0.74f, 0.36f),
+            new(1.00f, 0.76f, 0.84f), new(0.98f, 0.70f, 0.80f), new(1.00f, 0.82f, 0.88f),
+            new(0.92f, 0.36f, 0.38f), new(0.97f, 0.93f, 0.82f),
+            new(0.97f, 0.98f, 1.00f), new(0.93f, 0.95f, 0.99f), new(1.00f, 1.00f, 1.00f),
         };
 
         private static readonly Vector3Int[] Sides =
@@ -53,12 +76,14 @@ namespace CUBE.WorldSelect
         private readonly Transform _root;
         private readonly Material[] _materials = new Material[Palette.Length];
         private readonly Dictionary<Vector2Int, GameObject> _chunks = new();
-        private readonly Dictionary<Vector2Int, Vector2Int?> _trees = new();
+        private readonly Dictionary<Vector2Int, PlacedTree?> _trees = new();
+        private readonly DetailScatter _scatter;
         private readonly List<Vector2Int> _stale = new();
 
-        public DetailWorld(Transform parent, DetailSurface surface)
+        public DetailWorld(Transform parent, DetailSurface surface, DetailScatter scatter)
         {
             _surface = surface;
+            _scatter = scatter;
             _root = new GameObject("DetailWorld").transform;
             _root.SetParent(parent, false);
 
@@ -94,8 +119,8 @@ namespace CUBE.WorldSelect
 
         public bool IsTrunk(int u, int v)
         {
-            Vector2Int? tree = TreeIn(new Vector2Int(u / TreeGrid, v / TreeGrid));
-            return tree.HasValue && tree.Value.x == u && tree.Value.y == v;
+            PlacedTree? tree = TreeIn(new Vector2Int(u / TreeGrid, v / TreeGrid));
+            return tree.HasValue && tree.Value.Position.x == u && tree.Value.Position.y == v;
         }
 
         /// <summary>(u, v) 주변 반경 안의 구획을 만들고 멀리 있는 구획을 지운다.</summary>
@@ -173,29 +198,51 @@ namespace CUBE.WorldSelect
             }
         }
 
-        // 격자 한 칸에 나무가 있으면 그 줄기 열. 평평한 풀밭에만 선다.
-        private Vector2Int? TreeIn(Vector2Int grid)
+        private readonly struct PlacedTree
         {
-            if (_trees.TryGetValue(grid, out Vector2Int? cached))
+            public PlacedTree(Vector2Int position, TreeKind kind, Biome biome)
+            {
+                Position = position;
+                Kind = kind;
+                Biome = biome;
+            }
+
+            public Vector2Int Position { get; }
+
+            public TreeKind Kind { get; }
+
+            public Biome Biome { get; }
+        }
+
+        // 격자 한 칸에 나무가 있으면 그 줄기 열. 지대가 종류와 밀도를 정하고, 평평한 땅에만 선다.
+        private PlacedTree? TreeIn(Vector2Int grid)
+        {
+            if (_trees.TryGetValue(grid, out PlacedTree? cached))
             {
                 return cached;
             }
 
-            Vector2Int? tree = null;
+            PlacedTree? tree = null;
             int centerU = (grid.x * TreeGrid) + (TreeGrid / 2);
             int centerV = (grid.y * TreeGrid) + (TreeGrid / 2);
-            if (centerU < _surface.Width - 2 && centerV < _surface.Width - 2)
+            if (centerU < _surface.Width - 3 && centerV < _surface.Width - 3)
             {
                 int hash = Hash(_surface.SourceColumn(centerU, centerV), 1);
-                int u = centerU + ((hash >> 8) % 5) - 2;
-                int v = centerV + ((hash >> 16) % 5) - 2;
+                int u = centerU + ((hash >> 8) % 3) - 1;
+                int v = centerV + ((hash >> 16) % 3) - 1;
                 int height = _surface.HeightAt(u, v);
-                bool flat = height < RockHeight
+                bool flat = height > 0 && height < _surface.Width - RockDepth
                     && _surface.HeightAt(u - 1, v) == height && _surface.HeightAt(u + 1, v) == height
                     && _surface.HeightAt(u, v - 1) == height && _surface.HeightAt(u, v + 1) == height;
-                if (hash % 100 < TreePercent && flat)
+                if (flat)
                 {
-                    tree = new Vector2Int(u, v);
+                    Int3 source = _surface.SourceColumn(u, v);
+                    Biome biome = _scatter.BiomeAt(source);
+                    TreeKind kind = _scatter.TreeAt(source, biome);
+                    if (kind != TreeKind.None)
+                    {
+                        tree = new PlacedTree(new Vector2Int(u, v), kind, biome);
+                    }
                 }
             }
 
@@ -234,11 +281,56 @@ namespace CUBE.WorldSelect
             return chunk;
         }
 
+        private static int GrassOf(Biome biome)
+        {
+            switch (biome)
+            {
+                case Biome.Forest:
+                    return GrassForest;
+                case Biome.FlowerField:
+                    return GrassFlowerField;
+                case Biome.BoulderField:
+                    return GrassBoulder;
+                case Biome.Autumn:
+                    return GrassAutumn;
+                case Biome.Blossom:
+                    return GrassBlossom;
+                default:
+                    return Grass;
+            }
+        }
+
+        private static int LeafOf(Biome biome, TreeKind kind)
+        {
+            switch (kind)
+            {
+                case TreeKind.Pine:
+                    return LeafPine;
+                case TreeKind.Autumn:
+                    return LeafAutumn;
+                case TreeKind.Blossom:
+                    return LeafBlossom;
+                default:
+                    return Leaf;
+            }
+        }
+
         private void AddColumn(MeshBuilder builder, int u, int v)
         {
             int height = _surface.HeightAt(u, v);
-            bool rocky = height >= RockHeight;
-            int surfaceColor = rocky ? Rock : Grass;
+            if (height == 0)
+            {
+                return; // 공기 여백(고체가 없는 열)
+            }
+
+            Int3 source = _surface.SourceColumn(u, v);
+            Biome biome = _scatter.BiomeAt(source);
+            bool rocky = height >= _surface.Width - RockDepth;
+            int above = height - _surface.Width;
+            int everest = _surface.MaxHeight - _surface.Width - 1;
+            bool snowy = above > everest * 55 / 100;
+            int surfaceColor = snowy ? Snow : rocky ? Rock : GrassOf(biome);
+            int sideColor = snowy ? Snow : Rock;
             builder.AddFace(ToPosition(u + 0.5f, height - 0.5f, v + 0.5f), Vector3.one, Vector3Int.up, surfaceColor + Shade(u, height - 1, v));
 
             foreach (Vector3Int side in Sides)
@@ -249,7 +341,7 @@ namespace CUBE.WorldSelect
                 int next = outside ? height - EdgeCliff : _surface.HeightAt(nextU, nextV);
                 for (int h = next; h < height; h++)
                 {
-                    int color = h == height - 1 ? surfaceColor : rocky ? Rock : Dirt;
+                    int color = h == height - 1 ? surfaceColor : rocky ? sideColor : Dirt;
                     builder.AddFace(ToPosition(u + 0.5f, h + 0.5f, v + 0.5f), Vector3.one, side, color + Shade(u, h, v));
                 }
             }
@@ -259,39 +351,93 @@ namespace CUBE.WorldSelect
                 return;
             }
 
-            int hash = Hash(_surface.SourceColumn(u, v), 2);
+            AddDecoration(builder, u, v, height, source, biome);
+        }
+
+        // 한 열 바닥의 작은 장식. 종류와 확률은 지대가 정한다(DetailScatter).
+        private void AddDecoration(MeshBuilder builder, int u, int v, int height, Int3 source, Biome biome)
+        {
+            Decoration kind = _scatter.DecorationAt(source, biome);
+            if (kind == Decoration.None)
+            {
+                return;
+            }
+
+            int hash = Hash(source, 2);
             float offsetU = 0.2f + ((hash >> 4) % 100 * 0.006f);
             float offsetV = 0.2f + ((hash >> 11) % 100 * 0.006f);
-            if (hash % 29 == 0)
+            int pick = (hash >> 7) % FlowerCount;
+            switch (kind)
             {
-                builder.AddBox(ToPosition(u + offsetU, height + 0.14f, v + offsetV), 0.28f, Flower + ((hash >> 7) % FlowerCount));
-            }
-            else if (hash % 97 == 1)
-            {
-                builder.AddBox(ToPosition(u + 0.5f, height + 0.22f, v + 0.5f), 0.55f, Stone);
+                case Decoration.Flower:
+                    builder.AddBox(ToPosition(u + offsetU, height + 0.14f, v + offsetV), 0.28f, Flower + pick);
+                    break;
+                case Decoration.TallGrass:
+                    int blade = GrassOf(biome) + 1;
+                    builder.AddBox(ToPosition(u + offsetU, height + 0.32f, v + offsetV), new Vector3(0.16f, 0.64f, 0.16f), blade);
+                    builder.AddBox(ToPosition(u + 1f - offsetU, height + 0.22f, v + 1f - offsetV), new Vector3(0.14f, 0.44f, 0.14f), blade);
+                    break;
+                case Decoration.Mushroom:
+                    builder.AddBox(ToPosition(u + 0.5f, height + 0.15f, v + 0.5f), new Vector3(0.14f, 0.30f, 0.14f), MushroomStem);
+                    builder.AddBox(ToPosition(u + 0.5f, height + 0.36f, v + 0.5f), new Vector3(0.42f, 0.16f, 0.42f), MushroomCap);
+                    break;
+                case Decoration.SmallStone:
+                    builder.AddBox(ToPosition(u + 0.5f, height + 0.22f, v + 0.5f), 0.55f, Stone);
+                    break;
+                case Decoration.Boulder:
+                    builder.AddBox(ToPosition(u + 0.5f, height + 0.6f, v + 0.5f), new Vector3(1.5f, 1.2f, 1.5f), Stone);
+                    builder.AddBox(ToPosition(u + 0.5f, height + 1.3f, v + 0.5f), new Vector3(0.8f, 0.5f, 0.8f), Stone);
+                    break;
+                case Decoration.Bush:
+                    builder.AddBox(ToPosition(u + 0.5f, height + 0.42f, v + 0.5f), new Vector3(0.95f, 0.84f, 0.95f), LeafOf(biome, biome == Biome.Autumn ? TreeKind.Autumn : biome == Biome.Blossom ? TreeKind.Blossom : TreeKind.Round) + Shade(u, height, v));
+                    break;
+                case Decoration.Log:
+                    Vector3 size = (hash & 1) == 0 ? new Vector3(1.7f, 0.4f, 0.45f) : new Vector3(0.45f, 0.4f, 1.7f);
+                    builder.AddBox(ToPosition(u + 0.5f, height + 0.2f, v + 0.5f), size, Wood);
+                    break;
             }
         }
 
-        // 줄기 3칸, 그 위 3×3 잎 두 겹과 꼭대기 한 칸(DioramaTestView 의 나무와 같은 모양).
+        // 나무: 줄기 위에 종류별 잎 모양을 얹는다. 둥근/단풍/벚꽃은 같은 형태에 색이 다르고, 소나무는 뾰족하고 키 큰 나무는 줄기가 길다.
         private void AddTree(MeshBuilder builder, int u, int v)
         {
+            PlacedTree tree = TreeIn(new Vector2Int(u / TreeGrid, v / TreeGrid)).Value;
             int ground = _surface.HeightAt(u, v);
+            int leaf = LeafOf(tree.Biome, tree.Kind);
             var voxels = new Dictionary<Vector3Int, int>();
-            for (int i = 0; i < 3; i++)
+            int trunk = tree.Kind == TreeKind.Tall ? 5 : 3;
+            for (int i = 0; i < trunk; i++)
             {
                 voxels[new Vector3Int(u, ground + i, v)] = Wood;
             }
 
-            for (int du = -1; du <= 1; du++)
+            switch (tree.Kind)
             {
-                for (int dv = -1; dv <= 1; dv++)
-                {
-                    voxels[new Vector3Int(u + du, ground + 2, v + dv)] = Leaf;
-                    voxels[new Vector3Int(u + du, ground + 3, v + dv)] = Leaf;
-                }
+                case TreeKind.Pine:
+                    AddLayer(voxels, u, v, ground + 2, 2, true, leaf);
+                    AddLayer(voxels, u, v, ground + 3, 1, false, leaf);
+                    AddLayer(voxels, u, v, ground + 4, 1, true, leaf);
+                    AddLayer(voxels, u, v, ground + 5, 0, false, leaf);
+                    AddLayer(voxels, u, v, ground + 6, 0, false, leaf);
+                    break;
+                case TreeKind.Tall:
+                    AddLayer(voxels, u, v, ground + 4, 2, true, leaf);
+                    AddLayer(voxels, u, v, ground + 5, 1, false, leaf);
+                    AddLayer(voxels, u, v, ground + 6, 1, false, leaf);
+                    AddLayer(voxels, u, v, ground + 7, 0, false, leaf);
+                    break;
+                case TreeKind.Blossom:
+                    AddLayer(voxels, u, v, ground + 3, 2, true, leaf);
+                    AddLayer(voxels, u, v, ground + 4, 2, true, leaf);
+                    AddLayer(voxels, u, v, ground + 5, 1, false, leaf);
+                    break;
+                default:
+                    AddLayer(voxels, u, v, ground + 2, 1, false, leaf);
+                    AddLayer(voxels, u, v, ground + 3, 1, false, leaf);
+                    AddLayer(voxels, u, v, ground + 4, 0, false, leaf);
+                    break;
             }
 
-            voxels[new Vector3Int(u, ground + 4, v)] = Leaf;
             foreach (KeyValuePair<Vector3Int, int> voxel in voxels)
             {
                 Vector3Int cell = voxel.Key;
@@ -305,6 +451,23 @@ namespace CUBE.WorldSelect
                             direction,
                             voxel.Value + Shade(cell.x, cell.y, cell.z));
                     }
+                }
+            }
+        }
+
+        // 한 층의 잎. radius 만큼의 정사각형이고 roundCorners 면 네 모서리를 뺀다.
+        private static void AddLayer(Dictionary<Vector3Int, int> voxels, int u, int v, int h, int radius, bool roundCorners, int color)
+        {
+            for (int du = -radius; du <= radius; du++)
+            {
+                for (int dv = -radius; dv <= radius; dv++)
+                {
+                    if (roundCorners && radius > 0 && Mathf.Abs(du) == radius && Mathf.Abs(dv) == radius)
+                    {
+                        continue;
+                    }
+
+                    voxels[new Vector3Int(u + du, h, v + dv)] = color;
                 }
             }
         }
@@ -323,6 +486,17 @@ namespace CUBE.WorldSelect
             public MeshBuilder(int colorCount)
             {
                 _triangles = new List<int>[colorCount];
+            }
+
+            public void AddBox(Vector3 center, Vector3 size, int color)
+            {
+                foreach (Vector3Int direction in Directions)
+                {
+                    if (direction != Vector3Int.down)
+                    {
+                        AddFace(center, size, direction, color);
+                    }
+                }
             }
 
             public void AddBox(Vector3 center, float size, int color)
