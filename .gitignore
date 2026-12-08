@@ -49,3 +49,8 @@ node_modules/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# tools 의 dotnet 프로젝트(Unity 없이 로직 검증·미리보기)는 추적한다. 빌드 산출물만 제외.
+!tools/**/*.csproj
+tools/**/bin/
+tools/**/obj/

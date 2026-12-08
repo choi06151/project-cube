@@ -13,11 +13,15 @@ namespace CUBE.WorldSelect
     /// </summary>
     public sealed class SlotExplorer : IDisposable
     {
-        // PROVISIONAL(확정 아님): 시험용 수치. 비율은 DioramaTestView 와 같다(캐릭터 약 1블록, 화면 반높이 6블록).
-        private const float MoveSpeed = 5f;
-        private const float DefaultViewHalfHeight = 6f;
-        private const float MinViewHalfHeight = 4f;
-        private const float MaxViewHalfHeight = 12f;
+        // PROVISIONAL(확정 아님): 시험용 수치. 캐릭터 약 1블록, 화면 반높이 기본 60블록(디렉터 요청으로 계속 멀리).
+        // 디렉터 결정(2026-12-08, 임시): 슬롯 한 변(16블록)을 약 30초에 건넌다 → 0.53블록/초. 체감은 Unity 에서 확인 후 재조정.
+        // 캐릭터 크기 배율(블록 1칸 기준 1). 카메라가 멀어져 월드가 넓어 보이도록 작게 둔다.
+        private const float HeroScale = 0.6f;
+        private const float SlotCrossSeconds = 30f;
+
+        private const float DefaultViewHalfHeight = 60f;
+        private const float MinViewHalfHeight = 30f;
+        private const float MaxViewHalfHeight = 100f;
 
         // PROVISIONAL(확정 아님): 56px 시트의 캐릭터(약 48px)가 약 1블록 높이가 되도록 한다. 발 피벗은 시트 아래에서 6px.
         private const float SheetPixelsPerBlock = 48f;
@@ -28,7 +32,7 @@ namespace CUBE.WorldSelect
         private const int WalkFrames = 8;
 
         /// <summary>진입 연출이 시작되는 화면 반높이(블록).</summary>
-        public const float ArrivalViewHalfHeight = 14f;
+        public const float ArrivalViewHalfHeight = 110f;
 
         private readonly TerrainField _terrain;
         private readonly CubePlacement _placement;
@@ -57,12 +61,13 @@ namespace CUBE.WorldSelect
             _placement = placement;
             _surface = new DetailSurface(terrain, placement, faceNormal);
             _faceFrame = FaceFrame.ForNormal(faceNormal, _surface.Width);
-            _world = new DetailWorld(parent, _surface);
+            _world = new DetailWorld(parent, _surface, new DetailScatter(terrain.Seed));
 
             // 상세 지면은 항상 위(+Y)가 위인 공간에 만든다.
-            _walker = new FaceWalker(FaceFrame.ForNormal(new Int3(0, 1, 0), _surface.Width), _world.IsSolid);
+            _walker = new FaceWalker(FaceFrame.ForNormal(new Int3(0, 1, 0), _surface.Width), _world.IsSolid, _surface.MaxHeight);
 
             _player = new GameObject("Explorer").transform;
+            _player.localScale = Vector3.one * HeroScale;
             _player.SetParent(parent, false);
 
             GameObject shadowCaster = GameObject.CreatePrimitive(PrimitiveType.Capsule);
@@ -76,7 +81,7 @@ namespace CUBE.WorldSelect
             _sheetSprites = CutSheet(playerSheet);
             Sprite sprite = _sheetSprites != null
                 ? _sheetSprites[0]
-                : CUBE.DioramaTest.DioramaTestView.CreateHeroSprite();
+                : CUBE.Shared.PlaceholderHeroSprite.Create();
             _sprite = AddSprite("Sprite", sprite);
 
             // 지형·나무에 가려도 위치를 알 수 있게 흐린 모습을 항상 위에 겹쳐 그린다.
@@ -297,12 +302,12 @@ namespace CUBE.WorldSelect
         {
             if (keyboard.qKey.isPressed)
             {
-                ViewHalfHeight = Mathf.Max(MinViewHalfHeight, ViewHalfHeight - (4f * deltaTime));
+                ViewHalfHeight = Mathf.Max(MinViewHalfHeight, ViewHalfHeight - (12f * deltaTime));
             }
 
             if (keyboard.eKey.isPressed)
             {
-                ViewHalfHeight = Mathf.Min(MaxViewHalfHeight, ViewHalfHeight + (4f * deltaTime));
+                ViewHalfHeight = Mathf.Min(MaxViewHalfHeight, ViewHalfHeight + (12f * deltaTime));
             }
 
             float horizontal = (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed ? 1f : 0f)
@@ -315,7 +320,7 @@ namespace CUBE.WorldSelect
                 _silhouette.flipX = _sprite.flipX;
             }
 
-            Walk(new Vector2(horizontal, vertical), MoveSpeed * deltaTime);
+            Walk(new Vector2(horizontal, vertical), _surface.SlotWidth / SlotCrossSeconds * deltaTime);
         }
 
         private bool TryMoveTo(float u, float v)

@@ -95,34 +95,45 @@ namespace CUBE.Tests.EditMode
                 Assert.IsFalse(field.IsSolid(cell), $"{cell}");
             }
         }
-
         [Test]
-        public void Terrain_IsMostlySolidInside_WithCavesAndSurfaceRelief()
+        public void Terrain_IsASolidBodyFloatingInAnAirMargin_WithCaves()
         {
             foreach (int seed in SampleSeeds)
             {
                 var field = new TerrainField(seed, Slot);
                 int solid = 0;
-                int outerSolid = 0;
-                int outerTotal = 0;
+                int marginSolid = 0;
+                var topHeights = new HashSet<int>();
                 foreach (Int3 cell in AllCells(field.WorldSize))
                 {
                     bool isSolid = field.IsSolid(cell);
                     solid += isSolid ? 1 : 0;
-                    if (field.DepthOf(cell) == 0)
+                    marginSolid += isSolid && field.DepthOf(cell) < TerrainField.MinRelief && !field.IsMountainCell(cell) ? 1 : 0; // 산은 상자 밖까지 솟는 특수 지형이라 제외
+                }
+
+                int last = field.WorldSize - 1;
+                for (int x = 0; x < field.WorldSize; x++)
+                {
+                    for (int z = 0; z < field.WorldSize; z++)
                     {
-                        outerTotal++;
-                        outerSolid += isSolid ? 1 : 0;
+                        int y = last;
+                        while (y >= 0 && !field.IsSolid(new Int3(x, y, z)))
+                        {
+                            y--;
+                        }
+
+                        topHeights.Add(y);
                     }
                 }
 
                 double total = field.WorldSize * field.WorldSize * (double)field.WorldSize;
-                // 산이 솟은 만큼 나머지 땅이 깊이 파여서(산 지형 도입, 2026-12-08) 하한을 0.6 → 0.35, 가장 바깥 칸 하한을 0.1 → 0.001 로 낮췄다.
-                // PROVISIONAL(확정 아님): 시험용 기준이다. 정상(기복 0)만 가장 바깥 칸이 고체라서 그 비율이 작다(시드 777 은 약 0.005).
-                Assert.That(solid / total, Is.InRange(0.35, 0.97), $"시드 {seed}: 고체 비율");
-                Assert.That(outerSolid / (double)outerTotal, Is.InRange(0.001, 0.9), $"시드 {seed}: 가장 바깥 칸의 고체 비율(기복이 있어야 한다)");
+                Assert.That(TerrainField.MinRelief, Is.GreaterThanOrEqualTo(3), "상자 겉에 여유 공간이 없어 지형이 큐브 윗높이에 눌린다");
+                Assert.That(solid / total, Is.InRange(0.2, 0.8), $"시드 {seed}: 고체 비율");
+                Assert.AreEqual(0, marginSolid, $"시드 {seed}: 큐브 상자 겉(여유 공간)에 땅이 닿았다. 윤곽이 상자로 보인다");
+                Assert.That(topHeights.Count, Is.GreaterThanOrEqualTo(6), $"시드 {seed}: 윗면 높이가 다양하지 않다(윤곽이 평평하다)");
             }
         }
+
 
         [Test]
         public void ReliefAt_IsWithinRange_AndNeverStepsMoreThanOneBetweenNeighbors()
@@ -132,7 +143,7 @@ namespace CUBE.Tests.EditMode
             foreach (Int3 cell in AllCells(field.WorldSize))
             {
                 int relief = field.ReliefAt(cell);
-                Assert.That(relief, Is.InRange(0, TerrainField.MaxRelief), $"{cell}");
+                Assert.That(relief, Is.InRange(TerrainField.MinRelief, TerrainField.MaxRelief), $"{cell}");
                 foreach (Int3 step in directions)
                 {
                     Int3 next = cell + step;
@@ -142,286 +153,6 @@ namespace CUBE.Tests.EditMode
                     }
                 }
             }
-        }
-
-        [Test]
-        public void SurfaceRelief_HasMountainPeaksAndLowlands_ForEverySeed()
-        {
-            // 겉면 칸의 기복이 작을수록 높은 땅이다. 0 이면 큐브 원래 겉면 높이까지 솟은 정상이다.
-            // PROVISIONAL(확정 아님): 아래 기준 수치는 시험용이다.
-            foreach (int seed in new[] { 12345, 1, 777, 2024, 31337 })
-            {
-                var field = new TerrainField(seed, Slot);
-                int total = 0;
-                int peak = 0;
-                int lowland = 0;
-                int minRelief = TerrainField.MaxRelief;
-                int maxRelief = 0;
-                foreach (Int3 cell in AllCells(field.WorldSize))
-                {
-                    if (field.DepthOf(cell) != 0)
-                    {
-                        continue;
-                    }
-
-                    int relief = field.ReliefAt(cell);
-                    total++;
-                    peak += relief <= 1 ? 1 : 0;
-                    lowland += relief >= TerrainField.MaxRelief / 2 ? 1 : 0;
-                    minRelief = System.Math.Min(minRelief, relief);
-                    maxRelief = System.Math.Max(maxRelief, relief);
-                }
-
-                Assert.AreEqual(0, minRelief, $"시드 {seed}: 정상이 원래 겉면 높이까지 솟은 곳이 없다");
-                Assert.That(maxRelief - minRelief, Is.GreaterThanOrEqualTo(6), $"시드 {seed}: 가장 높은 곳과 낮은 곳의 차(칸)가 산이라 하기엔 작다");
-                // 봉우리가 큐브 밖으로 솟는 모델(2026-12-08)로 바뀌며 산 비율 상한 0.30 → 0.75, 낮은 땅 비율 하한 0.40 → 0.10 으로 풀었다(PROVISIONAL).
-                Assert.That(peak / (double)total, Is.InRange(0.02, 0.75), $"시드 {seed}: 산(기복 ≤1) 비율");
-                Assert.That(lowland / (double)total, Is.GreaterThanOrEqualTo(0.10), $"시드 {seed}: 낮은 땅(기복 ≥ 최대의 절반) 비율이 너무 적다");
-            }
-        }
-
-        private static readonly Int3[] FaceNormals =
-        {
-            new Int3(1, 0, 0), new Int3(-1, 0, 0), new Int3(0, 1, 0), new Int3(0, -1, 0), new Int3(0, 0, 1), new Int3(0, 0, -1),
-        };
-
-        // 면 위의 칸(a, b)에서 가장 바깥 칸(깊이 0)을 돌려준다. 법선 축이 아닌 두 축에 a, b 를 차례로 넣는다.
-        private static Int3 SurfaceCell(Int3 normal, int a, int b, int size)
-        {
-            int last = size - 1;
-            if (normal.X != 0)
-            {
-                return new Int3(normal.X > 0 ? last : 0, a, b);
-            }
-
-            if (normal.Y != 0)
-            {
-                return new Int3(a, normal.Y > 0 ? last : 0, b);
-            }
-
-            return new Int3(a, b, normal.Z > 0 ? last : 0);
-        }
-
-        private static int FloorDiv(int value, int divisor)
-        {
-            int quotient = value / divisor;
-            return (value % divisor != 0 && (value < 0) != (divisor < 0)) ? quotient - 1 : quotient;
-        }
-
-        [Test]
-        public void Peaks_StickOutOfTheCube_AndAreSolidColumnsStandingOnSolidGround()
-        {
-            // PROVISIONAL(확정 아님): 시험용 기준. 봉우리는 큐브 원래 겉면 밖으로 솟아도 된다(디렉터 결정 2026-12-08).
-            foreach (int seed in new[] { 12345, 1, 777, 2024, 31337 })
-            {
-                var field = new TerrainField(seed, Slot);
-                int size = field.WorldSize;
-                int columns = 0;
-                int tallest = 0;
-                foreach (Int3 normal in FaceNormals)
-                {
-                    for (int a = 0; a < size; a++)
-                    {
-                        for (int b = 0; b < size; b++)
-                        {
-                            Int3 surface = SurfaceCell(normal, a, b, size);
-                            int peak = field.ProtrusionAt(surface, normal);
-                            Assert.That(peak, Is.InRange(0, TerrainField.MaxProtrusion), $"시드 {seed} {surface}");
-                            if (peak == 0)
-                            {
-                                continue;
-                            }
-
-                            columns++;
-                            tallest = System.Math.Max(tallest, peak);
-                            Assert.IsTrue(field.IsSolid(surface), $"시드 {seed} {surface}: 봉우리 발치가 비어 있다(공중에 뜬 봉우리)");
-                            for (int k = 1; k <= peak; k++)
-                            {
-                                Assert.IsTrue(field.IsSolidExtended(surface + Scale(normal, k)), $"시드 {seed} {surface} 위 {k}칸");
-                            }
-
-                            Assert.IsFalse(field.IsSolidExtended(surface + Scale(normal, peak + 1)), $"시드 {seed} {surface}: 봉우리 위가 비어야 한다");
-                        }
-                    }
-                }
-
-                Assert.That(columns, Is.GreaterThanOrEqualTo(40), $"시드 {seed}: 솟은 열이 너무 적다");
-                Assert.That(tallest, Is.GreaterThanOrEqualTo(4), $"시드 {seed}: 가장 높은 봉우리(칸)가 낮다");
-            }
-        }
-
-        [Test]
-        public void Peaks_NeverStepMoreThanOneBetweenNeighbors_AndShrinkToZeroAtTheCubeEdge()
-        {
-            var field = new TerrainField(12345, Slot);
-            int size = field.WorldSize;
-            foreach (Int3 normal in FaceNormals)
-            {
-                for (int a = 0; a < size; a++)
-                {
-                    for (int b = 0; b < size; b++)
-                    {
-                        int peak = field.ProtrusionAt(SurfaceCell(normal, a, b, size), normal);
-                        if (a == 0 || b == 0 || a == size - 1 || b == size - 1)
-                        {
-                            Assert.AreEqual(0, peak, $"면 {normal} 가장자리 ({a},{b}): 큐브 모서리에서는 솟지 않는다");
-                        }
-
-                        if (a + 1 < size)
-                        {
-                            Assert.That(System.Math.Abs(peak - field.ProtrusionAt(SurfaceCell(normal, a + 1, b, size), normal)), Is.LessThanOrEqualTo(1), $"면 {normal} ({a},{b})");
-                        }
-
-                        if (b + 1 < size)
-                        {
-                            Assert.That(System.Math.Abs(peak - field.ProtrusionAt(SurfaceCell(normal, a, b + 1, size), normal)), Is.LessThanOrEqualTo(1), $"면 {normal} ({a},{b})");
-                        }
-                    }
-                }
-            }
-        }
-
-        [Test]
-        public void IsSolidExtended_IsEmptyBeyondTheCubeEdgesAndAboveTheMaximumPeak()
-        {
-            var field = new TerrainField(12345, Slot);
-            int size = field.WorldSize;
-            for (int a = 0; a < size; a++)
-            {
-                Assert.IsFalse(field.IsSolidExtended(new Int3(-1, -1, a)), "모서리 밖(두 축이 바깥)은 비어 있다");
-                Assert.IsFalse(field.IsSolidExtended(new Int3(size, a, size)), "모서리 밖(두 축이 바깥)은 비어 있다");
-                Assert.IsFalse(field.IsSolidExtended(new Int3(a, size + TerrainField.MaxProtrusion, 5)), "최대 봉우리 높이 위는 비어 있다");
-            }
-        }
-
-        [Test]
-        public void InitialPlacement_ExtendedWorld_ReadsTheSameAsTheSourceTerrain()
-        {
-            var field = new TerrainField(12345, Slot);
-            CubePlacement placement = CubePlacement.CreateInitial();
-            int margin = TerrainField.MaxProtrusion;
-            int outsideSolid = 0;
-            for (int z = -margin; z < field.WorldSize + margin; z++)
-            {
-                for (int y = -margin; y < field.WorldSize + margin; y++)
-                {
-                    for (int x = -margin; x < field.WorldSize + margin; x++)
-                    {
-                        var cell = new Int3(x, y, z);
-                        bool direct = field.IsSolidExtended(cell);
-                        Assert.AreEqual(direct, field.IsSolidInWorldExtended(placement, cell), $"{cell}");
-                        outsideSolid += direct && !field.Contains(cell) ? 1 : 0;
-                    }
-                }
-            }
-
-            Assert.That(outsideSolid, Is.GreaterThan(100), "큐브 밖으로 솟은 칸이 거의 없다");
-        }
-
-        [Test]
-        public void RotateLayer_PeaksTurnWithTheirSlot_ForEveryAxisAndLayer()
-        {
-            // 슬롯 8칸 월드(24)는 산 주기(48)보다 작아 봉우리가 안 생길 수 있어서 실제 크기(16)와 봉우리가 많은 시드를 쓴다.
-            var field = new TerrainField(12345, Slot);
-            CubePlacement before = CubePlacement.CreateInitial();
-            int size = field.WorldSize;
-            int offset = size - 1;
-            int margin = TerrainField.MaxProtrusion;
-            int totalMoved = 0;
-
-            foreach (Axis axis in new[] { Axis.X, Axis.Y, Axis.Z })
-            {
-                for (int layer = 0; layer < CubePlacement.AxisLength; layer++)
-                {
-                    CubePlacement after = before.RotateLayer(axis, layer, 1);
-                    Orientation turn = Orientation.Rotation(axis, 1);
-                    int movedOutside = 0;
-
-                    for (int z = -margin; z < size + margin; z++)
-                    {
-                        for (int y = -margin; y < size + margin; y++)
-                        {
-                            for (int x = -margin; x < size + margin; x++)
-                            {
-                                var cell = new Int3(x, y, z);
-                                int layerOfCell = System.Math.Min(CubePlacement.AxisLength - 1, System.Math.Max(0, FloorDiv(cell.Get(axis), Slot)));
-                                Int3 expectedCell = cell;
-                                if (layerOfCell == layer)
-                                {
-                                    Int3 centered = new Int3((2 * cell.X) - offset, (2 * cell.Y) - offset, (2 * cell.Z) - offset);
-                                    Int3 rotated = turn.Apply(centered);
-                                    expectedCell = new Int3((rotated.X + offset) / 2, (rotated.Y + offset) / 2, (rotated.Z + offset) / 2);
-                                }
-
-                                bool was = field.IsSolidInWorldExtended(before, cell);
-                                Assert.AreEqual(was, field.IsSolidInWorldExtended(after, expectedCell), $"{axis} 축 {layer}층 회전: {cell} 의 봉우리가 {expectedCell} 로 가지 않았다");
-                                movedOutside += was && !field.Contains(cell) && expectedCell != cell ? 1 : 0;
-                            }
-                        }
-                    }
-
-                    totalMoved += movedOutside;
-                }
-            }
-
-            // 아무것도 안 하는 구현을 거른다: 층을 돌리면 큐브 밖 봉우리 중 일부는 실제로 다른 자리로 옮겨 가야 한다.
-            Assert.That(totalMoved, Is.GreaterThan(100), "회전으로 옮겨 간 큐브 밖 봉우리가 거의 없다");
-        }
-
-        [Test]
-        public void ManyRandomTurns_ExtendedWorld_NeverHasFloatingPeaks_AndRestoresAfterReversing()
-        {
-            var field = new TerrainField(12345, Slot);
-            CubePlacement start = CubePlacement.CreateInitial();
-            var moves = ScrambleHelper.CreateMoves(5, 20);
-            CubePlacement scrambled = ScrambleHelper.Apply(start, moves);
-            CubePlacement restored = ScrambleHelper.ApplyReversed(scrambled, moves);
-            int size = field.WorldSize;
-            int margin = TerrainField.MaxProtrusion;
-            int outsideSolid = 0;
-
-            for (int z = -margin; z < size + margin; z++)
-            {
-                for (int y = -margin; y < size + margin; y++)
-                {
-                    for (int x = -margin; x < size + margin; x++)
-                    {
-                        var cell = new Int3(x, y, z);
-                        Assert.AreEqual(field.IsSolidInWorldExtended(start, cell), field.IsSolidInWorldExtended(restored, cell), $"되돌렸는데 {cell} 가 다르다");
-
-                        if (field.Contains(cell) || !field.IsSolidInWorldExtended(scrambled, cell))
-                        {
-                            continue;
-                        }
-
-                        outsideSolid++;
-
-                        // 큐브 밖의 고체는 바로 안쪽(큐브 쪽) 칸으로 이어져 있어야 한다.
-                        Int3 inward = cell;
-                        if (x < 0 || x >= size)
-                        {
-                            inward = new Int3(x < 0 ? x + 1 : x - 1, y, z);
-                        }
-                        else if (y < 0 || y >= size)
-                        {
-                            inward = new Int3(x, y < 0 ? y + 1 : y - 1, z);
-                        }
-                        else
-                        {
-                            inward = new Int3(x, y, z < 0 ? z + 1 : z - 1);
-                        }
-
-                        Assert.IsTrue(field.IsSolidInWorldExtended(scrambled, inward), $"섞은 뒤 {cell} 의 봉우리가 공중에 떠 있다");
-                    }
-                }
-            }
-
-            Assert.That(outsideSolid, Is.GreaterThan(50), "섞은 뒤 큐브 밖 봉우리가 거의 없다");
-        }
-
-        private static Int3 Scale(Int3 direction, int amount)
-        {
-            return new Int3(direction.X * amount, direction.Y * amount, direction.Z * amount);
         }
 
         [Test]
@@ -498,6 +229,75 @@ namespace CUBE.Tests.EditMode
 
             CollectionAssert.AreEqual(SolidGridInWorld(field, start), SolidGridInWorld(field, restored));
             CollectionAssert.AreNotEqual(SolidGridInWorld(field, start), SolidGridInWorld(field, scrambled), "섞었는데 지형 배치가 그대로다");
+        }
+
+        [Test]
+        public void SurfaceRelief_HasBalancedPeaksAndValleys()
+        {
+            foreach (int seed in SampleSeeds)
+            {
+                var field = new TerrainField(seed, Slot);
+                int total = 0;
+                int peaks = 0;
+                int valleys = 0;
+                double sum = 0;
+                foreach (Int3 cell in AllCells(field.WorldSize))
+                {
+                    if (field.DepthOf(cell) != 0)
+                    {
+                        continue;
+                    }
+
+                    int relief = field.ReliefAt(cell);
+                    total++;
+                    sum += relief;
+                    peaks += relief <= TerrainField.MinRelief + 1 ? 1 : 0;
+                    valleys += relief >= TerrainField.MaxRelief - 1 ? 1 : 0;
+                }
+
+                Assert.That(TerrainField.MaxRelief - TerrainField.MinRelief, Is.GreaterThanOrEqualTo(6), "기복 폭이 너무 작아 산·골짜기가 안 생긴다");
+                Assert.That(((sum / total) - TerrainField.MinRelief) / (TerrainField.MaxRelief - TerrainField.MinRelief), Is.InRange(0.3, 0.7), $"시드 {seed}: 평균 높이가 한쪽으로 치우쳤다");
+                Assert.That(peaks / (double)total, Is.GreaterThanOrEqualTo(0.10), $"시드 {seed}: 봉우리(가장 높은 땅)가 너무 적다");
+                Assert.That(valleys / (double)total, Is.GreaterThanOrEqualTo(0.10), $"시드 {seed}: 골짜기(가장 낮은 땅)가 너무 적다");
+            }
+        }
+
+        [Test]
+        public void Caves_AreRoofedChambersBelowTheSurface_NotJustPits()
+        {
+            foreach (int seed in SampleSeeds)
+            {
+                var field = new TerrainField(seed, Slot);
+                int caveCells = 0;
+                int roofed = 0;
+                int deepTotal = 0;
+                int deepAir = 0;
+                foreach (Int3 cell in AllCells(field.WorldSize))
+                {
+                    if (field.IsMountainCell(cell))
+                    {
+                        continue; // 산 밑은 지붕 기준이 상자 겉이라 따로 본다.
+                    }
+
+                    int depth = field.DepthOf(cell);
+                    int relief = field.ReliefAt(cell);
+                    bool air = !field.IsSolid(cell);
+                    if (air && depth >= relief)
+                    {
+                        caveCells++;
+                        roofed += depth >= relief + 2 ? 1 : 0;
+                    }
+
+                    if (depth > TerrainField.MaxRelief + 2)
+                    {
+                        deepTotal++;
+                        deepAir += air ? 1 : 0;
+                    }
+                }
+
+                Assert.That(deepAir / (double)deepTotal, Is.InRange(0.10, 0.35), $"시드 {seed}: 안쪽 동굴 비율");
+                Assert.That(roofed / (double)caveCells, Is.GreaterThanOrEqualTo(0.85), $"시드 {seed}: 동굴 대부분이 지붕 없는 구덩이다");
+            }
         }
 
         [Test]

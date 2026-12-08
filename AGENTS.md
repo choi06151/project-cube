@@ -15,7 +15,8 @@
 1. `production/state.md` — 현재 작업, 마지막 통과 검사, 다음 명령. **재개의 출발점.**
 2. `docs/PRD-prototype.md` — 확정/미정 게임 기준.
 3. `docs/harness/verification.md` — 검증 명령과 상태 해석.
-4. 필요할 때만: `docs/harness/art-pipeline.md`(아트·Meshy), `docs/harness/ccgs-adoption.md`(외부 템플릿 결정),
+4. 코드 구조를 건드릴 때: `docs/architecture.md`(어셈블리·의존 방향·새 기능 둘 곳).
+5. 필요할 때만: `docs/harness/art-pipeline.md`(아트·Meshy), `docs/harness/ccgs-adoption.md`(외부 템플릿 결정),
    `docs/harness/setup-new-machine.md`(새 컴퓨터 환경 구성).
 
 ## 3. 작업 순서
@@ -77,6 +78,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\verify.ps1 -Batch -Sel
 테스트 0개(`NO_TESTS`), 미연결(`NOT_CONNECTED`), 일부 미실행(`INCOMPLETE`)을 성공으로 보고하지 않는다. 수치(total/passed/failed/skipped/inconclusive)는 그대로 보고한다.
 필수 케이스(`tools\required-tests.txt` 또는 `-Require`)가 누락·미통과면 다른 케이스가 모두 통과해도 `FAIL`이다.
 종료 코드: 0 전부 PASS · 1 FAIL · 2 미연결/미실행/INCOMPLETE · 3 NO_TESTS. 판정 기준 전문은 `docs/harness/verification.md`.
+
 - **무인 배치(`-Batch`)**: 종료 코드는 요청한 배치 테스트의 실제 결과(`unity-tests`)와 project·editor-install 로 정한다. 원본 에디터 연결(`editor-open`)·MCP(`unity-mcp`)는 **별도 상태로 표시만** 한다.
 - **대화형(`-Batch` 없음)**: 대상 프로젝트 연결을 확인한다. `list_instances`의 `projectPath`를 `-McpProjectPath`로 넘기면 일치 여부(`PASS`/`NOT_CONNECTED`)가 표에 반영된다. `editor-open`도 종료 코드에 반영된다.
 - `-Batch`만 지정하고 `-SelfTest`가 없으면 `tools\required-tests.txt`의 필수 케이스를 적용한다. 테스트가 생기면 이 파일에 핵심 케이스 fullname 을 적는다.
@@ -85,6 +87,20 @@ PlayMode 테스트가 생기면 `-Batch -PlayMode`. 기준선 해시 비교: `pr
 **MCP 기능은 에이전트/모델마다 다르다(Claude Code·Codex 등). 문서에 적힌 도구 이름을 믿지 말고 실행 시 조회한다.**
 세 층을 구분해 보고한다: ① 도구 노출(도구 목록에 보임) ② 인스턴스 연결(`list_instances` projectPath 일치) ③ 실제 검증 성공(명령 결과·종료 코드).
 ①·②는 ③이 아니다. Unity MCP가 `test run`을 노출하지 않으면 테스트 실행은 `verify.ps1 -Batch`. 상세: `docs/harness/verification.md`, `CLAUDE.md`.
+
+
+### 4.1 Unity 없이 하는 확인 (로직 dotnet 검증 · 지형 미리보기)
+Unity 가 없는 컴퓨터이거나 빠르게 계산 작업을 확인할 때. `dotnet` SDK 만 필요하다. **이것은 `verify.ps1 -Batch`(Unity 러너)를 대신하지 못한다.** 보고할 때 "로직 dotnet 검증"으로 구분해 적는다.
+```powershell
+# 순수 로직 테스트(Assets/Game/Runtime·Tests/EditMode 와 같은 소스, 수 초). 종료 코드·필수 케이스 규칙은 verify.ps1 과 같다
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\verify-logic.ps1 [-Label 이름]
+# 지형 모양을 PNG 로 (게임 화면이 아니라 TerrainField 데이터). -Cut 은 동굴 단면, -Rotate 'Y,2,1;X,0,-1' 은 층 회전 뒤 배치
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\preview-terrain.ps1 -Seed 12345 [-Cut] [-Rotate ...]
+# 뷰 코드(Assets/02.Scripts)가 컴파일되는지(실행 아님. UnityEngine.Modules 2021.3 + Input System 스텁, asmdef 경계 포함). 시각 작업을 고친 뒤 Unity 를 열기 전에 돌린다
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\check-view-compile.ps1
+```
+코드 구조와 의존 방향은 `docs/architecture.md`가 기준이다. 새 asmdef·파일을 만들면 그 문서와 `tools\view-compile\`의 어셈블리 구성을 같이 맞춘다.
+계산 작업(§3.0)의 FAIL→PASS 증거로 쓸 수 있지만, Unity 가 있으면 `-Batch` 로 한 번 더 확인한다. 지형을 고칠 때는 수치만 보지 말고 미리보기 PNG 를 **열어서** 모양을 본다.
 
 ## 5. 완료 조건
 작업이 끝났다고 말하려면 모두 충족한다.

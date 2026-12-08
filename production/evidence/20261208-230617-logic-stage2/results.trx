@@ -1,0 +1,625 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="477c9bea-c1d0-4dc5-b632-7003181eabd4" name="choi0@DESKTOP-09UV9KL 2026-12-08 23:06:20" runUser="DESKTOP-09UV9KL\choi0" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-08T23:06:20.0497347+09:00" queuing="2026-12-08T23:06:20.0497352+09:00" start="2026-12-08T23:06:19.1961833+09:00" finish="2026-12-08T23:06:22.7345288+09:00" />
+  <TestSettings name="default" id="27fcae67-8977-4c32-8cc6-8fe8186df4a4">
+    <Deployment runDeploymentRoot="choi0_DESKTOP-09UV9KL_2026-12-08_23_06_20" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="1c748dd8-b38f-492c-8408-8e490e0e248c" testId="cf205f2b-b338-a6ad-a005-5742431698c7" testName="InitialPlacement_SlotUnderLight_IsTheSlotAtTheLightCell" computerName="DESKTOP-09UV9KL" duration="00:00:00.0001920" startTime="2026-12-08T23:06:20.4172546+09:00" endTime="2026-12-08T23:06:20.4174465+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1c748dd8-b38f-492c-8408-8e490e0e248c" />
+    <UnitTestResult executionId="601c0eed-4f3c-4262-9837-97a164c1b7d9" testId="3bb4b29b-302c-e98d-10ad-449b66121f90" testName="ForSeed_ConsecutiveSeeds_ChangeTheCell" computerName="DESKTOP-09UV9KL" duration="00:00:00.0003400" startTime="2026-12-08T23:06:20.4162023+09:00" endTime="2026-12-08T23:06:20.4165421+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="601c0eed-4f3c-4262-9837-97a164c1b7d9" />
+    <UnitTestResult executionId="28b10051-de59-43d8-83be-3752d036bde9" testId="45369c83-cdb6-8c03-dd92-c91f9dbe8028" testName="Rotation_FourQuarterTurns_IsIdentityForEveryAxis" computerName="DESKTOP-09UV9KL" duration="00:00:00.0006530" startTime="2026-12-08T23:06:20.3647144+09:00" endTime="2026-12-08T23:06:20.3653671+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="28b10051-de59-43d8-83be-3752d036bde9" />
+    <UnitTestResult executionId="cf1ec9d2-eef1-4187-9cfb-8c3c4afcfd87" testId="27d719d3-3ed3-166b-b356-d1b099bc46a9" testName="Sheet_column_matches_the_exported_sheet(Idle,0,0)" computerName="DESKTOP-09UV9KL" duration="00:00:00.0001940" startTime="2026-12-08T23:06:22.6714805+09:00" endTime="2026-12-08T23:06:22.6716739+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cf1ec9d2-eef1-4187-9cfb-8c3c4afcfd87" />
+    <UnitTestResult executionId="2162dec3-a3d1-4501-93d4-2a955b61fa90" testId="4d797754-3081-b8ef-60a7-169b42a329bc" testName="Caves_AreRoofedChambersBelowTheSurface_NotJustPits" computerName="DESKTOP-09UV9KL" duration="00:00:00.0619580" startTime="2026-12-08T23:06:20.4193177+09:00" endTime="2026-12-08T23:06:20.4812755+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2162dec3-a3d1-4501-93d4-2a955b61fa90" />
+    <UnitTestResult executionId="ff35b4d8-9b02-4de6-8849-8bad324f508e" testId="dd2613c0-b674-2091-377d-d0f304a81111" testName="BeginExploration_Twice_StaysExploring" computerName="DESKTOP-09UV9KL" duration="00:00:00.0000850" startTime="2026-12-08T23:06:20.3642186+09:00" endTime="2026-12-08T23:06:20.3643033+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ff35b4d8-9b02-4de6-8849-8bad324f508e" />
+    <UnitTestResult executionId="6eb7c648-16ac-4f2b-a4c7-f6dafa0f0b76" testId="4258ad8b-f625-5667-c246-f95f3febb9d7" testName="InitialPlacement_MapsEveryCellToItself" computerName="DESKTOP-09UV9KL" duration="00:00:00.0072230" startTime="2026-12-08T23:06:20.3661527+09:00" endTime="2026-12-08T23:06:20.3733749+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6eb7c648-16ac-4f2b-a4c7-f6dafa0f0b76" />
+    <UnitTestResult executionId="5ccb1101-4765-4001-82e1-38f4dbc5f1d7" testId="677a677c-3986-7d16-87e4-427f44af3be4" testName="SurfaceRelief_HasBalancedPeaksAndValleys" computerName="DESKTOP-09UV9KL" duration="00:00:00.0153030" startTime="2026-12-08T23:06:22.6154246+09:00" endTime="2026-12-08T23:06:22.6307261+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5ccb1101-4765-4001-82e1-38f4dbc5f1d7" />
+    <UnitTestResult executionId="cc8df89e-8e57-4e5f-834e-73844dc6b249" testId="5c37f9ef-f24e-a655-a8e3-9266f2994a53" testName="Sheet_column_matches_the_exported_sheet(DashStart,0,18)" computerName="DESKTOP-09UV9KL" duration="00:00:00.0000080" startTime="2026-12-08T23:06:22.6721673+09:00" endTime="2026-12-08T23:06:22.6721755+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cc8df89e-8e57-4e5f-834e-73844dc6b249" />
+    <UnitTestResult executionId="29371af1-9cc7-4076-897f-a04b11d7abe3" testId="86a835f1-b471-9e41-55df-e058a0478063" testName="ForNormal_EveryFace_HasRightHandedAxes" computerName="DESKTOP-09UV9KL" duration="00:00:00.0006590" startTime="2026-12-08T23:06:20.3114990+09:00" endTime="2026-12-08T23:06:20.3121574+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="29371af1-9cc7-4076-897f-a04b11d7abe3" />
+    <UnitTestResult executionId="159a03ef-0d5f-4013-a6e7-efa8a6b8a993" testId="9775db30-4f11-f1b2-95d6-06de743c951d" testName="Dash_goes_through_all_phases_in_order" computerName="DESKTOP-09UV9KL" duration="00:00:00.0001850" startTime="2026-12-08T23:06:22.6698639+09:00" endTime="2026-12-08T23:06:22.6700490+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="159a03ef-0d5f-4013-a6e7-efa8a6b8a993" />
+    <UnitTestResult executionId="3d95d08f-b729-4d2a-a485-815c4b73a338" testId="24bf6f45-5b14-b9bc-2522-19ce6de9a4c6" testName="TryFindSurface_ReturnsTopmostFloor" computerName="DESKTOP-09UV9KL" duration="00:00:00.0012340" startTime="2026-12-08T23:06:20.3599732+09:00" endTime="2026-12-08T23:06:20.3612070+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3d95d08f-b729-4d2a-a485-815c4b73a338" />
+    <UnitTestResult executionId="c2f2d688-825b-4cc9-b941-4970ff412d28" testId="728a933a-64ae-78a8-38d5-6efba5e3fe70" testName="ScrambledPlacement_TerrainMovesWithItsSlot" computerName="DESKTOP-09UV9KL" duration="00:00:00.0036740" startTime="2026-12-08T23:06:20.3862929+09:00" endTime="2026-12-08T23:06:20.3899664+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c2f2d688-825b-4cc9-b941-4970ff412d28" />
+    <UnitTestResult executionId="131c1205-aecf-47ba-bb4d-1ffe5a841bac" testId="ce8dce22-5cf3-3cf7-d672-6a361a06f8ae" testName="Movement_walks_and_faces_input(0.0f,-1.0f,South)" computerName="DESKTOP-09UV9KL" duration="00:00:00.0002440" startTime="2026-12-08T23:06:22.6711752+09:00" endTime="2026-12-08T23:06:22.6714187+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="131c1205-aecf-47ba-bb4d-1ffe5a841bac" />
+    <UnitTestResult executionId="e1e3bcb7-af03-429b-8ce7-55da69cc4cb0" testId="2d9a60e2-0896-8034-f61a-8cb9f4dcc24b" testName="RotateLayerNotContainingLightCell_KeepsSlotUnderLight" computerName="DESKTOP-09UV9KL" duration="00:00:00.0002970" startTime="2026-12-08T23:06:20.4183727+09:00" endTime="2026-12-08T23:06:20.4186695+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e1e3bcb7-af03-429b-8ce7-55da69cc4cb0" />
+    <UnitTestResult executionId="41265724-cd4f-48b5-b269-4369e88bce27" testId="48eeab28-29d0-e94a-db0e-f6b9f1065202" testName="Attack_locks_movement_then_returns_to_idle" computerName="DESKTOP-09UV9KL" duration="00:00:00.0013519" startTime="2026-12-08T23:06:22.6681535+09:00" endTime="2026-12-08T23:06:22.6695055+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="41265724-cd4f-48b5-b269-4369e88bce27" />
+    <UnitTestResult executionId="b36a7fe6-36f9-4bb5-bbdd-d16b18255954" testId="5a36471c-8d4a-7185-182d-45f13f1fcfc2" testName="Movement_walks_and_faces_input(1.0f,0.0f,East)" computerName="DESKTOP-09UV9KL" duration="00:00:00.0000120" startTime="2026-12-08T23:06:22.6714284+09:00" endTime="2026-12-08T23:06:22.6714403+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b36a7fe6-36f9-4bb5-bbdd-d16b18255954" />
+    <UnitTestResult executionId="5af2387b-190f-4798-b3d0-55bc9228e3e7" testId="bd44f325-2c1f-e9be-d0d9-d38be0617d87" testName="HeightAt_SameInputs_GiveSameHeights" computerName="DESKTOP-09UV9KL" duration="00:00:00.0465490" startTime="2026-12-08T23:06:20.0403158+09:00" endTime="2026-12-08T23:06:20.0868640+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5af2387b-190f-4798-b3d0-55bc9228e3e7" />
+    <UnitTestResult executionId="e8c3da25-ee4d-467b-af75-89701239c446" testId="a7aaafe5-ffba-3972-d658-cbd2d38f796a" testName="Sheet_column_matches_the_exported_sheet(Cloud,0,23)" computerName="DESKTOP-09UV9KL" duration="00:00:00.0000040" startTime="2026-12-08T23:06:22.6721809+09:00" endTime="2026-12-08T23:06:22.6721851+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e8c3da25-ee4d-467b-af75-89701239c446" />
+    <UnitTestResult executionId="0b94722a-2c57-4a71-8cfc-9fae0ca25c1a" testId="69a7301a-7d23-8193-01ae-b7d3ec84f0a4" testName="IsSolid_OutsideTheCube_IsAlwaysAir" computerName="DESKTOP-09UV9KL" duration="00:00:00.0002140" startTime="2026-12-08T23:06:20.9217187+09:00" endTime="2026-12-08T23:06:20.9219324+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0b94722a-2c57-4a71-8cfc-9fae0ca25c1a" />
+    <UnitTestResult executionId="0ce67ff6-797b-4452-b4ae-36c2d85330a0" testId="b5e72704-9c88-d147-1130-d520d30c47aa" testName="RotateAndReverse_RestoresSlotUnderLight" computerName="DESKTOP-09UV9KL" duration="00:00:00.0002110" startTime="2026-12-08T23:06:20.4181486+09:00" endTime="2026-12-08T23:06:20.4183593+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0ce67ff6-797b-4452-b4ae-36c2d85330a0" />
+    <UnitTestResult executionId="8a3f1526-59ac-4beb-80e7-fca41622f2ca" testId="2abb9733-e512-9a60-23a2-4e6d31ba630d" testName="Then_WithInverse_IsIdentity" computerName="DESKTOP-09UV9KL" duration="00:00:00.0001010" startTime="2026-12-08T23:06:20.3659000+09:00" endTime="2026-12-08T23:06:20.3660006+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8a3f1526-59ac-4beb-80e7-fca41622f2ca" />
+    <UnitTestResult executionId="20ced89b-79cf-421e-a0be-6ce52383f426" testId="3f7f2cde-46dc-1a84-c4c1-524d3da00fa3" testName="Rotation_OneQuarterTurnAboutY_MapsZToX" computerName="DESKTOP-09UV9KL" duration="00:00:00.0000910" startTime="2026-12-08T23:06:20.3656987+09:00" endTime="2026-12-08T23:06:20.3657894+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="20ced89b-79cf-421e-a0be-6ce52383f426" />
+    <UnitTestResult executionId="1d8132fd-3385-40e0-9db8-a6f2e177aa60" testId="822192f8-87f9-45ca-290f-aa80660550a2" testName="RotateLayer_MovesSlotToExpectedPosition" computerName="DESKTOP-09UV9KL" duration="00:00:00.0002790" startTime="2026-12-08T23:06:19.9741279+09:00" endTime="2026-12-08T23:06:19.9744072+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1d8132fd-3385-40e0-9db8-a6f2e177aa60" />
+    <UnitTestResult executionId="183697dd-d523-4656-bdc8-100337afba6b" testId="dbafef03-69ca-6efa-4b2f-a9c160301d48" testName="AfterManyRandomTurns_SlotUnderLight_IsAlwaysTheSlotLocatedAtTheLightCell" computerName="DESKTOP-09UV9KL" duration="00:00:00.0016720" startTime="2026-12-08T23:06:20.3962770+09:00" endTime="2026-12-08T23:06:20.3979490+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="183697dd-d523-4656-bdc8-100337afba6b" />
+    <UnitTestResult executionId="8f1a9fff-0cbe-49f9-8f75-69f6fc5bedd0" testId="ae68f49e-d109-5c33-8966-8cfc26b6526b" testName="ManyRandomTurns_ThenReversed_RestoresEveryCell" computerName="DESKTOP-09UV9KL" duration="00:00:00.0570270" startTime="2026-12-08T23:06:21.6344858+09:00" endTime="2026-12-08T23:06:21.6915119+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8f1a9fff-0cbe-49f9-8f75-69f6fc5bedd0" />
+    <UnitTestResult executionId="5dc8802b-298c-4c4f-8478-664926daea40" testId="35fb2909-2fa7-0b4b-0dfc-e9242cd08238" testName="ToWorldCell_ThenToFaceCell_RoundTripsEveryCell" computerName="DESKTOP-09UV9KL" duration="00:00:00.0450170" startTime="2026-12-08T23:06:20.3126269+09:00" endTime="2026-12-08T23:06:20.3576436+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5dc8802b-298c-4c4f-8478-664926daea40" />
+    <UnitTestResult executionId="8a862120-6f0d-4c82-a912-9db5a54d715b" testId="c2fec21b-c4e4-400c-67f5-a38a206fa422" testName="TryStand_NeedsTwoCellsOfHeadroom" computerName="DESKTOP-09UV9KL" duration="00:00:00.0002270" startTime="2026-12-08T23:06:20.3634897+09:00" endTime="2026-12-08T23:06:20.3637164+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8a862120-6f0d-4c82-a912-9db5a54d715b" />
+    <UnitTestResult executionId="9e09e5f1-16b7-4f69-83f9-f591f9056a2e" testId="f0fbf823-84a8-add5-5ab0-47c9a6d99ccf" testName="ForSeed_SameSeed_GivesSameCell" computerName="DESKTOP-09UV9KL" duration="00:00:00.0002200" startTime="2026-12-08T23:06:20.4170143+09:00" endTime="2026-12-08T23:06:20.4172339+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9e09e5f1-16b7-4f69-83f9-f591f9056a2e" />
+    <UnitTestResult executionId="2ec20c7e-ebc8-4fb6-9981-53d20f7fa553" testId="3d410660-804c-4ebb-26fb-d6a2f2f67ed8" testName="Terrain_IsASolidBodyFloatingInAnAirMargin_WithCaves" computerName="DESKTOP-09UV9KL" duration="00:00:00.0359290" startTime="2026-12-08T23:06:22.6307618+09:00" endTime="2026-12-08T23:06:22.6666897+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2ec20c7e-ebc8-4fb6-9981-53d20f7fa553" />
+    <UnitTestResult executionId="c5bb3fc6-f8d1-45bd-85a3-44c733c9ee0e" testId="afebeb6e-3db6-45c0-e8b4-c9db87c49e1a" testName="ScrambledThenRestored_MapsEveryCellToItself" computerName="DESKTOP-09UV9KL" duration="00:00:00.0055470" startTime="2026-12-08T23:06:20.3899909+09:00" endTime="2026-12-08T23:06:20.3955374+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c5bb3fc6-f8d1-45bd-85a3-44c733c9ee0e" />
+    <UnitTestResult executionId="f70ed97b-2480-494b-89c2-1afc14a29c1c" testId="f2992ce4-252d-2485-2408-81313702a10a" testName="RotatedPlacement_MapsKnownCellToExpectedSourceCell" computerName="DESKTOP-09UV9KL" duration="00:00:00.0002110" startTime="2026-12-08T23:06:20.3734323+09:00" endTime="2026-12-08T23:06:20.3736435+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f70ed97b-2480-494b-89c2-1afc14a29c1c" />
+    <UnitTestResult executionId="f90fa51c-d2d5-48cd-979e-8ffffaf95939" testId="b2708b25-7bfd-c4fb-546e-b56175892caa" testName="RotateLayer_ManyRandomTurns_KeepsTwentySevenDistinctPositions" computerName="DESKTOP-09UV9KL" duration="00:00:00.0035880" startTime="2026-12-08T23:06:19.9694512+09:00" endTime="2026-12-08T23:06:19.9730384+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f90fa51c-d2d5-48cd-979e-8ffffaf95939" />
+    <UnitTestResult executionId="b3abd984-beb6-4269-8338-4c79c42ac1a0" testId="23e68268-570e-3905-8ee3-aaf0ad8e9079" testName="RotateLayer_FourQuarterTurns_RestoresPlacement_ForEveryAxisAndLayer" computerName="DESKTOP-09UV9KL" duration="00:00:00.0003080" startTime="2026-12-08T23:06:19.9633560+09:00" endTime="2026-12-08T23:06:19.9636634+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b3abd984-beb6-4269-8338-4c79c42ac1a0" />
+    <UnitTestResult executionId="f7b1c787-5210-4727-8c63-273980940118" testId="f1d16302-b36a-eeca-5173-2e5e31908eac" testName="Attack_faces_the_aim_direction" computerName="DESKTOP-09UV9KL" duration="00:00:00.0010860" startTime="2026-12-08T23:06:22.6670478+09:00" endTime="2026-12-08T23:06:22.6681339+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f7b1c787-5210-4727-8c63-273980940118" />
+    <UnitTestResult executionId="50fc5473-e91d-499f-a1bf-5b11adba6081" testId="61d17796-0146-897a-8607-909e7d265715" testName="RotateLayerThroughLightCell_ChangesSlotUnderLight" computerName="DESKTOP-09UV9KL" duration="00:00:00.0004850" startTime="2026-12-08T23:06:20.4186823+09:00" endTime="2026-12-08T23:06:20.4191669+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="50fc5473-e91d-499f-a1bf-5b11adba6081" />
+    <UnitTestResult executionId="6f316e04-feff-4387-89ec-a99ff6b0326e" testId="e9bdea9f-4455-bde5-12b7-a1db85a327cc" testName="ScrambledPlacement_MapsCellsOneToOne" computerName="DESKTOP-09UV9KL" duration="00:00:00.0022340" startTime="2026-12-08T23:06:20.3840361+09:00" endTime="2026-12-08T23:06:20.3862699+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6f316e04-feff-4387-89ec-a99ff6b0326e" />
+    <UnitTestResult executionId="ca62950b-f823-4186-8ec4-319c81624cff" testId="4b374ad2-ec95-5e00-3ca7-43452031d91b" testName="RotateLayer_ThenOppositeTurn_RestoresPlacement_ForEveryAxisAndLayer" computerName="DESKTOP-09UV9KL" duration="00:00:00.0002920" startTime="2026-12-08T23:06:19.9753720+09:00" endTime="2026-12-08T23:06:19.9756644+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ca62950b-f823-4186-8ec4-319c81624cff" />
+    <UnitTestResult executionId="e6fcff99-bdd9-4066-a87d-e26f2fb37e7f" testId="2edd5859-6e06-eaab-b2ff-e6cc2803c9b7" testName="Dash_travels_exactly_its_distance_at_any_frame_rate(1.0f)" computerName="DESKTOP-09UV9KL" duration="00:00:00.0000090" startTime="2026-12-08T23:06:22.6707501+09:00" endTime="2026-12-08T23:06:22.6707593+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e6fcff99-bdd9-4066-a87d-e26f2fb37e7f" />
+    <UnitTestResult executionId="61f4cb81-9066-4600-b7a2-2ad7dde8bc94" testId="a1993591-5531-000c-8ab9-099a1ff9b4ca" testName="IsSolid_SameSeed_GivesIdenticalGrid" computerName="DESKTOP-09UV9KL" duration="00:00:00.7124830" startTime="2026-12-08T23:06:20.9219408+09:00" endTime="2026-12-08T23:06:21.6344226+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="61f4cb81-9066-4600-b7a2-2ad7dde8bc94" />
+    <UnitTestResult executionId="b6491492-893d-4bad-8e9a-caf5f572056e" testId="8a47dc5b-6bf7-3f56-32b5-49478acb5187" testName="OneBlockIsOneCube_Cell" computerName="DESKTOP-09UV9KL" duration="00:00:00.0228250" startTime="2026-12-08T23:06:20.2448546+09:00" endTime="2026-12-08T23:06:20.2676794+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b6491492-893d-4bad-8e9a-caf5f572056e" />
+    <UnitTestResult executionId="fae38bbf-4854-4659-b743-4b660c5a2ba2" testId="8895b5d5-305f-aa5d-673d-c6d34996a3a6" testName="Movement_walks_and_faces_input(-1.0f,0.0f,West)" computerName="DESKTOP-09UV9KL" duration="00:00:00.0000060" startTime="2026-12-08T23:06:22.6714440+09:00" endTime="2026-12-08T23:06:22.6714498+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fae38bbf-4854-4659-b743-4b660c5a2ba2" />
+    <UnitTestResult executionId="69884ecb-499a-46bb-a1a8-c6b157036039" testId="17eee1af-b0b8-e279-77e8-1a1622076ac9" testName="Rotation_OneQuarterTurnAboutZ_MapsXToY" computerName="DESKTOP-09UV9KL" duration="00:00:00.0000940" startTime="2026-12-08T23:06:20.3657984+09:00" endTime="2026-12-08T23:06:20.3658927+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="69884ecb-499a-46bb-a1a8-c6b157036039" />
+    <UnitTestResult executionId="1f4f15f1-e04d-4799-a2c5-d61d321b1f51" testId="ccab461a-24f1-bd30-29c1-fa69932cb557" testName="InitialPlacement_NeighbourColumns_MostlyWalkableSteps(0,1,0)" computerName="DESKTOP-09UV9KL" duration="00:00:00.0459180" startTime="2026-12-08T23:06:20.0869392+09:00" endTime="2026-12-08T23:06:20.1328565+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1f4f15f1-e04d-4799-a2c5-d61d321b1f51">
+      <Output>
+        <ErrorInfo>
+          <Message>  한 칸 넘는 단차 243/2304&#xD;
+  Expected: less than 230&#xD;
+  But was:  243&#xD;
+</Message>
+          <StackTrace>   at CUBE.Tests.EditMode.DetailSurfaceTests.InitialPlacement_NeighbourColumns_MostlyWalkableSteps(Int32 x, Int32 y, Int32 z) in C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\Assets\Game\Tests\EditMode\DetailSurfaceTests.cs:line 73&#xD;
+
+1)    at CUBE.Tests.EditMode.DetailSurfaceTests.InitialPlacement_NeighbourColumns_MostlyWalkableSteps(Int32 x, Int32 y, Int32 z) in C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\Assets\Game\Tests\EditMode\DetailSurfaceTests.cs:line 73&#xD;
+
+</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="6268fa37-e86e-4713-ad70-0cb499179750" testId="065f81f5-818c-d8a2-0b3d-5103de2667e2" testName="Rotation_OneQuarterTurnAboutX_MapsYToZ" computerName="DESKTOP-09UV9KL" duration="00:00:00.0000940" startTime="2026-12-08T23:06:20.3655970+09:00" endTime="2026-12-08T23:06:20.3656912+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6268fa37-e86e-4713-ad70-0cb499179750" />
+    <UnitTestResult executionId="87e57e27-ff5f-4b42-8406-efcb238be180" testId="873d301d-20f6-11d6-63d5-c0100814c6b5" testName="IsSolid_DifferentSeeds_GiveDifferentTerrain" computerName="DESKTOP-09UV9KL" duration="00:00:00.0356500" startTime="2026-12-08T23:06:20.8860328+09:00" endTime="2026-12-08T23:06:20.9216824+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="87e57e27-ff5f-4b42-8406-efcb238be180" />
+    <UnitTestResult executionId="411ca059-cc76-4a3f-b919-ba7a22acb3a6" testId="12035a48-ba0e-1e17-c6cd-097c14a3cdf5" testName="Diagonal_walk_is_not_faster_than_straight" computerName="DESKTOP-09UV9KL" duration="00:00:00.0001150" startTime="2026-12-08T23:06:22.6709022+09:00" endTime="2026-12-08T23:06:22.6710171+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="411ca059-cc76-4a3f-b919-ba7a22acb3a6" />
+    <UnitTestResult executionId="b242cc87-f56d-41fc-8cd9-9faca5c746d9" testId="53f55b1c-e128-84e4-afa6-1b7356339ddc" testName="RotateLayer_DoesNotChangeTheOriginalPlacement" computerName="DESKTOP-09UV9KL" duration="00:00:00.0000790" startTime="2026-12-08T23:06:19.9632702+09:00" endTime="2026-12-08T23:06:19.9633487+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b242cc87-f56d-41fc-8cd9-9faca5c746d9" />
+    <UnitTestResult executionId="1f4981b5-596b-4c7f-a418-d039367703ef" testId="fdbf6c7e-f537-40af-a528-644b5692ae54" testName="AfterBeginExploration_CannotResetSeed" computerName="DESKTOP-09UV9KL" duration="00:00:00.0003089" startTime="2026-12-08T23:06:20.3638538+09:00" endTime="2026-12-08T23:06:20.3641628+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1f4981b5-596b-4c7f-a418-d039367703ef" />
+    <UnitTestResult executionId="ed1fc93b-5638-4c4a-8987-e6f5a292aca2" testId="2708179b-02f7-1ccc-ee7b-daa688bcc22c" testName="RotateLayer_TerrainMovesWithItsSlot_ForEveryAxisAndLayer" computerName="DESKTOP-09UV9KL" duration="00:00:00.3941219" startTime="2026-12-08T23:06:22.2212613+09:00" endTime="2026-12-08T23:06:22.6153820+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ed1fc93b-5638-4c4a-8987-e6f5a292aca2" />
+    <UnitTestResult executionId="d91c534b-2dfd-4505-8bfe-1808ca5f1265" testId="ae13c2aa-d41c-e7af-1406-c027811634d0" testName="ScrambledPlacement_KeepsNeighborsInsideASlotAdjacent" computerName="DESKTOP-09UV9KL" duration="00:00:00.0103440" startTime="2026-12-08T23:06:20.3736546+09:00" endTime="2026-12-08T23:06:20.3839977+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d91c534b-2dfd-4505-8bfe-1808ca5f1265" />
+    <UnitTestResult executionId="31a68e8c-d2f8-46b5-a72b-9e25a7bb02e7" testId="529904d5-73a0-cb6f-5e00-79ba62099bf8" testName="ForNormal_NotAUnitAxis_Throws" computerName="DESKTOP-09UV9KL" duration="00:00:00.0004350" startTime="2026-12-08T23:06:20.3121764+09:00" endTime="2026-12-08T23:06:20.3126117+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="31a68e8c-d2f8-46b5-a72b-9e25a7bb02e7" />
+    <UnitTestResult executionId="502149dd-b6d0-4090-9a39-bec424c19305" testId="30ee07a1-0f44-c7bb-91ff-c28572b3a250" testName="Dash_has_a_cooldown" computerName="DESKTOP-09UV9KL" duration="00:00:00.0001580" startTime="2026-12-08T23:06:22.6700669+09:00" endTime="2026-12-08T23:06:22.6702242+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="502149dd-b6d0-4090-9a39-bec424c19305" />
+    <UnitTestResult executionId="ae25b05b-6284-4c49-9737-1228d0d70ce2" testId="b6f77e21-61fc-90c7-b1ac-de89c0ba3426" testName="CreateInitial_HasTwentySevenSlots_WithCoreAtCenter" computerName="DESKTOP-09UV9KL" duration="00:00:00.0124010" startTime="2026-12-08T23:06:19.9473067+09:00" endTime="2026-12-08T23:06:19.9596154+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ae25b05b-6284-4c49-9737-1228d0d70ce2" />
+    <UnitTestResult executionId="2d16ed8a-023a-44c9-be0b-92949f972cf3" testId="9293eecd-9809-3cdd-130d-3cb684be3646" testName="ReliefAt_IsWithinRange_AndNeverStepsMoreThanOneBetweenNeighbors" computerName="DESKTOP-09UV9KL" duration="00:00:00.5296769" startTime="2026-12-08T23:06:21.6915452+09:00" endTime="2026-12-08T23:06:22.2212214+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2d16ed8a-023a-44c9-be0b-92949f972cf3" />
+    <UnitTestResult executionId="2cd6c306-82e0-404c-a0f4-9ae0d49cc75f" testId="59786f36-08ec-d8a3-7c3c-744912d4a86a" testName="Diagonal_keeps_the_facing_that_is_part_of_it" computerName="DESKTOP-09UV9KL" duration="00:00:00.0001190" startTime="2026-12-08T23:06:22.6707746+09:00" endTime="2026-12-08T23:06:22.6708937+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2cd6c306-82e0-404c-a0f4-9ae0d49cc75f" />
+    <UnitTestResult executionId="15f3131b-dfb3-4b57-8699-db549736d6ca" testId="b27e5f95-0cfe-01c5-4cd1-5b9c57fda830" testName="Sheet_column_matches_the_exported_sheet(DashEnd,5,34)" computerName="DESKTOP-09UV9KL" duration="00:00:00.0000030" startTime="2026-12-08T23:06:22.6721885+09:00" endTime="2026-12-08T23:06:22.6721915+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="15f3131b-dfb3-4b57-8699-db549736d6ca" />
+    <UnitTestResult executionId="56d45c74-9c5f-4e1a-a4bb-a703cbd44254" testId="9f8fd912-7d43-6ee4-ab07-6e3a6bc24ddb" testName="Sheet_column_matches_the_exported_sheet(Attack,0,12)" computerName="DESKTOP-09UV9KL" duration="00:00:00.0000150" startTime="2026-12-08T23:06:22.6721460+09:00" endTime="2026-12-08T23:06:22.6721613+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="56d45c74-9c5f-4e1a-a4bb-a703cbd44254" />
+    <UnitTestResult executionId="e1a517bc-baf0-4dbf-8a96-c1975d0b9ab9" testId="eb68f939-7187-ce5e-5d53-866edfb4e7e1" testName="TryStand_DropsThreeButNotFour" computerName="DESKTOP-09UV9KL" duration="00:00:00.0002550" startTime="2026-12-08T23:06:20.3618306+09:00" endTime="2026-12-08T23:06:20.3620853+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e1a517bc-baf0-4dbf-8a96-c1975d0b9ab9" />
+    <UnitTestResult executionId="43405e0b-5891-4365-b824-3a269248cb46" testId="97b1db6b-f468-0f68-1d69-c6170174d895" testName="ForSeed_DifferentSeeds_ReachAllNineteenVisibleCells" computerName="DESKTOP-09UV9KL" duration="00:00:00.0004320" startTime="2026-12-08T23:06:20.4165630+09:00" endTime="2026-12-08T23:06:20.4169948+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="43405e0b-5891-4365-b824-3a269248cb46" />
+    <UnitTestResult executionId="0c21d7d1-2feb-4729-a614-d90e55490f56" testId="2b4bc20e-b5b5-29d2-451b-eb60c6c987db" testName="RotateLayer_OnlyMovesTheTurnedLayer" computerName="DESKTOP-09UV9KL" duration="00:00:00.0005680" startTime="2026-12-08T23:06:19.9744335+09:00" endTime="2026-12-08T23:06:19.9750011+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0c21d7d1-2feb-4729-a614-d90e55490f56" />
+    <UnitTestResult executionId="e63b50f3-e238-4208-8d39-bf8890abdb6c" testId="fc7d18f5-dcab-d88b-1fb9-98d623010ae7" testName="TryResetSeed_BeforeExploring_ChangesTheSeed" computerName="DESKTOP-09UV9KL" duration="00:00:00.0000970" startTime="2026-12-08T23:06:20.3645219+09:00" endTime="2026-12-08T23:06:20.3646191+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e63b50f3-e238-4208-8d39-bf8890abdb6c" />
+    <UnitTestResult executionId="a1e052d5-457d-4270-a63b-bbbbcd9ed14a" testId="93e78969-d42e-b1b7-6687-6a1f6c8cd501" testName="TryStand_FootprintHangingOffTheFace_IsBlocked" computerName="DESKTOP-09UV9KL" duration="00:00:00.0004470" startTime="2026-12-08T23:06:20.3630293+09:00" endTime="2026-12-08T23:06:20.3634759+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a1e052d5-457d-4270-a63b-bbbbcd9ed14a" />
+    <UnitTestResult executionId="486c906f-8bcf-49ae-9569-f8bf43e179a7" testId="60ddb18a-75b5-69a9-8230-017f5f5fc494" testName="Walk_frames_loop" computerName="DESKTOP-09UV9KL" duration="00:00:00.0002330" startTime="2026-12-08T23:06:22.6723259+09:00" endTime="2026-12-08T23:06:22.6725583+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="486c906f-8bcf-49ae-9569-f8bf43e179a7" />
+    <UnitTestResult executionId="42bcf687-8629-4116-a2c4-5b59aaca33b8" testId="656841ce-3e81-0809-5fb7-715f7708f93e" testName="NewRun_HasSeed_NotExploring_AndCanReset" computerName="DESKTOP-09UV9KL" duration="00:00:00.0000760" startTime="2026-12-08T23:06:20.3644381+09:00" endTime="2026-12-08T23:06:20.3645144+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="42bcf687-8629-4116-a2c4-5b59aaca33b8" />
+    <UnitTestResult executionId="9d829d96-891e-42c8-9d42-4eeb9c06b530" testId="a39d008f-46a9-bac6-08c0-620e5264f7ae" testName="HeightAt_IsTheOutermostSolidVoxel_AlsoAfterRotation" computerName="DESKTOP-09UV9KL" duration="00:00:00.0619010" startTime="2026-12-08T23:06:19.9783495+09:00" endTime="2026-12-08T23:06:20.0402497+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9d829d96-891e-42c8-9d42-4eeb9c06b530" />
+    <UnitTestResult executionId="e678b44f-bbba-4619-b578-cfff808f9fe2" testId="10ac4f91-c697-2f98-50a2-7b6aa180d584" testName="ForSeed_Cell_IsAlwaysOnAFaceTheCameraSees_TopOrFrontSides" computerName="DESKTOP-09UV9KL" duration="00:00:00.0015410" startTime="2026-12-08T23:06:20.3979870+09:00" endTime="2026-12-08T23:06:20.3995278+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e678b44f-bbba-4619-b578-cfff808f9fe2" />
+    <UnitTestResult executionId="2dd183d3-fcf6-4f29-9495-e1634be707ef" testId="5d7a9baf-604f-4c7b-5573-f2eda981c66c" testName="RotateLayer_OuterLayer_LeavesCoreUntouched" computerName="DESKTOP-09UV9KL" duration="00:00:00.0003460" startTime="2026-12-08T23:06:19.9750140+09:00" endTime="2026-12-08T23:06:19.9753599+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2dd183d3-fcf6-4f29-9495-e1634be707ef" />
+    <UnitTestResult executionId="f521eeea-b908-41f7-9231-25b10e04e262" testId="88e24c6a-f19e-8e01-be88-6b427ec9f4ee" testName="Rotation_NegativeTurn_IsInverseOfPositiveTurn" computerName="DESKTOP-09UV9KL" duration="00:00:00.0002090" startTime="2026-12-08T23:06:20.3653792+09:00" endTime="2026-12-08T23:06:20.3655884+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f521eeea-b908-41f7-9231-25b10e04e262" />
+    <UnitTestResult executionId="bb8e9f9f-a3ea-472e-b0ba-d4df77881a38" testId="2fd2f846-11b2-62cd-a180-e6f2a5ef0820" testName="Movement_walks_and_faces_input(0.0f,1.0f,North)" computerName="DESKTOP-09UV9KL" duration="00:00:00.0001250" startTime="2026-12-08T23:06:22.6710417+09:00" endTime="2026-12-08T23:06:22.6711665+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bb8e9f9f-a3ea-472e-b0ba-d4df77881a38" />
+    <UnitTestResult executionId="99b23a9f-8f73-467d-8192-4974c9257f97" testId="0def05df-0b36-06d9-7fa3-e336d89cedfd" testName="NewGame_AfterExploring_StartsFreshWithNewSeed_AndUnlocksReset" computerName="DESKTOP-09UV9KL" duration="00:00:00.0001120" startTime="2026-12-08T23:06:20.3643105+09:00" endTime="2026-12-08T23:06:20.3644223+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="99b23a9f-8f73-467d-8192-4974c9257f97" />
+    <UnitTestResult executionId="1b989c2c-3269-4ed2-818b-db8cb7c287e2" testId="8f37f749-0680-252b-41dc-3ac89363e527" testName="IsOnVisibleFace_MatchesTopAndTwoFrontSides" computerName="DESKTOP-09UV9KL" duration="00:00:00.0006770" startTime="2026-12-08T23:06:20.4174560+09:00" endTime="2026-12-08T23:06:20.4181331+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1b989c2c-3269-4ed2-818b-db8cb7c287e2" />
+    <UnitTestResult executionId="6984223a-5cbb-4612-ab90-2b58f1e70b70" testId="e8ded8ea-29ee-5009-716e-187858e6946b" testName="ForSeed_Cell_IsInsideCube_AndNeverTheCore" computerName="DESKTOP-09UV9KL" duration="00:00:00.0166060" startTime="2026-12-08T23:06:20.3995492+09:00" endTime="2026-12-08T23:06:20.4161545+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6984223a-5cbb-4612-ab90-2b58f1e70b70" />
+    <UnitTestResult executionId="b22fad6d-eb31-4775-af6f-e60ac5f7c610" testId="5842e254-ee70-4d45-5862-157d3d026a12" testName="Dash_travels_exactly_its_distance_at_any_frame_rate(0.01f)" computerName="DESKTOP-09UV9KL" duration="00:00:00.0001510" startTime="2026-12-08T23:06:22.6702708+09:00" endTime="2026-12-08T23:06:22.6704214+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b22fad6d-eb31-4775-af6f-e60ac5f7c610" />
+    <UnitTestResult executionId="d042279f-bd34-4ed2-84fb-655a2d1e3205" testId="1b41345a-eb87-8111-6db2-50449bd49810" testName="Dash_cancels_attack_but_attack_cannot_cancel_dash" computerName="DESKTOP-09UV9KL" duration="00:00:00.0003210" startTime="2026-12-08T23:06:22.6695251+09:00" endTime="2026-12-08T23:06:22.6698457+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d042279f-bd34-4ed2-84fb-655a2d1e3205" />
+    <UnitTestResult executionId="700bb163-3af0-4dfc-b02e-04d00adcb498" testId="d195abf4-52ac-026e-0427-0ec21164f6ca" testName="Caves_ConnectTheSurfaceToTheInterior" computerName="DESKTOP-09UV9KL" duration="00:00:00.1102170" startTime="2026-12-08T23:06:20.4813161+09:00" endTime="2026-12-08T23:06:20.5915322+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="700bb163-3af0-4dfc-b02e-04d00adcb498" />
+    <UnitTestResult executionId="22d66178-5b48-42ac-a7ef-08dac428d3c9" testId="d0560e35-7dfa-343e-d092-af7d6c0ac1e0" testName="TryStand_FlatGround_WorksOnEveryFace" computerName="DESKTOP-09UV9KL" duration="00:00:00.0009180" startTime="2026-12-08T23:06:20.3620973+09:00" endTime="2026-12-08T23:06:20.3630147+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="22d66178-5b48-42ac-a7ef-08dac428d3c9" />
+    <UnitTestResult executionId="c4d6d284-8e5b-4747-95b9-c402e9427ac4" testId="842147f7-5f6f-cb33-061d-2651843eb9cb" testName="RotateLayer_InvalidLayerIndex_Throws" computerName="DESKTOP-09UV9KL" duration="00:00:00.0057520" startTime="2026-12-08T23:06:19.9636772+09:00" endTime="2026-12-08T23:06:19.9694284+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c4d6d284-8e5b-4747-95b9-c402e9427ac4" />
+    <UnitTestResult executionId="7f2a333d-6b09-4f00-94ab-8282442ce842" testId="a1bce38e-0df3-2ca8-b850-b5c6bbbbe61e" testName="InitialPlacement_SlotSeams_HaveNoArtificialStep" computerName="DESKTOP-09UV9KL" duration="00:00:00.2944160" startTime="2026-12-08T23:06:20.5915809+09:00" endTime="2026-12-08T23:06:20.8859959+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7f2a333d-6b09-4f00-94ab-8282442ce842" />
+    <UnitTestResult executionId="44d833ee-33b6-4280-ae32-8f5a28fcb24d" testId="b6db5391-f25c-f797-9637-5922e4eb07c0" testName="Sheet_column_matches_the_exported_sheet(Walk,0,4)" computerName="DESKTOP-09UV9KL" duration="00:00:00.0003710" startTime="2026-12-08T23:06:22.6716839+09:00" endTime="2026-12-08T23:06:22.6720548+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="44d833ee-33b6-4280-ae32-8f5a28fcb24d" />
+    <UnitTestResult executionId="c3156e21-4074-4785-9f36-607c21ff1bfc" testId="db1c009e-542c-7861-35df-d6be14e93cad" testName="WorldCellToSourceCell_OutsideWorld_Throws" computerName="DESKTOP-09UV9KL" duration="00:00:00.0005109" startTime="2026-12-08T23:06:20.3955671+09:00" endTime="2026-12-08T23:06:20.3960779+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c3156e21-4074-4785-9f36-607c21ff1bfc" />
+    <UnitTestResult executionId="58029b6c-3f3a-4e5a-b152-ddfe85a622e7" testId="aaefcb69-ec6a-30c8-a16b-f585eeba4e34" testName="Starts_idle_facing_south" computerName="DESKTOP-09UV9KL" duration="00:00:00.0001080" startTime="2026-12-08T23:06:22.6722077+09:00" endTime="2026-12-08T23:06:22.6723156+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="58029b6c-3f3a-4e5a-b152-ddfe85a622e7" />
+    <UnitTestResult executionId="5a34877e-307a-44b5-844c-3bb725b0c075" testId="941a068b-83c9-5a5e-9ccc-85bd269530c7" testName="InitialPlacement_NeighbourColumns_MostlyWalkableSteps(-1,0,0)" computerName="DESKTOP-09UV9KL" duration="00:00:00.0258660" startTime="2026-12-08T23:06:20.1597366+09:00" endTime="2026-12-08T23:06:20.1856014+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5a34877e-307a-44b5-844c-3bb725b0c075">
+      <Output>
+        <ErrorInfo>
+          <Message>  한 칸 넘는 단차 335/2304&#xD;
+  Expected: less than 230&#xD;
+  But was:  335&#xD;
+</Message>
+          <StackTrace>   at CUBE.Tests.EditMode.DetailSurfaceTests.InitialPlacement_NeighbourColumns_MostlyWalkableSteps(Int32 x, Int32 y, Int32 z) in C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\Assets\Game\Tests\EditMode\DetailSurfaceTests.cs:line 73&#xD;
+   at InvokeStub_DetailSurfaceTests.InitialPlacement_NeighbourColumns_MostlyWalkableSteps(Object, Span`1)&#xD;
+
+1)    at CUBE.Tests.EditMode.DetailSurfaceTests.InitialPlacement_NeighbourColumns_MostlyWalkableSteps(Int32 x, Int32 y, Int32 z) in C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\Assets\Game\Tests\EditMode\DetailSurfaceTests.cs:line 73&#xD;
+   at InvokeStub_DetailSurfaceTests.InitialPlacement_NeighbourColumns_MostlyWalkableSteps(Object, Span`1)&#xD;
+
+</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="718c540d-a184-4191-9bc8-ca601524aac9" testId="19b0ec9f-e97a-2e3f-2dc0-a227e7d63666" testName="RotateLayer_MiddleLayer_KeepsCoreAtCenterButTurnsIt" computerName="DESKTOP-09UV9KL" duration="00:00:00.0002830" startTime="2026-12-08T23:06:19.9737506+09:00" endTime="2026-12-08T23:06:19.9740331+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="718c540d-a184-4191-9bc8-ca601524aac9" />
+    <UnitTestResult executionId="ba98b33d-a7c5-4994-99b6-58d3a9b49e52" testId="999029db-a4b8-2473-068d-2fcf9d6bfc45" testName="SourceColumn_MovesWithItsSlot" computerName="DESKTOP-09UV9KL" duration="00:00:00.0435160" startTime="2026-12-08T23:06:20.2677157+09:00" endTime="2026-12-08T23:06:20.3112312+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ba98b33d-a7c5-4994-99b6-58d3a9b49e52" />
+    <UnitTestResult executionId="8ffa7060-abfe-4f27-b21f-56043314d991" testId="87e7073f-42b0-c685-1d49-c5d31934712c" testName="TryStand_ClimbsOneStepButNotTwo" computerName="DESKTOP-09UV9KL" duration="00:00:00.0005720" startTime="2026-12-08T23:06:20.3612221+09:00" endTime="2026-12-08T23:06:20.3617942+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8ffa7060-abfe-4f27-b21f-56043314d991" />
+    <UnitTestResult executionId="dab7c7f8-42e8-4fc3-aa1a-682a94f66c5f" testId="c1ffcb93-afbe-7514-d6d9-7d9153818056" testName="InitialPlacement_NeighbourColumns_MostlyWalkableSteps(0,0,-1)" computerName="DESKTOP-09UV9KL" duration="00:00:00.0266910" startTime="2026-12-08T23:06:20.1330093+09:00" endTime="2026-12-08T23:06:20.1596990+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="dab7c7f8-42e8-4fc3-aa1a-682a94f66c5f">
+      <Output>
+        <ErrorInfo>
+          <Message>  한 칸 넘는 단차 365/2304&#xD;
+  Expected: less than 230&#xD;
+  But was:  365&#xD;
+</Message>
+          <StackTrace>   at CUBE.Tests.EditMode.DetailSurfaceTests.InitialPlacement_NeighbourColumns_MostlyWalkableSteps(Int32 x, Int32 y, Int32 z) in C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\Assets\Game\Tests\EditMode\DetailSurfaceTests.cs:line 73&#xD;
+   at InvokeStub_DetailSurfaceTests.InitialPlacement_NeighbourColumns_MostlyWalkableSteps(Object, Span`1)&#xD;
+
+1)    at CUBE.Tests.EditMode.DetailSurfaceTests.InitialPlacement_NeighbourColumns_MostlyWalkableSteps(Int32 x, Int32 y, Int32 z) in C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\Assets\Game\Tests\EditMode\DetailSurfaceTests.cs:line 73&#xD;
+   at InvokeStub_DetailSurfaceTests.InitialPlacement_NeighbourColumns_MostlyWalkableSteps(Object, Span`1)&#xD;
+
+</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="40e3689d-0224-4ba9-bdc0-29df92328132" testId="6f80cf42-7433-21db-bb34-ff5026c51ce7" testName="RotateLayer_ManyRandomTurns_ThenReversed_RestoresPlacement" computerName="DESKTOP-09UV9KL" duration="00:00:00.0006640" startTime="2026-12-08T23:06:19.9730641+09:00" endTime="2026-12-08T23:06:19.9737282+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="40e3689d-0224-4ba9-bdc0-29df92328132" />
+    <UnitTestResult executionId="fa496109-a4a3-420a-8a37-d4564c81d279" testId="15ac4cea-97c1-00be-cdf5-fd0a8b1eb776" testName="IsSolid_ReadsTheSameVoxelsAsTheCube" computerName="DESKTOP-09UV9KL" duration="00:00:00.0590840" startTime="2026-12-08T23:06:20.1857285+09:00" endTime="2026-12-08T23:06:20.2448122+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fa496109-a4a3-420a-8a37-d4564c81d279" />
+    <UnitTestResult executionId="e531db0a-141e-4898-b839-53387f7fc71d" testId="cf5bcc81-987b-a1db-e42e-d85ed93517b2" testName="ToWorldCell_TopHeight_LandsOnThatOuterFace" computerName="DESKTOP-09UV9KL" duration="00:00:00.0022690" startTime="2026-12-08T23:06:20.3576804+09:00" endTime="2026-12-08T23:06:20.3599494+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e531db0a-141e-4898-b839-53387f7fc71d" />
+    <UnitTestResult executionId="f780d300-c936-4f3e-871f-5e40abe13f65" testId="b0d7b3aa-14c8-ee34-71a6-da9342feb93b" testName="RotateLayer_ChangesPlacement_ForEveryAxisAndLayer" computerName="DESKTOP-09UV9KL" duration="00:00:00.0018530" startTime="2026-12-08T23:06:19.9613975+09:00" endTime="2026-12-08T23:06:19.9632502+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f780d300-c936-4f3e-871f-5e40abe13f65" />
+    <UnitTestResult executionId="debd8b0d-3a52-4d1b-a263-b0b55e93c91b" testId="f21bbe10-193d-46c7-8b7a-7e47104b0021" testName="Dash_travels_exactly_its_distance_at_any_frame_rate(0.037f)" computerName="DESKTOP-09UV9KL" duration="00:00:00.0002960" startTime="2026-12-08T23:06:22.6704370+09:00" endTime="2026-12-08T23:06:22.6707327+09:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="debd8b0d-3a52-4d1b-a263-b0b55e93c91b" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Terrain_IsASolidBodyFloatingInAnAirMargin_WithCaves" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="3d410660-804c-4ebb-26fb-d6a2f2f67ed8">
+      <Execution id="2ec20c7e-ebc8-4fb6-9981-53d20f7fa553" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.TerrainFieldTests" name="Terrain_IsASolidBodyFloatingInAnAirMargin_WithCaves" />
+    </UnitTest>
+    <UnitTest name="RotateLayer_MiddleLayer_KeepsCoreAtCenterButTurnsIt" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="19b0ec9f-e97a-2e3f-2dc0-a227e7d63666">
+      <Execution id="718c540d-a184-4191-9bc8-ca601524aac9" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.CubePlacementTests" name="RotateLayer_MiddleLayer_KeepsCoreAtCenterButTurnsIt" />
+    </UnitTest>
+    <UnitTest name="ForNormal_NotAUnitAxis_Throws" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="529904d5-73a0-cb6f-5e00-79ba62099bf8">
+      <Execution id="31a68e8c-d2f8-46b5-a72b-9e25a7bb02e7" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.FaceWalkTests" name="ForNormal_NotAUnitAxis_Throws" />
+    </UnitTest>
+    <UnitTest name="Dash_cancels_attack_but_attack_cannot_cancel_dash" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="1b41345a-eb87-8111-6db2-50449bd49810">
+      <Execution id="d042279f-bd34-4ed2-84fb-655a2d1e3205" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Dash_cancels_attack_but_attack_cannot_cancel_dash" />
+    </UnitTest>
+    <UnitTest name="Dash_has_a_cooldown" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="30ee07a1-0f44-c7bb-91ff-c28572b3a250">
+      <Execution id="502149dd-b6d0-4090-9a39-bec424c19305" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Dash_has_a_cooldown" />
+    </UnitTest>
+    <UnitTest name="Sheet_column_matches_the_exported_sheet(Attack,0,12)" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="9f8fd912-7d43-6ee4-ab07-6e3a6bc24ddb">
+      <Execution id="56d45c74-9c5f-4e1a-a4bb-a703cbd44254" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Sheet_column_matches_the_exported_sheet(Attack,0,12)" />
+    </UnitTest>
+    <UnitTest name="RotateLayer_FourQuarterTurns_RestoresPlacement_ForEveryAxisAndLayer" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="23e68268-570e-3905-8ee3-aaf0ad8e9079">
+      <Execution id="b3abd984-beb6-4269-8338-4c79c42ac1a0" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.CubePlacementTests" name="RotateLayer_FourQuarterTurns_RestoresPlacement_ForEveryAxisAndLayer" />
+    </UnitTest>
+    <UnitTest name="RotateLayerThroughLightCell_ChangesSlotUnderLight" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="61d17796-0146-897a-8607-909e7d265715">
+      <Execution id="50fc5473-e91d-499f-a1bf-5b11adba6081" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.StartLightTests" name="RotateLayerThroughLightCell_ChangesSlotUnderLight" />
+    </UnitTest>
+    <UnitTest name="ForSeed_Cell_IsAlwaysOnAFaceTheCameraSees_TopOrFrontSides" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="10ac4f91-c697-2f98-50a2-7b6aa180d584">
+      <Execution id="e678b44f-bbba-4619-b578-cfff808f9fe2" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.StartLightTests" name="ForSeed_Cell_IsAlwaysOnAFaceTheCameraSees_TopOrFrontSides" />
+    </UnitTest>
+    <UnitTest name="TryStand_FlatGround_WorksOnEveryFace" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="d0560e35-7dfa-343e-d092-af7d6c0ac1e0">
+      <Execution id="22d66178-5b48-42ac-a7ef-08dac428d3c9" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.FaceWalkTests" name="TryStand_FlatGround_WorksOnEveryFace" />
+    </UnitTest>
+    <UnitTest name="Dash_goes_through_all_phases_in_order" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="9775db30-4f11-f1b2-95d6-06de743c951d">
+      <Execution id="159a03ef-0d5f-4013-a6e7-efa8a6b8a993" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Dash_goes_through_all_phases_in_order" />
+    </UnitTest>
+    <UnitTest name="Diagonal_keeps_the_facing_that_is_part_of_it" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="59786f36-08ec-d8a3-7c3c-744912d4a86a">
+      <Execution id="2cd6c306-82e0-404c-a0f4-9ae0d49cc75f" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Diagonal_keeps_the_facing_that_is_part_of_it" />
+    </UnitTest>
+    <UnitTest name="Attack_locks_movement_then_returns_to_idle" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="48eeab28-29d0-e94a-db0e-f6b9f1065202">
+      <Execution id="41265724-cd4f-48b5-b269-4369e88bce27" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Attack_locks_movement_then_returns_to_idle" />
+    </UnitTest>
+    <UnitTest name="Rotation_NegativeTurn_IsInverseOfPositiveTurn" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="88e24c6a-f19e-8e01-be88-6b427ec9f4ee">
+      <Execution id="f521eeea-b908-41f7-9231-25b10e04e262" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.OrientationTests" name="Rotation_NegativeTurn_IsInverseOfPositiveTurn" />
+    </UnitTest>
+    <UnitTest name="InitialPlacement_NeighbourColumns_MostlyWalkableSteps(0,1,0)" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="ccab461a-24f1-bd30-29c1-fa69932cb557">
+      <Execution id="1f4f15f1-e04d-4799-a2c5-d61d321b1f51" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.DetailSurfaceTests" name="InitialPlacement_NeighbourColumns_MostlyWalkableSteps(0,1,0)" />
+    </UnitTest>
+    <UnitTest name="RotateLayer_OuterLayer_LeavesCoreUntouched" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="5d7a9baf-604f-4c7b-5573-f2eda981c66c">
+      <Execution id="2dd183d3-fcf6-4f29-9495-e1634be707ef" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.CubePlacementTests" name="RotateLayer_OuterLayer_LeavesCoreUntouched" />
+    </UnitTest>
+    <UnitTest name="RotatedPlacement_MapsKnownCellToExpectedSourceCell" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="f2992ce4-252d-2485-2408-81313702a10a">
+      <Execution id="f70ed97b-2480-494b-89c2-1afc14a29c1c" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.SlotCellMapperTests" name="RotatedPlacement_MapsKnownCellToExpectedSourceCell" />
+    </UnitTest>
+    <UnitTest name="Dash_travels_exactly_its_distance_at_any_frame_rate(0.01f)" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="5842e254-ee70-4d45-5862-157d3d026a12">
+      <Execution id="b22fad6d-eb31-4775-af6f-e60ac5f7c610" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Dash_travels_exactly_its_distance_at_any_frame_rate(0.01f)" />
+    </UnitTest>
+    <UnitTest name="TryFindSurface_ReturnsTopmostFloor" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="24bf6f45-5b14-b9bc-2522-19ce6de9a4c6">
+      <Execution id="3d95d08f-b729-4d2a-a485-815c4b73a338" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.FaceWalkTests" name="TryFindSurface_ReturnsTopmostFloor" />
+    </UnitTest>
+    <UnitTest name="Dash_travels_exactly_its_distance_at_any_frame_rate(0.037f)" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="f21bbe10-193d-46c7-8b7a-7e47104b0021">
+      <Execution id="debd8b0d-3a52-4d1b-a263-b0b55e93c91b" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Dash_travels_exactly_its_distance_at_any_frame_rate(0.037f)" />
+    </UnitTest>
+    <UnitTest name="Dash_travels_exactly_its_distance_at_any_frame_rate(1.0f)" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="2edd5859-6e06-eaab-b2ff-e6cc2803c9b7">
+      <Execution id="e6fcff99-bdd9-4066-a87d-e26f2fb37e7f" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Dash_travels_exactly_its_distance_at_any_frame_rate(1.0f)" />
+    </UnitTest>
+    <UnitTest name="ScrambledPlacement_KeepsNeighborsInsideASlotAdjacent" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="ae13c2aa-d41c-e7af-1406-c027811634d0">
+      <Execution id="d91c534b-2dfd-4505-8bfe-1808ca5f1265" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.SlotCellMapperTests" name="ScrambledPlacement_KeepsNeighborsInsideASlotAdjacent" />
+    </UnitTest>
+    <UnitTest name="Movement_walks_and_faces_input(0.0f,1.0f,North)" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="2fd2f846-11b2-62cd-a180-e6f2a5ef0820">
+      <Execution id="bb8e9f9f-a3ea-472e-b0ba-d4df77881a38" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Movement_walks_and_faces_input(0.0f,1.0f,North)" />
+    </UnitTest>
+    <UnitTest name="ToWorldCell_ThenToFaceCell_RoundTripsEveryCell" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="35fb2909-2fa7-0b4b-0dfc-e9242cd08238">
+      <Execution id="5dc8802b-298c-4c4f-8478-664926daea40" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.FaceWalkTests" name="ToWorldCell_ThenToFaceCell_RoundTripsEveryCell" />
+    </UnitTest>
+    <UnitTest name="ScrambledPlacement_MapsCellsOneToOne" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="e9bdea9f-4455-bde5-12b7-a1db85a327cc">
+      <Execution id="6f316e04-feff-4387-89ec-a99ff6b0326e" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.SlotCellMapperTests" name="ScrambledPlacement_MapsCellsOneToOne" />
+    </UnitTest>
+    <UnitTest name="Rotation_OneQuarterTurnAboutY_MapsZToX" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="3f7f2cde-46dc-1a84-c4c1-524d3da00fa3">
+      <Execution id="20ced89b-79cf-421e-a0be-6ce52383f426" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.OrientationTests" name="Rotation_OneQuarterTurnAboutY_MapsZToX" />
+    </UnitTest>
+    <UnitTest name="RotateLayer_TerrainMovesWithItsSlot_ForEveryAxisAndLayer" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="2708179b-02f7-1ccc-ee7b-daa688bcc22c">
+      <Execution id="ed1fc93b-5638-4c4a-8987-e6f5a292aca2" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.TerrainFieldTests" name="RotateLayer_TerrainMovesWithItsSlot_ForEveryAxisAndLayer" />
+    </UnitTest>
+    <UnitTest name="InitialPlacement_MapsEveryCellToItself" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="4258ad8b-f625-5667-c246-f95f3febb9d7">
+      <Execution id="6eb7c648-16ac-4f2b-a4c7-f6dafa0f0b76" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.SlotCellMapperTests" name="InitialPlacement_MapsEveryCellToItself" />
+    </UnitTest>
+    <UnitTest name="Attack_faces_the_aim_direction" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="f1d16302-b36a-eeca-5173-2e5e31908eac">
+      <Execution id="f7b1c787-5210-4727-8c63-273980940118" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Attack_faces_the_aim_direction" />
+    </UnitTest>
+    <UnitTest name="HeightAt_IsTheOutermostSolidVoxel_AlsoAfterRotation" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="a39d008f-46a9-bac6-08c0-620e5264f7ae">
+      <Execution id="9d829d96-891e-42c8-9d42-4eeb9c06b530" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.DetailSurfaceTests" name="HeightAt_IsTheOutermostSolidVoxel_AlsoAfterRotation" />
+    </UnitTest>
+    <UnitTest name="Diagonal_walk_is_not_faster_than_straight" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="12035a48-ba0e-1e17-c6cd-097c14a3cdf5">
+      <Execution id="411ca059-cc76-4a3f-b919-ba7a22acb3a6" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Diagonal_walk_is_not_faster_than_straight" />
+    </UnitTest>
+    <UnitTest name="AfterManyRandomTurns_SlotUnderLight_IsAlwaysTheSlotLocatedAtTheLightCell" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="dbafef03-69ca-6efa-4b2f-a9c160301d48">
+      <Execution id="183697dd-d523-4656-bdc8-100337afba6b" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.StartLightTests" name="AfterManyRandomTurns_SlotUnderLight_IsAlwaysTheSlotLocatedAtTheLightCell" />
+    </UnitTest>
+    <UnitTest name="Rotation_FourQuarterTurns_IsIdentityForEveryAxis" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="45369c83-cdb6-8c03-dd92-c91f9dbe8028">
+      <Execution id="28b10051-de59-43d8-83be-3752d036bde9" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.OrientationTests" name="Rotation_FourQuarterTurns_IsIdentityForEveryAxis" />
+    </UnitTest>
+    <UnitTest name="Sheet_column_matches_the_exported_sheet(Walk,0,4)" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="b6db5391-f25c-f797-9637-5922e4eb07c0">
+      <Execution id="44d833ee-33b6-4280-ae32-8f5a28fcb24d" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Sheet_column_matches_the_exported_sheet(Walk,0,4)" />
+    </UnitTest>
+    <UnitTest name="RotateLayer_ManyRandomTurns_ThenReversed_RestoresPlacement" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="6f80cf42-7433-21db-bb34-ff5026c51ce7">
+      <Execution id="40e3689d-0224-4ba9-bdc0-29df92328132" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.CubePlacementTests" name="RotateLayer_ManyRandomTurns_ThenReversed_RestoresPlacement" />
+    </UnitTest>
+    <UnitTest name="TryStand_DropsThreeButNotFour" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="eb68f939-7187-ce5e-5d53-866edfb4e7e1">
+      <Execution id="e1a517bc-baf0-4dbf-8a96-c1975d0b9ab9" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.FaceWalkTests" name="TryStand_DropsThreeButNotFour" />
+    </UnitTest>
+    <UnitTest name="RotateLayer_InvalidLayerIndex_Throws" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="842147f7-5f6f-cb33-061d-2651843eb9cb">
+      <Execution id="c4d6d284-8e5b-4747-95b9-c402e9427ac4" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.CubePlacementTests" name="RotateLayer_InvalidLayerIndex_Throws" />
+    </UnitTest>
+    <UnitTest name="NewRun_HasSeed_NotExploring_AndCanReset" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="656841ce-3e81-0809-5fb7-715f7708f93e">
+      <Execution id="42bcf687-8629-4116-a2c4-5b59aaca33b8" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.GameRunTests" name="NewRun_HasSeed_NotExploring_AndCanReset" />
+    </UnitTest>
+    <UnitTest name="BeginExploration_Twice_StaysExploring" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="dd2613c0-b674-2091-377d-d0f304a81111">
+      <Execution id="ff35b4d8-9b02-4de6-8849-8bad324f508e" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.GameRunTests" name="BeginExploration_Twice_StaysExploring" />
+    </UnitTest>
+    <UnitTest name="HeightAt_SameInputs_GiveSameHeights" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="bd44f325-2c1f-e9be-d0d9-d38be0617d87">
+      <Execution id="5af2387b-190f-4798-b3d0-55bc9228e3e7" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.DetailSurfaceTests" name="HeightAt_SameInputs_GiveSameHeights" />
+    </UnitTest>
+    <UnitTest name="RotateLayerNotContainingLightCell_KeepsSlotUnderLight" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="2d9a60e2-0896-8034-f61a-8cb9f4dcc24b">
+      <Execution id="e1e3bcb7-af03-429b-8ce7-55da69cc4cb0" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.StartLightTests" name="RotateLayerNotContainingLightCell_KeepsSlotUnderLight" />
+    </UnitTest>
+    <UnitTest name="Caves_AreRoofedChambersBelowTheSurface_NotJustPits" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="4d797754-3081-b8ef-60a7-169b42a329bc">
+      <Execution id="2162dec3-a3d1-4501-93d4-2a955b61fa90" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.TerrainFieldTests" name="Caves_AreRoofedChambersBelowTheSurface_NotJustPits" />
+    </UnitTest>
+    <UnitTest name="NewGame_AfterExploring_StartsFreshWithNewSeed_AndUnlocksReset" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="0def05df-0b36-06d9-7fa3-e336d89cedfd">
+      <Execution id="99b23a9f-8f73-467d-8192-4974c9257f97" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.GameRunTests" name="NewGame_AfterExploring_StartsFreshWithNewSeed_AndUnlocksReset" />
+    </UnitTest>
+    <UnitTest name="RotateLayer_DoesNotChangeTheOriginalPlacement" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="53f55b1c-e128-84e4-afa6-1b7356339ddc">
+      <Execution id="b242cc87-f56d-41fc-8cd9-9faca5c746d9" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.CubePlacementTests" name="RotateLayer_DoesNotChangeTheOriginalPlacement" />
+    </UnitTest>
+    <UnitTest name="TryStand_NeedsTwoCellsOfHeadroom" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="c2fec21b-c4e4-400c-67f5-a38a206fa422">
+      <Execution id="8a862120-6f0d-4c82-a912-9db5a54d715b" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.FaceWalkTests" name="TryStand_NeedsTwoCellsOfHeadroom" />
+    </UnitTest>
+    <UnitTest name="IsSolid_ReadsTheSameVoxelsAsTheCube" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="15ac4cea-97c1-00be-cdf5-fd0a8b1eb776">
+      <Execution id="fa496109-a4a3-420a-8a37-d4564c81d279" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.DetailSurfaceTests" name="IsSolid_ReadsTheSameVoxelsAsTheCube" />
+    </UnitTest>
+    <UnitTest name="Sheet_column_matches_the_exported_sheet(Idle,0,0)" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="27d719d3-3ed3-166b-b356-d1b099bc46a9">
+      <Execution id="cf1ec9d2-eef1-4187-9cfb-8c3c4afcfd87" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Sheet_column_matches_the_exported_sheet(Idle,0,0)" />
+    </UnitTest>
+    <UnitTest name="RotateLayer_ManyRandomTurns_KeepsTwentySevenDistinctPositions" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="b2708b25-7bfd-c4fb-546e-b56175892caa">
+      <Execution id="f90fa51c-d2d5-48cd-979e-8ffffaf95939" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.CubePlacementTests" name="RotateLayer_ManyRandomTurns_KeepsTwentySevenDistinctPositions" />
+    </UnitTest>
+    <UnitTest name="ForSeed_DifferentSeeds_ReachAllNineteenVisibleCells" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="97b1db6b-f468-0f68-1d69-c6170174d895">
+      <Execution id="43405e0b-5891-4365-b824-3a269248cb46" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.StartLightTests" name="ForSeed_DifferentSeeds_ReachAllNineteenVisibleCells" />
+    </UnitTest>
+    <UnitTest name="ScrambledPlacement_TerrainMovesWithItsSlot" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="728a933a-64ae-78a8-38d5-6efba5e3fe70">
+      <Execution id="c2f2d688-825b-4cc9-b941-4970ff412d28" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.SlotCellMapperTests" name="ScrambledPlacement_TerrainMovesWithItsSlot" />
+    </UnitTest>
+    <UnitTest name="RotateLayer_ThenOppositeTurn_RestoresPlacement_ForEveryAxisAndLayer" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="4b374ad2-ec95-5e00-3ca7-43452031d91b">
+      <Execution id="ca62950b-f823-4186-8ec4-319c81624cff" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.CubePlacementTests" name="RotateLayer_ThenOppositeTurn_RestoresPlacement_ForEveryAxisAndLayer" />
+    </UnitTest>
+    <UnitTest name="ForSeed_ConsecutiveSeeds_ChangeTheCell" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="3bb4b29b-302c-e98d-10ad-449b66121f90">
+      <Execution id="601c0eed-4f3c-4262-9837-97a164c1b7d9" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.StartLightTests" name="ForSeed_ConsecutiveSeeds_ChangeTheCell" />
+    </UnitTest>
+    <UnitTest name="Movement_walks_and_faces_input(-1.0f,0.0f,West)" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="8895b5d5-305f-aa5d-673d-c6d34996a3a6">
+      <Execution id="fae38bbf-4854-4659-b743-4b660c5a2ba2" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Movement_walks_and_faces_input(-1.0f,0.0f,West)" />
+    </UnitTest>
+    <UnitTest name="RotateLayer_ChangesPlacement_ForEveryAxisAndLayer" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="b0d7b3aa-14c8-ee34-71a6-da9342feb93b">
+      <Execution id="f780d300-c936-4f3e-871f-5e40abe13f65" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.CubePlacementTests" name="RotateLayer_ChangesPlacement_ForEveryAxisAndLayer" />
+    </UnitTest>
+    <UnitTest name="Rotation_OneQuarterTurnAboutZ_MapsXToY" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="17eee1af-b0b8-e279-77e8-1a1622076ac9">
+      <Execution id="69884ecb-499a-46bb-a1a8-c6b157036039" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.OrientationTests" name="Rotation_OneQuarterTurnAboutZ_MapsXToY" />
+    </UnitTest>
+    <UnitTest name="InitialPlacement_NeighbourColumns_MostlyWalkableSteps(0,0,-1)" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="c1ffcb93-afbe-7514-d6d9-7d9153818056">
+      <Execution id="dab7c7f8-42e8-4fc3-aa1a-682a94f66c5f" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.DetailSurfaceTests" name="InitialPlacement_NeighbourColumns_MostlyWalkableSteps(0,0,-1)" />
+    </UnitTest>
+    <UnitTest name="InitialPlacement_NeighbourColumns_MostlyWalkableSteps(-1,0,0)" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="941a068b-83c9-5a5e-9ccc-85bd269530c7">
+      <Execution id="5a34877e-307a-44b5-844c-3bb725b0c075" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.DetailSurfaceTests" name="InitialPlacement_NeighbourColumns_MostlyWalkableSteps(-1,0,0)" />
+    </UnitTest>
+    <UnitTest name="Sheet_column_matches_the_exported_sheet(DashEnd,5,34)" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="b27e5f95-0cfe-01c5-4cd1-5b9c57fda830">
+      <Execution id="15f3131b-dfb3-4b57-8699-db549736d6ca" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Sheet_column_matches_the_exported_sheet(DashEnd,5,34)" />
+    </UnitTest>
+    <UnitTest name="ForSeed_SameSeed_GivesSameCell" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="f0fbf823-84a8-add5-5ab0-47c9a6d99ccf">
+      <Execution id="9e09e5f1-16b7-4f69-83f9-f591f9056a2e" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.StartLightTests" name="ForSeed_SameSeed_GivesSameCell" />
+    </UnitTest>
+    <UnitTest name="Walk_frames_loop" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="60ddb18a-75b5-69a9-8230-017f5f5fc494">
+      <Execution id="486c906f-8bcf-49ae-9569-f8bf43e179a7" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Walk_frames_loop" />
+    </UnitTest>
+    <UnitTest name="IsSolid_DifferentSeeds_GiveDifferentTerrain" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="873d301d-20f6-11d6-63d5-c0100814c6b5">
+      <Execution id="87e57e27-ff5f-4b42-8406-efcb238be180" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.TerrainFieldTests" name="IsSolid_DifferentSeeds_GiveDifferentTerrain" />
+    </UnitTest>
+    <UnitTest name="Movement_walks_and_faces_input(0.0f,-1.0f,South)" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="ce8dce22-5cf3-3cf7-d672-6a361a06f8ae">
+      <Execution id="131c1205-aecf-47ba-bb4d-1ffe5a841bac" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Movement_walks_and_faces_input(0.0f,-1.0f,South)" />
+    </UnitTest>
+    <UnitTest name="IsSolid_OutsideTheCube_IsAlwaysAir" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="69a7301a-7d23-8193-01ae-b7d3ec84f0a4">
+      <Execution id="0b94722a-2c57-4a71-8cfc-9fae0ca25c1a" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.TerrainFieldTests" name="IsSolid_OutsideTheCube_IsAlwaysAir" />
+    </UnitTest>
+    <UnitTest name="ForNormal_EveryFace_HasRightHandedAxes" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="86a835f1-b471-9e41-55df-e058a0478063">
+      <Execution id="29371af1-9cc7-4076-897f-a04b11d7abe3" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.FaceWalkTests" name="ForNormal_EveryFace_HasRightHandedAxes" />
+    </UnitTest>
+    <UnitTest name="ForSeed_Cell_IsInsideCube_AndNeverTheCore" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="e8ded8ea-29ee-5009-716e-187858e6946b">
+      <Execution id="6984223a-5cbb-4612-ab90-2b58f1e70b70" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.StartLightTests" name="ForSeed_Cell_IsInsideCube_AndNeverTheCore" />
+    </UnitTest>
+    <UnitTest name="SurfaceRelief_HasBalancedPeaksAndValleys" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="677a677c-3986-7d16-87e4-427f44af3be4">
+      <Execution id="5ccb1101-4765-4001-82e1-38f4dbc5f1d7" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.TerrainFieldTests" name="SurfaceRelief_HasBalancedPeaksAndValleys" />
+    </UnitTest>
+    <UnitTest name="AfterBeginExploration_CannotResetSeed" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="fdbf6c7e-f537-40af-a528-644b5692ae54">
+      <Execution id="1f4981b5-596b-4c7f-a418-d039367703ef" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.GameRunTests" name="AfterBeginExploration_CannotResetSeed" />
+    </UnitTest>
+    <UnitTest name="Caves_ConnectTheSurfaceToTheInterior" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="d195abf4-52ac-026e-0427-0ec21164f6ca">
+      <Execution id="700bb163-3af0-4dfc-b02e-04d00adcb498" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.TerrainFieldTests" name="Caves_ConnectTheSurfaceToTheInterior" />
+    </UnitTest>
+    <UnitTest name="OneBlockIsOneCube_Cell" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="8a47dc5b-6bf7-3f56-32b5-49478acb5187">
+      <Execution id="b6491492-893d-4bad-8e9a-caf5f572056e" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.DetailSurfaceTests" name="OneBlockIsOneCube_Cell" />
+    </UnitTest>
+    <UnitTest name="TryResetSeed_BeforeExploring_ChangesTheSeed" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="fc7d18f5-dcab-d88b-1fb9-98d623010ae7">
+      <Execution id="e63b50f3-e238-4208-8d39-bf8890abdb6c" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.GameRunTests" name="TryResetSeed_BeforeExploring_ChangesTheSeed" />
+    </UnitTest>
+    <UnitTest name="Rotation_OneQuarterTurnAboutX_MapsYToZ" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="065f81f5-818c-d8a2-0b3d-5103de2667e2">
+      <Execution id="6268fa37-e86e-4713-ad70-0cb499179750" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.OrientationTests" name="Rotation_OneQuarterTurnAboutX_MapsYToZ" />
+    </UnitTest>
+    <UnitTest name="ManyRandomTurns_ThenReversed_RestoresEveryCell" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="ae68f49e-d109-5c33-8966-8cfc26b6526b">
+      <Execution id="8f1a9fff-0cbe-49f9-8f75-69f6fc5bedd0" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.TerrainFieldTests" name="ManyRandomTurns_ThenReversed_RestoresEveryCell" />
+    </UnitTest>
+    <UnitTest name="SourceColumn_MovesWithItsSlot" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="999029db-a4b8-2473-068d-2fcf9d6bfc45">
+      <Execution id="ba98b33d-a7c5-4994-99b6-58d3a9b49e52" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.DetailSurfaceTests" name="SourceColumn_MovesWithItsSlot" />
+    </UnitTest>
+    <UnitTest name="CreateInitial_HasTwentySevenSlots_WithCoreAtCenter" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="b6f77e21-61fc-90c7-b1ac-de89c0ba3426">
+      <Execution id="ae25b05b-6284-4c49-9737-1228d0d70ce2" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.CubePlacementTests" name="CreateInitial_HasTwentySevenSlots_WithCoreAtCenter" />
+    </UnitTest>
+    <UnitTest name="IsOnVisibleFace_MatchesTopAndTwoFrontSides" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="8f37f749-0680-252b-41dc-3ac89363e527">
+      <Execution id="1b989c2c-3269-4ed2-818b-db8cb7c287e2" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.StartLightTests" name="IsOnVisibleFace_MatchesTopAndTwoFrontSides" />
+    </UnitTest>
+    <UnitTest name="Then_WithInverse_IsIdentity" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="2abb9733-e512-9a60-23a2-4e6d31ba630d">
+      <Execution id="8a3f1526-59ac-4beb-80e7-fca41622f2ca" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.OrientationTests" name="Then_WithInverse_IsIdentity" />
+    </UnitTest>
+    <UnitTest name="Movement_walks_and_faces_input(1.0f,0.0f,East)" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="5a36471c-8d4a-7185-182d-45f13f1fcfc2">
+      <Execution id="b36a7fe6-36f9-4bb5-bbdd-d16b18255954" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Movement_walks_and_faces_input(1.0f,0.0f,East)" />
+    </UnitTest>
+    <UnitTest name="IsSolid_SameSeed_GivesIdenticalGrid" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="a1993591-5531-000c-8ab9-099a1ff9b4ca">
+      <Execution id="61f4cb81-9066-4600-b7a2-2ad7dde8bc94" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.TerrainFieldTests" name="IsSolid_SameSeed_GivesIdenticalGrid" />
+    </UnitTest>
+    <UnitTest name="WorldCellToSourceCell_OutsideWorld_Throws" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="db1c009e-542c-7861-35df-d6be14e93cad">
+      <Execution id="c3156e21-4074-4785-9f36-607c21ff1bfc" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.SlotCellMapperTests" name="WorldCellToSourceCell_OutsideWorld_Throws" />
+    </UnitTest>
+    <UnitTest name="TryStand_FootprintHangingOffTheFace_IsBlocked" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="93e78969-d42e-b1b7-6687-6a1f6c8cd501">
+      <Execution id="a1e052d5-457d-4270-a63b-bbbbcd9ed14a" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.FaceWalkTests" name="TryStand_FootprintHangingOffTheFace_IsBlocked" />
+    </UnitTest>
+    <UnitTest name="Sheet_column_matches_the_exported_sheet(DashStart,0,18)" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="5c37f9ef-f24e-a655-a8e3-9266f2994a53">
+      <Execution id="cc8df89e-8e57-4e5f-834e-73844dc6b249" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Sheet_column_matches_the_exported_sheet(DashStart,0,18)" />
+    </UnitTest>
+    <UnitTest name="RotateAndReverse_RestoresSlotUnderLight" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="b5e72704-9c88-d147-1130-d520d30c47aa">
+      <Execution id="0ce67ff6-797b-4452-b4ae-36c2d85330a0" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.StartLightTests" name="RotateAndReverse_RestoresSlotUnderLight" />
+    </UnitTest>
+    <UnitTest name="ScrambledThenRestored_MapsEveryCellToItself" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="afebeb6e-3db6-45c0-e8b4-c9db87c49e1a">
+      <Execution id="c5bb3fc6-f8d1-45bd-85a3-44c733c9ee0e" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.SlotCellMapperTests" name="ScrambledThenRestored_MapsEveryCellToItself" />
+    </UnitTest>
+    <UnitTest name="InitialPlacement_SlotSeams_HaveNoArtificialStep" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="a1bce38e-0df3-2ca8-b850-b5c6bbbbe61e">
+      <Execution id="7f2a333d-6b09-4f00-94ab-8282442ce842" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.TerrainFieldTests" name="InitialPlacement_SlotSeams_HaveNoArtificialStep" />
+    </UnitTest>
+    <UnitTest name="InitialPlacement_SlotUnderLight_IsTheSlotAtTheLightCell" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="cf205f2b-b338-a6ad-a005-5742431698c7">
+      <Execution id="1c748dd8-b38f-492c-8408-8e490e0e248c" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.StartLightTests" name="InitialPlacement_SlotUnderLight_IsTheSlotAtTheLightCell" />
+    </UnitTest>
+    <UnitTest name="Starts_idle_facing_south" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="aaefcb69-ec6a-30c8-a16b-f585eeba4e34">
+      <Execution id="58029b6c-3f3a-4e5a-b152-ddfe85a622e7" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Starts_idle_facing_south" />
+    </UnitTest>
+    <UnitTest name="ToWorldCell_TopHeight_LandsOnThatOuterFace" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="cf5bcc81-987b-a1db-e42e-d85ed93517b2">
+      <Execution id="e531db0a-141e-4898-b839-53387f7fc71d" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.FaceWalkTests" name="ToWorldCell_TopHeight_LandsOnThatOuterFace" />
+    </UnitTest>
+    <UnitTest name="ReliefAt_IsWithinRange_AndNeverStepsMoreThanOneBetweenNeighbors" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="9293eecd-9809-3cdd-130d-3cb684be3646">
+      <Execution id="2d16ed8a-023a-44c9-be0b-92949f972cf3" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.TerrainFieldTests" name="ReliefAt_IsWithinRange_AndNeverStepsMoreThanOneBetweenNeighbors" />
+    </UnitTest>
+    <UnitTest name="RotateLayer_MovesSlotToExpectedPosition" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="822192f8-87f9-45ca-290f-aa80660550a2">
+      <Execution id="1d8132fd-3385-40e0-9db8-a6f2e177aa60" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.CubePlacementTests" name="RotateLayer_MovesSlotToExpectedPosition" />
+    </UnitTest>
+    <UnitTest name="RotateLayer_OnlyMovesTheTurnedLayer" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="2b4bc20e-b5b5-29d2-451b-eb60c6c987db">
+      <Execution id="0c21d7d1-2feb-4729-a614-d90e55490f56" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.CubePlacementTests" name="RotateLayer_OnlyMovesTheTurnedLayer" />
+    </UnitTest>
+    <UnitTest name="TryStand_ClimbsOneStepButNotTwo" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="87e7073f-42b0-c685-1d49-c5d31934712c">
+      <Execution id="8ffa7060-abfe-4f27-b21f-56043314d991" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.EditMode.FaceWalkTests" name="TryStand_ClimbsOneStepButNotTwo" />
+    </UnitTest>
+    <UnitTest name="Sheet_column_matches_the_exported_sheet(Cloud,0,23)" storage="c:\users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\release\net10.0\logictests.dll" id="a7aaafe5-ffba-3972-d658-cbd2d38f796a">
+      <Execution id="e8c3da25-ee4d-467b-af75-89701239c446" />
+      <TestMethod codeBase="C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="CUBE.Tests.PlayerMotionTests" name="Sheet_column_matches_the_exported_sheet(Cloud,0,23)" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="cf205f2b-b338-a6ad-a005-5742431698c7" executionId="1c748dd8-b38f-492c-8408-8e490e0e248c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3bb4b29b-302c-e98d-10ad-449b66121f90" executionId="601c0eed-4f3c-4262-9837-97a164c1b7d9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="45369c83-cdb6-8c03-dd92-c91f9dbe8028" executionId="28b10051-de59-43d8-83be-3752d036bde9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="27d719d3-3ed3-166b-b356-d1b099bc46a9" executionId="cf1ec9d2-eef1-4187-9cfb-8c3c4afcfd87" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4d797754-3081-b8ef-60a7-169b42a329bc" executionId="2162dec3-a3d1-4501-93d4-2a955b61fa90" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="dd2613c0-b674-2091-377d-d0f304a81111" executionId="ff35b4d8-9b02-4de6-8849-8bad324f508e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4258ad8b-f625-5667-c246-f95f3febb9d7" executionId="6eb7c648-16ac-4f2b-a4c7-f6dafa0f0b76" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="677a677c-3986-7d16-87e4-427f44af3be4" executionId="5ccb1101-4765-4001-82e1-38f4dbc5f1d7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5c37f9ef-f24e-a655-a8e3-9266f2994a53" executionId="cc8df89e-8e57-4e5f-834e-73844dc6b249" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="86a835f1-b471-9e41-55df-e058a0478063" executionId="29371af1-9cc7-4076-897f-a04b11d7abe3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9775db30-4f11-f1b2-95d6-06de743c951d" executionId="159a03ef-0d5f-4013-a6e7-efa8a6b8a993" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="24bf6f45-5b14-b9bc-2522-19ce6de9a4c6" executionId="3d95d08f-b729-4d2a-a485-815c4b73a338" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="728a933a-64ae-78a8-38d5-6efba5e3fe70" executionId="c2f2d688-825b-4cc9-b941-4970ff412d28" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ce8dce22-5cf3-3cf7-d672-6a361a06f8ae" executionId="131c1205-aecf-47ba-bb4d-1ffe5a841bac" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2d9a60e2-0896-8034-f61a-8cb9f4dcc24b" executionId="e1e3bcb7-af03-429b-8ce7-55da69cc4cb0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="48eeab28-29d0-e94a-db0e-f6b9f1065202" executionId="41265724-cd4f-48b5-b269-4369e88bce27" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5a36471c-8d4a-7185-182d-45f13f1fcfc2" executionId="b36a7fe6-36f9-4bb5-bbdd-d16b18255954" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bd44f325-2c1f-e9be-d0d9-d38be0617d87" executionId="5af2387b-190f-4798-b3d0-55bc9228e3e7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a7aaafe5-ffba-3972-d658-cbd2d38f796a" executionId="e8c3da25-ee4d-467b-af75-89701239c446" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="69a7301a-7d23-8193-01ae-b7d3ec84f0a4" executionId="0b94722a-2c57-4a71-8cfc-9fae0ca25c1a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b5e72704-9c88-d147-1130-d520d30c47aa" executionId="0ce67ff6-797b-4452-b4ae-36c2d85330a0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2abb9733-e512-9a60-23a2-4e6d31ba630d" executionId="8a3f1526-59ac-4beb-80e7-fca41622f2ca" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3f7f2cde-46dc-1a84-c4c1-524d3da00fa3" executionId="20ced89b-79cf-421e-a0be-6ce52383f426" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="822192f8-87f9-45ca-290f-aa80660550a2" executionId="1d8132fd-3385-40e0-9db8-a6f2e177aa60" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="dbafef03-69ca-6efa-4b2f-a9c160301d48" executionId="183697dd-d523-4656-bdc8-100337afba6b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ae68f49e-d109-5c33-8966-8cfc26b6526b" executionId="8f1a9fff-0cbe-49f9-8f75-69f6fc5bedd0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="35fb2909-2fa7-0b4b-0dfc-e9242cd08238" executionId="5dc8802b-298c-4c4f-8478-664926daea40" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c2fec21b-c4e4-400c-67f5-a38a206fa422" executionId="8a862120-6f0d-4c82-a912-9db5a54d715b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f0fbf823-84a8-add5-5ab0-47c9a6d99ccf" executionId="9e09e5f1-16b7-4f69-83f9-f591f9056a2e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3d410660-804c-4ebb-26fb-d6a2f2f67ed8" executionId="2ec20c7e-ebc8-4fb6-9981-53d20f7fa553" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="afebeb6e-3db6-45c0-e8b4-c9db87c49e1a" executionId="c5bb3fc6-f8d1-45bd-85a3-44c733c9ee0e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f2992ce4-252d-2485-2408-81313702a10a" executionId="f70ed97b-2480-494b-89c2-1afc14a29c1c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b2708b25-7bfd-c4fb-546e-b56175892caa" executionId="f90fa51c-d2d5-48cd-979e-8ffffaf95939" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="23e68268-570e-3905-8ee3-aaf0ad8e9079" executionId="b3abd984-beb6-4269-8338-4c79c42ac1a0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f1d16302-b36a-eeca-5173-2e5e31908eac" executionId="f7b1c787-5210-4727-8c63-273980940118" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="61d17796-0146-897a-8607-909e7d265715" executionId="50fc5473-e91d-499f-a1bf-5b11adba6081" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e9bdea9f-4455-bde5-12b7-a1db85a327cc" executionId="6f316e04-feff-4387-89ec-a99ff6b0326e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4b374ad2-ec95-5e00-3ca7-43452031d91b" executionId="ca62950b-f823-4186-8ec4-319c81624cff" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2edd5859-6e06-eaab-b2ff-e6cc2803c9b7" executionId="e6fcff99-bdd9-4066-a87d-e26f2fb37e7f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a1993591-5531-000c-8ab9-099a1ff9b4ca" executionId="61f4cb81-9066-4600-b7a2-2ad7dde8bc94" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8a47dc5b-6bf7-3f56-32b5-49478acb5187" executionId="b6491492-893d-4bad-8e9a-caf5f572056e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8895b5d5-305f-aa5d-673d-c6d34996a3a6" executionId="fae38bbf-4854-4659-b743-4b660c5a2ba2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="17eee1af-b0b8-e279-77e8-1a1622076ac9" executionId="69884ecb-499a-46bb-a1a8-c6b157036039" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ccab461a-24f1-bd30-29c1-fa69932cb557" executionId="1f4f15f1-e04d-4799-a2c5-d61d321b1f51" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="065f81f5-818c-d8a2-0b3d-5103de2667e2" executionId="6268fa37-e86e-4713-ad70-0cb499179750" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="873d301d-20f6-11d6-63d5-c0100814c6b5" executionId="87e57e27-ff5f-4b42-8406-efcb238be180" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="12035a48-ba0e-1e17-c6cd-097c14a3cdf5" executionId="411ca059-cc76-4a3f-b919-ba7a22acb3a6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="53f55b1c-e128-84e4-afa6-1b7356339ddc" executionId="b242cc87-f56d-41fc-8cd9-9faca5c746d9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fdbf6c7e-f537-40af-a528-644b5692ae54" executionId="1f4981b5-596b-4c7f-a418-d039367703ef" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2708179b-02f7-1ccc-ee7b-daa688bcc22c" executionId="ed1fc93b-5638-4c4a-8987-e6f5a292aca2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ae13c2aa-d41c-e7af-1406-c027811634d0" executionId="d91c534b-2dfd-4505-8bfe-1808ca5f1265" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="529904d5-73a0-cb6f-5e00-79ba62099bf8" executionId="31a68e8c-d2f8-46b5-a72b-9e25a7bb02e7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="30ee07a1-0f44-c7bb-91ff-c28572b3a250" executionId="502149dd-b6d0-4090-9a39-bec424c19305" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b6f77e21-61fc-90c7-b1ac-de89c0ba3426" executionId="ae25b05b-6284-4c49-9737-1228d0d70ce2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9293eecd-9809-3cdd-130d-3cb684be3646" executionId="2d16ed8a-023a-44c9-be0b-92949f972cf3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="59786f36-08ec-d8a3-7c3c-744912d4a86a" executionId="2cd6c306-82e0-404c-a0f4-9ae0d49cc75f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b27e5f95-0cfe-01c5-4cd1-5b9c57fda830" executionId="15f3131b-dfb3-4b57-8699-db549736d6ca" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9f8fd912-7d43-6ee4-ab07-6e3a6bc24ddb" executionId="56d45c74-9c5f-4e1a-a4bb-a703cbd44254" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="eb68f939-7187-ce5e-5d53-866edfb4e7e1" executionId="e1a517bc-baf0-4dbf-8a96-c1975d0b9ab9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="97b1db6b-f468-0f68-1d69-c6170174d895" executionId="43405e0b-5891-4365-b824-3a269248cb46" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2b4bc20e-b5b5-29d2-451b-eb60c6c987db" executionId="0c21d7d1-2feb-4729-a614-d90e55490f56" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fc7d18f5-dcab-d88b-1fb9-98d623010ae7" executionId="e63b50f3-e238-4208-8d39-bf8890abdb6c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="93e78969-d42e-b1b7-6687-6a1f6c8cd501" executionId="a1e052d5-457d-4270-a63b-bbbbcd9ed14a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="60ddb18a-75b5-69a9-8230-017f5f5fc494" executionId="486c906f-8bcf-49ae-9569-f8bf43e179a7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="656841ce-3e81-0809-5fb7-715f7708f93e" executionId="42bcf687-8629-4116-a2c4-5b59aaca33b8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a39d008f-46a9-bac6-08c0-620e5264f7ae" executionId="9d829d96-891e-42c8-9d42-4eeb9c06b530" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="10ac4f91-c697-2f98-50a2-7b6aa180d584" executionId="e678b44f-bbba-4619-b578-cfff808f9fe2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5d7a9baf-604f-4c7b-5573-f2eda981c66c" executionId="2dd183d3-fcf6-4f29-9495-e1634be707ef" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="88e24c6a-f19e-8e01-be88-6b427ec9f4ee" executionId="f521eeea-b908-41f7-9231-25b10e04e262" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2fd2f846-11b2-62cd-a180-e6f2a5ef0820" executionId="bb8e9f9f-a3ea-472e-b0ba-d4df77881a38" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0def05df-0b36-06d9-7fa3-e336d89cedfd" executionId="99b23a9f-8f73-467d-8192-4974c9257f97" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8f37f749-0680-252b-41dc-3ac89363e527" executionId="1b989c2c-3269-4ed2-818b-db8cb7c287e2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e8ded8ea-29ee-5009-716e-187858e6946b" executionId="6984223a-5cbb-4612-ab90-2b58f1e70b70" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5842e254-ee70-4d45-5862-157d3d026a12" executionId="b22fad6d-eb31-4775-af6f-e60ac5f7c610" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1b41345a-eb87-8111-6db2-50449bd49810" executionId="d042279f-bd34-4ed2-84fb-655a2d1e3205" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d195abf4-52ac-026e-0427-0ec21164f6ca" executionId="700bb163-3af0-4dfc-b02e-04d00adcb498" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d0560e35-7dfa-343e-d092-af7d6c0ac1e0" executionId="22d66178-5b48-42ac-a7ef-08dac428d3c9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="842147f7-5f6f-cb33-061d-2651843eb9cb" executionId="c4d6d284-8e5b-4747-95b9-c402e9427ac4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a1bce38e-0df3-2ca8-b850-b5c6bbbbe61e" executionId="7f2a333d-6b09-4f00-94ab-8282442ce842" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b6db5391-f25c-f797-9637-5922e4eb07c0" executionId="44d833ee-33b6-4280-ae32-8f5a28fcb24d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="db1c009e-542c-7861-35df-d6be14e93cad" executionId="c3156e21-4074-4785-9f36-607c21ff1bfc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="aaefcb69-ec6a-30c8-a16b-f585eeba4e34" executionId="58029b6c-3f3a-4e5a-b152-ddfe85a622e7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="941a068b-83c9-5a5e-9ccc-85bd269530c7" executionId="5a34877e-307a-44b5-844c-3bb725b0c075" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="19b0ec9f-e97a-2e3f-2dc0-a227e7d63666" executionId="718c540d-a184-4191-9bc8-ca601524aac9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="999029db-a4b8-2473-068d-2fcf9d6bfc45" executionId="ba98b33d-a7c5-4994-99b6-58d3a9b49e52" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="87e7073f-42b0-c685-1d49-c5d31934712c" executionId="8ffa7060-abfe-4f27-b21f-56043314d991" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c1ffcb93-afbe-7514-d6d9-7d9153818056" executionId="dab7c7f8-42e8-4fc3-aa1a-682a94f66c5f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6f80cf42-7433-21db-bb34-ff5026c51ce7" executionId="40e3689d-0224-4ba9-bdc0-29df92328132" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="15ac4cea-97c1-00be-cdf5-fd0a8b1eb776" executionId="fa496109-a4a3-420a-8a37-d4564c81d279" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cf5bcc81-987b-a1db-e42e-d85ed93517b2" executionId="e531db0a-141e-4898-b839-53387f7fc71d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b0d7b3aa-14c8-ee34-71a6-da9342feb93b" executionId="f780d300-c936-4f3e-871f-5e40abe13f65" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f21bbe10-193d-46c7-8b7a-7e47104b0021" executionId="debd8b0d-3a52-4d1b-a263-b0b55e93c91b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="목록에 없는 결과" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="로드된 모든 결과" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Failed">
+    <Counters total="92" executed="92" passed="89" failed="3" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>NUnit Adapter 4.5.0.0: Test execution started&#xD;
+Running all tests in C:\Users\choi0\orca\workspaces\project-cube\지형문제-수정\tools\logic-tests\bin\Release\net10.0\LogicTests.dll&#xD;
+   NUnit3TestExecutor discovered 92 of 92 NUnit test cases using Current Discovery mode, Non-Explicit run&#xD;
+NUnit Adapter 4.5.0.0: Test execution complete&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>
