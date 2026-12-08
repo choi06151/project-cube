@@ -15,7 +15,8 @@
 1. `production/state.md` — 현재 작업, 마지막 통과 검사, 다음 명령. **재개의 출발점.**
 2. `docs/PRD-prototype.md` — 확정/미정 게임 기준.
 3. `docs/harness/verification.md` — 검증 명령과 상태 해석.
-4. 필요할 때만: `docs/harness/art-pipeline.md`(아트·Meshy), `docs/harness/ccgs-adoption.md`(외부 템플릿 결정).
+4. 필요할 때만: `docs/harness/art-pipeline.md`(아트·Meshy), `docs/harness/ccgs-adoption.md`(외부 템플릿 결정),
+   `docs/harness/setup-new-machine.md`(새 컴퓨터 환경 구성).
 
 ## 3. 작업 순서
 기획 정리 → 작업 분해 → (계산 작업은 테스트 먼저) → 구현 → QA → 수정 → 결과 보고.
