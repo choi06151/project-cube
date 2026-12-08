@@ -30,6 +30,7 @@ namespace CUBE.WorldSelect
         [SerializeField] private float _snapSeconds = 0.15f;
         [SerializeField] private float _dragStartPixels = 12f;
         [SerializeField] private float _dragSlotsPerQuarterTurn = 1.8f;
+        [SerializeField] private Texture2D _playerSheet;
 
         private readonly GameRun _run = new GameRun(TestWorldSeed);
         private readonly WorldSelectHud _hud = new WorldSelectHud();
@@ -191,7 +192,7 @@ namespace CUBE.WorldSelect
             // 슬롯에 들어가는 순간 탐험이 시작되어 시드 초기화가 잠긴다.
             _run.BeginExploration();
             _focusSlotId = slotId;
-            _explorer = new SlotExplorer(transform, _terrain, _rig.Placement, position, normal);
+            _explorer = new SlotExplorer(transform, _terrain, _rig.Placement, position, normal, _playerSheet);
             _startLightView.SetActive(false);
             _mode = WorldSelectMode.ZoomingIn;
             _zoomElapsed = 0f;

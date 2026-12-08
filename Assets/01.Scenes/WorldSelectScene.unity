@@ -276,12 +276,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7c3fd2530e288cb419b31ceacfe242d9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CUBE.WorldSelect.WorldSelectView
-  _slotSpacing: 1.08
+  _zoomSeconds: 0.9
   _explodedSpacing: 2.4
   _keyRotateSeconds: 0.3
   _snapSeconds: 0.15
   _dragStartPixels: 12
   _dragSlotsPerQuarterTurn: 1.8
+  _playerSheet: {fileID: 2800000, guid: c1c4e1a0b5f24d3e9a7b6d2f8e3a1c57, type: 3}
 --- !u!4 &868364409
 Transform:
   m_ObjectHideFlags: 0

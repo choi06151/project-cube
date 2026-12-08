@@ -14,7 +14,7 @@ namespace CUBE.EditorTools
     public static class PlayerTestSceneBuilder
     {
         private const string ScenePath = "Assets/01.Scenes/PlayerTestScene.unity";
-        private const string SheetPath = "Assets/03.Art/Player/player_sheet.png";
+        private const string SheetPath = "Assets/03.Art/Player/player_sheet_chickxel.png";
         private const string MaterialFolder = "Assets/03.Art/Player";
         private const string PipelineAssetPath = "Assets/Settings/UniversalRP.asset";
         private const string Renderer3DPath = "Assets/Settings/Renderer3D_HD2D.asset";

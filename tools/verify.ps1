@@ -77,6 +77,15 @@ if ($UnityVersion) {
     "C:\Program Files\Unity\Hub\Editor\$UnityVersion\Editor\Unity.exe",
     (Join-Path $env:LOCALAPPDATA "Programs\Unity\Hub\Editor\$UnityVersion\Editor\Unity.exe")
   )
+  # Hub 의 보조 설치 경로(secondaryInstallPath.json)와 UNITY_EDITOR_EXE 환경변수도 후보로 쓴다(D: 등 다른 드라이브 설치).
+  if ($env:UNITY_EDITOR_EXE) { $cands += $env:UNITY_EDITOR_EXE }
+  $secondary = Join-Path $env:APPDATA 'UnityHub\secondaryInstallPath.json'
+  if (Test-Path $secondary) {
+    try {
+      $sec = (Get-Content $secondary -Raw | ConvertFrom-Json)
+      if ($sec) { $cands += (Join-Path ([string]$sec) "$UnityVersion\Editor\Unity.exe") }
+    } catch { }
+  }
   $UnityExe = $cands | Where-Object { Test-Path $_ } | Select-Object -First 1
 }
 if ($UnityExe) { Add-Result 'editor-install' 'PASS' $UnityExe }

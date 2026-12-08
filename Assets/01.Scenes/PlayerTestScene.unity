@@ -39215,7 +39215,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5961170eb27011b498106607b855cb4c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CUBE.PlayerView.PlayerController
-  _sheet: {fileID: 2800000, guid: 828846e62e986094cb1e0469b56fdd71, type: 3}
+  _sheet: {fileID: 2800000, guid: c1c4e1a0b5f24d3e9a7b6d2f8e3a1c57, type: 3}
   _camera: {fileID: 1801322147}
   _aimTowardCursor: 1
 --- !u!4 &1194795237

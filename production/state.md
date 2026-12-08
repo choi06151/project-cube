@@ -72,3 +72,7 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - 구현: 순수 로직 `DetailScatter`(지대 6종: 초원·숲·꽃밭·바위밭·단풍·벚꽃, 나무 5종, 장식 7종, 원본 칸 좌표 기반이라 슬롯과 함께 움직임) + `DetailWorld` 연결(지대별 땅 색, 소나무·키 큰 나무·단풍·벚꽃 나무, 버섯·키 큰 풀·덤불·통나무·바위, 에베레스트 눈). logic 107/107(6건 추가, 빨강 증거 `20261209-001850-logic-scatter-red`), 캡처 `production/evidence/20261209-mountains/ingame6.png`(지대별 색 구분 확인), 콘솔 오류 0.
 - 미해결: 큰 바위판(높은 땅)이 여전히 넓고 단조롭다. 큐브 쪽 장식 생략은 아직 안 했다(지금 큐브는 지형 전체를 그대로 그림). 걷기·충돌·로딩 속도 미확인.
 - 임시값(PROVISIONAL): `DetailScatter` 지대 크기 48칸, 나무 확률(초원 10·숲 85·꽃밭 6·바위밭 4·단풍 60·벚꽃 60%), 장식 확률표, 나무 격자 6.
+
+## 11. 병합 메모 (2026-12-09, `main` ← 이 브랜치)
+- `main` 에 다른 세션이 먼저 넣은 **별도 산 지형 구현**(`ProtrusionAt`, `IsSolidExtended`, `SlotCellMapper.…Extended`, 낮은 땅+언덕−산 노이즈, `MaxRelief` 8)이 있었다. 이 브랜치의 구현(공기 여백 + 슬롯 면 1/4 산 + 에베레스트, 디렉터 최신 요청)과 겹쳐서 **지형 파일은 이 브랜치 쪽을 채택**했다. 그 구현의 설명·증거는 `production/archive/state-from-main-before-merge-20261209.md` 와 `production/evidence/*-mountain-*`, `*-peaks-*` 에 남아 있다(코드는 git 기록 `458a297`).
+- `main` 의 플레이어 시트 연결(`PlayerSheet` 56px, `SlotExplorer` 의 `playerSheet`·`_playerSheet`, `PlayerController` 크기 조정, `verify.ps1` Unity 경로 탐색)은 그대로 합쳤다.

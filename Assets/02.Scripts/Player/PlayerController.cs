@@ -12,8 +12,8 @@ namespace CUBE.PlayerView
     public sealed class PlayerController : MonoBehaviour
     {
         // PROVISIONAL(확정 아님): 맵의 px/m 가 정해지면 다시 맞춘다.
-        private const float PixelsPerUnit = 20f;
-        private const float FeetPivotPixels = 12f;
+        private const float PixelsPerUnit = 28f;
+        private const float FeetPivotPixels = 6f;
         private const float CameraDistance = 30f;
         private const float DepthLift = 1.5f;
 
