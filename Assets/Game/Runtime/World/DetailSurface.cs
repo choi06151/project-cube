@@ -5,7 +5,7 @@ namespace CUBE.World
     /// <summary>
     /// 확대 화면의 상세 지면: 큐브 한 바깥면을 블록 높이 지도로 만든다. 큐브 지형(개요 층)의 겉면 깊이를 윤곽으로 삼아
     /// 슬롯 하나를 걸어서 약 1분인 크기로 넓힌다. 면 전체가 하나의 지면이라 슬롯 사이가 이어진다.
-    /// 지금은 겉면 높이만 있고 동굴 속은 없다.
+    /// 지금은 겉면 높이만 있고 동굴 속은 없다. 높이는 그 면 윗칸의 겉면 기복 하나로 정한다(면 가장자리나 동굴 입구가 절벽이 되는 것을 막는다).
     /// </summary>
     public sealed class DetailSurface
     {
@@ -55,14 +55,8 @@ namespace CUBE.World
             {
                 for (int v = 0; v < _cells; v++)
                 {
-                    int depth = 0;
-                    while (depth < TerrainField.MaxRelief
-                        && !terrain.IsSolidInWorld(placement, frame.ToWorldCell(new Int3(u, _cells - 1 - depth, v))))
-                    {
-                        depth++;
-                    }
-
-                    _levels[(u * _cells) + v] = TerrainField.MaxRelief - depth;
+                    int relief = terrain.ReliefAtInWorld(placement, frame.ToWorldCell(new Int3(u, _cells - 1, v)));
+                    _levels[(u * _cells) + v] = TerrainField.MaxRelief - Math.Min(relief, TerrainField.MaxRelief);
                 }
             }
         }

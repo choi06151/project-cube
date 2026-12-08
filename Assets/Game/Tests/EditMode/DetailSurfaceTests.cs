@@ -78,13 +78,7 @@ namespace CUBE.Tests.EditMode
             {
                 for (int v = 0; v < terrain.WorldSize; v++)
                 {
-                    int depth = 0;
-                    while (depth < TerrainField.MaxRelief
-                        && !terrain.IsSolidInWorld(rotated, frame.ToWorldCell(new Int3(u, terrain.WorldSize - 1 - depth, v))))
-                    {
-                        depth++;
-                    }
-
+                    int depth = terrain.ReliefAtInWorld(rotated, frame.ToWorldCell(new Int3(u, terrain.WorldSize - 1, v)));
                     int expected = DetailSurface.BaseHeight + ((TerrainField.MaxRelief - depth) * DetailSurface.BlocksPerLevel);
                     int actual = surface.HeightAt((u * perCell) + (perCell / 2), (v * perCell) + (perCell / 2));
 

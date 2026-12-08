@@ -289,7 +289,9 @@ namespace CUBE.WorldSelect
 
         private float FitSize()
         {
-            float radius = (CurrentSpacing() + 0.5f) * 1.7321f * 1.08f;
+            // 봉우리가 큐브 밖으로 솟아도 잘리지 않게 한 변의 반을 봉우리 최대 높이만큼 넓힌다.
+            float peak = (float)TerrainField.MaxProtrusion / SlotCells;
+            float radius = (CurrentSpacing() + 0.5f + peak) * 1.7321f * 1.08f;
             return Mathf.Max(radius, radius / Mathf.Max(_camera.aspect, 0.01f));
         }
 
