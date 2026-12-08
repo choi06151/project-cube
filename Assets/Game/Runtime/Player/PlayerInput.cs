@@ -1,0 +1,19 @@
+namespace CUBE.Player
+{
+    /// <summary>한 프레임의 입력. 좌표는 화면 기준(오른쪽 +X, 위 +Y).</summary>
+    public struct PlayerInput
+    {
+        public float MoveX;
+        public float MoveY;
+
+        /// <summary>이번 프레임에 눌렸는가(좌클릭).</summary>
+        public bool Attack;
+
+        /// <summary>이번 프레임에 눌렸는가(우클릭).</summary>
+        public bool Dash;
+
+        /// <summary>공격·대시 조준 방향. 0 이면 이동 입력, 그것도 없으면 현재 방향을 쓴다.</summary>
+        public float AimX;
+        public float AimY;
+    }
+}
