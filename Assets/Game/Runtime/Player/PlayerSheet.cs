@@ -3,7 +3,7 @@ namespace CUBE.Player
     /// <summary>플레이어 스프라이트 시트 배치: 행 = 방향, 열 = 동작 묶음(idle, walk, attack, dashStart, cloud, dashEnd).</summary>
     public static class PlayerSheet
     {
-        public const int FrameSize = 64;
+        public const int FrameSize = 56;
         public const int Columns = 35;
         public const int Rows = 4;
 

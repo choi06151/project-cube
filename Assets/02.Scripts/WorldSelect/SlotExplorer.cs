@@ -1,4 +1,5 @@
 using System;
+using CUBE.Player;
 using CUBE.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -17,6 +18,14 @@ namespace CUBE.WorldSelect
         private const float DefaultViewHalfHeight = 6f;
         private const float MinViewHalfHeight = 4f;
         private const float MaxViewHalfHeight = 12f;
+
+        // PROVISIONAL(확정 아님): 56px 시트의 캐릭터(약 48px)가 약 1블록 높이가 되도록 한다. 발 피벗은 시트 아래에서 6px.
+        private const float SheetPixelsPerBlock = 48f;
+        private const float SheetFeetPivotPixels = 6f;
+        private const float IdleFrameSeconds = 0.15f;
+        private const float WalkFrameSeconds = 0.1f;
+        private const int IdleFrames = 4;
+        private const int WalkFrames = 8;
 
         /// <summary>진입 연출이 시작되는 화면 반높이(블록).</summary>
         public const float ArrivalViewHalfHeight = 14f;
@@ -37,10 +46,12 @@ namespace CUBE.WorldSelect
         private int _feet;
         private float _shownFeet;
         private float _walkClock;
+        private readonly Sprite[] _sheetSprites;
+        private PlayerFacing _facing = PlayerFacing.South;
 
         /// <param name="slotPosition">클릭한 슬롯의 현재 격자 위치. 그 면의 가운데에서 시작한다.</param>
         /// <param name="faceNormal">클릭한 바깥면의 법선.</param>
-        public SlotExplorer(Transform parent, TerrainField terrain, CubePlacement placement, Int3 slotPosition, Int3 faceNormal)
+        public SlotExplorer(Transform parent, TerrainField terrain, CubePlacement placement, Int3 slotPosition, Int3 faceNormal, Texture2D playerSheet = null)
         {
             _terrain = terrain;
             _placement = placement;
@@ -62,7 +73,10 @@ namespace CUBE.WorldSelect
             shadowCaster.transform.localScale = new Vector3(0.6f, 0.5f, 0.6f);
             shadowCaster.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.ShadowsOnly;
 
-            Sprite sprite = CUBE.DioramaTest.DioramaTestView.CreateHeroSprite();
+            _sheetSprites = CutSheet(playerSheet);
+            Sprite sprite = _sheetSprites != null
+                ? _sheetSprites[0]
+                : CUBE.DioramaTest.DioramaTestView.CreateHeroSprite();
             _sprite = AddSprite("Sprite", sprite);
 
             // 지형·나무에 가려도 위치를 알 수 있게 흐린 모습을 항상 위에 겹쳐 그린다.
@@ -148,6 +162,7 @@ namespace CUBE.WorldSelect
             }
 
             _walkClock = 1f;
+            _facing = FacingOf(screenDirection);
 
             // 화면 위 = (+u,+v) 대각선, 화면 오른쪽 = (+u,-v).
             Vector2 move = new Vector2(screenDirection.y + screenDirection.x, screenDirection.y - screenDirection.x).normalized * distance;
@@ -162,6 +177,59 @@ namespace CUBE.WorldSelect
             _world.Dispose();
             UnityEngine.Object.Destroy(_player.gameObject);
             UnityEngine.Object.Destroy(_silhouetteMaterial);
+            if (_sheetSprites != null)
+            {
+                foreach (Sprite sprite in _sheetSprites)
+                {
+                    UnityEngine.Object.Destroy(sprite);
+                }
+            }
+        }
+
+        private static PlayerFacing FacingOf(Vector2 screenDirection)
+        {
+            if (Mathf.Abs(screenDirection.x) >= Mathf.Abs(screenDirection.y))
+            {
+                return screenDirection.x >= 0f ? PlayerFacing.East : PlayerFacing.West;
+            }
+
+            return screenDirection.y >= 0f ? PlayerFacing.North : PlayerFacing.South;
+        }
+
+        // 시트 전체를 칸 단위로 자른다. 행 = 방향, 열 = PlayerSheet 의 동작 순서.
+        private static Sprite[] CutSheet(Texture2D sheet)
+        {
+            if (sheet == null)
+            {
+                return null;
+            }
+
+            const int Size = PlayerSheet.FrameSize;
+            var sprites = new Sprite[PlayerSheet.Rows * PlayerSheet.Columns];
+            var pivot = new Vector2(0.5f, SheetFeetPivotPixels / Size);
+            for (int row = 0; row < PlayerSheet.Rows; row++)
+            {
+                for (int column = 0; column < PlayerSheet.Columns; column++)
+                {
+                    var rect = new Rect(column * Size, (PlayerSheet.Rows - 1 - row) * Size, Size, Size);
+                    sprites[(row * PlayerSheet.Columns) + column] =
+                        Sprite.Create(sheet, rect, pivot, SheetPixelsPerBlock, 0, SpriteMeshType.FullRect);
+                }
+            }
+
+            return sprites;
+        }
+
+        private void ShowSheetFrame()
+        {
+            bool walking = _walkClock > 0f;
+            float step = walking ? WalkFrameSeconds : IdleFrameSeconds;
+            int count = walking ? WalkFrames : IdleFrames;
+            int frame = Mathf.FloorToInt(Time.time / step) % count;
+            int column = PlayerSheet.Column(walking ? PlayerAction.Walk : PlayerAction.Idle, frame);
+            Sprite sprite = _sheetSprites[((int)_facing * PlayerSheet.Columns) + column];
+            _sprite.sprite = sprite;
+            _silhouette.sprite = sprite;
         }
 
         private static Vector3 ToVector(Int3 value)
@@ -241,7 +309,7 @@ namespace CUBE.WorldSelect
                 - (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed ? 1f : 0f);
             float vertical = (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed ? 1f : 0f)
                 - (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed ? 1f : 0f);
-            if (horizontal != 0f)
+            if (horizontal != 0f && _sheetSprites == null)
             {
                 _sprite.flipX = horizontal < 0f;
                 _silhouette.flipX = _sprite.flipX;
@@ -267,8 +335,13 @@ namespace CUBE.WorldSelect
         {
             _player.SetPositionAndRotation(Focus, Quaternion.Euler(0f, 45f, 0f));
 
-            // 걷는 동안 살짝 통통 튄다.
-            float bob = _walkClock > 0f ? Mathf.Abs(Mathf.Sin(Time.time * 12f)) * 0.06f : 0f;
+            if (_sheetSprites != null)
+            {
+                ShowSheetFrame();
+            }
+
+            // 걷는 동안 살짝 통통 튄다(시트 캐릭터는 걷기 프레임에 이미 흔들림이 있다).
+            float bob = _walkClock > 0f && _sheetSprites == null ? Mathf.Abs(Mathf.Sin(Time.time * 12f)) * 0.06f : 0f;
             _sprite.transform.localPosition = new Vector3(0f, bob, 0f);
             _silhouette.transform.localPosition = _sprite.transform.localPosition;
         }
