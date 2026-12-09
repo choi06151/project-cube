@@ -112,16 +112,40 @@ namespace CUBE.Tests
         public void Dash_travels_exactly_its_distance_at_any_frame_rate(float dt)
         {
             var motion = new PlayerMotion();
-            var input = new PlayerInput { Dash = true, AimX = 1f };
+            var input = new PlayerInput { Dash = true, MoveX = 1f };
             float x = 0f;
             for (float t = 0f; t < 2f; t += dt)
             {
                 motion.Tick(input, dt);
                 x += motion.DeltaX;
                 input.Dash = false;
+                input.MoveX = 0f;
             }
 
             Assert.AreEqual(PlayerMotion.DashDistance, x, 0.001f);
+        }
+
+        [Test]
+        public void Dash_follows_the_movement_keys_not_the_aim()
+        {
+            var motion = new PlayerMotion();
+            var input = Move(0f, 1f);
+            input.Dash = true;
+            input.AimX = 1f;
+            (float x, float y) = Run(motion, input, 0.4f);
+            Assert.AreEqual(PlayerFacing.North, motion.Facing);
+            Assert.AreEqual(0f, x, 0.0001f);
+            Assert.Greater(y, 1f);
+        }
+
+        [Test]
+        public void Dash_without_movement_keys_goes_where_the_player_faces_not_the_aim()
+        {
+            var motion = new PlayerMotion();
+            Run(motion, Move(-1f, 0f), 0.05f);
+            (float x, float y) = Run(motion, new PlayerInput { Dash = true, AimX = 1f }, 1f);
+            Assert.AreEqual(-PlayerMotion.DashDistance, x, 0.001f);
+            Assert.AreEqual(0f, y, 0.0001f);
         }
 
         [Test]

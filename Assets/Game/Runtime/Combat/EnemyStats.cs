@@ -1,0 +1,39 @@
+namespace CUBE.Combat
+{
+    /// <summary>
+    /// 몬스터마다 다른 수치. 기본값은 모두 PROVISIONAL(확정 아님) 시험값이다.
+    /// 공격 시작 거리·궤적·범위는 <see cref="IEnemyAttack"/> 가 갖는다.
+    /// </summary>
+    public sealed class EnemyStats
+    {
+        public int MaxHealth { get; set; } = 5;
+
+        public float WanderSpeed { get; set; } = 0.8f;
+
+        public float ApproachSpeed { get; set; } = 2.4f;
+
+        public float DetectRange { get; set; } = 4f;
+
+        /// <summary>발견한 뒤 이 거리보다 멀어지면 배회로 돌아간다.</summary>
+        public float LoseRange { get; set; } = 6.5f;
+
+        /// <summary>접근할 때 대상에게 이 거리보다 가까이 파고들지 않는다.</summary>
+        public float StopDistance { get; set; } = 1.6f;
+
+        /// <summary>대상이 이 거리 안으로 붙으면 물러난다. 0 이면 물러나지 않는다.</summary>
+        public float RetreatDistance { get; set; }
+
+        /// <summary>계속 쫓겨도 이 시간 뒤에는 물러나기를 멈추고 공격한다.</summary>
+        public float MaxRetreatSeconds { get; set; } = 0.8f;
+
+        public float TelegraphSeconds { get; set; } = 0.7f;
+
+        public float RecoverSeconds { get; set; } = 1.1f;
+
+        public float WanderRadius { get; set; } = 1f;
+
+        public float WanderPauseSeconds { get; set; } = 1.2f;
+
+        public float HitFlashSeconds { get; set; } = 0.15f;
+    }
+}

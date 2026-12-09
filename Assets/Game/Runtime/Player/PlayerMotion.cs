@@ -81,7 +81,11 @@ namespace CUBE.Player
 
             if (input.Dash && !IsDashing && _cooldown <= Epsilon)
             {
-                Aim(input, out _dashX, out _dashY);
+                // 대시는 커서 조준을 쓰지 않고 WASD(없으면 바라보는 방향)를 따른다(디렉터 결정 2026-12-09).
+                PlayerInput keys = input;
+                keys.AimX = 0f;
+                keys.AimY = 0f;
+                Aim(keys, out _dashX, out _dashY);
                 Facing = FacingFor(_dashX, _dashY);
                 Enter(PlayerAction.DashStart);
             }

@@ -38,6 +38,20 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `CubeTerrainRenderer` | `TerrainField` 를 슬롯별 메시로 그림 |
 | `SlotExplorer`, `DetailWorld` | 확대 화면의 캐릭터 이동·카메라 중심, 상세 지면 메시·장식 |
 
+## 전투 (CUBE.Combat 계산 + CUBE.CombatView 화면)
+| 위치 | 하는 일 |
+|---|---|
+| `Assets/Game/Runtime/Combat/EnemyBrain` | 일반 적 공통 사이클(배회→접근/후퇴→예고→공격→회복), 방향 고정, 피격·사망, 공격당 대상별 1회 타격 |
+| `IEnemyMovement`, `IEnemyAttack`, `EnemyStats` | 몬스터별로 바꿔 끼우는 접근 움직임 / 공격 궤적·범위 / 수치. 슬라임은 `HopMovement`, `LeapAttack`, 씨앗꽃은 `GlideMovement`, `SeedShot` |
+| `IProjectileAttack`, `Projectile` | 발사체 공격. 한 번 나간 발사체는 쏜 적의 상태와 무관하게 날아간다 |
+| `Assets/02.Scripts/Combat/EnemyActor`, `EnemyAppearance` | 장면 연결과 외형의 공통 부모. `SlimeActor`, `FlowerActor` |
+| `SpriteSheetAppearance`, `ScreenFacing`, `GroundSorting` | 2D 도트 외형 공용(4방향 + 예고 바닥 화살표), 화면 방향 계산, 스프라이트 앞뒤 정렬. 슬라임만 `SwitchableAppearance` 로 3D 복셀 외형(`SlimeAppearance`)과 V 키 비교 |
+| `ProjectileView` | 날아가는 발사체 표시 |
+| `Weapon`, `WeaponSlot` (Runtime) · `PlayerWeaponView`, `WeaponPickup` | 주무기 수치와 줍기 규칙 · 손에 쥔 모습과 바닥의 무기 |
+| `CombatArena` | 시험 장면 진행자(플레이어 타격 → 발사체 → 적 진행·타격, 발사체 목록 관리). asmdef 없음(Assembly-CSharp, `PlayerController` 재사용) |
+
+새 일반 적 = 이동·공격 구현(필요할 때만) + `EnemyActor` 하위 클래스 + 도트 시트(같은 열 구성이면 `SpriteSheetAppearance` 그대로). 새로운 종류의 행동(후퇴·발사체처럼)이 필요할 때만 `EnemyBrain` 을 테스트 먼저 넓히고, 안 쓰는 적은 영향이 없게 한다(`RetreatDistance` 0).
+
 ## 새 기능을 둘 곳
 - 규칙·수치로 옳고 그름이 정해지는 것 → `CUBE.Runtime` (테스트 먼저).
 - 화면·입력·연출 → `CUBE.WorldSelect` 의 해당 조각. `WorldSelectView` 에 직접 쌓지 않는다(줄 수가 늘면 조각을 새로 만든다).

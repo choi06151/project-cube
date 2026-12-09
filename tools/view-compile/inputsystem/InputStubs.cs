@@ -19,7 +19,7 @@ namespace UnityEngine.InputSystem
     {
         public static Keyboard current => null;
         public ButtonControl this[Key key] => null;
-        public ButtonControl xKey, yKey, zKey, qKey, eKey, rKey, nKey, wKey, aKey, sKey, dKey, tabKey, spaceKey, escapeKey, enterKey;
+        public ButtonControl xKey, yKey, zKey, qKey, eKey, rKey, nKey, wKey, aKey, sKey, dKey, tabKey, spaceKey, escapeKey, enterKey, vKey;
         public ButtonControl digit1Key, digit2Key, digit3Key;
         public ButtonControl upArrowKey, downArrowKey, leftArrowKey, rightArrowKey, leftShiftKey, leftCtrlKey;
     }

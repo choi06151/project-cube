@@ -20,7 +20,7 @@ namespace CUBE.PlayerView
         [SerializeField] private Texture2D _sheet;
         [SerializeField] private Camera _camera;
 
-        // PROVISIONAL: 공격·대시를 마우스 커서 쪽으로 한다. 끄면 바라보는/이동 방향을 쓴다.
+        // PROVISIONAL: 공격을 마우스 커서 쪽으로 한다. 끄면 바라보는/이동 방향을 쓴다. 대시는 항상 WASD 방향이다.
         [SerializeField] private bool _aimTowardCursor = true;
 
         private readonly PlayerMotion _motion = new();
@@ -126,7 +126,7 @@ namespace CUBE.PlayerView
 
             input.Attack = mouse.leftButton.wasPressedThisFrame;
             input.Dash = mouse.rightButton.wasPressedThisFrame;
-            if (_aimTowardCursor && (input.Attack || input.Dash))
+            if (_aimTowardCursor && input.Attack)
             {
                 Ray ray = _camera.ScreenPointToRay(mouse.position.ReadValue());
                 var ground = new Plane(Vector3.up, transform.position);

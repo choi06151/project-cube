@@ -1,0 +1,336 @@
+using System;
+using System.Collections.Generic;
+
+namespace CUBE.Combat
+{
+    /// <summary>
+    /// 일반 적의 공통 전투 사이클: 대기·배회 → 접근(너무 붙으면 후퇴) → 예고 → 공격 → 회복.
+    /// 방향 고정, 피격, 사망, 공격당 단일 타격을 여기서 관리하고 몬스터별 차이는 이동·공격 구현이 갖는다.
+    /// </summary>
+    public sealed class EnemyBrain
+    {
+        private const float Epsilon = 0.00001f;
+
+        private readonly IEnemyMovement _movement;
+        private readonly IEnemyAttack _attack;
+        private readonly CombatVector _home;
+        private readonly Random _random;
+        private readonly HashSet<int> _hitTargets = new();
+
+        private CombatVector _wanderGoal;
+        private bool _hasWanderGoal;
+        private float _wanderPause;
+        private CombatVector _attackOrigin;
+        private CombatVector _sweepFrom;
+        private CombatVector _sweepTo;
+        private bool _hasSweep;
+        private float _retreatTime;
+        private Projectile _pendingShot;
+
+        public EnemyBrain(EnemyStats stats, IEnemyMovement movement, IEnemyAttack attack, CombatVector home, int seed = 0)
+        {
+            Stats = stats ?? throw new ArgumentNullException(nameof(stats));
+            _movement = movement ?? throw new ArgumentNullException(nameof(movement));
+            _attack = attack ?? throw new ArgumentNullException(nameof(attack));
+            _home = home;
+            _random = new Random(seed);
+            _wanderPause = stats.WanderPauseSeconds;
+            Health = new Health(stats.MaxHealth);
+            Position = home;
+            Facing = new CombatVector(0f, -1f);
+        }
+
+        public EnemyStats Stats { get; }
+
+        public Health Health { get; }
+
+        /// <summary>공격 판정 구간의 길이(초). 외형이 궤적 안의 위치를 알 때 쓴다.</summary>
+        public float AttackSeconds => _attack.Duration;
+
+        /// <summary>공격 시작점에서 착지점(발사체면 사라지는 곳)까지의 거리. 예고 표시가 쓴다.</summary>
+        public float AttackReach => _attack is IProjectileAttack shooter
+            ? shooter.Range
+            : _attack.OffsetAt(new CombatVector(1f, 0f), _attack.Duration).Length;
+
+        public EnemyPhase Phase { get; private set; } = EnemyPhase.Wander;
+
+        public CombatVector Position { get; private set; }
+
+        /// <summary>바라보는 방향. 예고부터 회복이 끝날 때까지 <see cref="AttackDirection"/> 과 같다.</summary>
+        public CombatVector Facing { get; private set; }
+
+        public CombatVector AttackDirection { get; private set; }
+
+        /// <summary>현재 단계에서 지난 시간(초).</summary>
+        public float PhaseTime { get; private set; }
+
+        public float Height { get; private set; }
+
+        /// <summary>피격 표시가 남은 시간(초).</summary>
+        public float HitFlashRemaining { get; private set; }
+
+        /// <summary>시간을 진행한다. 대상이 없으면(사망 등) null 을 준다.</summary>
+        public void Tick(float deltaTime, CombatVector? target)
+        {
+            _hasSweep = false;
+            HitFlashRemaining = Math.Max(0f, HitFlashRemaining - deltaTime);
+            if (Phase == EnemyPhase.Dead)
+            {
+                PhaseTime += deltaTime;
+                return;
+            }
+
+            float remaining = deltaTime;
+
+            // 긴 프레임에서도 다음 단계로 남은 시간을 넘겨 공격 시점이 밀리지 않게 한다. 횟수 상한은 설정값이 0 일 때의 보호다.
+            for (int transitions = 0; transitions < 8; transitions++)
+            {
+                switch (Phase)
+                {
+                    case EnemyPhase.Wander:
+                        if (!Within(target, Stats.DetectRange))
+                        {
+                            Wander(remaining);
+                            return;
+                        }
+
+                        Enter(EnemyPhase.Approach);
+                        break;
+
+                    case EnemyPhase.Approach:
+                        if (!Within(target, Stats.LoseRange))
+                        {
+                            Enter(EnemyPhase.Wander);
+                            break;
+                        }
+
+                        if (!CanTelegraph(target.Value))
+                        {
+                            Approach(target.Value, remaining);
+                            remaining = 0f;
+                            if (!CanTelegraph(target.Value))
+                            {
+                                return;
+                            }
+                        }
+
+                        // 지금 위치를 보고 시작하는 예고라 지난 프레임 시간을 넘기지 않는다(플레이어가 볼 예고가 짧아진다).
+                        remaining = 0f;
+                        BeginTelegraph(target.Value);
+                        break;
+
+                    case EnemyPhase.Telegraph:
+                        if (!Advance(Stats.TelegraphSeconds, ref remaining, out _))
+                        {
+                            return;
+                        }
+
+                        BeginAttack();
+                        break;
+
+                    case EnemyPhase.Attack:
+                        bool finished = Advance(_attack.Duration, ref remaining, out float time);
+                        MoveAlongAttack(time);
+                        if (!finished)
+                        {
+                            return;
+                        }
+
+                        Height = 0f;
+                        Enter(EnemyPhase.Recover);
+                        break;
+
+                    case EnemyPhase.Recover:
+                        if (!Advance(Stats.RecoverSeconds, ref remaining, out _))
+                        {
+                            return;
+                        }
+
+                        if (!Within(target, Stats.LoseRange))
+                        {
+                            Enter(EnemyPhase.Wander);
+                        }
+                        else if (Within(target, _attack.TriggerRange) && !ShouldRetreat(target.Value))
+                        {
+                            BeginTelegraph(target.Value);
+                        }
+                        else
+                        {
+                            Enter(EnemyPhase.Approach);
+                        }
+
+                        break;
+                }
+            }
+        }
+
+        /// <summary>이번 공격에서 발사한 것이 있으면 한 번만 넘겨준다.</summary>
+        public bool TryTakeShot(out Projectile shot)
+        {
+            shot = _pendingShot;
+            _pendingShot = null;
+            return shot != null;
+        }
+
+        /// <summary>시험 장면 바닥 밖으로 나가지 않게 한다.</summary>
+        public void Confine(float halfExtent)
+        {
+            Position = new CombatVector(
+                Math.Max(-halfExtent, Math.Min(halfExtent, Position.X)),
+                Math.Max(-halfExtent, Math.Min(halfExtent, Position.Z)));
+        }
+
+        /// <summary>피해를 적용했으면 true. 살아 있으면 단계·방향·타이밍을 바꾸지 않는다.</summary>
+        public bool TakeDamage(int amount)
+        {
+            if (!Health.TryDamage(amount))
+            {
+                return false;
+            }
+
+            HitFlashRemaining = Stats.HitFlashSeconds;
+            if (Health.IsDead)
+            {
+                Enter(EnemyPhase.Dead);
+                _hasSweep = false;
+                Height = 0f;
+                _movement.Reset();
+            }
+
+            return true;
+        }
+
+        /// <summary>이번 <see cref="Tick"/> 의 공격 판정이 대상에 처음 닿았으면 true. 같은 공격은 같은 대상에 한 번만 true.</summary>
+        public bool TryHit(int targetId, CombatVector targetPosition, float targetRadius)
+        {
+            if (!_hasSweep || _hitTargets.Contains(targetId)
+                || !_attack.Touches(_sweepFrom, _sweepTo, AttackDirection, targetPosition, targetRadius))
+            {
+                return false;
+            }
+
+            _hitTargets.Add(targetId);
+            return true;
+        }
+
+        private bool Within(CombatVector? target, float range)
+        {
+            return target.HasValue && (target.Value - Position).Length <= range;
+        }
+
+        private bool CanTelegraph(CombatVector target)
+        {
+            return _movement.Grounded && (target - Position).Length <= _attack.TriggerRange && !ShouldRetreat(target);
+        }
+
+        // 계속 쫓기면 영영 쏘지 못하므로 후퇴 시간에 상한을 둔다. 상한은 다음 예고를 시작할 때 다시 찬다.
+        private bool ShouldRetreat(CombatVector target)
+        {
+            return (target - Position).Length < Stats.RetreatDistance && _retreatTime < Stats.MaxRetreatSeconds - Epsilon;
+        }
+
+        private void Enter(EnemyPhase phase)
+        {
+            Phase = phase;
+            PhaseTime = 0f;
+            if (phase == EnemyPhase.Wander || phase == EnemyPhase.Telegraph)
+            {
+                _retreatTime = 0f;
+            }
+        }
+
+        // 시간제 단계를 진행한다. time 은 단계 안의 경과 시간(단계 길이를 넘지 않음), 단계가 끝났으면 true.
+        private bool Advance(float duration, ref float remaining, out float time)
+        {
+            float used = Math.Min(remaining, Math.Max(0f, duration - PhaseTime));
+            PhaseTime += used;
+            remaining -= used;
+            time = PhaseTime;
+            return PhaseTime >= duration - Epsilon;
+        }
+
+        private void Wander(float deltaTime)
+        {
+            PhaseTime += deltaTime;
+            if (!_hasWanderGoal)
+            {
+                _wanderPause -= deltaTime;
+                if (_wanderPause > 0f)
+                {
+                    return;
+                }
+
+                double angle = _random.NextDouble() * Math.PI * 2.0;
+                float radius = Stats.WanderRadius * (float)Math.Sqrt(_random.NextDouble());
+                _wanderGoal = _home + new CombatVector((float)Math.Cos(angle), (float)Math.Sin(angle)) * radius;
+                _hasWanderGoal = true;
+            }
+
+            CombatVector toGoal = _wanderGoal - Position;
+            if (toGoal.Length > 0.05f)
+            {
+                Facing = toGoal.Normalized;
+            }
+
+            Position += _movement.Step(Position, _wanderGoal, Stats.WanderSpeed, deltaTime);
+            Height = _movement.Height;
+            if ((_wanderGoal - Position).Length <= 0.05f && _movement.Grounded)
+            {
+                _hasWanderGoal = false;
+                _wanderPause = Stats.WanderPauseSeconds;
+            }
+        }
+
+        private void Approach(CombatVector target, float deltaTime)
+        {
+            PhaseTime += deltaTime;
+            CombatVector toTarget = target - Position;
+            Facing = toTarget.Length > Epsilon ? toTarget.Normalized : Facing;
+            CombatVector goal = toTarget.Length > Stats.StopDistance ? target - Facing * Stats.StopDistance : Position;
+            if (ShouldRetreat(target))
+            {
+                _retreatTime += deltaTime;
+                goal = target - Facing * Math.Max(Stats.StopDistance, Stats.RetreatDistance);
+            }
+
+            Position += _movement.Step(Position, goal, Stats.ApproachSpeed, deltaTime);
+            Height = _movement.Height;
+        }
+
+        private void BeginTelegraph(CombatVector target)
+        {
+            CombatVector direction = (target - Position).Normalized;
+            AttackDirection = direction.Length > 0f ? direction : Facing;
+            Facing = AttackDirection;
+            _movement.Reset();
+            _hasWanderGoal = false;
+            Height = 0f;
+            Enter(EnemyPhase.Telegraph);
+        }
+
+        private void BeginAttack()
+        {
+            _attackOrigin = Position;
+            _hitTargets.Clear();
+            _hasSweep = false;
+            Enter(EnemyPhase.Attack);
+            if (_attack is IProjectileAttack shooter)
+            {
+                _pendingShot = shooter.Launch(Position, AttackDirection);
+            }
+        }
+
+        private void MoveAlongAttack(float time)
+        {
+            if (!_hasSweep)
+            {
+                _sweepFrom = Position;
+                _hasSweep = true;
+            }
+
+            Position = _attackOrigin + _attack.OffsetAt(AttackDirection, time);
+            Height = _attack.HeightAt(time);
+            _sweepTo = Position;
+        }
+    }
+}

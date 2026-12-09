@@ -12,7 +12,7 @@ namespace CUBE.Player
         /// <summary>이번 프레임에 눌렸는가(우클릭).</summary>
         public bool Dash;
 
-        /// <summary>공격·대시 조준 방향. 0 이면 이동 입력, 그것도 없으면 현재 방향을 쓴다.</summary>
+        /// <summary>공격 조준 방향. 0 이면 이동 입력, 그것도 없으면 현재 방향을 쓴다. 대시는 쓰지 않는다.</summary>
         public float AimX;
         public float AimY;
     }
