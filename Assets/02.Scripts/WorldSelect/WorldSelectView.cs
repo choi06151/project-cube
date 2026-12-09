@@ -4,22 +4,38 @@ using UnityEngine.InputSystem;
 
 namespace CUBE.WorldSelect
 {
+    /// <summary>상세 지면에 붙는 선택형 플레이 모듈.</summary>
+    public interface ISlotDetailExtension
+    {
+        void EnterSlot(SlotExplorer explorer, Camera camera);
+
+        void TickSlot(SlotExplorer explorer, Camera camera, float deltaTime);
+
+        void ExitSlot();
+
+        /// <summary>모서리를 넘어 다른 면의 탐험으로 바뀐다. 체력·무기는 이어 가고 캐릭터는 새 탐험의 자리에 둔다.</summary>
+        void ChangeFace(SlotExplorer explorer, Camera camera);
+    }
+
     /// <summary>
     /// 월드 선택 확인 장면의 진행자. 시드로 만든 지형을 3×3×3 큐브로 보여 주고 층을 돌려 본다. 슬롯을 클릭하면 같은 큐브로 다가가 탐험한다.
     /// 확인용 도구이며 게임 화면이 아니다. 하는 일은 단계(<see cref="WorldSelectMode"/>) 전환, 선택 층·시드 관리, 키 입력 연결뿐이고
     /// 배치 계산은 <see cref="CubePlacement"/>, 화면 배치·회전 연출은 <see cref="CubeRig"/>, 마우스 끌기는 <see cref="CubeDragController"/>,
-    /// 카메라·조명은 <see cref="WorldSelectCamera"/>, 글자·버튼은 <see cref="WorldSelectHud"/>, 시작 빛은 <see cref="StartLightView"/>, 틈의 빛기둥은 <see cref="SeamVeilView"/> 가 맡는다.
+    /// 카메라·조명은 <see cref="WorldSelectCamera"/>, 글자·버튼은 <see cref="WorldSelectHud"/>, 시작 빛은 <see cref="StartLightView"/>, 틈의 빛기둥은 <see cref="SeamVeilView"/>, 지형을 가리는 구름은 <see cref="CloudShellView"/> 가 맡는다.
     /// </summary>
     public sealed class WorldSelectView : MonoBehaviour
     {
         // PROVISIONAL(확정 아님): 큐브 화면(개요 층)의 슬롯 한 변 칸 수. 탐험 크기는 DetailSurface 가 정한다.
-        private const int SlotCells = 88;
+        // PROVISIONAL: 통합 씬과 같은 값(88 → 132).
+        private const int SlotCells = 132;
+
+        // PROVISIONAL: Q/E 카메라 공전 속도(초당 도).
+
+        // PROVISIONAL: 모서리 넘기 실패/성공 뒤 다시 시도하기까지 쉬는 시간(초). 새 면을 만드는 비용 때문에 연속 시도를 막는다.
+        private const float EdgeRetrySeconds = 1.5f;
 
         // PROVISIONAL(확정 아님): 상세 지면에 도착한 뒤 가까워지는 시간.
         private const float ArrivalSeconds = 0.7f;
-
-        // PROVISIONAL(확정 아님): T1 시험 시드. Play 를 시작할 때의 월드다.
-        private const int TestWorldSeed = 12345;
 
         // PROVISIONAL(확정 아님): 슬롯 확대(인게임 진입) 시간.
         [SerializeField] private float _zoomSeconds = 0.9f;
@@ -31,18 +47,24 @@ namespace CUBE.WorldSelect
         [SerializeField] private float _dragStartPixels = 12f;
         [SerializeField] private float _dragSlotsPerQuarterTurn = 1.8f;
         [SerializeField] private Texture2D _playerSheet;
+        [SerializeField] private MonoBehaviour _detailExtensionBehaviour;
 
-        private readonly GameRun _run = new GameRun(TestWorldSeed);
+        private GameRun _run;
         private readonly WorldSelectHud _hud = new WorldSelectHud();
+        private readonly MinimapView _minimap = new MinimapView();
+        private float _edgeCooldown;
 
         private CubeRig _rig;
         private CubeDragController _drag;
         private WorldSelectCamera _cameraRig;
         private StartLightView _startLightView;
         private SeamVeilView _seamVeil;
+        private CloudShellView _clouds;
+        private SpaceBackdropView _space;
+        private LayerOutlineView _layerOutline;
         private CubeTerrainRenderer _terrainRenderer;
         private TerrainField _terrain;
-        private StartLight _startLightData = StartLight.ForSeed(TestWorldSeed);
+        private StartLight _startLightData;
 
         private Axis _selectedAxis = Axis.Y;
         private int _selectedLayer = 2;
@@ -57,9 +79,17 @@ namespace CUBE.WorldSelect
 
         // 큐브 ↔ 상세 지면을 바꾸는 순간을 덮는 흰색 페이드(0~1).
         private float _flash;
+        private Vector3 _floatBase;
+        private float _floatWeight;
+        private float _floatTime;
+        private ISlotDetailExtension _detailExtension;
 
         private void Start()
         {
+            _floatBase = transform.position;
+            _run = new GameRun(Random.Range(1, int.MaxValue));
+            _startLightData = StartLight.ForSeed(_run.Seed);
+            _detailExtension = _detailExtensionBehaviour as ISlotDetailExtension;
             Camera camera = Camera.main;
             _cameraRig = new WorldSelectCamera(camera);
             _cameraRig.ApplyOverviewLighting();
@@ -68,6 +98,9 @@ namespace CUBE.WorldSelect
             _terrainRenderer = new CubeTerrainRenderer(_rig.Slots);
             _startLightView = new StartLightView(_rig.Slots, _terrainRenderer);
             _seamVeil = new SeamVeilView(_rig.Slots);
+            _clouds = new CloudShellView(transform);
+            _space = new SpaceBackdropView(transform);
+            _layerOutline = new LayerOutlineView(camera, transform, _rig.Slots, _terrainRenderer);
 
             _drag = new CubeDragController(camera, transform, _rig);
             _drag.Clicked += EnterSlot;
@@ -83,19 +116,65 @@ namespace CUBE.WorldSelect
             FitCamera();
         }
 
+        /// <summary>전투 시험 모듈을 이 월드 화면에 연결한다.</summary>
+        public void SetDetailExtension(MonoBehaviour extension)
+        {
+            _detailExtensionBehaviour = extension;
+            _detailExtension = extension as ISlotDetailExtension;
+        }
+
         private void OnDestroy()
         {
+            _detailExtension?.ExitSlot();
             _explorer?.Dispose();
             _terrainRenderer?.Dispose();
             _startLightView?.Dispose();
             _seamVeil?.Dispose();
+            _clouds?.Dispose();
+            _space?.Dispose();
+            _layerOutline?.Dispose();
+        }
+
+        // PROVISIONAL(확정 아님): 큐브가 우주에 떠 있는 느낌의 느린 부유. 높이 진폭(월드 단위, 슬롯 한 변 = 1)·주기(초)·옆 흔들림 비율.
+        private const float FloatHeight = 0.07f;
+        private const float FloatPeriod = 6.5f;
+        private const float FloatSideRatio = 0.35f;
+        private const float FloatFadeSeconds = 0.25f;
+
+        // 큐브 화면에서만 흔들고, 확대 화면(상세 지면이 같은 부모 아래에 있다)에 들어가기 전에는 0 으로 줄여 위치가 어긋나지 않게 한다.
+        private void UpdateFloat(float deltaTime)
+        {
+            _floatWeight = Mathf.MoveTowards(
+                _floatWeight,
+                _mode == WorldSelectMode.Overview ? 1f : 0f,
+                deltaTime / FloatFadeSeconds);
+            _floatTime += deltaTime;
+            float phase = _floatTime * (2f * Mathf.PI / FloatPeriod);
+            var offset = new Vector3(
+                Mathf.Sin(phase * 0.63f + 1.3f) * FloatHeight * FloatSideRatio,
+                Mathf.Sin(phase) * FloatHeight,
+                Mathf.Sin(phase * 0.41f + 4.1f) * FloatHeight * FloatSideRatio);
+            transform.position = _floatBase + (offset * _floatWeight);
         }
 
         private void Update()
         {
+            UpdateFloat(Time.deltaTime);
             FitCamera();
-            _startLightView.Show(_startLightData.Cell, _rig.PositionOf(_startLightData.Cell));
+            // 셰이더와 오라는 월드 좌표를 읽으므로 큐브 루트가 부유로 움직인 만큼을 더한다.
+            Vector3 startCellWorld = transform.TransformPoint(_rig.PositionOf(_startLightData.Cell));
+            _startLightView.Show(_startLightData.Cell, startCellWorld);
+            if (_rig.Exploded)
+            {
+                _seamVeil.ClearStartCell();
+            }
+            else
+            {
+                _seamVeil.SetStartCell(startCellWorld, StartLightView.FaceOf(_startLightData.Cell));
+            }
+
             _seamVeil.Tick();
+            _clouds.Show(startCellWorld,StartLightView.FaceOf(_startLightData.Cell), !_rig.Exploded);
             if (_mode != WorldSelectMode.Overview)
             {
                 UpdateZoomMode(Keyboard.current);
@@ -105,6 +184,7 @@ namespace CUBE.WorldSelect
             if (_rig.IsAnimating)
             {
                 AdvanceAnimation(Time.deltaTime);
+                _layerOutline.Refresh(_rig);
                 return;
             }
 
@@ -115,6 +195,8 @@ namespace CUBE.WorldSelect
                 _drag.SlotsPerQuarterTurn = _dragSlotsPerQuarterTurn;
                 _drag.Handle(mouse);
             }
+
+            _layerOutline.Refresh(_rig);
 
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && _drag.CurrentPhase == CubeDragController.Phase.None)
@@ -131,6 +213,10 @@ namespace CUBE.WorldSelect
             }
 
             _hud.Draw(CreateHudState());
+            if (_mode == WorldSelectMode.InSlot && _explorer != null && _cameraRig != null)
+            {
+                _minimap.Draw(_explorer, _cameraRig.DetailYaw);
+            }
         }
 
         private WorldSelectHudState CreateHudState()
@@ -192,6 +278,7 @@ namespace CUBE.WorldSelect
             _focusSlotId = slotId;
             _explorer = new SlotExplorer(transform, _terrain, _rig.Placement, position, normal, _playerSheet);
             _startLightView.SetActive(false);
+            _clouds.SetActive(false);
             _mode = WorldSelectMode.ZoomingIn;
             _zoomElapsed = 0f;
             for (int id = 0; id < CubePlacement.SlotCount; id++)
@@ -230,9 +317,25 @@ namespace CUBE.WorldSelect
                     return;
                 }
 
-                _explorer.Tick(Time.deltaTime, keyboard);
+                _explorer.Tick(Time.deltaTime, _detailExtension == null ? keyboard : null);
+                _detailExtension?.TickSlot(_explorer, Camera.main, Time.deltaTime);
+                _edgeCooldown = Mathf.Max(0f, _edgeCooldown - Time.deltaTime);
+                if (_explorer.TryTakeEdgeRequest(out Int3 edgeDirection) && _edgeCooldown <= 0f)
+                {
+                    CrossEdge(edgeDirection);
+                }
+
                 _arrival = Mathf.MoveTowards(_arrival, 1f, Time.deltaTime / ArrivalSeconds);
                 _flash = Mathf.MoveTowards(_flash, 0f, Time.deltaTime * 3f);
+
+                // Q/E: 누르는 동안 플레이어를 중심으로 카메라가 공전한다(부드럽게 가속·감속). 디렉터 확인: E = 화면이 반시계로 도는 쪽(이전 방향의 반대).
+                float orbit = 0f;
+                if (keyboard != null && _detailExtension != null)
+                {
+                    orbit = (keyboard.qKey.isPressed ? 1f : 0f) - (keyboard.eKey.isPressed ? 1f : 0f);
+                }
+
+                _cameraRig.AdvanceDetail(Time.deltaTime, orbit, _explorer);
                 _cameraRig.ShowDetail(_arrival, _explorer);
                 return;
             }
@@ -262,9 +365,36 @@ namespace CUBE.WorldSelect
                 _explorer.Dispose();
                 _explorer = null;
                 _startLightView.SetActive(true);
+                _clouds.SetActive(true);
                 RefreshHighlight();
                 FitCamera();
             }
+        }
+
+        // 면 가장자리에서 옆면으로 넘어간다: 새 면의 탐험을 만들어 바꿔 끼운다. 서 있을 곳이 없으면(모서리가 깎인 곳) 그대로 두고 잠시 쉰다.
+        private void CrossEdge(Int3 direction)
+        {
+            FaceCrossing plan = _explorer.PlanCrossing(direction);
+            var next = new SlotExplorer(transform, _terrain, _rig.Placement, default, plan.NewNormal, _playerSheet, plan);
+            if (next.EntryFailed)
+            {
+                next.Dispose();
+                _edgeCooldown = EdgeRetrySeconds;
+                return;
+            }
+
+            SlotExplorer previous = _explorer;
+            _detailExtension?.ChangeFace(next, Camera.main);
+            previous.Visible = false;
+            previous.Dispose();
+            _explorer = next;
+            _explorer.Visible = true;
+            _focusSlotId = _explorer.StandingSlotId;
+            _cameraRig.AdjustDetailYaw(plan.HeadingDelta);
+            _cameraRig.ShowDetail(1f, _explorer);
+            _arrival = 1f;
+            _flash = 0f;
+            _edgeCooldown = EdgeRetrySeconds;
         }
 
         // 큐브를 숨기고 상세 지면을 보인다. 조명은 DioramaTestScene 과 같다.
@@ -272,7 +402,11 @@ namespace CUBE.WorldSelect
         {
             _rig.SetVisible(false);
             _explorer.Visible = true;
+            _cameraRig.ResetDetailYaw();
+            _cameraRig.ShowDetail(0f, _explorer);
+            _detailExtension?.EnterSlot(_explorer, Camera.main);
             _cameraRig.ApplyDetailLook();
+            _space.SetActive(false);
             _arrival = 0f;
             _flash = 1f;
             _cameraRig.ShowDetail(_arrival, _explorer);
@@ -280,9 +414,11 @@ namespace CUBE.WorldSelect
 
         private void LeaveDetail()
         {
+            _detailExtension?.ExitSlot();
             _explorer.Visible = false;
             _rig.SetVisible(true);
             _cameraRig.RestoreOverviewLook();
+            _space.SetActive(true);
             _flash = 1f;
             _cameraRig.ShowZoom(1f, _explorer, _rig.Spacing);
         }

@@ -13,26 +13,40 @@ namespace CUBE.WorldSelect
     /// </summary>
     public sealed class SlotExplorer : IDisposable
     {
-        // PROVISIONAL(확정 아님): 시험용 수치. 캐릭터 약 PropScale(2)블록, 화면 반높이 기본은 캐릭터의 10배(디렉터 요청 2026-12-09: 더 가까이).
+        // PROVISIONAL(확정 아님): 시험용 수치. 화면 반높이는 캐릭터 키의 6배로 두어 주변 지형도 함께 보이게 한다.
         // 디렉터 결정(2026-12-09, 임시): 걷기를 2배로 올려 슬롯 한 변을 약 15초에 건넌다(이전 30초).
         // 캐릭터 크기(블록). 나무·장식과 같은 배율이다.
-        private const float HeroScale = DetailWorld.PropScale;
+        /// <summary>PROVISIONAL: relative size of the player and the orthographic view during exploration.</summary>
+        public const float ExplorationScale = 0.8f;
+
+        private const float HeroScale = DetailWorld.PropWorld * ExplorationScale;
         private const float SlotCrossSeconds = 15f;
 
-        private const float DefaultViewHalfHeight = 10f * DetailWorld.PropScale;
-        private const float MinViewHalfHeight = 6f * DetailWorld.PropScale;
-        private const float MaxViewHalfHeight = 60f;
+        /// <summary>PROVISIONAL: 확대 화면 카메라 피치(도). 30도 = 레퍼런스의 아이소메트릭 쿼터뷰(45도는 거의 탑다운으로 보인다).</summary>
+        public const float DetailPitch = 30f;
+
+        // PROVISIONAL: 디렉터 요청(2026-12-09)으로 시야를 좁힌다(10 → 7). 캐릭터 크기는 보류.
+        private const float DefaultViewHalfHeight = 4f * DetailWorld.PropWorld * ExplorationScale;
+        private const float MinViewHalfHeight = 3f * DetailWorld.PropWorld * ExplorationScale;
+        private const float MaxViewHalfHeight = 60f * ExplorationScale;
 
         // PROVISIONAL(확정 아님): 56px 시트의 캐릭터(약 48px)가 약 1블록 높이가 되도록 한다. 발 피벗은 시트 아래에서 6px.
         private const float SheetPixelsPerBlock = 48f;
         private const float SheetFeetPivotPixels = 6f;
         private const float IdleFrameSeconds = 0.15f;
         private const float WalkFrameSeconds = 0.1f;
+        // 굴 입구 가장자리에서 지붕이 번갈아 걸릴 때 화면이 깜빡이지 않게, 하늘 아래로 나와 이 시간이 지나야 다시 덮는다.
+        private const float UncoverHoldSeconds = 0.4f;
+        // PROVISIONAL(확정 아님): 지하 지도가 따라가는 가로 거리와, 다시 만드는 이동 거리(블록).
+        private const int CaveMapRadius = 48 * DetailWorld.Refine;
+        private const int CaveMapStep = 3 * DetailWorld.Refine;
+        // PROVISIONAL(확정 아님): 도착 때 한 번에 만드는 구획 수.
+        private const int ArrivalChunkBudget = 120;
         private const int IdleFrames = 4;
         private const int WalkFrames = 8;
 
         /// <summary>진입 연출이 시작되는 화면 반높이(블록).</summary>
-        public const float ArrivalViewHalfHeight = 22f * DetailWorld.PropScale;
+        public const float ArrivalViewHalfHeight = 14f * DetailWorld.PropWorld * ExplorationScale;
 
         private readonly TerrainField _terrain;
         private readonly CubePlacement _placement;
@@ -45,26 +59,42 @@ namespace CUBE.WorldSelect
         private readonly Material _silhouetteMaterial;
         private readonly SpriteRenderer _silhouette;
 
+        // PROVISIONAL(확정 아님): 모서리를 넘는 시험 수치(블록, 해상도 배율 포함). 모서리 띠 안에서 바깥으로 밀다 막히면 넘기 요청, 새 면에서는 모서리 띠를 건너 이만큼 안쪽에서 가장 가까운 설 곳을 찾는다.
+        private const float EdgeBand = 120f;
+        private const float EdgeInset = 0.5f;
+        // A seam handoff must stay close to its mapped point; a broad search turns a blocked crossing into a teleport.
+        private const int EntrySearchRadius = 2;
+
+        // PROVISIONAL(확정 아님): 낙하 표현. 중력은 블록/초²(해상도 2배라 9.8m/s² = 19.6), 이 낙차(블록)보다 크면 낙하로 그린다.
+        private const float Gravity = 19.6f;
+        private const float FallStartGap = 1.5f;
+
+        private float _fallSpeed;
+        private bool _isFalling;
+        private Int3? _edgeRequest;
         private float _u;
         private float _v;
         private int _feet;
         private float _shownFeet;
+        private float _openSkySeconds;
+        private Int3 _caveOrigin;
         private float _walkClock;
         private readonly Sprite[] _sheetSprites;
         private PlayerFacing _facing = PlayerFacing.South;
 
         /// <param name="slotPosition">클릭한 슬롯의 현재 격자 위치. 그 면의 가운데에서 시작한다.</param>
         /// <param name="faceNormal">클릭한 바깥면의 법선.</param>
-        public SlotExplorer(Transform parent, TerrainField terrain, CubePlacement placement, Int3 slotPosition, Int3 faceNormal, Texture2D playerSheet = null)
+        /// <param name="entry">모서리를 넘어 들어올 때의 시작 자리. 없으면 슬롯 가운데에서 시작한다.</param>
+        public SlotExplorer(Transform parent, TerrainField terrain, CubePlacement placement, Int3 slotPosition, Int3 faceNormal, Texture2D playerSheet = null, FaceCrossing? entry = null)
         {
             _terrain = terrain;
             _placement = placement;
-            _surface = new DetailSurface(terrain, placement, faceNormal);
-            _faceFrame = FaceFrame.ForNormal(faceNormal, _surface.Width);
+            _surface = new DetailSurface(terrain, placement, faceNormal, DetailWorld.Refine);
+            _faceFrame = FaceFrame.ForNormal(faceNormal, terrain.WorldSize);
             _world = new DetailWorld(parent, _surface, new DetailScatter(terrain.Seed));
 
             // 상세 지면은 항상 위(+Y)가 위인 공간에 만든다.
-            _walker = new FaceWalker(FaceFrame.ForNormal(new Int3(0, 1, 0), _surface.Width), _world.IsSolid, _surface.MaxHeight);
+            _walker = new FaceWalker(FaceFrame.ForNormal(new Int3(0, 1, 0), _surface.Width), _world.IsSolid, _surface.MaxHeight, DetailWorld.Refine);
 
             _player = new GameObject("Explorer").transform;
             _player.localScale = Vector3.one * HeroScale;
@@ -92,7 +122,15 @@ namespace CUBE.WorldSelect
             _silhouette.color = new Color(1f, 1f, 1f, 0.3f);
             _silhouette.sortingOrder = 1;
 
-            Spawn(slotPosition);
+            if (entry.HasValue)
+            {
+                EntryFailed = !SpawnAt(entry.Value);
+            }
+            else
+            {
+                Spawn(slotPosition);
+            }
+
             Visible = false;
         }
 
@@ -109,6 +147,36 @@ namespace CUBE.WorldSelect
         /// <summary>상세 공간에서 카메라가 볼 점.</summary>
         public Vector3 Focus => _world.ToPosition(_u, _shownFeet, _v);
 
+        /// <summary>플레이어를 화면 가운데보다 약간 위에 두어 앞쪽 지형을 넓게 보여 주는 카메라 초점.</summary>
+        public Vector3 CameraFocus(Quaternion cameraRotation)
+        {
+            Vector3 screenUpOnGround = Vector3.ProjectOnPlane(cameraRotation * Vector3.up, SurfaceNormal).normalized;
+            return Focus + (screenUpOnGround * ViewHalfHeight * 0.1f);
+        }
+
+        /// <summary>현재 둥근 지면의 바깥쪽 단위 법선.</summary>
+        public Vector3 SurfaceNormal
+        {
+            get
+            {
+                SurfaceVector3 normal = _surface.SurfaceNormalAt(_u, _v);
+                return new Vector3(normal.X, normal.Y, normal.Z).normalized;
+            }
+        }
+
+        /// <summary>현재 표면 법선과 카메라 방위각에 맞춘 상세 카메라 회전.</summary>
+        public Quaternion DetailCameraRotation(float yaw)
+        {
+            Vector3 up = SurfaceNormal;
+            Vector3 forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Forward), up).normalized;
+            if (forward.sqrMagnitude < 0.001f)
+            {
+                forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), up).normalized;
+            }
+
+            return Quaternion.LookRotation(forward, up) * Quaternion.Euler(DetailPitch, yaw, 0f);
+        }
+
         /// <summary>큐브 화면에서 진입 지점의 위치(큐브 중심 원점, 슬롯 한 변 1).</summary>
         public Vector3 CubeFocus
         {
@@ -124,7 +192,7 @@ namespace CUBE.WorldSelect
 
         /// <summary>큐브 화면에서 클릭한 면을 바닥으로 보는 카메라 방향.</summary>
         public Quaternion CubeCameraRotation =>
-            Quaternion.LookRotation(ToVector(_faceFrame.Forward), ToVector(_faceFrame.Up)) * Quaternion.Euler(35.264f, 45f, 0f);
+            Quaternion.LookRotation(ToVector(_faceFrame.Forward), ToVector(_faceFrame.Up)) * Quaternion.Euler(DetailPitch, 45f, 0f);
 
         /// <summary>직교 카메라 크기(블록).</summary>
         public float ViewHalfHeight { get; private set; } = DefaultViewHalfHeight;
@@ -134,8 +202,9 @@ namespace CUBE.WorldSelect
         {
             get
             {
-                Int3 cell = _faceFrame.ToWorldCell(new Int3(Mathf.FloorToInt(_u), _surface.Width - 1, Mathf.FloorToInt(_v)));
-                int size = _surface.SlotWidth;
+                Int3 cell = _faceFrame.ToWorldCell(new Int3(
+                    Mathf.FloorToInt(_u) / DetailWorld.Refine, _terrain.WorldSize - 1, Mathf.FloorToInt(_v) / DetailWorld.Refine));
+                int size = _terrain.SlotSize;
                 return _placement.SlotIdAt(new Int3(cell.X / size, cell.Y / size, cell.Z / size));
             }
         }
@@ -145,23 +214,128 @@ namespace CUBE.WorldSelect
 
         public int SlotWidth => _surface.SlotWidth;
 
+        /// <summary>면 한 변의 슬롯 수.</summary>
+        public int SlotsPerSide => CubePlacement.AxisLength;
+
+        /// <summary>면 위 캐릭터 위치(0~1, 면 좌표 u·v 를 면 한 변으로 나눈 값).</summary>
+        public Vector2 FaceFraction => new(_u / _surface.Width, _v / _surface.Width);
+
+        /// <summary>지금 걷는 면의 바깥 법선(큐브 월드 축).</summary>
+        public Int3 FaceNormal => _faceFrame.Up;
+
+        /// <summary>면 좌표 u 축의 월드 방향.</summary>
+        public Int3 FaceRight => _faceFrame.Right;
+
+        /// <summary>면 좌표 v 축의 월드 방향.</summary>
+        public Int3 FaceForward => _faceFrame.Forward;
+
+        /// <summary>현재 배치에서 슬롯 격자 위치(0~2)에 놓인 슬롯 번호.</summary>
+        public int SlotIdAtGrid(Int3 gridPosition)
+        {
+            return _placement.SlotIdAt(gridPosition);
+        }
+
+        /// <summary>미니맵 칸(su, sv = 면 좌표의 슬롯 칸)에 놓인 슬롯 번호.</summary>
+        public int SlotIdAtFace(int su, int sv)
+        {
+            int size = _terrain.SlotSize;
+            Int3 cell = _faceFrame.ToWorldCell(new Int3((su * size) + (size / 2), _terrain.WorldSize - 1, (sv * size) + (size / 2)));
+            return _placement.SlotIdAt(new Int3(cell.X / size, cell.Y / size, cell.Z / size));
+        }
+
+        /// <summary>전투용 평탄 지면을 찾고 그 중심의 상세 월드 좌표를 반환한다.</summary>
+        public bool TryFindFlatSpot(int size, int maxDistance, out Vector3 position)
+        {
+            position = Focus;
+            if (!FlatSpotFinder.TryFind(
+                    _surface.HeightAt,
+                    _surface.Width,
+                    Mathf.FloorToInt(_u),
+                    Mathf.FloorToInt(_v),
+                    size * DetailWorld.Refine,
+                    maxDistance * DetailWorld.Refine,
+                    out int centerU,
+                    out int centerV))
+            {
+                return false;
+            }
+
+            int height = _surface.HeightAt(centerU, centerV);
+            position = _world.ToPosition(centerU + 0.5f, height, centerV + 0.5f);
+            return true;
+        }
+
+        /// <summary>걷기 판정을 거쳐 평탄 전투 지면으로 옮긴다.</summary>
+        public bool TrySetPosition(Vector3 position)
+        {
+            float u = (position.x / DetailWorld.BlockSize) + (_surface.Width * 0.5f);
+            float v = (position.z / DetailWorld.BlockSize) + (_surface.Width * 0.5f);
+            if (!_walker.TryStand(u, v, _feet, out int feet)
+                && (!_walker.TryFindSurface(Mathf.FloorToInt(u), Mathf.FloorToInt(v), out int surfaceFeet)
+                    || !_walker.TryStand(u, v, surfaceFeet, out feet)))
+            {
+                return false;
+            }
+
+            _u = u;
+            _v = v;
+            _feet = feet;
+            _shownFeet = feet;
+            Place();
+            return true;
+        }
+
+        /// <summary>통합 전투에서 탐험자 기본 스프라이트를 감춘다.</summary>
+        public void SetDefaultSpriteVisible(bool visible)
+        {
+            _sprite.enabled = visible;
+            _silhouette.enabled = visible;
+        }
+
         public void Tick(float deltaTime, Keyboard keyboard)
         {
             _walkClock = 0f;
-            if (keyboard != null)
+            if (keyboard != null && !_isFalling)
             {
                 ReadInput(deltaTime, keyboard);
             }
 
-            _world.Stream(_u, _v, StreamRadius(ViewHalfHeight), 6);
-            _shownFeet = Mathf.Lerp(_shownFeet, _feet, 1f - Mathf.Exp(-18f * deltaTime));
+            UpdateCave(deltaTime);
+            _world.Stream(_u, _v, StreamRadius(ViewHalfHeight), _world.Cave != null ? 48 : 24);
+            FollowFeet(deltaTime);
             Place();
+        }
+
+        // 작은 단차는 빠르게 따라가고, 큰 낙차는 입력을 막은 채 중력으로 떨어진다.
+        private void FollowFeet(float deltaTime)
+        {
+            float gap = _shownFeet - _feet;
+            if (gap > FallStartGap)
+            {
+                _isFalling = true;
+            }
+
+            if (_isFalling)
+            {
+                _fallSpeed += Gravity * deltaTime;
+                _shownFeet = Mathf.Max(_feet, _shownFeet - (_fallSpeed * deltaTime));
+                if (_shownFeet <= _feet)
+                {
+                    _fallSpeed = 0f;
+                    _isFalling = false;
+                }
+
+                return;
+            }
+
+            _fallSpeed = 0f;
+            _shownFeet = Mathf.Lerp(_shownFeet, _feet, 1f - Mathf.Exp(-18f * deltaTime));
         }
 
         /// <summary>화면 기준 방향으로 걷는다(x 오른쪽, y 위). 막히면 한 축씩 미끄러진다.</summary>
         public void Walk(Vector2 screenDirection, float distance)
         {
-            if (screenDirection.sqrMagnitude < 0.0001f)
+            if (_isFalling || screenDirection.sqrMagnitude < 0.0001f)
             {
                 return;
             }
@@ -171,11 +345,79 @@ namespace CUBE.WorldSelect
 
             // 화면 위 = (+u,+v) 대각선, 화면 오른쪽 = (+u,-v).
             Vector2 move = new Vector2(screenDirection.y + screenDirection.x, screenDirection.y - screenDirection.x).normalized * distance;
+            MoveBy(move);
+        }
+
+        /// <summary>지면 방향(u = +x, v = +z)으로 걷는다. 카메라가 돌아도 쓸 수 있다. 막히면 한 축씩 미끄러진다.</summary>
+        public void WalkWorld(Vector2 groundDirection, float distance)
+        {
+            if (_isFalling || groundDirection.sqrMagnitude < 0.0001f)
+            {
+                return;
+            }
+
+            _walkClock = 1f;
+            MoveBy(groundDirection.normalized * distance);
+        }
+
+        private void MoveBy(Vector2 move)
+        {
+            float fromU = _u;
+            float fromV = _v;
             if (!TryMoveTo(_u + move.x, _v + move.y) && !TryMoveTo(_u + move.x, _v))
             {
                 TryMoveTo(_u, _v + move.y);
             }
+
+            DetectEdgePush(move, (_u - fromU) * Mathf.Sign(move.x), (_v - fromV) * Mathf.Sign(move.y));
         }
+
+        // 면 가장자리 띠 안에서 바깥으로 밀다가 막히면 그 모서리를 넘겠다는 요청을 남긴다(실제 전환은 화면 쪽이 한다).
+        // 막힘 = 미는 방향으로 나아간 거리가 밀려던 거리의 30% 미만.
+        private void DetectEdgePush(Vector2 move, float progressU, float progressV)
+        {
+            float width = _surface.Width;
+            bool pushU = ((move.x < 0f && _u < EdgeBand) || (move.x > 0f && _u > width - EdgeBand))
+                && progressU < Mathf.Abs(move.x) * 0.3f;
+            bool pushV = ((move.y < 0f && _v < EdgeBand) || (move.y > 0f && _v > width - EdgeBand))
+                && progressV < Mathf.Abs(move.y) * 0.3f;
+            if (!pushU && !pushV)
+            {
+                return;
+            }
+
+            if (pushU && (!pushV || Mathf.Abs(move.x) >= Mathf.Abs(move.y)))
+            {
+                _edgeRequest = move.x > 0f ? _faceFrame.Right : Negate(_faceFrame.Right);
+            }
+            else
+            {
+                _edgeRequest = move.y > 0f ? _faceFrame.Forward : Negate(_faceFrame.Forward);
+            }
+        }
+
+        private static Int3 Negate(Int3 value)
+        {
+            return new Int3(-value.X, -value.Y, -value.Z);
+        }
+
+        /// <summary>모서리를 넘기려는 밀기가 있었다면 그 월드 방향을 꺼낸다(한 번 꺼내면 비운다).</summary>
+        public bool TryTakeEdgeRequest(out Int3 direction)
+        {
+            direction = _edgeRequest ?? default;
+            bool pending = _edgeRequest.HasValue;
+            _edgeRequest = null;
+            return pending;
+        }
+
+        /// <summary>지금 자리에서 그 방향 모서리를 넘을 때의 새 면·자리·카메라 회전량.</summary>
+        public FaceCrossing PlanCrossing(Int3 direction)
+        {
+            return FaceCrossing.Plan(_faceFrame, direction, _u, _v, _surface.Width, EdgeInset);
+        }
+
+        /// <summary>모서리를 넘어 들어온 자리에 설 수 없어 만들다 만 탐험이면 true. 버려야 한다.</summary>
+        public bool EntryFailed { get; private set; }
 
         public void Dispose()
         {
@@ -244,7 +486,7 @@ namespace CUBE.WorldSelect
 
         private static float StreamRadius(float viewHalfHeight)
         {
-            return (viewHalfHeight * 3f) + 16f;
+            return ((viewHalfHeight * 2f) + 16f) * DetailWorld.Refine;
         }
 
         private SpriteRenderer AddSprite(string name, Sprite sprite)
@@ -262,52 +504,123 @@ namespace CUBE.WorldSelect
         // 클릭한 슬롯 면의 가운데에서 가까운 순서로 설 수 있는 열을 찾는다.
         private void Spawn(Int3 slotPosition)
         {
-            int size = _surface.SlotWidth;
+            int size = _terrain.SlotSize;
             var slotCenter = new Int3(
                 (slotPosition.X * size) + (size / 2),
                 (slotPosition.Y * size) + (size / 2),
                 (slotPosition.Z * size) + (size / 2));
-            Int3 center = _faceFrame.ToFaceCell(slotCenter);
+            Int3 coarseCenter = _faceFrame.ToFaceCell(slotCenter);
+            var center = new Int3(
+                (coarseCenter.X * DetailWorld.Refine) + (DetailWorld.Refine / 2),
+                coarseCenter.Y,
+                (coarseCenter.Z * DetailWorld.Refine) + (DetailWorld.Refine / 2));
 
             _u = center.X + 0.5f;
             _v = center.Z + 0.5f;
             _feet = _surface.HeightAt(center.X, center.Z);
-            bool found = false;
-            for (int radius = 0; radius <= 20 && !found; radius++)
+            FindStandingSpot(center.X, center.Z, 20 * DetailWorld.Refine);
+            FinishSpawn();
+        }
+
+        // 모서리를 넘어 들어온다: 정확한 자리에 설 수 있으면 거기, 아니면 가까운 열. 못 서면 false.
+        private bool SpawnAt(FaceCrossing entry)
+        {
+            _u = entry.U;
+            _v = entry.V;
+            int column = Mathf.Clamp(Mathf.FloorToInt(entry.U), 0, _surface.Width - 1);
+            int row = Mathf.Clamp(Mathf.FloorToInt(entry.V), 0, _surface.Width - 1);
+            if (_walker.TryStand(_u, _v, _surface.HeightAt(column, row), out int exactFeet))
             {
-                for (int du = -radius; du <= radius && !found; du++)
+                _feet = exactFeet;
+            }
+            else if (!FindStandingSpot(column, row, EntrySearchRadius))
+            {
+                return false;
+            }
+
+            FinishSpawn();
+            return true;
+        }
+
+        private bool FindStandingSpot(int centerU, int centerV, int maxRadius)
+        {
+            for (int radius = 0; radius <= maxRadius; radius++)
+            {
+                for (int du = -radius; du <= radius; du++)
                 {
-                    for (int dv = -radius; dv <= radius && !found; dv++)
+                    for (int dv = -radius; dv <= radius; dv++)
                     {
-                        int u = center.X + du;
-                        int v = center.Z + dv;
+                        // 안쪽은 이전 반지름에서 이미 봤다.
+                        if (Mathf.Max(Mathf.Abs(du), Mathf.Abs(dv)) != radius)
+                        {
+                            continue;
+                        }
+
+                        int u = centerU + du;
+                        int v = centerV + dv;
+                        if ((uint)u >= _surface.Width || (uint)v >= _surface.Width)
+                        {
+                            continue;
+                        }
+
                         if (!_world.IsTrunk(u, v)
                             && _walker.TryStand(u + 0.5f, v + 0.5f, _surface.HeightAt(u, v), out int feet))
                         {
                             _u = u + 0.5f;
                             _v = v + 0.5f;
                             _feet = feet;
-                            found = true;
+                            return true;
                         }
                     }
                 }
             }
 
+            return false;
+        }
+
+        private void FinishSpawn()
+        {
             _shownFeet = _feet;
-            _world.Stream(_u, _v, StreamRadius(ArrivalViewHalfHeight), int.MaxValue);
+            // 도착 순간에는 캐릭터에서 가까운 구획만 먼저 만들고(진입이 멈추는 시간을 줄인다), 나머지는 Tick 의 스트리밍이 채운다.
+            _world.Stream(_u, _v, StreamRadius(ArrivalViewHalfHeight), ArrivalChunkBudget);
             Place();
+        }
+
+        // 지붕 아래에 있으면 이어진 통로를 따라 머리 위 땅을 걷어낸다.
+        private void UpdateCave(float deltaTime)
+        {
+            var here = new Int3(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v));
+            if (_surface.IsCovered(here.X, here.Y, here.Z))
+            {
+                _openSkySeconds = 0f;
+                if (_world.Cave == null
+                    || Mathf.Abs(here.X - _caveOrigin.X) + Mathf.Abs(here.Z - _caveOrigin.Z) >= CaveMapStep
+                    || _world.Cave.FloorAt(here.X, here.Z) != here.Y)
+                {
+                    _caveOrigin = here;
+                    _world.Cave = new CaveMap(_walker, _surface.IsCovered, here, CaveMapRadius);
+                }
+
+                return;
+            }
+
+            _openSkySeconds += deltaTime;
+            if (_openSkySeconds >= UncoverHoldSeconds)
+            {
+                _world.Cave = null;
+            }
         }
 
         private void ReadInput(float deltaTime, Keyboard keyboard)
         {
             if (keyboard.qKey.isPressed)
             {
-                ViewHalfHeight = Mathf.Max(MinViewHalfHeight, ViewHalfHeight - (12f * DetailWorld.PropScale * deltaTime));
+                ViewHalfHeight = Mathf.Max(MinViewHalfHeight, ViewHalfHeight - (12f * DetailWorld.PropWorld * ExplorationScale * deltaTime));
             }
 
             if (keyboard.eKey.isPressed)
             {
-                ViewHalfHeight = Mathf.Min(MaxViewHalfHeight, ViewHalfHeight + (12f * DetailWorld.PropScale * deltaTime));
+                ViewHalfHeight = Mathf.Min(MaxViewHalfHeight, ViewHalfHeight + (12f * DetailWorld.PropWorld * ExplorationScale * deltaTime));
             }
 
             float horizontal = (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed ? 1f : 0f)
@@ -338,7 +651,9 @@ namespace CUBE.WorldSelect
 
         private void Place()
         {
-            _player.SetPositionAndRotation(Focus, Quaternion.Euler(0f, 45f, 0f));
+            Vector3 up = SurfaceNormal;
+            Vector3 forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Forward), up).normalized;
+            _player.SetPositionAndRotation(Focus, Quaternion.LookRotation(forward, up) * Quaternion.Euler(0f, 45f, 0f));
 
             if (_sheetSprites != null)
             {

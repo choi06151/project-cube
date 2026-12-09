@@ -11,6 +11,26 @@ namespace CUBE.WorldSelect
         // PROVISIONAL(확정 아님): 큐브를 이만큼(직교 크기)까지 확대한 뒤 상세 지면으로 바꾼다.
         private const float CubeZoomSize = 0.3f;
         private const float DetailCameraDistance = 150f;
+        private const float DefaultDetailYaw = 45f;
+        // PROVISIONAL: 확대 화면 원근 카메라의 세로 시야각(도). 작을수록 직교에 가깝고 클수록 원근이 강하다.
+        private const float DetailFieldOfView = 30f;
+
+        // PROVISIONAL(확정 아님): 공전 최고 속도(도/초)와 가감속 시간, 초점 추적 시간, 추적이 뒤처질 수 있는 최대 거리(보이는 반높이 비율).
+        private const float OrbitMaxDegreesPerSecond = 70f;
+        private const float OrbitSmoothSeconds = 0.35f;
+        private const float FollowSmoothSeconds = 0.45f;
+        private const float FollowMaxLagFraction = 0.35f;
+
+        private float _yaw = DefaultDetailYaw;
+        private float _orbitVelocity;
+        private float _orbitSmoothVelocity;
+        private Vector3 _followFocus;
+        private Vector3 _followVelocity;
+        private bool _followValid;
+        private Quaternion _detailRotation;
+        private bool _detailRotationValid;
+
+        private readonly float _overviewNearClip;
 
         private readonly Camera _camera;
         private readonly Light _sun;
@@ -31,6 +51,7 @@ namespace CUBE.WorldSelect
             _camera = camera;
             _overviewPosition = camera.transform.position;
             _overviewFarClip = camera.farClipPlane;
+            _overviewNearClip = camera.nearClipPlane;
             _overviewRotation = camera.transform.rotation;
             foreach (Light sceneLight in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
             {
@@ -52,6 +73,80 @@ namespace CUBE.WorldSelect
         }
 
         public Camera Camera => _camera;
+
+        /// <summary>확대 화면 카메라의 방위각(도). 45가 기본이고 Q/E 로 플레이어를 중심으로 돈다.</summary>
+        public float DetailYaw
+        {
+            get => _yaw;
+            set
+            {
+                // 면 전환·진입처럼 한 번에 바뀌어야 하는 값이라 속도와 추적 위치도 같이 끊는다.
+                _yaw = value;
+                _orbitVelocity = 0f;
+                _orbitSmoothVelocity = 0f;
+                _followValid = false;
+                _detailRotationValid = false;
+            }
+        }
+
+        /// <summary>방위각을 기본값으로 되돌린다.</summary>
+        public void ResetDetailYaw()
+        {
+            DetailYaw = DefaultDetailYaw;
+        }
+
+        /// <summary>면을 넘을 때 방위각 변화를 이어 붙여 카메라 회전 보간을 유지한다.</summary>
+        public void AdjustDetailYaw(float delta)
+        {
+            _yaw = Mathf.Repeat(_yaw + delta, 360f);
+        }
+
+        /// <summary>
+        /// 확대 화면 카메라를 한 프레임 앞으로 보낸다(프레임당 한 번만 부른다).
+        /// 공전은 목표 속도로 부드럽게 가속·감속하고, 초점은 플레이어를 천천히 따라간다.
+        /// </summary>
+        /// <param name="orbit">공전 입력(-1 ~ 1, 1 = 시계 방향).</param>
+        public void AdvanceDetail(float deltaTime, float orbit, SlotExplorer explorer)
+        {
+            _orbitVelocity = Mathf.SmoothDamp(
+                _orbitVelocity, orbit * OrbitMaxDegreesPerSecond, ref _orbitSmoothVelocity, OrbitSmoothSeconds, Mathf.Infinity, deltaTime);
+            if (Mathf.Abs(_orbitVelocity) < 0.01f && orbit == 0f)
+            {
+                _orbitVelocity = 0f;
+            }
+
+            _yaw = Mathf.Repeat(_yaw + (_orbitVelocity * deltaTime), 360f);
+
+            Quaternion targetRotation = explorer.DetailCameraRotation(_yaw);
+            if (!_detailRotationValid)
+            {
+                _detailRotation = targetRotation;
+                _detailRotationValid = true;
+            }
+            else
+            {
+                _detailRotation = Quaternion.Slerp(_detailRotation, targetRotation, 1f - Mathf.Exp(-12f * deltaTime));
+            }
+
+            Vector3 target = explorer.CameraFocus(_detailRotation);
+            if (!_followValid)
+            {
+                _followFocus = target;
+                _followVelocity = Vector3.zero;
+                _followValid = true;
+                return;
+            }
+
+            _followFocus = Vector3.SmoothDamp(_followFocus, target, ref _followVelocity, FollowSmoothSeconds, Mathf.Infinity, deltaTime);
+
+            // 아주 빨리 달려도 플레이어가 화면 밖으로 밀리지 않게 뒤처지는 거리에 상한을 둔다.
+            float maxLag = explorer.ViewHalfHeight * FollowMaxLagFraction;
+            Vector3 lag = _followFocus - target;
+            if (lag.magnitude > maxLag)
+            {
+                _followFocus = target + (lag.normalized * maxLag);
+            }
+        }
 
         // PROVISIONAL(확정 아님): 지형 색이 하얗게 날리지 않는 조명 값. 칸이 작아 실시간 그림자는 가장자리가 깨져 끈다.
         public void ApplyOverviewLighting()
@@ -97,6 +192,8 @@ namespace CUBE.WorldSelect
             // 보는 점은 화면에 보이는 범위가 줄어드는 만큼 옮겨야 목표가 화면 밖으로 밀리지 않는다.
             float travel = Mathf.InverseLerp(fit, CubeZoomSize, size);
             Vector3 focus = Vector3.Lerp(_overviewFocus, explorer.CubeFocus, travel);
+            _camera.orthographic = true;
+            _camera.nearClipPlane = _overviewNearClip;
             _camera.orthographicSize = size;
             _camera.transform.SetPositionAndRotation(focus - (rotation * Vector3.forward * _distance), rotation);
         }
@@ -105,13 +202,18 @@ namespace CUBE.WorldSelect
         /// <param name="arrival">도착 진행도(0~1).</param>
         public void ShowDetail(float arrival, SlotExplorer explorer)
         {
-            Quaternion rotation = Quaternion.Euler(35.264f, 45f, 0f);
+            Quaternion rotation = _detailRotationValid ? _detailRotation : explorer.DetailCameraRotation(DetailYaw);
             _camera.farClipPlane = DetailCameraDistance * 3f;
             float eased = arrival * arrival * (3f - (2f * arrival));
-            _camera.orthographicSize = Mathf.Lerp(SlotExplorer.ArrivalViewHalfHeight, explorer.ViewHalfHeight, eased);
-            _camera.transform.SetPositionAndRotation(
-                explorer.Focus - (rotation * Vector3.forward * DetailCameraDistance),
-                rotation);
+            float halfHeight = Mathf.Lerp(SlotExplorer.ArrivalViewHalfHeight, explorer.ViewHalfHeight, eased);
+
+            // 원근 카메라: 초점에서 보이는 반높이가 halfHeight 가 되는 거리에 둔다(직교일 때와 같은 구도, 멀수록 작아져 입체감).
+            _camera.orthographic = false;
+            _camera.fieldOfView = DetailFieldOfView;
+            _camera.nearClipPlane = 0.3f;
+            float distance = halfHeight / Mathf.Tan(DetailFieldOfView * 0.5f * Mathf.Deg2Rad);
+            Vector3 focus = _followValid ? _followFocus : explorer.CameraFocus(rotation);
+            _camera.transform.SetPositionAndRotation(focus - (rotation * Vector3.forward * distance), rotation);
         }
 
         /// <summary>상세 지면의 하늘색·조명으로 바꾼다(DioramaTestScene 과 같다).</summary>

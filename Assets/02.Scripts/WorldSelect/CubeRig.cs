@@ -65,10 +65,12 @@ namespace CUBE.WorldSelect
         public void Apply(CubePlacement placement)
         {
             Placement = placement;
+            LayerActive = false;
             for (int id = 0; id < CubePlacement.SlotCount; id++)
             {
                 SlotPose pose = placement.GetPose(id);
-                _slots[id].SetPositionAndRotation(PositionOf(pose.Position), RotationOf(pose.Orientation));
+                // 로컬 좌표로 놓아야 큐브 루트가 부유로 움직여도 슬롯이 함께 따라간다.
+                _slots[id].SetLocalPositionAndRotation(PositionOf(pose.Position), RotationOf(pose.Orientation));
             }
         }
 
@@ -94,9 +96,29 @@ namespace CUBE.WorldSelect
             return new Vector3(centered.X, centered.Y, centered.Z) * Spacing;
         }
 
+        /// <summary>층을 돌리는 중인가(드래그 시작 또는 키 회전부터 새 배치가 반영될 때까지).</summary>
+        public bool LayerActive { get; private set; }
+
+        /// <summary>돌리는 중인 층의 축·번호·현재 각도(도). <see cref="LayerActive"/> 일 때만 의미가 있다.</summary>
+        public Axis ActiveAxis { get; private set; }
+
+        public int ActiveLayer { get; private set; }
+
+        public float ActiveAngle { get; private set; }
+
+        /// <summary>그 슬롯이 지금 돌리는 층에 속하는가(<see cref="MarkLayer"/> 기준).</summary>
+        public bool IsInActiveLayer(int slotId)
+        {
+            return LayerActive && _layerSlots[slotId];
+        }
+
         /// <summary>돌릴 층에 속한 슬롯을 표시한다. 이후 <see cref="ShowLayerAngle"/> 과 애니메이션이 이 슬롯만 움직인다.</summary>
         public void MarkLayer(Axis axis, int layer)
         {
+            LayerActive = true;
+            ActiveAxis = axis;
+            ActiveLayer = layer;
+            ActiveAngle = 0f;
             for (int id = 0; id < CubePlacement.SlotCount; id++)
             {
                 _layerSlots[id] = Placement.GetPose(id).Position.Get(axis) == layer;
@@ -106,6 +128,7 @@ namespace CUBE.WorldSelect
         /// <summary>표시된 층을 현재 배치에서 angle 도 만큼 돌린 모습으로 그린다. 배치 자체는 바꾸지 않는다.</summary>
         public void ShowLayerAngle(Axis axis, float angle)
         {
+            ActiveAngle = angle;
             Quaternion turn = Quaternion.AngleAxis(angle, AxisVector(axis));
             for (int id = 0; id < CubePlacement.SlotCount; id++)
             {
@@ -115,7 +138,7 @@ namespace CUBE.WorldSelect
                 }
 
                 SlotPose pose = Placement.GetPose(id);
-                _slots[id].SetPositionAndRotation(turn * PositionOf(pose.Position), turn * RotationOf(pose.Orientation));
+                _slots[id].SetLocalPositionAndRotation(turn * PositionOf(pose.Position), turn * RotationOf(pose.Orientation));
             }
         }
 

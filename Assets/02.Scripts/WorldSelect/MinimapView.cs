@@ -1,0 +1,178 @@
+using CUBE.World;
+using UnityEngine;
+
+namespace CUBE.WorldSelect
+{
+    /// <summary>
+    /// 확대 화면 우측 상단 미니맵: 큐브 전체를 작은 입체 모양(보이는 세 면, 면마다 3×3 슬롯)으로 그리고 내 위치를 점으로 찍는다.
+    /// 지금 걷는 면이 위로 오고 확대 카메라와 같은 각도로 돌아가, 화면 위쪽이 지도에서도 위쪽이다. IMGUI 라서 OnGUI 안에서 부른다.
+    /// </summary>
+    public sealed class MinimapView
+    {
+        // PROVISIONAL(확정 아님): 미니맵 크기·색. 디렉터 요청 2026-12-09(우측 상단, 큐브 전체 모양과 내 위치).
+        private const float PanelSize = 210f;
+        private const float PixelsPerUnit = 40f;
+        private const float Margin = 16f;
+        private const float CellShrink = 0.9f;
+        private const float Half = CubePlacement.AxisLength * 0.5f;
+
+        private static readonly Color PanelColor = new(0.05f, 0.07f, 0.13f, 0.72f);
+        private static readonly Color StandingColor = new(1f, 0.78f, 0.22f, 1f);
+        private static readonly Color DotColor = new(1f, 0.2f, 0.2f, 1f);
+
+        private static readonly Vector3[] LocalNormals =
+        {
+            Vector3.up, Vector3.down, Vector3.right, Vector3.left, Vector3.forward, Vector3.back,
+        };
+
+        private GUIStyle _label;
+        private Material _lineMaterial;
+
+        /// <param name="explorer">걷는 중인 탐험.</param>
+        /// <param name="cameraYawDegrees">확대 카메라의 방위각(도).</param>
+        public void Draw(SlotExplorer explorer, float cameraYawDegrees)
+        {
+            if (Event.current.type != EventType.Repaint)
+            {
+                return;
+            }
+
+            if (_label == null)
+            {
+                _label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 12, richText = true };
+                _label.normal.textColor = Color.white;
+            }
+
+            if (_lineMaterial == null)
+            {
+                _lineMaterial = new Material(Shader.Find("Hidden/Internal-Colored")) { hideFlags = HideFlags.HideAndDontSave };
+                _lineMaterial.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
+                _lineMaterial.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
+            }
+
+            var panel = new Rect(Screen.width - PanelSize - Margin, Margin, PanelSize, PanelSize);
+            Vector2 center = new(panel.center.x, panel.center.y + 12f);
+            Quaternion inverseView = Quaternion.Inverse(Quaternion.Euler(SlotExplorer.DetailPitch, cameraYawDegrees, 0f));
+            Vector3 towardViewer = Quaternion.Euler(SlotExplorer.DetailPitch, cameraYawDegrees, 0f) * Vector3.back;
+            int standing = explorer.StandingSlotId;
+
+            Fill(panel, PanelColor);
+
+            _lineMaterial.SetPass(0);
+            GL.PushMatrix();
+            GL.LoadPixelMatrix();
+            GL.Begin(GL.QUADS);
+            foreach (Vector3 normal in LocalNormals)
+            {
+                if (Vector3.Dot(normal, towardViewer) > 0.01f)
+                {
+                    DrawFace(explorer, normal, standing, center, inverseView, towardViewer);
+                }
+            }
+
+            GL.End();
+            GL.PopMatrix();
+
+            // 슬롯 번호는 지금 걷는 면(위)에만 적는다.
+            for (int i = 0; i < CubePlacement.AxisLength; i++)
+            {
+                for (int j = 0; j < CubePlacement.AxisLength; j++)
+                {
+                    Vector3 local = new(i + 0.5f - Half, Half, j + 0.5f - Half);
+                    Vector2 at = Project(local, center, inverseView);
+                    GUI.Label(new Rect(at.x - 16f, at.y - 9f, 32f, 18f), explorer.SlotIdAtFace(i, j).ToString(), _label);
+                }
+            }
+
+            Vector2 fraction = explorer.FaceFraction;
+            Vector2 dot = Project(new Vector3((fraction.x * CubePlacement.AxisLength) - Half, Half, (fraction.y * CubePlacement.AxisLength) - Half), center, inverseView);
+            Fill(new Rect(dot.x - 5f, dot.y - 5f, 10f, 10f), Color.white);
+            Fill(new Rect(dot.x - 4f, dot.y - 4f, 8f, 8f), DotColor);
+
+            GUI.Label(new Rect(panel.x, panel.y + 4f, panel.width, 18f), $"<b>{FaceName(explorer.FaceNormal)}</b> face · slot {standing}", _label);
+        }
+
+        // 면 좌표계(u = x, 높이 = y, v = z, 큐브 중심이 원점, 한 변 3)에서 normal 쪽 바깥면을 3×3 칸으로 칠한다.
+        private void DrawFace(SlotExplorer explorer, Vector3 normal, int standing, Vector2 center, Quaternion inverseView, Vector3 towardViewer)
+        {
+            Vector3 axisA = normal.y != 0f ? Vector3.right : normal.x != 0f ? Vector3.up : Vector3.right;
+            Vector3 axisB = normal.y != 0f ? Vector3.forward : normal.x != 0f ? Vector3.forward : Vector3.up;
+            float shade = 0.62f + (0.38f * Mathf.Clamp01(Vector3.Dot(normal, towardViewer)));
+            Vector3 faceCenter = normal * Half;
+
+            for (int i = 0; i < CubePlacement.AxisLength; i++)
+            {
+                for (int j = 0; j < CubePlacement.AxisLength; j++)
+                {
+                    Vector3 cellCenter = faceCenter + (axisA * (i + 0.5f - Half)) + (axisB * (j + 0.5f - Half));
+                    int slotId = explorer.SlotIdAtGrid(ToGrid(explorer, cellCenter - (normal * 0.1f)));
+                    Color color = slotId == standing ? StandingColor : SlotTint(slotId);
+                    GL.Color(new Color(color.r * shade, color.g * shade, color.b * shade, 1f));
+                    float h = 0.5f * CellShrink;
+                    Vertex(cellCenter - (axisA * h) - (axisB * h), center, inverseView);
+                    Vertex(cellCenter + (axisA * h) - (axisB * h), center, inverseView);
+                    Vertex(cellCenter + (axisA * h) + (axisB * h), center, inverseView);
+                    Vertex(cellCenter - (axisA * h) + (axisB * h), center, inverseView);
+                }
+            }
+        }
+
+        // 면 좌표계의 점 → 월드 슬롯 격자 위치(0~2).
+        private static Int3 ToGrid(SlotExplorer explorer, Vector3 local)
+        {
+            Int3 right = explorer.FaceRight;
+            Int3 up = explorer.FaceNormal;
+            Int3 forward = explorer.FaceForward;
+            float x = (right.X * local.x) + (up.X * local.y) + (forward.X * local.z);
+            float y = (right.Y * local.x) + (up.Y * local.y) + (forward.Y * local.z);
+            float z = (right.Z * local.x) + (up.Z * local.y) + (forward.Z * local.z);
+            int max = CubePlacement.AxisLength - 1;
+            return new Int3(
+                Mathf.Clamp(Mathf.FloorToInt(x + Half), 0, max),
+                Mathf.Clamp(Mathf.FloorToInt(y + Half), 0, max),
+                Mathf.Clamp(Mathf.FloorToInt(z + Half), 0, max));
+        }
+
+        // 슬롯마다 풀색 안에서 조금씩 달라 보이게 해 이웃과 구분한다.
+        private static Color SlotTint(int slotId)
+        {
+            float t = (slotId * 37 % 100) / 100f;
+            return Color.Lerp(new Color(0.42f, 0.62f, 0.42f), new Color(0.62f, 0.72f, 0.5f), t);
+        }
+
+        private static Vector2 Project(Vector3 local, Vector2 center, Quaternion inverseView)
+        {
+            Vector3 view = inverseView * local;
+            return new Vector2(center.x + (view.x * PixelsPerUnit), center.y - (view.y * PixelsPerUnit));
+        }
+
+        private static void Vertex(Vector3 local, Vector2 center, Quaternion inverseView)
+        {
+            Vector2 p = Project(local, center, inverseView);
+            GL.Vertex3(p.x, p.y, 0f);
+        }
+
+        private static string FaceName(Int3 normal)
+        {
+            if (normal.Y != 0)
+            {
+                return normal.Y > 0 ? "Top" : "Bottom";
+            }
+
+            if (normal.X != 0)
+            {
+                return normal.X > 0 ? "East" : "West";
+            }
+
+            return normal.Z > 0 ? "North" : "South";
+        }
+
+        private static void Fill(Rect rect, Color color)
+        {
+            Color saved = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture);
+            GUI.color = saved;
+        }
+    }
+}

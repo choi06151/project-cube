@@ -14,9 +14,13 @@ namespace CUBE.WorldSelect
     public sealed class SeamVeilView : IDisposable
     {
         // PROVISIONAL(확정 아님): 상자 겉에서 아래로 박는 깊이와 위로 올라오는 높이, 큐브 모서리 쪽 끝을 줄이는 길이(슬롯 한 변 = 1).
-        private const float Depth = 0.3f;
-        private const float Rise = 0.06f;
-        private const float EdgeInset = 0.08f;
+        // Depth·Rise 는 시작 오라(StartLightView)가 같은 높이로 맞추려고 함께 쓴다.
+        internal const float Depth = 0.3f;
+        internal const float Rise = 0.06f;
+        internal const float EdgeInset = 0.08f;
+
+        /// <summary>격자 판이 서 있는 틈 가운데까지의 거리(슬롯 한 변 = 1, 슬롯 중심 기준). 시작 오라도 같은 선을 쓴다.</summary>
+        internal static readonly float MaskHalf = 0.5f + ((CubeRig.AssembledSpacing - 1f) * 0.5f);
 
         // PROVISIONAL(확정 아님): 격자 빛의 세기(1 = 시트 그대로).
         private const float Strength = 0.55f;
@@ -29,6 +33,7 @@ namespace CUBE.WorldSelect
 
         private readonly Material _material;
         private readonly Mesh[] _meshes = new Mesh[CubePlacement.SlotCount];
+        private readonly MeshRenderer[] _renderers = new MeshRenderer[CubePlacement.SlotCount];
 
         public SeamVeilView(Transform[] slots)
         {
@@ -43,8 +48,28 @@ namespace CUBE.WorldSelect
                 var child = new GameObject("SeamVeil");
                 child.transform.SetParent(slots[id], false);
                 child.AddComponent<MeshFilter>().sharedMesh = _meshes[id];
-                child.AddComponent<MeshRenderer>().sharedMaterial = _material;
+                _renderers[id] = child.AddComponent<MeshRenderer>();
+                _renderers[id].sharedMaterial = _material;
             }
+        }
+
+        /// <summary>
+        /// 시작 칸 테두리 자리의 흰 빛을 지운다(그 자리는 노란 시작 오라가 같은 모양으로 대신한다).
+        /// 슬롯 단위로 숨기면 이웃 슬롯이 같은 자리에 세운 판이 남으므로 셰이더가 화면에서 지운다.
+        /// </summary>
+        /// <param name="cellCenter">시작 칸 중심의 월드 좌표.</param>
+        /// <param name="faceNormal">시작 칸이 빛나는 면의 방향.</param>
+        public void SetStartCell(Vector3 cellCenter, Vector3 faceNormal)
+        {
+            _material.SetVector("_MaskCenter", cellCenter);
+            _material.SetVector("_MaskNormal", faceNormal);
+            _material.SetFloat("_MaskHalf", MaskHalf);
+        }
+
+        /// <summary>시작 칸 테두리를 켜 두지 않는다(벌려 보기·확대 중 등).</summary>
+        public void ClearStartCell()
+        {
+            _material.SetFloat("_MaskHalf", 0f);
         }
 
         /// <summary>시트 프레임을 넘긴다.</summary>
@@ -81,7 +106,7 @@ namespace CUBE.WorldSelect
             Int3 origin = CubePlacement.OriginalPositionOf(slotId);
             var position = new[] { origin.X, origin.Y, origin.Z };
             int last = CubePlacement.AxisLength - 1;
-            float halfGap = (CubeRig.AssembledSpacing - 1f) * 0.5f;
+            float halfGap = MaskHalf - 0.5f;
 
             var vertices = new List<Vector3>();
             var uvs = new List<Vector2>();
