@@ -60,6 +60,42 @@ namespace CUBE.World
             return true;
         }
 
+        /// <summary>큐브 모서리에서는 발 일부가 이웃 면에 걸쳐도 현재 면 위의 지지 칸으로 설 자리를 판정한다.</summary>
+        public bool TryStandAtFaceBoundary(float u, float v, int feet, out int newFeet)
+        {
+            newFeet = 0;
+            if (u < 0f || u > _frame.Size || v < 0f || v > _frame.Size
+                || (u > _footRadius && u < _frame.Size - _footRadius
+                    && v > _footRadius && v < _frame.Size - _footRadius))
+            {
+                return false;
+            }
+
+            int supportedCorners = 0;
+            for (int corner = 0; corner < 4; corner++)
+            {
+                float cornerU = u + (corner % 2 == 0 ? -_footRadius : _footRadius);
+                float cornerV = v + (corner < 2 ? -_footRadius : _footRadius);
+                int cellU = (int)Math.Floor(cornerU);
+                int cellV = (int)Math.Floor(cornerV);
+                if (!IsOnFace(cellU, cellV))
+                {
+                    continue;
+                }
+
+                supportedCorners++;
+                if (!TryFindStep(cellU, cellV, feet, out int floor))
+                {
+                    newFeet = 0;
+                    return false;
+                }
+
+                newFeet = Math.Max(newFeet, floor);
+            }
+
+            return supportedCorners >= 2;
+        }
+
         /// <summary>열 (u, v) 에서 바깥에서부터 처음 만나는 바닥.</summary>
         public bool TryFindSurface(int u, int v, out int feet)
         {

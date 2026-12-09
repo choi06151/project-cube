@@ -59,9 +59,9 @@ namespace CUBE.WorldSelect
         private readonly Material _silhouetteMaterial;
         private readonly SpriteRenderer _silhouette;
 
-        // PROVISIONAL(확정 아님): 모서리를 넘는 시험 수치(블록, 해상도 배율 포함). 모서리 띠 안에서 바깥으로 밀다 막히면 넘기 요청, 새 면에서는 모서리 띠를 건너 이만큼 안쪽에서 가장 가까운 설 곳을 찾는다.
+        // PROVISIONAL(확정 아님): 모서리를 넘는 시험 수치(블록, 해상도 배율 포함). 모서리 띠 안에서 바깥으로 밀다 막히면 넘기 요청.
         private const float EdgeBand = 120f;
-        private const float EdgeInset = 0.5f;
+        private const float EdgeInset = 0f;
         // A seam handoff must stay close to its mapped point; a broad search turns a blocked crossing into a teleport.
         private const int EntrySearchRadius = 2;
 
@@ -529,7 +529,8 @@ namespace CUBE.WorldSelect
             _v = entry.V;
             int column = Mathf.Clamp(Mathf.FloorToInt(entry.U), 0, _surface.Width - 1);
             int row = Mathf.Clamp(Mathf.FloorToInt(entry.V), 0, _surface.Width - 1);
-            if (_walker.TryStand(_u, _v, _surface.HeightAt(column, row), out int exactFeet))
+            if (_walker.TryStand(_u, _v, _surface.HeightAt(column, row), out int exactFeet)
+                || _walker.TryStandAtFaceBoundary(_u, _v, _surface.HeightAt(column, row), out exactFeet))
             {
                 _feet = exactFeet;
             }
@@ -638,13 +639,16 @@ namespace CUBE.WorldSelect
 
         private bool TryMoveTo(float u, float v)
         {
-            if (!_walker.TryStand(u, v, _feet, out int feet))
+            float boundaryU = Mathf.Clamp(u, 0f, _surface.Width);
+            float boundaryV = Mathf.Clamp(v, 0f, _surface.Width);
+            if (!_walker.TryStand(boundaryU, boundaryV, _feet, out int feet)
+                && !_walker.TryStandAtFaceBoundary(boundaryU, boundaryV, _feet, out feet))
             {
                 return false;
             }
 
-            _u = u;
-            _v = v;
+            _u = boundaryU;
+            _v = boundaryV;
             _feet = feet;
             return true;
         }

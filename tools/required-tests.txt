@@ -1,4 +1,4 @@
-﻿# 필수 케이스(전체 fullname, 한 줄에 하나). 여기 적은 케이스가 XML 에 없거나 Passed 가 아니면 verify -Batch 는 FAIL 이다.
+# 필수 케이스(전체 fullname, 한 줄에 하나). 여기 적은 케이스가 XML 에 없거나 Passed 가 아니면 verify -Batch 는 FAIL 이다.
 CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_FourQuarterTurns_RestoresPlacement_ForEveryAxisAndLayer
 CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_ManyRandomTurns_ThenReversed_RestoresPlacement
 CUBE.Tests.EditMode.CubePlacementTests.RotateLayer_MovesSlotToExpectedPosition
@@ -68,3 +68,22 @@ CUBE.Tests.EditMode.WeaponSlotTests.Branch_ReachesFartherThanBareHands
 CUBE.Tests.EditMode.WeaponSlotTests.PickUp_NearbyWeapon_Equips_WithNothingToDrop
 CUBE.Tests.EditMode.WeaponSlotTests.PickUp_TooFar_ChangesNothing
 CUBE.Tests.EditMode.WeaponSlotTests.PickUp_WhileArmed_HandsBackThePreviousWeaponToDrop
+CUBE.Tests.EditMode.CaveViewTests.IsCovered_IsTrueOnlyWhenSomethingSolidIsAboveTheFeet
+CUBE.Tests.EditMode.CaveViewTests.Walking_FromTheSurface_ReachesFloorsUnderARoof
+CUBE.Tests.EditMode.CaveMapTests.ConnectedTunnel_ShowsEveryFloor_EvenWhenItClimbsFarAboveTheStart
+CUBE.Tests.EditMode.CaveMapTests.DisconnectedPocket_IsFilledWithRock
+CUBE.Tests.EditMode.CaveMapTests.WallBehindATunnel_StandsAboveItsFloor_AndWallInFrontStaysLow
+CUBE.Tests.EditMode.CaveMapTests.Rock_NeverRisesAboveTheRealGround
+CUBE.Tests.EditMode.CombatSpaceTests.WideFlatGround_CoversMuchOfTheFace(12345)
+CUBE.Tests.EditMode.CombatSpaceTests.WideFlatGround_CoversMuchOfTheFace(1)
+CUBE.Tests.EditMode.CombatSpaceTests.WideFlatGround_CoversMuchOfTheFace(777)
+CUBE.Tests.EditMode.FaceCrossingTests.TopToEast_PreservesThePositionAroundTheRoundedEdge
+CUBE.Tests.EditMode.FaceCrossingTests.EastToNorth_TurnsTheCameraByAQuarter
+CUBE.Tests.EditMode.RoundedSurfaceTests.FaceCrossing_PreservesDistanceFromTheRoundedEdge
+CUBE.Tests.EditMode.CaveNetworkTests.EveryUndergroundOpening_IsConnectedToTheSurface_NoSealedPockets
+CUBE.Tests.EditMode.CaveNetworkTests.EveryOuterFace_HasAnEntranceFromTheSurface
+CUBE.Tests.EditMode.CaveNetworkTests.Rooms_AreDeepOpenBoxes_ForDungeons
+CUBE.Tests.EditMode.RoundedSurfaceTests.AdjacentFaceSamples_AgreeAlongAllTwelveRoundedEdges
+CUBE.Tests.EditMode.RoundedSurfaceTests.TerrainSurfacePositions_StayCloseAcrossTheTopToEastEdge
+CUBE.Tests.EditMode.RoundedSurfaceTests.FaceCrossing_MapsPlayerToTheSameRoundedEdgePoint
+CUBE.Tests.EditMode.FaceWalkerScaleTests.FaceBoundary_CanStandWithHalfFootOverhangingTheEdge

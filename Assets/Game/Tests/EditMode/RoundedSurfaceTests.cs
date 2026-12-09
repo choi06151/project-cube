@@ -69,9 +69,9 @@ namespace CUBE.Tests.EditMode
             var top = new DetailSurface(terrain, placement, new Int3(0, 1, 0), 2);
             var east = new DetailSurface(terrain, placement, new Int3(1, 0, 0), 2);
             int width = top.Width;
-            float u = width - 0.5f;
+            float u = width;
             float v = width * 0.5f;
-            FaceCrossing crossing = FaceCrossing.Plan(FaceFrame.ForNormal(new Int3(0, 1, 0), width), new Int3(1, 0, 0), u, v, width, 0.5f);
+            FaceCrossing crossing = FaceCrossing.Plan(FaceFrame.ForNormal(new Int3(0, 1, 0), width), new Int3(1, 0, 0), u, v, width, 0f);
             int topHeight = top.HeightAt(width - 1, (int)v);
             int eastU = Math.Max(0, Math.Min(east.Width - 1, (int)crossing.U));
             int eastV = Math.Max(0, Math.Min(east.Width - 1, (int)crossing.V));

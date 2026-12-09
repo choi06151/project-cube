@@ -51,5 +51,14 @@ namespace CUBE.Tests.EditMode
             FaceWalker walker = Make(scale, 100);
             Assert.AreEqual(canStand, walker.TryStand(4.6f, 10.5f, Ground, out _));
         }
+
+        [Test]
+        public void FaceBoundary_CanStandWithHalfFootOverhangingTheEdge()
+        {
+            FaceWalker walker = Make(2, 0);
+
+            Assert.That(walker.TryStandAtFaceBoundary(Size, 10.5f, Ground, out int feet));
+            Assert.AreEqual(Ground, feet);
+        }
     }
 }
