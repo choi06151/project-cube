@@ -51,6 +51,11 @@ namespace CUBE.World
         private const int SaltTree = 103;
         private const int SaltTreeKind = 104;
         private const int SaltDecoration = 105;
+        private const int SaltCluster = 106;
+
+        // PROVISIONAL(확정 아님): 장식 무리. 패치(한 변 ClusterPatch 칸) 중 ClusterPercent% 에만 장식이 3.3배로 몰리고 나머지는 0.3배다.
+        private const int ClusterPatch = 7;
+        private const int ClusterPercent = 25;
 
         // 지대별 나무 확률(%).
         private static readonly int[] TreePercent = { 10, 85, 6, 4, 60, 60 };
@@ -150,6 +155,7 @@ namespace CUBE.World
         public Decoration DecorationAt(Int3 source, Biome biome)
         {
             int roll = Hash(source.X, source.Y, source.Z, SaltDecoration) % 1000;
+            roll = InCluster(source) ? roll * 10 / 33 : roll * 10 / 3;
             int[] table = DecorationPermille[(int)biome];
             int accumulated = 0;
             for (int i = 0; i < table.Length; i++)
@@ -162,6 +168,12 @@ namespace CUBE.World
             }
 
             return Decoration.None;
+        }
+
+        // 장식이 몰리는 패치인가. 패치는 세 좌표를 ClusterPatch 칸 단위로 나눈 덩어리다.
+        private bool InCluster(Int3 source)
+        {
+            return Hash(FloorDiv(source.X, ClusterPatch), FloorDiv(source.Y, ClusterPatch), FloorDiv(source.Z, ClusterPatch), SaltCluster) % 100 < ClusterPercent;
         }
 
         private static int FloorDiv(int value, int divisor)

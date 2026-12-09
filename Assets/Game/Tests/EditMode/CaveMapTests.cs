@@ -1,0 +1,101 @@
+using System.Collections.Generic;
+using CUBE.World;
+using NUnit.Framework;
+
+namespace CUBE.Tests.EditMode
+{
+    /// <summary>
+    /// 지하 화면의 높이 지도(<see cref="CaveMap"/>): 걸어서 이어진 통로는 오르내려도 바닥이 모두 드러나고, 안 이어진 굴은 가려진다.
+    /// </summary>
+    public class CaveMapTests
+    {
+        private const int Size = 24;
+        private const int Rock = 20;
+
+        [Test]
+        public void ConnectedTunnel_ShowsEveryFloor_EvenWhenItClimbsFarAboveTheStart()
+        {
+            var cave = new Cave();
+            CaveMap map = cave.MapFrom(2, 5, 10);
+
+            foreach (KeyValuePair<(int U, int V), int> cell in cave.Tunnel)
+            {
+                Assert.AreEqual(cell.Value, map.FloorAt(cell.Key.U, cell.Key.V), $"{cell.Key} 통로 바닥");
+                Assert.AreEqual(cell.Value, map.DrawHeight(cell.Key.U, cell.Key.V, Rock), $"{cell.Key} 그리는 높이");
+            }
+        }
+
+        [Test]
+        public void DisconnectedPocket_IsFilledWithRock()
+        {
+            var cave = new Cave();
+            CaveMap map = cave.MapFrom(2, 5, 10);
+
+            Assert.IsNull(map.FloorAt(4, 18));
+            Assert.That(map.DrawHeight(4, 18, Rock), Is.GreaterThan(5), "안 이어진 굴 바닥(5)이 보이면 안 된다");
+        }
+
+        [Test]
+        public void WallBehindATunnel_StandsAboveItsFloor_AndWallInFrontStaysLow()
+        {
+            var cave = new Cave();
+            CaveMap map = cave.MapFrom(2, 5, 10);
+
+            // 카메라는 +u, +v 쪽을 본다: v 가 작은 쪽이 앞벽, 큰 쪽이 뒷벽이다.
+            Assert.AreEqual(5 + CaveMap.BackWall, map.DrawHeight(4, 11, Rock), "뒷벽");
+            Assert.AreEqual(5 + CaveMap.FrontWall, map.DrawHeight(4, 9, Rock), "앞벽");
+        }
+
+        [Test]
+        public void Rock_NeverRisesAboveTheRealGround()
+        {
+            var cave = new Cave();
+            CaveMap map = cave.MapFrom(2, 5, 10);
+
+            Assert.AreEqual(3, map.DrawHeight(4, 11, 3));
+            Assert.AreEqual(3, map.DrawHeight(23, 23, 3));
+        }
+
+        // 높이 Rock 까지 찬 암반에 판 굴. 통로는 (u 2~7, v 10)에서 평평하게 가다가 한 칸씩 올라 바닥 5 → 13 이 된다.
+        private sealed class Cave
+        {
+            private readonly HashSet<Int3> _air = new HashSet<Int3>();
+
+            public Cave()
+            {
+                for (int u = 2; u <= 18; u++)
+                {
+                    int floor = u <= 7 ? 5 : System.Math.Min(13, 5 + (u - 7));
+                    Tunnel[(u, 10)] = floor;
+                    Carve(u, floor, 10);
+                }
+
+                for (int u = 3; u <= 5; u++)
+                {
+                    Carve(u, 5, 18);
+                }
+            }
+
+            public Dictionary<(int U, int V), int> Tunnel { get; } = new Dictionary<(int, int), int>();
+
+            public CaveMap MapFrom(int u, int feet, int v)
+            {
+                var walker = new FaceWalker(FaceFrame.ForNormal(new Int3(0, 1, 0), Size), IsSolid);
+                return new CaveMap(walker, (x, h, z) => true, new Int3(u, feet, v), 20);
+            }
+
+            private bool IsSolid(Int3 cell)
+            {
+                return cell.Y < Rock && !_air.Contains(cell);
+            }
+
+            private void Carve(int u, int floor, int v)
+            {
+                for (int h = floor; h < floor + 3; h++)
+                {
+                    _air.Add(new Int3(u, h, v));
+                }
+            }
+        }
+    }
+}

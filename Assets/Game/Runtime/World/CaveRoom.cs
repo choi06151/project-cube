@@ -1,0 +1,28 @@
+namespace CUBE.World
+{
+    /// <summary>
+    /// 지하 동굴 망의 던전 방 하나. 원본 칸 좌표의 상자(양 끝 포함)이고 안이 모두 비어 있다.
+    /// 던전 내용물(적·보물·문)을 정할 때 이 목록을 기준으로 삼는다.
+    /// </summary>
+    public readonly struct CaveRoom
+    {
+        public CaveRoom(int id, Int3 min, Int3 max)
+        {
+            Id = id;
+            Min = min;
+            Max = max;
+        }
+
+        /// <summary>방 번호(시드와 월드 크기가 같으면 항상 같다).</summary>
+        public int Id { get; }
+
+        /// <summary>상자의 가장 작은 칸(포함).</summary>
+        public Int3 Min { get; }
+
+        /// <summary>상자의 가장 큰 칸(포함).</summary>
+        public Int3 Max { get; }
+
+        /// <summary>상자의 가운데 칸.</summary>
+        public Int3 Center => new Int3((Min.X + Max.X) / 2, (Min.Y + Max.Y) / 2, (Min.Z + Max.Z) / 2);
+    }
+}

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace CUBE.World
 {
@@ -12,6 +13,9 @@ namespace CUBE.World
         /// <summary>상자 겉의 여백(칸). 지면이 이보다 바깥(얕은 쪽)이면 산이다.</summary>
         // PROVISIONAL(확정 아님): 시험용 임시값이다.
         public const int MinRelief = 3;
+
+        // PROVISIONAL(확정 아님): 몸체 모서리의 둥근 정도(슬롯 한 변에 대한 백분율). 디렉터 요청 2026-12-09(동물의 숲처럼 둥근 모서리, 약 20m).
+        private const int EdgeRoundPercent = 15;
 
         // PROVISIONAL(확정 아님): 노이즈 격자 주기·동굴 굵기·지형 수치는 모두 시험용 임시값이다.
         private const int NoiseMax = 65535;
@@ -50,17 +54,18 @@ namespace CUBE.World
         private const int BlendDivisor = 4;
         private const int BlendOne = 1024;
 
-        private const int CavePeriodA = 10;
-        private const int CavePeriodB = 14;
-        private const int CaveHalfWidth = 7000;
-        private const int SaltCaveA = 2;
-        private const int SaltCaveB = 3;
-        private const int SaltMouth = 4;
+        /// <summary>동굴 위에 남기는 지붕 두께(칸). 입구 경사만 이 지붕을 뚫는다.</summary>
+        // PROVISIONAL(확정 아님): 시험용 임시값이다.
+        public const int CaveRoofCells = 2;
 
-        // 동굴 위에 남기는 지붕 두께(칸)와, 그 지붕을 뚫어 입구를 내는 구역의 노이즈 조건.
-        private const int CaveRoof = 2;
-        private const int MouthPeriod = 12;
-        private const int MouthThreshold = 41000;
+        private const int CaveRoof = CaveRoofCells;
+
+        // 싸움터: 바깥 슬롯 면을 2×2 로 나눈 칸마다 가운데에 빈터를 둔다. 칸 안에서 끝나므로 슬롯 경계를 넘지 않는다.
+        // PROVISIONAL(확정 아님): 아래는 칸 반 변에 대한 백분율과, 빈터가 평평하게 누르는 높낮이(슬롯 변 백분율)다.
+        private const int ArenasPerSlot = 2;
+        private const int ArenaFlatPercent = 38;
+        private const int ArenaEdgePercent = 60;
+        private const int ArenaSquashPercent = 3;
 
         // 에베레스트: 원본 바깥 슬롯 하나의 능선 위에 솟는 최고봉.
         // PROVISIONAL(확정 아님): 시험용 임시값이다.
@@ -80,6 +85,7 @@ namespace CUBE.World
         private readonly int _cragPeriod;
         private readonly int _rampPeriod;
         private readonly bool _everestReady;
+        private CaveNetwork _caves;
 
         // 바깥 표면 점마다 계산한 지면 깊이(0 = 아직 계산 전).
         private readonly int[] _reliefCache;
@@ -140,14 +146,27 @@ namespace CUBE.World
             return (uint)cell.X < WorldSize && (uint)cell.Y < WorldSize && (uint)cell.Z < WorldSize;
         }
 
-        /// <summary>가장 가까운 바깥면까지의 거리(칸). 가장 바깥 칸이 0이다.</summary>
+        /// <summary>모서리·꼭짓점이 둥글어지는 반지름(칸). 슬롯 한 변의 <see cref="EdgeRoundPercent"/>%, 최소 1.</summary>
+        public int EdgeRadius => MaxRelief + Math.Max(1, SlotSize * EdgeRoundPercent / 100);
+
+        /// <summary>
+        /// 둥근 상자 바깥 표면까지의 깊이(칸). 가장 바깥 면 칸이 0이고, 면 가운데는 가장 가까운 면까지의 거리와 같다.
+        /// 모서리·꼭짓점 쪽은 반지름 <see cref="EdgeRadius"/> 로 둥글어서 모서리 선 위의 칸은 음수(몸체 밖)다.
+        /// </summary>
         public int DepthOf(Int3 cell)
         {
+            // 좌표를 2배한 정수로 계산해 축을 바꾸거나 뒤집어도 결과가 정확히 같다.
             int last = WorldSize - 1;
-            int depthX = Math.Min(cell.X, last - cell.X);
-            int depthY = Math.Min(cell.Y, last - cell.Y);
-            int depthZ = Math.Min(cell.Z, last - cell.Z);
-            return Math.Min(depthX, Math.Min(depthY, depthZ));
+            long inner2 = last - (2L * EdgeRadius);
+            long qx = Math.Abs((2L * cell.X) - last) - inner2;
+            long qy = Math.Abs((2L * cell.Y) - last) - inner2;
+            long qz = Math.Abs((2L * cell.Z) - last) - inner2;
+            long ox = Math.Max(qx, 0);
+            long oy = Math.Max(qy, 0);
+            long oz = Math.Max(qz, 0);
+            long outside2 = (ox * ox) + (oy * oy) + (oz * oz);
+            double sdf = outside2 > 0 ? Math.Sqrt(outside2) / 2.0 : Math.Max(qx, Math.Max(qy, qz)) / 2.0;
+            return (int)Math.Round(EdgeRadius - sdf, MidpointRounding.AwayFromZero);
         }
 
         /// <summary>
@@ -185,6 +204,7 @@ namespace CUBE.World
         private int ComputeRelief(Int3 point)
         {
             double elevation = ElevationOf(point);
+            elevation = FlattenArena(point, elevation);
             int surface = _baseDepth - (int)Math.Round(elevation);
             surface = Math.Max(-(SlotSize * MaxRidgeRisePercent / 100), Math.Min(MaxRelief, surface));
             return _everestReady ? RaiseEverest(point, surface) : surface;
@@ -212,6 +232,61 @@ namespace CUBE.World
 
             double rough = (ridge * crest) - (valley * depth) + hill + (Signed(SaltRugged, _cragPeriod, point) * SlotSize * CragPercent / 100.0);
             return gentle + ((Terrace(rough, point) - gentle) * rugged);
+        }
+
+        // 빈터 안에서는 가운데 높이와 비슷한 기복을 평평하게 누른다. 차이가 큰 능선·골짜기는 남는다.
+        private double FlattenArena(Int3 point, double elevation)
+        {
+            double weight = ArenaWeight(point, out Int3 center);
+            if (weight <= 0.0)
+            {
+                return elevation;
+            }
+
+            double floor = Math.Round(ElevationOf(center));
+            double limit = SlotSize * ArenaSquashPercent / 100.0;
+            double difference = elevation - floor;
+            double size = Math.Abs(difference);
+            double kept = Math.Max(0.0, size - limit);
+            double flattened = floor + (Math.Sign(difference) * kept);
+            return elevation + ((flattened - elevation) * weight);
+        }
+
+        // 표면 점이 속한 빈터의 가운데와 눌리는 정도(1 = 빈터 안, 0 = 밖).
+        private double ArenaWeight(Int3 point, out Int3 center)
+        {
+            center = point;
+            int cell = SlotSize / ArenasPerSlot;
+            if (cell < 8)
+            {
+                return 0.0;
+            }
+
+            int face = -1;
+            for (int axis = 0; axis < 3 && face < 0; axis++)
+            {
+                int c = Coordinate(point, axis);
+                face = c == 0 ? axis * 2 : c == WorldSize - 1 ? (axis * 2) + 1 : -1;
+            }
+
+            if (face < 0)
+            {
+                return 0.0;
+            }
+
+            // FacePoint 의 (u, v) 는 면 축에 따라 순서가 다르다.
+            int along = face / 2;
+            int u = Coordinate(point, along == 0 ? 1 : along == 1 ? 2 : 0);
+            int v = Coordinate(point, along == 0 ? 2 : along == 1 ? 0 : 1);
+            int centerU = (Math.Min(u / cell, (WorldSize / cell) - 1) * cell) + (cell / 2);
+            int centerV = (Math.Min(v / cell, (WorldSize / cell) - 1) * cell) + (cell / 2);
+            center = FacePoint(face, centerU, centerV);
+
+            double half = cell / 2.0;
+            double distance = Math.Max(Math.Abs(u + 0.5 - centerU), Math.Abs(v + 0.5 - centerV));
+            double flat = half * ArenaFlatPercent / 100.0;
+            double edge = half * ArenaEdgePercent / 100.0;
+            return Math.Max(0.0, Math.Min(1.0, (flat + edge - distance) / edge));
         }
 
         // 평평한 단과 그 사이의 좁은 오르막(절벽). 비탈 구역에서는 원래 경사를 남겨 길이 된다.
@@ -289,6 +364,11 @@ namespace CUBE.World
                 for (int v = (j * SlotSize) + (SlotSize / 4); v <= (j * SlotSize) + (SlotSize * 3 / 4); v += step)
                 {
                     Int3 point = FacePoint(face, u, v);
+                    if (DepthOf(point) < 0)
+                    {
+                        continue;
+                    }
+
                     double elevation = ElevationOf(point);
                     if (elevation > highest)
                     {
@@ -448,10 +528,10 @@ namespace CUBE.World
                 return false;
             }
 
-            // 겉에서 충분히 깊으면 지면 모양의 영향이 없다: 동굴이 아니면 고체다.
+            // 겉에서 충분히 깊으면 지면 모양의 영향이 없다: 동굴 망이 판 곳만 빈 곳이다.
             if (depth >= MaxRelief + CaveRoof)
             {
-                return !IsCave(cell);
+                return !Caves.IsOpen(cell);
             }
 
             int surface = ReliefAt(cell);
@@ -460,15 +540,31 @@ namespace CUBE.World
                 return false;
             }
 
-            // 동굴 노이즈는 상자 안에서만 읽는다(상자 밖으로 솟은 부분은 속이 차 있다).
-            if (depth < 0 || (surface < 0 && depth < CaveRoof) || !IsCave(cell))
+            // 동굴은 상자 안에서만 판다(상자 밖으로 솟은 부분은 속이 차 있다). 산 밑에서는 상자 겉 아래 지붕을 남긴다.
+            if (depth < 0 || (surface < 0 && depth < CaveRoof))
             {
                 return true;
             }
 
-            // 동굴은 지붕(CaveRoof 칸)을 남기고 겉면 밑에만 뚫는다. 지붕을 뚫는 건 입구 구역뿐이라
-            // 겉에서는 군데군데 입구만 보이고, 속은 방과 통로로 이어진다. 산 밑에서는 상자 겉 아래부터 센다.
-            return depth < Math.Max(surface, 0) + CaveRoof && !IsMouthZone(cell);
+            // 굴 망은 지붕을 남기고 깊은 곳에만 있고, 겉으로 나오는 건 입구 경사뿐이다.
+            return !Caves.IsOpen(cell);
+        }
+
+        /// <summary>
+        /// 지하 동굴 망(처음 부를 때 한 번 만든다). 항상 하나로 이어져 있고 막힌 주머니가 없다.
+        /// </summary>
+        public CaveNetwork Caves => _caves ??= new CaveNetwork(_seed, WorldSize, SlotSize, MaxRelief + CaveRoof, ReliefAt, DepthOf);
+
+        /// <summary>던전으로 쓸 지하 방 목록.</summary>
+        public IReadOnlyList<CaveRoom> CaveRooms => Caves.Rooms;
+
+        /// <summary>겉에서 굴로 들어가는 입구의 끝 칸(면마다 하나 이상).</summary>
+        public IReadOnlyList<Int3> CaveEntrances => Caves.Entrances;
+
+        /// <summary>그 칸의 굴 종류(통로·방). 굴이 아니면 <see cref="CaveKind.None"/>.</summary>
+        public CaveKind CaveKindAt(Int3 cell)
+        {
+            return Caves.KindAt(cell);
         }
 
         /// <summary>지면 깊이(상자 밖 칸도 읽는다). 이 값보다 얕은 칸은 공기, 같거나 깊으면 땅이다. 산 꼭대기는 음수.</summary>
@@ -518,7 +614,11 @@ namespace CUBE.World
                 {
                     for (int v = j * SlotSize; v < (j + 1) * SlotSize; v++)
                     {
-                        rise = Math.Max(rise, -ReliefAt(FacePoint(face, u, v)));
+                        Int3 point = FacePoint(face, u, v);
+                        if (DepthOf(point) == 0)
+                        {
+                            rise = Math.Max(rise, -ReliefAt(point));
+                        }
                     }
                 }
 
@@ -537,19 +637,6 @@ namespace CUBE.World
         {
             int last = WorldSize - 1;
             return new Int3(Math.Max(0, Math.Min(last, cell.X)), Math.Max(0, Math.Min(last, cell.Y)), Math.Max(0, Math.Min(last, cell.Z)));
-        }
-
-        private bool IsMouthZone(Int3 cell)
-        {
-            return Noise(SaltMouth, MouthPeriod, cell) > MouthThreshold;
-        }
-
-        // 두 노이즈의 등고면이 겹치는 곳이 구불구불한 통로가 된다. 겉면 기복 밑까지 이어지는 곳이 입구다.
-        private bool IsCave(Int3 cell)
-        {
-            int a = Noise(SaltCaveA, CavePeriodA, cell);
-            int b = Noise(SaltCaveB, CavePeriodB, cell);
-            return Math.Abs(a - NoiseHalf) < CaveHalfWidth && Math.Abs(b - NoiseHalf) < CaveHalfWidth;
         }
 
         // 3차원 값 노이즈. 정수 고정소수점만 써서 플랫폼과 상관없이 결과가 비트 단위로 같다. 값은 0 ~ NoiseMax.

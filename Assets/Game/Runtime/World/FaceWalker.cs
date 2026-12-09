@@ -16,14 +16,26 @@ namespace CUBE.World
         private readonly FaceFrame _frame;
         private readonly Func<Int3, bool> _isSolidWorldCell;
         private readonly int _maxHeight;
+        private readonly int _maxDrop;
+        private readonly int _headroom;
+        private readonly float _footRadius;
 
         /// <param name="frame">걷는 면의 좌표계.</param>
         /// <param name="isSolidWorldCell">월드 칸이 고체인가. 월드 안의 칸만 물어본다.</param>
-        public FaceWalker(FaceFrame frame, Func<Int3, bool> isSolidWorldCell, int maxHeight = 0)
+        /// <param name="scale">블록이 1/scale 로 잘아진 비율. 내려가는 높이·머리 위 공간·발 반지름은 같은 실제 크기를 유지하고, 오르는 높이만 블록 하나다.</param>
+        public FaceWalker(FaceFrame frame, Func<Int3, bool> isSolidWorldCell, int maxHeight = 0, int scale = 1)
         {
             _frame = frame ?? throw new ArgumentNullException(nameof(frame));
             _isSolidWorldCell = isSolidWorldCell ?? throw new ArgumentNullException(nameof(isSolidWorldCell));
             _maxHeight = maxHeight > 0 ? maxHeight : frame.Size;
+            if (scale < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(scale));
+            }
+
+            _maxDrop = MaxDrop * scale;
+            _headroom = Headroom * scale;
+            _footRadius = FootRadius * scale;
         }
 
         /// <summary>
@@ -34,8 +46,8 @@ namespace CUBE.World
             newFeet = 0;
             for (int corner = 0; corner < 4; corner++)
             {
-                float cornerU = u + (corner % 2 == 0 ? -FootRadius : FootRadius);
-                float cornerV = v + (corner < 2 ? -FootRadius : FootRadius);
+                float cornerU = u + (corner % 2 == 0 ? -_footRadius : _footRadius);
+                float cornerV = v + (corner < 2 ? -_footRadius : _footRadius);
                 if (!TryFindStep((int)Math.Floor(cornerU), (int)Math.Floor(cornerV), feet, out int floor))
                 {
                     newFeet = 0;
@@ -72,7 +84,7 @@ namespace CUBE.World
             if (IsOnFace(u, v))
             {
                 int standing = feet - 1;
-                for (int h = standing + MaxClimb; h >= standing - MaxDrop; h--)
+                for (int h = standing + MaxClimb; h >= standing - _maxDrop; h--)
                 {
                     if (IsSolid(u, h, v) && HasHeadroom(u, h, v))
                     {
@@ -88,7 +100,7 @@ namespace CUBE.World
 
         private bool HasHeadroom(int u, int h, int v)
         {
-            for (int i = 1; i <= Headroom; i++)
+            for (int i = 1; i <= _headroom; i++)
             {
                 if (IsSolid(u, h + i, v))
                 {

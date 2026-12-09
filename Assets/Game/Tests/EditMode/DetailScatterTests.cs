@@ -113,6 +113,47 @@ namespace CUBE.Tests.EditMode
             }
         }
 
+        // 디렉터 요청 2026-12-09: 레퍼런스처럼 장식이 길 한가운데에 고르게 흩어지지 않고 무리 지어 모인다.
+        // 구역(6x6 칸)별 개수의 분산/평균(Fano). 독립 무작위면 약 1, 무리 지으면 크게 커진다.
+        [Test]
+        public void Decorations_GatherInClusters_NotUniformScatter()
+        {
+            foreach (int seed in new[] { 12345, 1, 777 })
+            {
+                var scatter = new DetailScatter(seed);
+                const int patch = 6;
+                int patches = Size / patch;
+                var counts = new double[patches * patches];
+                for (int u = 0; u < patches * patch; u++)
+                {
+                    for (int v = 0; v < patches * patch; v++)
+                    {
+                        if (scatter.DecorationAt(new Int3(u, Size - 1, v), Biome.Meadow) != Decoration.None)
+                        {
+                            counts[((u / patch) * patches) + (v / patch)]++;
+                        }
+                    }
+                }
+
+                double mean = 0;
+                foreach (double count in counts)
+                {
+                    mean += count;
+                }
+
+                mean /= counts.Length;
+                double variance = 0;
+                foreach (double count in counts)
+                {
+                    variance += (count - mean) * (count - mean);
+                }
+
+                variance /= counts.Length;
+                Assert.That(variance / mean, Is.GreaterThanOrEqualTo(2.5), $"시드 {seed}: 장식이 무리 짓지 않는다(평균 {mean:F2})");
+                Assert.That(mean, Is.InRange(2.0, 6.0), $"시드 {seed}: 장식 전체 양이 크게 달라졌다");
+            }
+        }
+
         [Test]
         public void DifferentSeeds_GiveDifferentLayouts()
         {

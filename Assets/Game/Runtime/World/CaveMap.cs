@@ -1,0 +1,179 @@
+using System;
+using System.Collections.Generic;
+
+namespace CUBE.World
+{
+    /// <summary>
+    /// 지하에 있을 때의 높이 지도. 캐릭터에서 걸어서 닿는 통로를 따라가며 열마다 그 바닥 높이를 기억한다.
+    /// 통로는 바닥까지 걷어내고, 둘레는 가까운 통로 바닥에 맞춘 암반으로 채운다(안 이어진 굴은 보이지 않는다).
+    /// </summary>
+    public sealed class CaveMap
+    {
+        // PROVISIONAL(확정 아님): 통로 둘레 암반이 바닥 위로 서는 높이(블록).
+        /// <summary>카메라에서 먼 쪽 벽의 높이.</summary>
+        public const int BackWall = 3;
+
+        /// <summary>카메라 쪽(−u, −v) 앞벽의 높이. 낮아야 통로 바닥이 보인다.</summary>
+        public const int FrontWall = 1;
+
+        private static readonly Int3[] Steps =
+        {
+            new Int3(1, 0, 0), new Int3(-1, 0, 0), new Int3(0, 0, 1), new Int3(0, 0, -1),
+        };
+
+        private readonly Int3 _origin;
+        private readonly int _radius;
+        private readonly int _side;
+        private readonly int?[] _floors;
+        private readonly int[] _rock;
+
+        /// <param name="walker">걷기 규칙. 통로의 이어짐은 이것으로만 판단한다.</param>
+        /// <param name="isCovered">(u, 발 높이, v) 위에 지붕이 있는가. 하늘 아래로 나간 칸에서는 더 뻗지 않는다.</param>
+        /// <param name="start">캐릭터 위치(x = u, y = 발 높이, z = v).</param>
+        /// <param name="radius">캐릭터에서 따라갈 가로 거리(블록).</param>
+        public CaveMap(FaceWalker walker, Func<int, int, int, bool> isCovered, Int3 start, int radius)
+        {
+            if (walker == null)
+            {
+                throw new ArgumentNullException(nameof(walker));
+            }
+
+            if (isCovered == null)
+            {
+                throw new ArgumentNullException(nameof(isCovered));
+            }
+
+            _origin = start;
+            _radius = radius;
+            _side = (radius * 2) + 1;
+            _floors = new int?[_side * _side];
+            _rock = new int[_side * _side];
+            Follow(walker, isCovered);
+            SpreadRock();
+        }
+
+        /// <summary>열 (u, v) 의 통로 바닥 높이. 이어진 통로가 아니면 null.</summary>
+        public int? FloorAt(int u, int v)
+        {
+            return TryIndex(u, v, out int index) ? _floors[index] : null;
+        }
+
+        /// <summary>열 (u, v) 를 어느 높이까지 그릴지. 실제 지면(<paramref name="surfaceHeight"/>)보다 높아지지 않는다.</summary>
+        public int DrawHeight(int u, int v, int surfaceHeight)
+        {
+            if (!TryIndex(u, v, out int index))
+            {
+                return Math.Min(surfaceHeight, _origin.Y + BackWall);
+            }
+
+            return Math.Min(surfaceHeight, _floors[index] ?? _rock[index]);
+        }
+
+        private void Follow(FaceWalker walker, Func<int, int, int, bool> isCovered)
+        {
+            if (!TryIndex(_origin.X, _origin.Z, out int first))
+            {
+                return;
+            }
+
+            var queue = new Queue<Int3>();
+            _floors[first] = _origin.Y;
+            queue.Enqueue(_origin);
+            while (queue.Count > 0)
+            {
+                Int3 current = queue.Dequeue();
+                if (!current.Equals(_origin) && !isCovered(current.X, current.Y, current.Z))
+                {
+                    continue;
+                }
+
+                foreach (Int3 step in Steps)
+                {
+                    Int3 next = current + step;
+                    if (TryIndex(next.X, next.Z, out int index)
+                        && !_floors[index].HasValue
+                        && walker.TryStand(next.X + 0.5f, next.Z + 0.5f, current.Y, out int feet))
+                    {
+                        _floors[index] = feet;
+                        queue.Enqueue(new Int3(next.X, feet, next.Z));
+                    }
+                }
+            }
+        }
+
+        // 통로에 붙은 열부터 바깥으로 퍼지며, 가까운 통로 바닥 + 뒷벽 높이를 암반 높이로 삼는다.
+        private void SpreadRock()
+        {
+            var level = new int?[_floors.Length];
+            var queue = new Queue<int>();
+            for (int i = 0; i < _floors.Length; i++)
+            {
+                if (_floors[i].HasValue)
+                {
+                    level[i] = _floors[i];
+                    queue.Enqueue(i);
+                }
+
+                _rock[i] = _origin.Y + BackWall;
+            }
+
+            while (queue.Count > 0)
+            {
+                int index = queue.Dequeue();
+                int x = index / _side;
+                int z = index % _side;
+                foreach (Int3 step in Steps)
+                {
+                    int nx = x + step.X;
+                    int nz = z + step.Z;
+                    int next = (nx * _side) + nz;
+                    if ((uint)nx < _side && (uint)nz < _side && !level[next].HasValue)
+                    {
+                        level[next] = level[index];
+                        _rock[next] = level[index].Value + BackWall;
+                        queue.Enqueue(next);
+                    }
+                }
+            }
+
+            for (int x = 0; x < _side; x++)
+            {
+                for (int z = 0; z < _side; z++)
+                {
+                    if (!_floors[(x * _side) + z].HasValue && TryFloorBehind(x, z, out int floor))
+                    {
+                        _rock[(x * _side) + z] = floor + FrontWall;
+                    }
+                }
+            }
+        }
+
+        // 이 열 바로 뒤(+u, +v)에 통로가 있으면 이 열은 앞벽이다. 여러 개면 가장 낮은 바닥에 맞춘다.
+        private bool TryFloorBehind(int x, int z, out int floor)
+        {
+            floor = int.MaxValue;
+            for (int dx = 0; dx <= BackWall; dx++)
+            {
+                for (int dz = 0; dz <= BackWall; dz++)
+                {
+                    int nx = x + dx;
+                    int nz = z + dz;
+                    if ((dx != 0 || dz != 0) && nx < _side && nz < _side && _floors[(nx * _side) + nz].HasValue)
+                    {
+                        floor = Math.Min(floor, _floors[(nx * _side) + nz].Value);
+                    }
+                }
+            }
+
+            return floor != int.MaxValue;
+        }
+
+        private bool TryIndex(int u, int v, out int index)
+        {
+            int x = u - _origin.X + _radius;
+            int z = v - _origin.Z + _radius;
+            index = (x * _side) + z;
+            return (uint)x < _side && (uint)z < _side;
+        }
+    }
+}

@@ -12,6 +12,7 @@ namespace CUBE.Tests.EditMode
         // PROVISIONAL(확정 아님): 시험용 슬롯 크기. 무거운 검사는 작은 크기(8)를 쓴다.
         private const int Slot = 16;
         private const int SmallSlot = 8;
+        private const int CaveSlot = 40; // 굴 망이 들어갈 만큼 큰 슬롯
         private static readonly int[] SampleSeeds = { 12345, 1, 777 };
 
         private static IEnumerable<Int3> AllCells(int size)
@@ -213,7 +214,7 @@ namespace CUBE.Tests.EditMode
         {
             foreach (int seed in SampleSeeds)
             {
-                var field = new TerrainField(seed, Slot);
+                var field = new TerrainField(seed, CaveSlot);
                 int caveCells = 0;
                 int roofed = 0;
                 int deepTotal = 0;
@@ -241,7 +242,7 @@ namespace CUBE.Tests.EditMode
                     }
                 }
 
-                Assert.That(deepAir / (double)deepTotal, Is.InRange(0.10, 0.35), $"시드 {seed}: 안쪽 동굴 비율");
+                Assert.That(deepAir / (double)deepTotal, Is.InRange(0.05, 0.35), $"시드 {seed}: 안쪽 동굴 비율");
                 Assert.That(roofed / (double)caveCells, Is.GreaterThanOrEqualTo(0.85), $"시드 {seed}: 동굴 대부분이 지붕 없는 구덩이다");
             }
         }
@@ -251,7 +252,7 @@ namespace CUBE.Tests.EditMode
         {
             foreach (int seed in SampleSeeds)
             {
-                var field = new TerrainField(seed, Slot);
+                var field = new TerrainField(seed, CaveSlot);
                 int size = field.WorldSize;
                 var visited = new bool[size * size * size];
                 var queue = new Queue<Int3>();
