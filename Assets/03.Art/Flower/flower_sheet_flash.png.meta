@@ -1,0 +1,1573 @@
+fileFormatVersion: 2
+guid: 8f2bc0c1120108a46ac2b1a459be44e6
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -7575090388195058410
+    second: flower_sheet_flash_0
+  - first:
+      213: 5792705179589503381
+    second: flower_sheet_flash_1
+  - first:
+      213: 8239649794403457074
+    second: flower_sheet_flash_2
+  - first:
+      213: -5481445319041488234
+    second: flower_sheet_flash_3
+  - first:
+      213: 310978964754900061
+    second: flower_sheet_flash_4
+  - first:
+      213: -7906076034376710422
+    second: flower_sheet_flash_5
+  - first:
+      213: 6941962027860340579
+    second: flower_sheet_flash_6
+  - first:
+      213: -2496554371774371480
+    second: flower_sheet_flash_7
+  - first:
+      213: 1035799246614105026
+    second: flower_sheet_flash_8
+  - first:
+      213: 6003133469597327222
+    second: flower_sheet_flash_9
+  - first:
+      213: 8145958878059205744
+    second: flower_sheet_flash_10
+  - first:
+      213: -6858940086301942461
+    second: flower_sheet_flash_11
+  - first:
+      213: 9187880509932397966
+    second: flower_sheet_flash_12
+  - first:
+      213: -2087726340829265027
+    second: flower_sheet_flash_13
+  - first:
+      213: 5126303910943577078
+    second: flower_sheet_flash_14
+  - first:
+      213: 6082682032529771711
+    second: flower_sheet_flash_15
+  - first:
+      213: 1466415202197583184
+    second: flower_sheet_flash_16
+  - first:
+      213: 4164533658784448780
+    second: flower_sheet_flash_17
+  - first:
+      213: -573602033787419321
+    second: flower_sheet_flash_18
+  - first:
+      213: 783549696878284067
+    second: flower_sheet_flash_19
+  - first:
+      213: -171811994689817987
+    second: flower_sheet_flash_20
+  - first:
+      213: 2616931960655427186
+    second: flower_sheet_flash_21
+  - first:
+      213: 6701036859934722180
+    second: flower_sheet_flash_22
+  - first:
+      213: -923313605607489563
+    second: flower_sheet_flash_23
+  - first:
+      213: -6995870682212064007
+    second: flower_sheet_flash_24
+  - first:
+      213: -7878709723752523487
+    second: flower_sheet_flash_25
+  - first:
+      213: 3908650650404750574
+    second: flower_sheet_flash_26
+  - first:
+      213: -936640827365772948
+    second: flower_sheet_flash_27
+  - first:
+      213: -8906185053521318053
+    second: flower_sheet_flash_28
+  - first:
+      213: -3651761711223640633
+    second: flower_sheet_flash_29
+  - first:
+      213: 7901480354927920449
+    second: flower_sheet_flash_30
+  - first:
+      213: 3641210642241425636
+    second: flower_sheet_flash_31
+  - first:
+      213: -3093364238977864407
+    second: flower_sheet_flash_32
+  - first:
+      213: -2315876279499161539
+    second: flower_sheet_flash_33
+  - first:
+      213: -2845425226465103596
+    second: flower_sheet_flash_34
+  - first:
+      213: -1084102010393040261
+    second: flower_sheet_flash_35
+  - first:
+      213: 5676644537551178590
+    second: flower_sheet_flash_36
+  - first:
+      213: 2506903978933986872
+    second: flower_sheet_flash_37
+  - first:
+      213: 6739490844936324317
+    second: flower_sheet_flash_38
+  - first:
+      213: -3786865458659491074
+    second: flower_sheet_flash_39
+  - first:
+      213: 6843749789898246857
+    second: flower_sheet_flash_40
+  - first:
+      213: -7110144392369946529
+    second: flower_sheet_flash_41
+  - first:
+      213: -7793651522197041688
+    second: flower_sheet_flash_42
+  - first:
+      213: -6813549212666439988
+    second: flower_sheet_flash_43
+  - first:
+      213: -7897972088558404643
+    second: flower_sheet_flash_44
+  - first:
+      213: 2514093078096742649
+    second: flower_sheet_flash_45
+  - first:
+      213: 3512346729578663238
+    second: flower_sheet_flash_46
+  - first:
+      213: 5163837465753160718
+    second: flower_sheet_flash_47
+  - first:
+      213: -5240886260516257358
+    second: flower_sheet_flash_48
+  - first:
+      213: -8955224450278136049
+    second: flower_sheet_flash_49
+  - first:
+      213: -6111897521034183837
+    second: flower_sheet_flash_50
+  - first:
+      213: 7270634445443753725
+    second: flower_sheet_flash_51
+  - first:
+      213: 7339157873589448321
+    second: flower_sheet_flash_52
+  - first:
+      213: -319210098312849297
+    second: flower_sheet_flash_53
+  - first:
+      213: 3251984459357750959
+    second: flower_sheet_flash_54
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: flower_sheet_flash_0
+      rect:
+        serializedVersion: 2
+        x: 10
+        y: 174
+        width: 37
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 61d582e2d6fdfd690800000000000000
+      internalID: -7575090388195058410
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_1
+      rect:
+        serializedVersion: 2
+        x: 66
+        y: 174
+        width: 37
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5996ff57ba2d36050800000000000000
+      internalID: 5792705179589503381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_2
+      rect:
+        serializedVersion: 2
+        x: 122
+        y: 174
+        width: 37
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 238d90d15dd195270800000000000000
+      internalID: 8239649794403457074
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_3
+      rect:
+        serializedVersion: 2
+        x: 178
+        y: 174
+        width: 37
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 69aedc6368efde3b0800000000000000
+      internalID: -5481445319041488234
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_4
+      rect:
+        serializedVersion: 2
+        x: 234
+        y: 174
+        width: 37
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d54a5d688b1d05400800000000000000
+      internalID: 310978964754900061
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_5
+      rect:
+        serializedVersion: 2
+        x: 290
+        y: 174
+        width: 37
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae64fb32cb9f74290800000000000000
+      internalID: -7906076034376710422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_6
+      rect:
+        serializedVersion: 2
+        x: 346
+        y: 174
+        width: 37
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36fadda2fadc65060800000000000000
+      internalID: 6941962027860340579
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_7
+      rect:
+        serializedVersion: 2
+        x: 402
+        y: 171
+        width: 37
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 869a0f3b6057a5dd0800000000000000
+      internalID: -2496554371774371480
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_8
+      rect:
+        serializedVersion: 2
+        x: 458
+        y: 170
+        width: 37
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2cb0d094de5ef5e00800000000000000
+      internalID: 1035799246614105026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_9
+      rect:
+        serializedVersion: 2
+        x: 514
+        y: 174
+        width: 37
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 67f5b9aa51a6f4350800000000000000
+      internalID: 6003133469597327222
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_10
+      rect:
+        serializedVersion: 2
+        x: 569
+        y: 169
+        width: 39
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07498a1c0724c0170800000000000000
+      internalID: 8145958878059205744
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_11
+      rect:
+        serializedVersion: 2
+        x: 574
+        y: 191
+        width: 18
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34d194ce45620d0a0800000000000000
+      internalID: -6858940086301942461
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_12
+      rect:
+        serializedVersion: 2
+        x: 620
+        y: 175
+        width: 49
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e856141f4a8e18f70800000000000000
+      internalID: 9187880509932397966
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_13
+      rect:
+        serializedVersion: 2
+        x: 636
+        y: 184
+        width: 11
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7345aa44f7e603e0800000000000000
+      internalID: -2087726340829265027
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_14
+      rect:
+        serializedVersion: 2
+        x: 10
+        y: 118
+        width: 37
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f3dc762f3a442740800000000000000
+      internalID: 5126303910943577078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_15
+      rect:
+        serializedVersion: 2
+        x: 66
+        y: 118
+        width: 37
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fbc8696c4170a6450800000000000000
+      internalID: 6082682032529771711
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_16
+      rect:
+        serializedVersion: 2
+        x: 122
+        y: 118
+        width: 37
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 05538346bd0c95410800000000000000
+      internalID: 1466415202197583184
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_17
+      rect:
+        serializedVersion: 2
+        x: 178
+        y: 118
+        width: 37
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c01410b4c456bc930800000000000000
+      internalID: 4164533658784448780
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_18
+      rect:
+        serializedVersion: 2
+        x: 231
+        y: 118
+        width: 40
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 745c8a54df72a08f0800000000000000
+      internalID: -573602033787419321
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_19
+      rect:
+        serializedVersion: 2
+        x: 287
+        y: 118
+        width: 40
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32d8b424c4abfda00800000000000000
+      internalID: 783549696878284067
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_20
+      rect:
+        serializedVersion: 2
+        x: 346
+        y: 118
+        width: 43
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d72bc50b6e99d9df0800000000000000
+      internalID: -171811994689817987
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_21
+      rect:
+        serializedVersion: 2
+        x: 402
+        y: 118
+        width: 41
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 276bb3cc0c5315420800000000000000
+      internalID: 2616931960655427186
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_22
+      rect:
+        serializedVersion: 2
+        x: 458
+        y: 118
+        width: 38
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 488453f358ddefc50800000000000000
+      internalID: 6701036859934722180
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_23
+      rect:
+        serializedVersion: 2
+        x: 514
+        y: 118
+        width: 37
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5effa79ea2bbf23f0800000000000000
+      internalID: -923313605607489563
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_24
+      rect:
+        serializedVersion: 2
+        x: 569
+        y: 117
+        width: 39
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f42e242eaca9ee90800000000000000
+      internalID: -6995870682212064007
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_25
+      rect:
+        serializedVersion: 2
+        x: 574
+        y: 135
+        width: 18
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 129905bdf3339a290800000000000000
+      internalID: -7878709723752523487
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_26
+      rect:
+        serializedVersion: 2
+        x: 620
+        y: 119
+        width: 49
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee48970ce015e3630800000000000000
+      internalID: 3908650650404750574
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_27
+      rect:
+        serializedVersion: 2
+        x: 636
+        y: 128
+        width: 11
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c613cba41226003f0800000000000000
+      internalID: -936640827365772948
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_28
+      rect:
+        serializedVersion: 2
+        x: 10
+        y: 62
+        width: 37
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5fe7fc71efd66480800000000000000
+      internalID: -8906185053521318053
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_29
+      rect:
+        serializedVersion: 2
+        x: 66
+        y: 62
+        width: 37
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7cd642e4216525dc0800000000000000
+      internalID: -3651761711223640633
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_30
+      rect:
+        serializedVersion: 2
+        x: 122
+        y: 62
+        width: 37
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 145c43bd482b7ad60800000000000000
+      internalID: 7901480354927920449
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_31
+      rect:
+        serializedVersion: 2
+        x: 178
+        y: 62
+        width: 37
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e01c2389cd288230800000000000000
+      internalID: 3641210642241425636
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_32
+      rect:
+        serializedVersion: 2
+        x: 234
+        y: 62
+        width: 37
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92de3de2d992215d0800000000000000
+      internalID: -3093364238977864407
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_33
+      rect:
+        serializedVersion: 2
+        x: 290
+        y: 62
+        width: 37
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3003b83bca5cdfd0800000000000000
+      internalID: -2315876279499161539
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_34
+      rect:
+        serializedVersion: 2
+        x: 346
+        y: 62
+        width: 37
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 411bc9d05d40388d0800000000000000
+      internalID: -2845425226465103596
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_35
+      rect:
+        serializedVersion: 2
+        x: 402
+        y: 62
+        width: 37
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7a6c3227fe74f0f0800000000000000
+      internalID: -1084102010393040261
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_36
+      rect:
+        serializedVersion: 2
+        x: 458
+        y: 62
+        width: 37
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e5b46e8712e77ce40800000000000000
+      internalID: 5676644537551178590
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_37
+      rect:
+        serializedVersion: 2
+        x: 514
+        y: 62
+        width: 37
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 836af5ef2ef4ac220800000000000000
+      internalID: 2506903978933986872
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_38
+      rect:
+        serializedVersion: 2
+        x: 569
+        y: 62
+        width: 39
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd44d63573b778d50800000000000000
+      internalID: 6739490844936324317
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_39
+      rect:
+        serializedVersion: 2
+        x: 620
+        y: 63
+        width: 49
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef28764dde9527bc0800000000000000
+      internalID: -3786865458659491074
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_40
+      rect:
+        serializedVersion: 2
+        x: 636
+        y: 72
+        width: 11
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ca0a869c22e9fe50800000000000000
+      internalID: 6843749789898246857
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_41
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 6
+        width: 37
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f50cd07a851b35d90800000000000000
+      internalID: -7110144392369946529
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_42
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 6
+        width: 37
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ed434cab3367d390800000000000000
+      internalID: -7793651522197041688
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_43
+      rect:
+        serializedVersion: 2
+        x: 121
+        y: 6
+        width: 37
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cc6df5f37196171a0800000000000000
+      internalID: -6813549212666439988
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_44
+      rect:
+        serializedVersion: 2
+        x: 177
+        y: 6
+        width: 37
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ddbb68f0b34c46290800000000000000
+      internalID: -7897972088558404643
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_45
+      rect:
+        serializedVersion: 2
+        x: 233
+        y: 6
+        width: 40
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f88934955ad3e220800000000000000
+      internalID: 2514093078096742649
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_46
+      rect:
+        serializedVersion: 2
+        x: 289
+        y: 6
+        width: 40
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64d8a88cdbc5eb030800000000000000
+      internalID: 3512346729578663238
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_47
+      rect:
+        serializedVersion: 2
+        x: 339
+        y: 6
+        width: 43
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0c0210e0d2a9a740800000000000000
+      internalID: 5163837465753160718
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_48
+      rect:
+        serializedVersion: 2
+        x: 397
+        y: 6
+        width: 41
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2b104b5a6b1a447b0800000000000000
+      internalID: -5240886260516257358
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_49
+      rect:
+        serializedVersion: 2
+        x: 456
+        y: 6
+        width: 38
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f07674d2fc6a8b380800000000000000
+      internalID: -8955224450278136049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_50
+      rect:
+        serializedVersion: 2
+        x: 513
+        y: 6
+        width: 37
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36bba2b369d2e2ba0800000000000000
+      internalID: -6111897521034183837
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_51
+      rect:
+        serializedVersion: 2
+        x: 568
+        y: 5
+        width: 39
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df6e464b18b76e460800000000000000
+      internalID: 7270634445443753725
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_52
+      rect:
+        serializedVersion: 2
+        x: 584
+        y: 23
+        width: 18
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18e6fc5933de9d560800000000000000
+      internalID: 7339157873589448321
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_53
+      rect:
+        serializedVersion: 2
+        x: 619
+        y: 7
+        width: 49
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6858595b10f19bf0800000000000000
+      internalID: -319210098312849297
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flower_sheet_flash_54
+      rect:
+        serializedVersion: 2
+        x: 641
+        y: 16
+        width: 11
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa60c13d2ae512d20800000000000000
+      internalID: 3251984459357750959
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      flower_sheet_flash_0: -7575090388195058410
+      flower_sheet_flash_1: 5792705179589503381
+      flower_sheet_flash_10: 8145958878059205744
+      flower_sheet_flash_11: -6858940086301942461
+      flower_sheet_flash_12: 9187880509932397966
+      flower_sheet_flash_13: -2087726340829265027
+      flower_sheet_flash_14: 5126303910943577078
+      flower_sheet_flash_15: 6082682032529771711
+      flower_sheet_flash_16: 1466415202197583184
+      flower_sheet_flash_17: 4164533658784448780
+      flower_sheet_flash_18: -573602033787419321
+      flower_sheet_flash_19: 783549696878284067
+      flower_sheet_flash_2: 8239649794403457074
+      flower_sheet_flash_20: -171811994689817987
+      flower_sheet_flash_21: 2616931960655427186
+      flower_sheet_flash_22: 6701036859934722180
+      flower_sheet_flash_23: -923313605607489563
+      flower_sheet_flash_24: -6995870682212064007
+      flower_sheet_flash_25: -7878709723752523487
+      flower_sheet_flash_26: 3908650650404750574
+      flower_sheet_flash_27: -936640827365772948
+      flower_sheet_flash_28: -8906185053521318053
+      flower_sheet_flash_29: -3651761711223640633
+      flower_sheet_flash_3: -5481445319041488234
+      flower_sheet_flash_30: 7901480354927920449
+      flower_sheet_flash_31: 3641210642241425636
+      flower_sheet_flash_32: -3093364238977864407
+      flower_sheet_flash_33: -2315876279499161539
+      flower_sheet_flash_34: -2845425226465103596
+      flower_sheet_flash_35: -1084102010393040261
+      flower_sheet_flash_36: 5676644537551178590
+      flower_sheet_flash_37: 2506903978933986872
+      flower_sheet_flash_38: 6739490844936324317
+      flower_sheet_flash_39: -3786865458659491074
+      flower_sheet_flash_4: 310978964754900061
+      flower_sheet_flash_40: 6843749789898246857
+      flower_sheet_flash_41: -7110144392369946529
+      flower_sheet_flash_42: -7793651522197041688
+      flower_sheet_flash_43: -6813549212666439988
+      flower_sheet_flash_44: -7897972088558404643
+      flower_sheet_flash_45: 2514093078096742649
+      flower_sheet_flash_46: 3512346729578663238
+      flower_sheet_flash_47: 5163837465753160718
+      flower_sheet_flash_48: -5240886260516257358
+      flower_sheet_flash_49: -8955224450278136049
+      flower_sheet_flash_5: -7906076034376710422
+      flower_sheet_flash_50: -6111897521034183837
+      flower_sheet_flash_51: 7270634445443753725
+      flower_sheet_flash_52: 7339157873589448321
+      flower_sheet_flash_53: -319210098312849297
+      flower_sheet_flash_54: 3251984459357750959
+      flower_sheet_flash_6: 6941962027860340579
+      flower_sheet_flash_7: -2496554371774371480
+      flower_sheet_flash_8: 1035799246614105026
+      flower_sheet_flash_9: 6003133469597327222
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

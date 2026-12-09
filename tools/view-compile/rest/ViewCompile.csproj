@@ -17,5 +17,7 @@
     <ProjectReference Include="../worldselect/CUBE.WorldSelect.csproj" />
     <ProjectReference Include="../inputsystem/Unity.InputSystem.csproj" />
     <Compile Include="../../../Assets/02.Scripts/DioramaTest/DioramaTestView.cs" />
+    <Compile Include="../../../Assets/02.Scripts/Player/PlayerController.cs" />
+    <Compile Include="../../../Assets/02.Scripts/Combat/*.cs" />
   </ItemGroup>
 </Project>

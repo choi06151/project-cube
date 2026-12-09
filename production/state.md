@@ -149,3 +149,31 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - 캡처: `production/evidence/20261209-startlight-grid/ground1-seed12345.png`, `ground1-topface.png`.
 - 미검증: 층 회전·벌리기 중 모습, 슬롯 진입 후 복귀, 플레이어 빌드의 셰이더 포함(Resources). Play 로 눈으로 확인.
 - 이제 안 쓰는 파일(삭제는 디렉터 결정): `Resources/StartLight/start-grid-floor.png`, `tools/pixelfx/start-grid-floor.js`.
+
+## 슬라임 전투 (2026-12-09, 브랜치 `slime-combat`, 별도 worktree `../UnityPluginTest-slime`, 커밋 안 함)
+- 기능: 평원 슬라임 + 일반 적 공통 전투 사이클. 시험 씬 `Assets/01.Scenes/SlimeCombatTestScene.unity` (WASD 이동, 좌클릭 공격, 우클릭 대시, R 다시 시작). 씬 재생성 메뉴 `CUBE/Build SlimeCombatTestScene`.
+- 검증: 빨강 `production/evidence/20261209-101518-logic-slime-red`(127 중 19 실패), `20261209-102331-logic-slime-longframe-red`(128 중 1 실패) → logic 128/128 → Unity `verify.ps1 -Batch` 종료 0, total=128 passed=128 `production/evidence/20261209-103033-project`.
+- Play 확인(Input System 이벤트 주입, 콘솔 오류 0): `production/evidence/20261209-slime/` 로그·캡처·`pose-sheet.png`, 드라이버 `driver/`.
+- PROVISIONAL: 슬라임 체력 5, 배회 0.8·접근 2.4m/s, 감지 4m·놓침 6.5m, 접근 정지 1.6m, 예고 시작 2.2m, 예고 0.7s, 도약 2.8m/0.38s/높이 0.8, 회복 1.1s, 몸 반지름 0.55. 플레이어 체력 5, 공격 피해 1·거리 1.3m·반각 70°, 반지름 0.35.
+- 미검증/미정: 사람 손의 조작감, 다른 해상도, 빌드 실행, 지형·벽, 슬라임 여러 마리. 플레이어↔슬라임 몸 충돌 없음. 대시 중 무적 여부 미정(지금은 맞음).
+- 병합 주의: `main` 작업본에 커밋 안 된 `tools/required-tests.txt`·`production/state.md` 변경이 있어, 합칠 때 두 파일은 양쪽 내용을 남긴다.
+- Notion(비공개 초안): https://app.notion.com/p/431e0826c84c818a8e68e09169b62a14
+- **2D 외형 추가(디렉터 결정 2026-12-09: 4방향 + 바닥 화살표, 3D 복셀 외형은 보존)**: 시험 씬에서 `V` 로 전환(시작은 2D). 도트 생성기 `production/art-candidates/slime/gen/slime_gen.lua` → `Assets/03.Art/Slime/*.png`. 2D·3D 모두 **후보**(채택 미정, 디렉터는 3D 제작 후 복셀화도 고민 중).
+- 2D 검증: 빨강 `production/evidence/20261209-103605-logic-slime2d-red`(137 중 8 실패) → Unity `verify.ps1 -Batch` 종료 0, total=137 passed=137 `production/evidence/20261209-104017-project`. Play·캡처 `production/evidence/20261209-slime2d/`(`sheet-telegraph.png`, `sheet-other.png`).
+- **씨앗꽃 추가(디렉터 결정 2026-12-09: 원거리형, 날아가던 씨앗은 꽃이 죽어도 계속 날아감)**: 같은 시험 씬 화면 왼쪽. `FlowerActor` + `SeedShot`/`Projectile`, 2D 도트만(3D 없음, **후보**). 공통 사이클에 후퇴(`RetreatDistance`, 슬라임은 0)와 발사체를 추가. 생성기 `production/art-candidates/flower/gen/flower_gen.lua`.
+- 씨앗꽃 검증: 빨강 `production/evidence/20261209-104649-logic-flower-red`(151 중 12 실패) → logic 151/151 `20261209-104853-logic-flower` → Unity `verify.ps1 -Batch` 종료 0, total=151 passed=151 `production/evidence/20261209-105332-project`. Play·캡처 `production/evidence/20261209-flower/`(`sheet-cycle.png`, `sheet-directions.png`, `slime-regression/`). 콘솔 오류 0.
+- 씨앗꽃 PROVISIONAL: 체력 3, 배회 0.5·접근 1.8m/s, 감지 6m·놓침 8.5m, 후퇴 거리 2.2m·최대 0.8s, 예고 시작 4.5m, 예고 0.8s, 씨앗 7m/s·사거리 6.5m·반지름 0.2, 뱉기 0.25s, 회복 1.4s, 몸 반지름 0.4.
+- 씨앗꽃 미검증/미정: 사람 손의 조작감, 다른 해상도, 빌드, 지형·벽(씨앗이 지형을 통과), 여러 마리. 적끼리·플레이어와 몸 충돌 없음(플레이어가 꽃을 통과). 대시 무적 미정.
+- 씨앗꽃 Notion(비공개 초안): https://app.notion.com/p/431e0826c84c815aa6dffdd51c11a250
+- **씨앗 쳐내기 + WASD 대시(디렉터 결정 2026-12-09)**: 공격의 타격 프레임~다음 프레임에 부채꼴(1.3m·반각 70°)에 든 씨앗은 사라진다(튕겨 나가는 표시, 반사 피해 없음). 대시는 커서가 아니라 WASD, 입력이 없으면 바라보는 방향(`PlayerMotion`·`PlayerController` 수정 — 기존 플레이어 파일이라 `main` 병합 때 함께 반영된다). 공격 조준은 그대로 커서.
+- 검증: 빨강 `production/evidence/20261209-105859-logic-deflect-dash-red`(157 중 4 실패) → Unity `verify.ps1 -Batch` 종료 0, total=157 passed=157 `production/evidence/20261209-110046-project`. Play·캡처 `production/evidence/20261209-deflect-dash/`. PROVISIONAL: 쳐내기 프레임 2~3(씨앗이 약 1.8~3.5m 일 때 누르면 성공).
+- **나뭇가지 장착·휘두르기(디렉터 요청 2026-12-09)**: 시험 씬 시작 위치 아래의 가지를 `E` 로 줍는다(`R` 은 맨손으로 초기화). 8방향 시트 `weapon_branch_swing.png`·궤적 `swing_arc.png`(`production/art-candidates/weapon/branch/gen/branch_swing_gen.lua`), 손 위치·각도는 `PlayerWeaponView`. 채택 원본 `weapon_branch.png`(+meta)는 `main` 작업본의 것을 그대로 복사했다(동일 파일). 맨 손 시트·`PlayerController` 는 바꾸지 않았다.
+- 검증: 빨강 `production/evidence/20261209-110731-logic-weapon-red`(163 중 3 실패) → Unity `verify.ps1 -Batch` 종료 0, total=163 passed=163 `production/evidence/20261209-111044-project`. Play·캡처 `production/evidence/20261209-weapon/`(`sheet-frames.png` 4방향×7자세, `sheet-play.png`), 2.1m 에서 맨손은 빗나가고 가지는 명중. 콘솔 오류 0.
+- PROVISIONAL: 맨손 1.3m/70°/피해 1, 나뭇가지 1.8m/80°/피해 1, 줍기 거리 1.2m, 줍기 키 E. 미정: 내구도·소모, 내려놓기, 가지 전용 속도. 무기 손 위치는 현재 플레이어 시트 기준(시트가 바뀌면 다시 잰다).
+- 나뭇가지 Notion(비공개 초안): https://app.notion.com/p/431e0826c84c81798f82cbfd81580042
+
+## 19. `slime-combat` → `main` 병합 (2026-12-09, 디렉터 요청)
+- 위 "슬라임 전투" 절의 "커밋 안 함"·"병합 주의"는 이 병합으로 해소됐다. 충돌은 `state.md`·`required-tests.txt` 두 곳이며 양쪽 내용을 남겼다.
+- 병합 결과 검증: logic 168/168 `production/evidence/20261209-111424-logic-merge-slime`, view-compile PASS, `verify.ps1 -Batch` 종료 0 total=168 passed=168 failed=0 `production/evidence/20261209-111436-project`.
+- 미검증: 병합 뒤 Play 화면·콘솔(원본 에디터가 닫혀 있음). 재검증: `WorldSelectScene`, `SlimeCombatTestScene` 을 Play.
+- 원격 푸시는 하지 않았다.

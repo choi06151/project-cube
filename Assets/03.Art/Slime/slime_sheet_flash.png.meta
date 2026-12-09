@@ -1,0 +1,1599 @@
+fileFormatVersion: 2
+guid: b9b07d61209c9b440a9f5b5b97d871d6
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -7059411561596080057
+    second: slime_sheet_flash_0
+  - first:
+      213: 2782977635714949093
+    second: slime_sheet_flash_1
+  - first:
+      213: -4168076791013828534
+    second: slime_sheet_flash_2
+  - first:
+      213: 2657108524501167227
+    second: slime_sheet_flash_3
+  - first:
+      213: 1803105179638829619
+    second: slime_sheet_flash_4
+  - first:
+      213: -8149826273442547466
+    second: slime_sheet_flash_5
+  - first:
+      213: -4115738573690997591
+    second: slime_sheet_flash_6
+  - first:
+      213: 7677841103055120968
+    second: slime_sheet_flash_7
+  - first:
+      213: 7463036023988279392
+    second: slime_sheet_flash_8
+  - first:
+      213: -3575269719747815482
+    second: slime_sheet_flash_9
+  - first:
+      213: 2186490157496662832
+    second: slime_sheet_flash_10
+  - first:
+      213: -4861903351990809756
+    second: slime_sheet_flash_11
+  - first:
+      213: -827181530443386819
+    second: slime_sheet_flash_12
+  - first:
+      213: -620313644921024029
+    second: slime_sheet_flash_13
+  - first:
+      213: -9087723915193416098
+    second: slime_sheet_flash_14
+  - first:
+      213: -4563464684099924870
+    second: slime_sheet_flash_15
+  - first:
+      213: 1414213199747704044
+    second: slime_sheet_flash_16
+  - first:
+      213: -5025589996277623902
+    second: slime_sheet_flash_17
+  - first:
+      213: 5873233446366215259
+    second: slime_sheet_flash_18
+  - first:
+      213: -525025011989694442
+    second: slime_sheet_flash_19
+  - first:
+      213: 483844370712957554
+    second: slime_sheet_flash_20
+  - first:
+      213: -5172679039181911449
+    second: slime_sheet_flash_21
+  - first:
+      213: 2716234357686078804
+    second: slime_sheet_flash_22
+  - first:
+      213: 6549905349062678036
+    second: slime_sheet_flash_23
+  - first:
+      213: 4190106813287666300
+    second: slime_sheet_flash_24
+  - first:
+      213: -2245169327490234007
+    second: slime_sheet_flash_25
+  - first:
+      213: 8600601926360149834
+    second: slime_sheet_flash_26
+  - first:
+      213: -218229272922244788
+    second: slime_sheet_flash_27
+  - first:
+      213: 8987730544181205182
+    second: slime_sheet_flash_28
+  - first:
+      213: 5142825617196684703
+    second: slime_sheet_flash_29
+  - first:
+      213: -1773961823067278256
+    second: slime_sheet_flash_30
+  - first:
+      213: 4370878376468407797
+    second: slime_sheet_flash_31
+  - first:
+      213: -5322911519970504069
+    second: slime_sheet_flash_32
+  - first:
+      213: -1183887255446861592
+    second: slime_sheet_flash_33
+  - first:
+      213: -5816849796231995154
+    second: slime_sheet_flash_34
+  - first:
+      213: 2272511569924815196
+    second: slime_sheet_flash_35
+  - first:
+      213: 302267426921750148
+    second: slime_sheet_flash_36
+  - first:
+      213: -263933727813798909
+    second: slime_sheet_flash_37
+  - first:
+      213: -6865732919425449777
+    second: slime_sheet_flash_38
+  - first:
+      213: -9214808528792284640
+    second: slime_sheet_flash_39
+  - first:
+      213: -8403377231315731745
+    second: slime_sheet_flash_40
+  - first:
+      213: -7672129276390700027
+    second: slime_sheet_flash_41
+  - first:
+      213: 6226935896201213521
+    second: slime_sheet_flash_42
+  - first:
+      213: 7303065977914309765
+    second: slime_sheet_flash_43
+  - first:
+      213: 8364669830455425453
+    second: slime_sheet_flash_44
+  - first:
+      213: -5865163646061716231
+    second: slime_sheet_flash_45
+  - first:
+      213: 4129423150657641846
+    second: slime_sheet_flash_46
+  - first:
+      213: -8526892624609720858
+    second: slime_sheet_flash_47
+  - first:
+      213: 6603948443440332523
+    second: slime_sheet_flash_48
+  - first:
+      213: 8945224856901648517
+    second: slime_sheet_flash_49
+  - first:
+      213: 1831238446061852225
+    second: slime_sheet_flash_50
+  - first:
+      213: 7225936254624258403
+    second: slime_sheet_flash_51
+  - first:
+      213: 3317391691558483667
+    second: slime_sheet_flash_52
+  - first:
+      213: -8040561202461476915
+    second: slime_sheet_flash_53
+  - first:
+      213: -8376663739031679468
+    second: slime_sheet_flash_54
+  - first:
+      213: 3175141651306295095
+    second: slime_sheet_flash_55
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: slime_sheet_flash_0
+      rect:
+        serializedVersion: 2
+        x: 12
+        y: 174
+        width: 32
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 740b7cb469ee70e90800000000000000
+      internalID: -7059411561596080057
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_1
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 174
+        width: 34
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ef55a23a6f1f9620800000000000000
+      internalID: 2782977635714949093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_2
+      rect:
+        serializedVersion: 2
+        x: 126
+        y: 174
+        width: 28
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a481213fd340826c0800000000000000
+      internalID: -4168076791013828534
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_3
+      rect:
+        serializedVersion: 2
+        x: 179
+        y: 174
+        width: 34
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7ced840022ffd420800000000000000
+      internalID: 2657108524501167227
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_4
+      rect:
+        serializedVersion: 2
+        x: 233
+        y: 174
+        width: 38
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3321a0d8b9ae50910800000000000000
+      internalID: 1803105179638829619
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_5
+      rect:
+        serializedVersion: 2
+        x: 289
+        y: 174
+        width: 38
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f8bf461f2006ee80800000000000000
+      internalID: -8149826273442547466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_6
+      rect:
+        serializedVersion: 2
+        x: 350
+        y: 174
+        width: 28
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a476c6c295f1e6c0800000000000000
+      internalID: -4115738573690997591
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_7
+      rect:
+        serializedVersion: 2
+        x: 395
+        y: 174
+        width: 50
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 84a6e75edcb2d8a60800000000000000
+      internalID: 7677841103055120968
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_8
+      rect:
+        serializedVersion: 2
+        x: 453
+        y: 174
+        width: 46
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 068d3c319b7029760800000000000000
+      internalID: 7463036023988279392
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_9
+      rect:
+        serializedVersion: 2
+        x: 513
+        y: 174
+        width: 38
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6c7983ae127126ec0800000000000000
+      internalID: -3575269719747815482
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_10
+      rect:
+        serializedVersion: 2
+        x: 568
+        y: 174
+        width: 42
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03bf976b639f75e10800000000000000
+      internalID: 2186490157496662832
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_11
+      rect:
+        serializedVersion: 2
+        x: 619
+        y: 174
+        width: 47
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46b8e4c29ac078cb0800000000000000
+      internalID: -4861903351990809756
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_12
+      rect:
+        serializedVersion: 2
+        x: 637
+        y: 191
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d307829d7c24584f0800000000000000
+      internalID: -827181530443386819
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_13
+      rect:
+        serializedVersion: 2
+        x: 666
+        y: 177
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e19729c6043467f0800000000000000
+      internalID: -620313644921024029
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_14
+      rect:
+        serializedVersion: 2
+        x: 12
+        y: 118
+        width: 36
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e56031a7f3be1e180800000000000000
+      internalID: -9087723915193416098
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_15
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 118
+        width: 38
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7c0f2f4c015ba0c0800000000000000
+      internalID: -4563464684099924870
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_16
+      rect:
+        serializedVersion: 2
+        x: 126
+        y: 118
+        width: 32
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce461af896b40a310800000000000000
+      internalID: 1414213199747704044
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_17
+      rect:
+        serializedVersion: 2
+        x: 178
+        y: 118
+        width: 41
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2a39d1d6684814ab0800000000000000
+      internalID: -5025589996277623902
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_18
+      rect:
+        serializedVersion: 2
+        x: 232
+        y: 118
+        width: 47
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5cf995a3bae18150800000000000000
+      internalID: 5873233446366215259
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_19
+      rect:
+        serializedVersion: 2
+        x: 288
+        y: 118
+        width: 47
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 618b826888cb6b8f0800000000000000
+      internalID: -525025011989694442
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_20
+      rect:
+        serializedVersion: 2
+        x: 349
+        y: 118
+        width: 38
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2721be244e5f6b600800000000000000
+      internalID: 483844370712957554
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_21
+      rect:
+        serializedVersion: 2
+        x: 395
+        y: 118
+        width: 54
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 76a0474e1d3f638b0800000000000000
+      internalID: -5172679039181911449
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_22
+      rect:
+        serializedVersion: 2
+        x: 453
+        y: 118
+        width: 50
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45d0790d1c002b520800000000000000
+      internalID: 2716234357686078804
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_23
+      rect:
+        serializedVersion: 2
+        x: 513
+        y: 118
+        width: 42
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 416df4b4630f5ea50800000000000000
+      internalID: 6549905349062678036
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_24
+      rect:
+        serializedVersion: 2
+        x: 568
+        y: 118
+        width: 44
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7294f052ff362a30800000000000000
+      internalID: 4190106813287666300
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_25
+      rect:
+        serializedVersion: 2
+        x: 619
+        y: 118
+        width: 47
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 969875e546e87d0e0800000000000000
+      internalID: -2245169327490234007
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_26
+      rect:
+        serializedVersion: 2
+        x: 637
+        y: 135
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a4fac3352e97b5770800000000000000
+      internalID: 8600601926360149834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_27
+      rect:
+        serializedVersion: 2
+        x: 666
+        y: 121
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c49b0ebe1a1b8fcf0800000000000000
+      internalID: -218229272922244788
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_28
+      rect:
+        serializedVersion: 2
+        x: 12
+        y: 62
+        width: 32
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb859d69f45dabc70800000000000000
+      internalID: 8987730544181205182
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_29
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 62
+        width: 34
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f9599c6a6acfe5740800000000000000
+      internalID: 5142825617196684703
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_30
+      rect:
+        serializedVersion: 2
+        x: 126
+        y: 62
+        width: 28
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 05478faee1f9167e0800000000000000
+      internalID: -1773961823067278256
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_31
+      rect:
+        serializedVersion: 2
+        x: 179
+        y: 62
+        width: 34
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f5e5d9b9ba78ac30800000000000000
+      internalID: 4370878376468407797
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_32
+      rect:
+        serializedVersion: 2
+        x: 233
+        y: 62
+        width: 38
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b72d251bc283126b0800000000000000
+      internalID: -5322911519970504069
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_33
+      rect:
+        serializedVersion: 2
+        x: 289
+        y: 62
+        width: 38
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e84afc40dcf19fe0800000000000000
+      internalID: -1183887255446861592
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_34
+      rect:
+        serializedVersion: 2
+        x: 350
+        y: 62
+        width: 28
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee0e9c7ede5664fa0800000000000000
+      internalID: -5816849796231995154
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_35
+      rect:
+        serializedVersion: 2
+        x: 395
+        y: 62
+        width: 50
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c5975598b35998f10800000000000000
+      internalID: 2272511569924815196
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_36
+      rect:
+        serializedVersion: 2
+        x: 453
+        y: 62
+        width: 46
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48e97d09f9ed13400800000000000000
+      internalID: 302267426921750148
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_37
+      rect:
+        serializedVersion: 2
+        x: 513
+        y: 62
+        width: 38
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 304f9654ca1565cf0800000000000000
+      internalID: -263933727813798909
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_38
+      rect:
+        serializedVersion: 2
+        x: 568
+        y: 62
+        width: 42
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc0c0f6394408b0a0800000000000000
+      internalID: -6865732919425449777
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_39
+      rect:
+        serializedVersion: 2
+        x: 619
+        y: 62
+        width: 47
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0229818177c6e1080800000000000000
+      internalID: -9214808528792284640
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_40
+      rect:
+        serializedVersion: 2
+        x: 637
+        y: 79
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fdaf1dd5ee4316b80800000000000000
+      internalID: -8403377231315731745
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_41
+      rect:
+        serializedVersion: 2
+        x: 666
+        y: 65
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50c8bd1621f178590800000000000000
+      internalID: -7672129276390700027
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_42
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 6
+        width: 36
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 156b334b4358a6650800000000000000
+      internalID: 6226935896201213521
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_43
+      rect:
+        serializedVersion: 2
+        x: 63
+        y: 6
+        width: 38
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58cb2d840d3b95560800000000000000
+      internalID: 7303065977914309765
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_44
+      rect:
+        serializedVersion: 2
+        x: 122
+        y: 6
+        width: 32
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da9f8b394e6451470800000000000000
+      internalID: 8364669830455425453
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_45
+      rect:
+        serializedVersion: 2
+        x: 173
+        y: 6
+        width: 41
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fcd4f62db0ca9ea0800000000000000
+      internalID: -5865163646061716231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_46
+      rect:
+        serializedVersion: 2
+        x: 225
+        y: 6
+        width: 47
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 67d19361a78ae4930800000000000000
+      internalID: 4129423150657641846
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_47
+      rect:
+        serializedVersion: 2
+        x: 281
+        y: 6
+        width: 47
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e54d38d5546aa980800000000000000
+      internalID: -8526892624609720858
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_48
+      rect:
+        serializedVersion: 2
+        x: 341
+        y: 6
+        width: 38
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bee314ebe10f5ab50800000000000000
+      internalID: 6603948443440332523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_49
+      rect:
+        serializedVersion: 2
+        x: 391
+        y: 6
+        width: 54
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5800e9f0d92d32c70800000000000000
+      internalID: 8945224856901648517
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_50
+      rect:
+        serializedVersion: 2
+        x: 449
+        y: 6
+        width: 50
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1461e841aadd96910800000000000000
+      internalID: 1831238446061852225
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_51
+      rect:
+        serializedVersion: 2
+        x: 509
+        y: 6
+        width: 42
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 369de7a2dbea74460800000000000000
+      internalID: 7225936254624258403
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_52
+      rect:
+        serializedVersion: 2
+        x: 564
+        y: 6
+        width: 44
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d6fc2cca2eb90e20800000000000000
+      internalID: 3317391691558483667
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_53
+      rect:
+        serializedVersion: 2
+        x: 622
+        y: 6
+        width: 47
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc7fe74ef203a6090800000000000000
+      internalID: -8040561202461476915
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_54
+      rect:
+        serializedVersion: 2
+        x: 644
+        y: 23
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 41e0f18f5bc10cb80800000000000000
+      internalID: -8376663739031679468
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slime_sheet_flash_55
+      rect:
+        serializedVersion: 2
+        x: 615
+        y: 9
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 73fa8ad528e501c20800000000000000
+      internalID: 3175141651306295095
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      slime_sheet_flash_0: -7059411561596080057
+      slime_sheet_flash_1: 2782977635714949093
+      slime_sheet_flash_10: 2186490157496662832
+      slime_sheet_flash_11: -4861903351990809756
+      slime_sheet_flash_12: -827181530443386819
+      slime_sheet_flash_13: -620313644921024029
+      slime_sheet_flash_14: -9087723915193416098
+      slime_sheet_flash_15: -4563464684099924870
+      slime_sheet_flash_16: 1414213199747704044
+      slime_sheet_flash_17: -5025589996277623902
+      slime_sheet_flash_18: 5873233446366215259
+      slime_sheet_flash_19: -525025011989694442
+      slime_sheet_flash_2: -4168076791013828534
+      slime_sheet_flash_20: 483844370712957554
+      slime_sheet_flash_21: -5172679039181911449
+      slime_sheet_flash_22: 2716234357686078804
+      slime_sheet_flash_23: 6549905349062678036
+      slime_sheet_flash_24: 4190106813287666300
+      slime_sheet_flash_25: -2245169327490234007
+      slime_sheet_flash_26: 8600601926360149834
+      slime_sheet_flash_27: -218229272922244788
+      slime_sheet_flash_28: 8987730544181205182
+      slime_sheet_flash_29: 5142825617196684703
+      slime_sheet_flash_3: 2657108524501167227
+      slime_sheet_flash_30: -1773961823067278256
+      slime_sheet_flash_31: 4370878376468407797
+      slime_sheet_flash_32: -5322911519970504069
+      slime_sheet_flash_33: -1183887255446861592
+      slime_sheet_flash_34: -5816849796231995154
+      slime_sheet_flash_35: 2272511569924815196
+      slime_sheet_flash_36: 302267426921750148
+      slime_sheet_flash_37: -263933727813798909
+      slime_sheet_flash_38: -6865732919425449777
+      slime_sheet_flash_39: -9214808528792284640
+      slime_sheet_flash_4: 1803105179638829619
+      slime_sheet_flash_40: -8403377231315731745
+      slime_sheet_flash_41: -7672129276390700027
+      slime_sheet_flash_42: 6226935896201213521
+      slime_sheet_flash_43: 7303065977914309765
+      slime_sheet_flash_44: 8364669830455425453
+      slime_sheet_flash_45: -5865163646061716231
+      slime_sheet_flash_46: 4129423150657641846
+      slime_sheet_flash_47: -8526892624609720858
+      slime_sheet_flash_48: 6603948443440332523
+      slime_sheet_flash_49: 8945224856901648517
+      slime_sheet_flash_5: -8149826273442547466
+      slime_sheet_flash_50: 1831238446061852225
+      slime_sheet_flash_51: 7225936254624258403
+      slime_sheet_flash_52: 3317391691558483667
+      slime_sheet_flash_53: -8040561202461476915
+      slime_sheet_flash_54: -8376663739031679468
+      slime_sheet_flash_55: 3175141651306295095
+      slime_sheet_flash_6: -4115738573690997591
+      slime_sheet_flash_7: 7677841103055120968
+      slime_sheet_flash_8: 7463036023988279392
+      slime_sheet_flash_9: -3575269719747815482
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

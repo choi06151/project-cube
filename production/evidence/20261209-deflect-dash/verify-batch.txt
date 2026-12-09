@@ -1,0 +1,16 @@
+[verify] Unity 배치 실행 시작 (복사본: C:\Users\choi0\AppData\Local\cube-batch\UnityPluginTest-slime)
+
+Check            Status  Detail                                                                                                                                                                         
+-----            ------  ------                                                                                                                                                                         
+project          PASS    root=C:\Users\choi0\Desktop\Projects\UnityPluginTest-slime unity=6000.3.22f1                                                                                                   
+editor-install   PASS    C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Unity.exe                                                                                                                 
+editor-open      PASS    이 프로젝트를 연 에디터 pid=4620 (프로젝트 잠김: 배치 실행은 복사본 사용)                                                                                                                                
+unity-mcp        NOT_RUN MCP 도구 노출·인스턴스 연결은 에이전트가 실행 시 조회: list_instances 의 projectPath 를 -McpProjectPath 로 전달 (docs/harness/verification.md)                                                           
+tests-discovered PASS    테스트 어셈블리 1개, 케이스 157개                                                                                                                                                          
+unity-tests      PASS    total=157 passed=157 failed=0 skipped=0 inconclusive=0 unityExit=0 reason=ok xml=C:\Users\choi0\Desktop\Projects\UnityPluginTest-slime\production\evidence\20261209-110046-proj
+                         ect\results.xml                                                                                                                                                                
+evidence         PASS    C:\Users\choi0\Desktop\Projects\UnityPluginTest-slime\production\evidence\20261209-110046-project                                                                              
+
+
+
+[verify] exit=0 (0=전부 PASS, 1=FAIL, 2=미연결/미실행/일부 미실행, 3=NO_TESTS)
