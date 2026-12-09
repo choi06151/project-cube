@@ -8,7 +8,7 @@ namespace CUBE.WorldSelect
     /// 월드 선택 확인 장면의 진행자. 시드로 만든 지형을 3×3×3 큐브로 보여 주고 층을 돌려 본다. 슬롯을 클릭하면 같은 큐브로 다가가 탐험한다.
     /// 확인용 도구이며 게임 화면이 아니다. 하는 일은 단계(<see cref="WorldSelectMode"/>) 전환, 선택 층·시드 관리, 키 입력 연결뿐이고
     /// 배치 계산은 <see cref="CubePlacement"/>, 화면 배치·회전 연출은 <see cref="CubeRig"/>, 마우스 끌기는 <see cref="CubeDragController"/>,
-    /// 카메라·조명은 <see cref="WorldSelectCamera"/>, 글자·버튼은 <see cref="WorldSelectHud"/>, 시작 빛은 <see cref="StartLightView"/> 가 맡는다.
+    /// 카메라·조명은 <see cref="WorldSelectCamera"/>, 글자·버튼은 <see cref="WorldSelectHud"/>, 시작 빛은 <see cref="StartLightView"/>, 틈의 빛기둥은 <see cref="SeamVeilView"/> 가 맡는다.
     /// </summary>
     public sealed class WorldSelectView : MonoBehaviour
     {
@@ -39,6 +39,7 @@ namespace CUBE.WorldSelect
         private CubeDragController _drag;
         private WorldSelectCamera _cameraRig;
         private StartLightView _startLightView;
+        private SeamVeilView _seamVeil;
         private CubeTerrainRenderer _terrainRenderer;
         private TerrainField _terrain;
         private StartLight _startLightData = StartLight.ForSeed(TestWorldSeed);
@@ -65,7 +66,8 @@ namespace CUBE.WorldSelect
 
             _rig = new CubeRig(transform, _explodedSpacing);
             _terrainRenderer = new CubeTerrainRenderer(_rig.Slots);
-            _startLightView = new StartLightView();
+            _startLightView = new StartLightView(_rig.Slots, _terrainRenderer);
+            _seamVeil = new SeamVeilView(_rig.Slots);
 
             _drag = new CubeDragController(camera, transform, _rig);
             _drag.Clicked += EnterSlot;
@@ -86,12 +88,14 @@ namespace CUBE.WorldSelect
             _explorer?.Dispose();
             _terrainRenderer?.Dispose();
             _startLightView?.Dispose();
+            _seamVeil?.Dispose();
         }
 
         private void Update()
         {
             FitCamera();
-            UpdateStartLight();
+            _startLightView.Show(_startLightData.Cell, _rig.PositionOf(_startLightData.Cell));
+            _seamVeil.Tick();
             if (_mode != WorldSelectMode.Overview)
             {
                 UpdateZoomMode(Keyboard.current);
@@ -159,12 +163,6 @@ namespace CUBE.WorldSelect
             }
 
             _cameraRig.FitOverview(_rig.Spacing);
-        }
-
-        // 빛 칸 위(월드 좌표)에 떠 있는 발광 구. 슬롯 배치와 무관하게 위치가 고정이다.
-        private void UpdateStartLight()
-        {
-            _startLightView?.Show(_startLightData.Cell, _rig.PositionOf(_startLightData.Cell));
         }
 
         // 슬롯의 바깥면을 클릭하면 카메라가 같은 큐브로 다가가며, 클릭한 면이 바닥이 되도록 돌아간다.

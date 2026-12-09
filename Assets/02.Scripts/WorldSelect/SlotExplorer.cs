@@ -13,15 +13,15 @@ namespace CUBE.WorldSelect
     /// </summary>
     public sealed class SlotExplorer : IDisposable
     {
-        // PROVISIONAL(확정 아님): 시험용 수치. 캐릭터 약 1블록, 화면 반높이 기본 60블록(디렉터 요청으로 계속 멀리).
-        // 디렉터 결정(2026-12-08, 임시): 슬롯 한 변(16블록)을 약 30초에 건넌다 → 0.53블록/초. 체감은 Unity 에서 확인 후 재조정.
-        // 캐릭터 크기 배율(블록 1칸 기준 1). 카메라가 멀어져 월드가 넓어 보이도록 작게 둔다.
-        private const float HeroScale = 0.6f;
-        private const float SlotCrossSeconds = 30f;
+        // PROVISIONAL(확정 아님): 시험용 수치. 캐릭터 약 PropScale(2)블록, 화면 반높이 기본은 캐릭터의 10배(디렉터 요청 2026-12-09: 더 가까이).
+        // 디렉터 결정(2026-12-09, 임시): 걷기를 2배로 올려 슬롯 한 변을 약 15초에 건넌다(이전 30초).
+        // 캐릭터 크기(블록). 나무·장식과 같은 배율이다.
+        private const float HeroScale = DetailWorld.PropScale;
+        private const float SlotCrossSeconds = 15f;
 
-        private const float DefaultViewHalfHeight = 60f;
-        private const float MinViewHalfHeight = 30f;
-        private const float MaxViewHalfHeight = 100f;
+        private const float DefaultViewHalfHeight = 10f * DetailWorld.PropScale;
+        private const float MinViewHalfHeight = 6f * DetailWorld.PropScale;
+        private const float MaxViewHalfHeight = 60f;
 
         // PROVISIONAL(확정 아님): 56px 시트의 캐릭터(약 48px)가 약 1블록 높이가 되도록 한다. 발 피벗은 시트 아래에서 6px.
         private const float SheetPixelsPerBlock = 48f;
@@ -32,7 +32,7 @@ namespace CUBE.WorldSelect
         private const int WalkFrames = 8;
 
         /// <summary>진입 연출이 시작되는 화면 반높이(블록).</summary>
-        public const float ArrivalViewHalfHeight = 110f;
+        public const float ArrivalViewHalfHeight = 22f * DetailWorld.PropScale;
 
         private readonly TerrainField _terrain;
         private readonly CubePlacement _placement;
@@ -302,12 +302,12 @@ namespace CUBE.WorldSelect
         {
             if (keyboard.qKey.isPressed)
             {
-                ViewHalfHeight = Mathf.Max(MinViewHalfHeight, ViewHalfHeight - (12f * deltaTime));
+                ViewHalfHeight = Mathf.Max(MinViewHalfHeight, ViewHalfHeight - (12f * DetailWorld.PropScale * deltaTime));
             }
 
             if (keyboard.eKey.isPressed)
             {
-                ViewHalfHeight = Mathf.Min(MaxViewHalfHeight, ViewHalfHeight + (12f * deltaTime));
+                ViewHalfHeight = Mathf.Min(MaxViewHalfHeight, ViewHalfHeight + (12f * DetailWorld.PropScale * deltaTime));
             }
 
             float horizontal = (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed ? 1f : 0f)

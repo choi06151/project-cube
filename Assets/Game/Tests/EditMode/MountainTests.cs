@@ -6,8 +6,8 @@ using NUnit.Framework;
 namespace CUBE.Tests.EditMode
 {
     /// <summary>
-    /// 특수 지형 "산": 큐브 바깥면 일부(슬롯 면 4개 중 약 1개)에서 상자 밖으로 솟은 봉우리, 그중 하나가 에베레스트(가장 높음).
-    /// 산은 원본 슬롯 면에 붙어 있어서 층을 돌려도 함께 움직이고 계속 바깥을 향한다.
+    /// 상자 밖으로 솟은 산(능선)과 그중 가장 높은 봉우리 에베레스트.
+    /// 산은 원본 지형의 일부라서 층을 돌려도 함께 움직이고 계속 바깥을 향한다.
     /// </summary>
     public class MountainTests
     {
@@ -83,37 +83,6 @@ namespace CUBE.Tests.EditMode
         }
 
         [Test]
-        public void AboutOneInFourSlotFaces_HasAMountain()
-        {
-            int mountains = 0;
-            int total = 0;
-            foreach (int seed in Seeds)
-            {
-                foreach (Face face in OuterSlotFaces(new TerrainField(seed, Slot)))
-                {
-                    mountains += face.Height > 0 ? 1 : 0;
-                    total++;
-                }
-            }
-
-            double ratio = (double)mountains / total;
-            Assert.That(ratio, Is.InRange(0.15, 0.40), $"{mountains}/{total}");
-        }
-
-        [Test]
-        public void NormalMountains_AreLowerThanEverest_ButStillPoke_OutOfTheBox()
-        {
-            var field = new TerrainField(12345, Slot);
-            foreach (Face face in OuterSlotFaces(field))
-            {
-                if (face.Height > 0 && face.Height != field.EverestHeight)
-                {
-                    Assert.That(face.Height, Is.InRange(Slot / 8, (Slot * 2) / 5), "보통 산은 슬롯 변의 1/8 ~ 2/5");
-                }
-            }
-        }
-
-        [Test]
         public void MountainPeak_StandsOutsideTheBox_AtItsHeight()
         {
             foreach (int seed in Seeds)
@@ -178,21 +147,21 @@ namespace CUBE.Tests.EditMode
         }
 
         [Test]
-        public void Mountain_IsSolid_FromTheGroundUpToThePeak_WithoutGaps()
+        public void Everest_IsSolid_FromTheGroundUpToThePeak_WithoutGaps()
         {
-            var field = new TerrainField(12345, Slot);
-            foreach (Face face in OuterSlotFaces(field))
+            foreach (int seed in Seeds)
             {
-                if (face.Height == 0)
+                var field = new TerrainField(seed, Slot);
+                Int3 peak = field.EverestPeak;
+                int last = field.WorldSize - 1;
+                var outward = new Int3(
+                    peak.X == 0 ? -1 : peak.X == last ? 1 : 0,
+                    peak.Y == 0 ? -1 : peak.Y == last ? 1 : 0,
+                    peak.Z == 0 ? -1 : peak.Z == last ? 1 : 0);
+                for (int d = 0; d <= field.EverestHeight; d++)
                 {
-                    continue;
-                }
-
-                int u = (OtherCoordinate(face.SlotOrigin, face.Normal, 0) * Slot) + (Slot / 2);
-                int v = (OtherCoordinate(face.SlotOrigin, face.Normal, 1) * Slot) + (Slot / 2);
-                for (int depth = -(face.Height - 2); depth <= 1; depth++)
-                {
-                    Assert.IsTrue(field.IsSolid(CellOnFace(field, face.Normal, u, v, depth)), $"{face.SlotOrigin} {face.Normal} 깊이 {depth}");
+                    var cell = new Int3(peak.X + (outward.X * d), peak.Y + (outward.Y * d), peak.Z + (outward.Z * d));
+                    Assert.IsTrue(field.IsSolid(cell), $"seed {seed}: 높이 {d}");
                 }
             }
         }

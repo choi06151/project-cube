@@ -70,10 +70,10 @@ namespace CUBE.Tests.EditMode
                 }
             }
 
-            // 한 칸을 넘는 단차(걸어 오를 수 없는 곳)는 전체의 일부다.
+            // 한 칸을 넘는 단차(걸어 오를 수 없는 곳)는 전체의 일부다. 험한 슬롯의 절벽과 산 비탈은 의도한 것이다.
             int columns = surface.Width * surface.Width;
-            Assert.Less(steps, columns / 10, $"한 칸 넘는 단차 {steps}/{columns}");
-            Assert.Less(big, columns / 20, $"두 칸 넘는 단차 {big}/{columns}"); // 산 비탈은 가파르다(특수 지형)
+            Assert.Less(steps, columns / 7, $"한 칸 넘는 단차 {steps}/{columns}");
+            Assert.Less(big, columns / 12, $"두 칸 넘는 단차 {big}/{columns}");
         }
 
         [Test]

@@ -51,6 +51,9 @@ namespace CUBE.World
         /// <summary>읽을 수 있는 가장 높은 층 + 1. 상자 위로 솟은 산(에베레스트)까지 포함한다.</summary>
         public int MaxHeight { get; }
 
+        /// <summary>지면 높이가 이 값을 넘는 열은 높은 능선이라 바위다.</summary>
+        public int RockHeight => Width + _terrain.RockRise;
+
         /// <summary>슬롯 한 변의 블록 수.</summary>
         public int SlotWidth { get; }
 

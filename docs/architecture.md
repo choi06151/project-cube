@@ -35,6 +35,7 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `WorldSelectCamera` | 큐브 맞춤, 줌인·줌아웃, 상세 지면 시점과 조명 전환 |
 | `WorldSelectHud` | IMGUI 글자·시험 버튼·흰색 페이드 (`WorldSelectHudState` 로 값을 받음) |
 | `StartLightView` | 월드 칸에 고정된 시작 빛 표시 |
+| `SeamVeilView` | 슬롯 사이 틈에서 올라오는 빛기둥(슬롯의 자식) |
 | `CubeTerrainRenderer` | `TerrainField` 를 슬롯별 메시로 그림 |
 | `SlotExplorer`, `DetailWorld` | 확대 화면의 캐릭터 이동·카메라 중심, 상세 지면 메시·장식 |
 

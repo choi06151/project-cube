@@ -12,23 +12,33 @@ namespace CUBE.WorldSelect
     /// </summary>
     public sealed class CubeTerrainRenderer : IDisposable
     {
-        private const int ShadeCount = 3;
+        // 팔레트 번호. 풀 윗면은 지면 높이(골짜기 → 능선)로 나눠 멀리서도 지형의 흐름이 읽히게 한다.
+        private const int ValleyGrass = 0;
+        private const int PlainGrass = 1;
+        private const int SlopeGrass = 2;
+        private const int RidgeGrass = 3;
+        private const int SoilColor = 4;
+        private const int StoneColor = 5;
+        private const int RockColor = 6;
 
-        // 슬롯 사이 이음매(레퍼런스 큐브의 홈) 색: 팔레트 마지막 칸.
-        private const int SeamColor = 12;
-        private const int SnowColor = 13;
+        private const int SnowColor = 7;
 
         // 에베레스트 높이의 이 백분율보다 위는 눈 색. PROVISIONAL(확정 아님).
         private const int SnowLinePercent = 55;
 
-        // PROVISIONAL(확정 아님): 깊이로 고르는 파스텔 시험 색. 순서: 봉우리 바위, 풀, 흙, 깊은 돌 × 명도 3.
+        // 지면 아래 이 칸 수까지의 옆면은 흙, 더 깊으면 돌. PROVISIONAL(확정 아님).
+        private const int SoilDepth = 3;
+
+        // PROVISIONAL(확정 아님): 비교용 시험 색.
         private static readonly Color[] Palette =
         {
-            new(0.82f, 0.80f, 0.88f), new(0.78f, 0.77f, 0.86f), new(0.86f, 0.84f, 0.92f),
-            new(0.66f, 0.84f, 0.52f), new(0.60f, 0.80f, 0.50f), new(0.70f, 0.86f, 0.56f),
-            new(0.80f, 0.66f, 0.52f), new(0.75f, 0.61f, 0.48f), new(0.84f, 0.70f, 0.56f),
-            new(0.50f, 0.45f, 0.58f), new(0.46f, 0.41f, 0.54f), new(0.54f, 0.49f, 0.62f),
-            new(0.34f, 0.27f, 0.30f),
+            new(0.30f, 0.55f, 0.42f),
+            new(0.52f, 0.73f, 0.43f),
+            new(0.69f, 0.82f, 0.48f),
+            new(0.87f, 0.88f, 0.60f),
+            new(0.62f, 0.48f, 0.33f),
+            new(0.55f, 0.52f, 0.58f),
+            new(0.74f, 0.71f, 0.76f),
             new(0.97f, 0.98f, 1.00f),
         };
 
@@ -73,6 +83,12 @@ namespace CUBE.WorldSelect
             }
         }
 
+        /// <summary>슬롯의 지형 메시. 새 시드에서도 같은 객체를 다시 채운다.</summary>
+        public Mesh MeshOf(int slotId)
+        {
+            return _meshes[slotId];
+        }
+
         public void SetHighlighted(int slotId, bool highlighted)
         {
             Material[] source = highlighted ? _highlighted : _normal;
@@ -114,12 +130,13 @@ namespace CUBE.WorldSelect
             Int3 origin = CubePlacement.OriginalPositionOf(slotId);
             var first = new Int3(origin.X * size, origin.Y * size, origin.Z * size);
 
-            // 산이 있는 바깥면 쪽으로 격자를 늘린다. 산은 슬롯 원본 면에 붙어 있어서 슬롯과 함께 움직인다.
+            // 지형이 솟은 바깥면 쪽으로 격자를 늘린다. 솟은 땅은 원본 지형의 일부라서 슬롯과 함께 움직인다.
             var low = new[] { 0, 0, 0 };
             var high = new[] { size, size, size };
             foreach (Int3 direction in Directions)
             {
-                if (terrain.FaceMountainHeight(origin, direction) == 0)
+                int rise = terrain.FaceMountainHeight(origin, direction);
+                if (rise == 0)
                 {
                     continue;
                 }
@@ -127,11 +144,11 @@ namespace CUBE.WorldSelect
                 int axis = direction.X != 0 ? 0 : direction.Y != 0 ? 1 : 2;
                 if (direction.X + direction.Y + direction.Z > 0)
                 {
-                    high[axis] = size + terrain.MaxProtrusion;
+                    high[axis] = size + rise + 1;
                 }
                 else
                 {
-                    low[axis] = -terrain.MaxProtrusion;
+                    low[axis] = -rise - 1;
                 }
             }
 
@@ -165,7 +182,6 @@ namespace CUBE.WorldSelect
                         }
 
                         var local = new Int3(x, y, z);
-                        int color = -1; // 보이는 면이 있을 때만 계산한다(속 채운 칸이 대부분이라 로딩이 크게 줄어든다).
                         foreach (Int3 direction in Directions)
                         {
                             Int3 next = local + direction;
@@ -177,13 +193,10 @@ namespace CUBE.WorldSelect
                                 continue;
                             }
 
-                            // 슬롯 경계 너머가 고체면 조립 상태에선 안 보이는 면이다: 슬롯 사이 홈에서만 보이므로 이음매 색.
-                            if (color < 0)
-                            {
-                                color = ColorIndex(terrain, first + local);
-                            }
-
-                            int faceColor = !inGrid && terrain.IsSolid(first + next) ? SeamColor : color;
+                            // 슬롯 경계 너머가 고체면 조립 상태에선 틈 안쪽에서만 보이는 면이다. 어두우면 지형을 따라 선이 그려져 보이므로 풀색으로 둔다.
+                            int faceColor = !inGrid && terrain.IsSolid(first + next)
+                                ? PlainGrass
+                                : ColorIndex(terrain, first + local, direction);
                             triangles[faceColor] ??= new List<int>();
                             AddFace(vertices, normals, triangles[faceColor], local, direction, size);
                         }
@@ -216,30 +229,59 @@ namespace CUBE.WorldSelect
             SetHighlighted(slotId, false);
         }
 
-        private static int ColorIndex(TerrainField terrain, Int3 cell)
+        // 고체 칸의 드러난 면 하나의 색. 그 면이 바라보는 빈칸이 속한 큐브 면의 바깥쪽이 "위"다.
+        private static int ColorIndex(TerrainField terrain, Int3 cell, Int3 direction)
         {
-            // 지면(윗면) 아래로 몇 칸인가로 색을 나눈다. 지면 높이가 칸마다 달라서 상자 겉 기준이 아니다. 산은 지면이 상자 겉 위로 솟는다.
             int depth = terrain.DepthOf(cell);
-            int surface = terrain.SurfaceDepthAt(cell);
             if (depth < -(terrain.EverestHeight * SnowLinePercent / 100))
             {
-                return SnowColor; // 에베레스트 위쪽만 눈(보통 산은 이 높이에 못 미친다)
+                return SnowColor; // 에베레스트 위쪽만 눈(보통 능선은 이 높이에 못 미친다)
             }
 
+            int surface = terrain.SurfaceDepthAt(cell);
             int belowSurface = depth - surface;
-            // 팔레트 순서: 0 봉우리 바위, 1 풀, 2 흙, 3 깊은 돌. 지면 두 겹이 풀, 산·높은 봉우리 꼭대기는 바위.
-            int kind;
-            if (belowSurface <= 1)
+            if (belowSurface > SoilDepth)
             {
-                kind = surface <= TerrainField.MinRelief ? 0 : 1;
-            }
-            else
-            {
-                kind = belowSurface <= 4 ? 2 : 3;
+                return StoneColor;
             }
 
-            int shade = ((cell.X * 73856093) ^ (cell.Y * 19349663) ^ (cell.Z * 83492791)) & 0x7fffffff;
-            return (kind * ShadeCount) + (shade % ShadeCount);
+            if (surface < -terrain.RockRise)
+            {
+                return RockColor;
+            }
+
+            // 전체 화면에서는 1칸 옆면이 화소보다 작아 흙색으로 칠하면 줄무늬가 된다. 맨 위 블록의 옆면은 풀색으로 두고,
+            // 두 칸 이상 드러난 곳(절벽·단면)만 흙으로 읽히게 한다. 확대 화면은 한 칸 옆면도 흙이다.
+            if (belowSurface > 0 && !IsTop(terrain, cell + direction, direction))
+            {
+                return SoilColor;
+            }
+
+            int elevation = terrain.ElevationAt(cell);
+            int step = Math.Max(1, terrain.SlotSize / 22);
+            if (elevation <= -step)
+            {
+                return ValleyGrass;
+            }
+
+            if (elevation <= step)
+            {
+                return PlainGrass;
+            }
+
+            return elevation <= step * 3 ? SlopeGrass : RidgeGrass;
+        }
+
+        // 면이 향한 방향이 그 빈칸에서 가장 가까운 큐브 면의 바깥 방향인가(모서리처럼 거리가 같으면 윗면으로 본다).
+        private static bool IsTop(TerrainField terrain, Int3 air, Int3 direction)
+        {
+            int last = terrain.WorldSize - 1;
+            int x = Math.Min(air.X, last - air.X);
+            int y = Math.Min(air.Y, last - air.Y);
+            int z = Math.Min(air.Z, last - air.Z);
+            int coordinate = direction.X != 0 ? air.X : direction.Y != 0 ? air.Y : air.Z;
+            int ahead = direction.X + direction.Y + direction.Z > 0 ? last - coordinate : coordinate;
+            return ahead <= Math.Min(x, Math.Min(y, z));
         }
 
         private static void AddFace(List<Vector3> vertices, List<Vector3> normals, List<int> triangles, Int3 local, Int3 direction, int size)

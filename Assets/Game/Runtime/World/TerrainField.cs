@@ -4,31 +4,55 @@ namespace CUBE.World
 {
     /// <summary>
     /// 시드로 만든 큐브 월드의 원본 3D 지형(개요 층). 원본 월드 칸 좌표(각 축 0 ~ 3×슬롯 크기-1)를 주면 고체인지 답한다.
-    /// 큐브는 속이 찬 덩어리이고, 바깥 6면은 노이즈로 오르내리는 겉면 기복이 있으며, 안쪽에는 겉면까지 이어지는 동굴이 뚫려 있다.
+    /// 큐브는 속이 찬 덩어리이고, 바깥 6면에는 평지와 긴 능선·골짜기가 있으며(능선은 상자 겉 위로 솟는다), 안쪽에는 겉면까지 이어지는 동굴이 뚫려 있다.
     /// 슬롯 경계를 모르는 하나의 연속 함수라서 최초 배치에서는 슬롯 이음매에 인공 단차가 없다.
     /// </summary>
     public sealed class TerrainField
     {
-        /// <summary>겉면 기복 깊이의 최댓값(칸). 겉에서 이만큼까지 파여 있을 수 있다.</summary>
+        /// <summary>상자 겉의 여백(칸). 지면이 이보다 바깥(얕은 쪽)이면 산이다.</summary>
         // PROVISIONAL(확정 아님): 시험용 임시값이다.
         public const int MinRelief = 3;
 
-        /// <summary>겉면 기복 깊이의 최댓값(칸).</summary>
-        public const int MaxRelief = 10;
-
-        // PROVISIONAL(확정 아님): 노이즈 격자 주기·동굴 굵기·기복 늘림 배율은 모두 시험용 임시값이다.
+        // PROVISIONAL(확정 아님): 노이즈 격자 주기·동굴 굵기·지형 수치는 모두 시험용 임시값이다.
         private const int NoiseMax = 65535;
         private const int NoiseHalf = 32768;
-        // 한 칸당 기복 변화 상한 ≈ 1.5 × 65535 / 주기 × 배율 × (MaxRelief + 1) / 65536 이 1 미만이어야 이웃 사이 단차가 1을 넘지 않는다.
-        private const int ReliefPeriod = 22;
-        private const int ReliefStretchTimes10 = 17;
+        private const int ReliefCacheOffset = 10000;
 
-        // 기복 기준점(NoiseHalf 보다 낮으면 평지가 더 많다).
-        private const int ReliefCenter = 32768;
+        // 큰 형태: 노이즈의 가운데 등고선이 긴 능선이 되고, 그 한쪽 옆 등고선이 골짜기가 된다. 나머지는 평지다.
+        private const int SaltRidge = 1;
+        private const int SaltRidgeDetail = 7;
+        private const int SaltMassif = 8;
+        private const int SaltHill = 9;
+        private const int RidgeHalfWidth = 4500;
+        private const int ValleyOffset = 8500;
+        private const int ValleyHalfWidth = 5500;
+
+        // 아래는 슬롯 한 변에 대한 백분율이다.
+        private const int RidgeHeightPercent = 30;
+        private const int ValleyDepthPercent = 11;
+        private const int HillPercent = 5;
+        private const int CragPercent = 18;
+        private const int TerracePercent = 9;
+        private const int MaxRidgeRisePercent = 34;
+        private const int RockRisePercent = 18;
+
+        // 완만한 성격은 능선을 낮춰 한 칸씩 오르게 한다.
+        private const double GentleRidgeScale = 0.4;
+
+        // 험한 성격: 높이를 단으로 나눠 절벽을 만들고, 비탈 구역에서는 원래 경사를 남긴다.
+        private const int SaltRugged = 10;
+        private const int SaltRamp = 11;
+        private const int SaltStyle = 12;
+        private const int RampThreshold = 33000;
+        private const int RampFade = 8000;
+
+        // 슬롯 경계 양쪽으로 성격이 섞이는 폭(슬롯 변의 1/4).
+        private const int BlendDivisor = 4;
+        private const int BlendOne = 1024;
+
         private const int CavePeriodA = 10;
         private const int CavePeriodB = 14;
         private const int CaveHalfWidth = 7000;
-        private const int SaltRelief = 1;
         private const int SaltCaveA = 2;
         private const int SaltCaveB = 3;
         private const int SaltMouth = 4;
@@ -38,25 +62,27 @@ namespace CUBE.World
         private const int MouthPeriod = 12;
         private const int MouthThreshold = 41000;
 
-        // 특수 지형 "산": 바깥 슬롯 면 4개 중 약 1개에 상자 밖으로 솟은 봉우리가 있고, 그중 하나가 에베레스트다.
-        // 크기는 슬롯 한 변 대비 백분율이라 슬롯 크기를 바꿔도 비율이 같다.
+        // 에베레스트: 원본 바깥 슬롯 하나의 능선 위에 솟는 최고봉.
         // PROVISIONAL(확정 아님): 시험용 임시값이다.
-        private const int SaltMountain = 5;
         private const int SaltEverest = 6;
-        private const int SaltRidge = 7;
-        private const int SaltCrag = 8;
-        private const int RidgePeriod = 9;
-        private const int CragPeriod = 4;
-        private const int MountainOneIn = 4;
-        private const int NormalHeightPercent = 26;
-        private const int NormalRadiusPercent = 38;
+        private const int SaltPeakCrag = 5;
         private const int EverestHeightPercent = 70;
-        private const int EverestRadiusPercent = 44;
+        private const int EverestRadiusPercent = 55;
 
         private readonly int _seed;
-        private readonly int _everestFace;
-        private readonly int _everestI;
-        private readonly int _everestJ;
+        private readonly Int3 _everestPeak;
+        private readonly bool[] _rugged;
+        private readonly int[] _faceRise = new int[6 * CubePlacement.AxisLength * CubePlacement.AxisLength];
+        private readonly int _baseDepth;
+        private readonly int _ridgePeriod;
+        private readonly int _massifPeriod;
+        private readonly int _hillPeriod;
+        private readonly int _cragPeriod;
+        private readonly int _rampPeriod;
+        private readonly bool _everestReady;
+
+        // 바깥 표면 점마다 계산한 지면 깊이(0 = 아직 계산 전).
+        private readonly int[] _reliefCache;
 
         /// <param name="seed">월드 시드.</param>
         /// <param name="slotSize">슬롯 한 변의 칸 수. 1 이상.</param>
@@ -71,25 +97,23 @@ namespace CUBE.World
             Seed = seed;
             SlotSize = slotSize;
             WorldSize = slotSize * CubePlacement.AxisLength;
-
-            int bestScore = -1;
-            for (int face = 0; face < 6; face++)
+            int valley = Math.Max(3, slotSize * ValleyDepthPercent / 100);
+            _baseDepth = MinRelief + valley + 1;
+            MaxRelief = _baseDepth + valley;
+            _ridgePeriod = Math.Max(24, slotSize * 2);
+            _massifPeriod = Math.Max(20, slotSize * 5 / 4);
+            _hillPeriod = Math.Max(11, slotSize / 3);
+            _cragPeriod = Math.Max(14, slotSize * 35 / 100);
+            _rampPeriod = Math.Max(12, slotSize * 3 / 10);
+            _reliefCache = new int[6 * WorldSize * WorldSize];
+            _rugged = ChooseRuggedSlots();
+            for (int i = 0; i < _faceRise.Length; i++)
             {
-                for (int i = 0; i < CubePlacement.AxisLength; i++)
-                {
-                    for (int j = 0; j < CubePlacement.AxisLength; j++)
-                    {
-                        int score = Lattice(SaltEverest, face, i, j);
-                        if (score > bestScore)
-                        {
-                            bestScore = score;
-                            _everestFace = face;
-                            _everestI = i;
-                            _everestJ = j;
-                        }
-                    }
-                }
+                _faceRise[i] = -1;
             }
+
+            _everestPeak = ChooseEverestPeak();
+            _everestReady = true;
         }
 
         /// <summary>월드 시드.</summary>
@@ -100,6 +124,15 @@ namespace CUBE.World
 
         /// <summary>월드 한 변의 칸 수(슬롯 3개).</summary>
         public int WorldSize { get; }
+
+        /// <summary>겉면 기복 깊이의 최댓값(칸).</summary>
+        public int MaxRelief { get; }
+
+        /// <summary>원본 슬롯의 지형 성격. 지형이 슬롯과 함께 움직이므로 최초 위치로 묻는다.</summary>
+        public SlotTerrainStyle StyleOfSlot(Int3 originalSlot)
+        {
+            return _rugged[CubePlacement.IdOf(originalSlot)] ? SlotTerrainStyle.Rugged : SlotTerrainStyle.Gentle;
+        }
 
         /// <summary>월드 안의 칸인가.</summary>
         public bool Contains(Int3 cell)
@@ -117,41 +150,318 @@ namespace CUBE.World
             return Math.Min(depthX, Math.Min(depthY, depthZ));
         }
 
-        /// <summary>그 칸 주변의 지면 깊이(<see cref="MinRelief"/> ~ <see cref="MaxRelief"/>). 깊이가 이 값보다 얕은 칸은 빈 공간이다.</summary>
+        /// <summary>
+        /// 그 칸 주변의 지면 깊이. 깊이(<see cref="DepthOf"/>)가 이 값보다 얕은 칸은 빈 공간이다.
+        /// <see cref="MaxRelief"/>(골짜기 바닥) 이하이고, 상자 겉 위로 솟은 능선은 음수다.
+        /// </summary>
         public int ReliefAt(Int3 cell)
         {
-            // 노이즈 분포가 가운데로 몰리므로 가운데를 기준으로 늘려서 봉우리와 골짜기가 고르게 나오게 한다.
-            int stretched = ((Noise(SaltRelief, ReliefPeriod, cell) - NoiseHalf) * ReliefStretchTimes10 / 10) + ReliefCenter;
-            stretched = Math.Max(0, Math.Min(NoiseMax, stretched));
-            // 높이가 클수록(기복 깊이가 작을수록) 봉우리다. 상자 겉 MinRelief 칸은 항상 비어 있어 윤곽이 상자가 아니라 지형이 된다.
-            int levels = MaxRelief - MinRelief + 1;
-            return MinRelief + (int)((long)(NoiseMax - stretched) * levels / (NoiseMax + 1));
-        }
-
-        /// <summary>원본 월드 칸이 고체인가. 월드 밖은 빈 공간이다.</summary>
-        public bool IsSolid(Int3 cell)
-        {
-            if (!Contains(cell))
+            // 상자 안은 큐브 중심에서 바깥 표면으로 비춘 점, 상자 밖은 가장 가까운 표면 점에서 읽는다.
+            // 깊이 방향으로 값이 거의 같아 땅이 공중에 뜨지 않고, 면 모서리를 넘어도 값이 이어진다.
+            Int3 point = Contains(cell) ? ProjectToSurface(cell) : ClampToWorld(cell);
+            int index = SurfaceIndex(point);
+            if (index < 0 || !_everestReady)
             {
-                return IsSolidOutside(cell);
+                return ComputeRelief(point);
             }
 
-            int depth = DepthOf(cell);
+            if (_reliefCache[index] == 0)
+            {
+                _reliefCache[index] = ComputeRelief(point) + ReliefCacheOffset;
+            }
 
-            // 겉에서 충분히 깊으면 기복·산의 영향이 없다: 동굴이 아니면 고체다.
+            return _reliefCache[index] - ReliefCacheOffset;
+        }
+
+        /// <summary>평지를 0으로 본 지면 높이(칸). 능선은 양수, 골짜기는 음수다.</summary>
+        public int ElevationAt(Int3 cell)
+        {
+            return _baseDepth - ReliefAt(cell);
+        }
+
+        /// <summary>지면이 상자 겉 위로 이 칸 수보다 높이 솟으면 풀 대신 바위다.</summary>
+        public int RockRise => Math.Max(2, SlotSize * RockRisePercent / 100);
+
+        private int ComputeRelief(Int3 point)
+        {
+            double elevation = ElevationOf(point);
+            int surface = _baseDepth - (int)Math.Round(elevation);
+            surface = Math.Max(-(SlotSize * MaxRidgeRisePercent / 100), Math.Min(MaxRelief, surface));
+            return _everestReady ? RaiseEverest(point, surface) : surface;
+        }
+
+        // 슬롯 경계를 모르는 큰 형태(능선·골짜기·언덕)에 슬롯의 성격(완만/험함)을 입힌다.
+        private double ElevationOf(Int3 point)
+        {
+            int field = ((Noise(SaltRidge, _ridgePeriod, point) * 2) + Noise(SaltRidgeDetail, _ridgePeriod / 2, point)) / 3;
+            double ridge = Bump(field - NoiseHalf, RidgeHalfWidth);
+            double valley = Bump(field - NoiseHalf - ValleyOffset, ValleyHalfWidth);
+
+            // 능선을 따라 봉우리와 안부가 번갈아 나오게 높이를 바꾼다.
+            double crest = SlotSize * RidgeHeightPercent / 100.0 * (0.75 + (0.6 * Signed(SaltMassif, _massifPeriod, point)));
+            double depth = Math.Max(3, SlotSize * ValleyDepthPercent / 100);
+            double hill = Signed(SaltHill, _hillPeriod, point) * SlotSize * HillPercent / 100.0;
+
+            int weight = RuggedWeight(point);
+            double rugged = (double)weight / BlendOne;
+            double gentle = (ridge * crest * GentleRidgeScale) - (valley * depth * 0.9) + (hill * 0.5);
+            if (weight == 0)
+            {
+                return gentle;
+            }
+
+            double rough = (ridge * crest) - (valley * depth) + hill + (Signed(SaltRugged, _cragPeriod, point) * SlotSize * CragPercent / 100.0);
+            return gentle + ((Terrace(rough, point) - gentle) * rugged);
+        }
+
+        // 평평한 단과 그 사이의 좁은 오르막(절벽). 비탈 구역에서는 원래 경사를 남겨 길이 된다.
+        private double Terrace(double elevation, Int3 point)
+        {
+            double step = Math.Max(3, SlotSize * TerracePercent / 100);
+            double level = Math.Floor(elevation / step);
+            double rise = Math.Max(0.0, Math.Min(1.0, ((elevation / step) - level - 0.38) / 0.24));
+            double terraced = (level + rise) * step;
+            double ramp = Math.Max(0, Math.Min(RampFade, Noise(SaltRamp, _rampPeriod, point) - RampThreshold)) / (double)RampFade;
+            return terraced + ((elevation - terraced) * ramp);
+        }
+
+        private double Signed(int salt, int period, Int3 point)
+        {
+            return (Noise(salt, period, point) - NoiseHalf) / (double)NoiseHalf;
+        }
+
+        // 가운데에서 1, halfWidth 밖에서 0 인 부드러운 봉우리 모양.
+        private static double Bump(int offset, int halfWidth)
+        {
+            double t = 1.0 - (Math.Abs(offset) / (double)halfWidth);
+            return t <= 0.0 ? 0.0 : t * t * (3.0 - (2.0 * t));
+        }
+
+        private int RaiseEverest(Int3 point, int surface)
+        {
+            double radius = SlotSize * EverestRadiusPercent / 100.0;
+            double dx = point.X - _everestPeak.X;
+            double dy = point.Y - _everestPeak.Y;
+            double dz = point.Z - _everestPeak.Z;
+            double distance = Math.Sqrt((dx * dx) + (dy * dy) + (dz * dz));
+            if (distance >= radius)
+            {
+                return surface;
+            }
+
+            // 꼭대기에서 1, 가장자리에서 0. 능선 노이즈는 꼭대기에서 사라져 높이가 정확히 유지된다.
+            double t = 1.0 - (distance / radius);
+            double f = (t * Math.Sqrt(t)) + (0.3 * t * (1.0 - t) * Signed(SaltPeakCrag, Math.Max(4, SlotSize / 10), point));
+            f = Math.Max(0.0, Math.Min(1.0, f));
+            return surface + (int)Math.Round((-EverestHeight - surface) * f);
+        }
+
+        // 시드가 고른 바깥 슬롯 면의 가운데 부근에서 가장 높은 능선 점.
+        private Int3 ChooseEverestPeak()
+        {
+            int bestScore = -1;
+            int face = 0;
+            int i = 0;
+            int j = 0;
+            for (int f = 0; f < 6; f++)
+            {
+                for (int a = 0; a < CubePlacement.AxisLength; a++)
+                {
+                    for (int b = 0; b < CubePlacement.AxisLength; b++)
+                    {
+                        int score = Lattice(SaltEverest, f, a, b);
+                        if (score > bestScore)
+                        {
+                            bestScore = score;
+                            face = f;
+                            i = a;
+                            j = b;
+                        }
+                    }
+                }
+            }
+
+            Int3 peak = default;
+            double highest = double.MinValue;
+            int step = Math.Max(1, SlotSize / 16);
+            for (int u = (i * SlotSize) + (SlotSize / 4); u <= (i * SlotSize) + (SlotSize * 3 / 4); u += step)
+            {
+                for (int v = (j * SlotSize) + (SlotSize / 4); v <= (j * SlotSize) + (SlotSize * 3 / 4); v += step)
+                {
+                    Int3 point = FacePoint(face, u, v);
+                    double elevation = ElevationOf(point);
+                    if (elevation > highest)
+                    {
+                        highest = elevation;
+                        peak = point;
+                    }
+                }
+            }
+
+            return peak;
+        }
+
+        // 면 번호(축*2 + 방향)와 그 면의 좌표 (axis+1, axis+2 축)로 표면 칸을 만든다.
+        private Int3 FacePoint(int face, int u, int v)
+        {
+            int axis = face / 2;
+            int along = (face % 2) == 0 ? 0 : WorldSize - 1;
+            return axis == 0 ? new Int3(along, u, v) : axis == 1 ? new Int3(v, along, u) : new Int3(u, v, along);
+        }
+
+        private Int3 ProjectToSurface(Int3 cell)
+        {
+            int last = WorldSize - 1;
+            int x = (2 * cell.X) - last;
+            int y = (2 * cell.Y) - last;
+            int z = (2 * cell.Z) - last;
+            int reach = Math.Max(Math.Abs(x), Math.Max(Math.Abs(y), Math.Abs(z)));
+            if (reach == 0)
+            {
+                return cell;
+            }
+
+            return new Int3(
+                (int)((((long)x * last / reach) + last) / 2),
+                (int)((((long)y * last / reach) + last) / 2),
+                (int)((((long)z * last / reach) + last) / 2));
+        }
+
+        private int SurfaceIndex(Int3 point)
+        {
+            for (int axis = 0; axis < 3; axis++)
+            {
+                int c = Coordinate(point, axis);
+                if (c == 0 || c == WorldSize - 1)
+                {
+                    int face = (axis * 2) + (c == 0 ? 0 : 1);
+                    return (((face * WorldSize) + Coordinate(point, (axis + 1) % 3)) * WorldSize) + Coordinate(point, (axis + 2) % 3);
+                }
+            }
+
+            return -1;
+        }
+
+        // 험한 성격의 비중(0 ~ BlendOne). 슬롯 안쪽은 그 슬롯의 값이고 경계 띠에서만 이웃과 섞인다.
+        private int RuggedWeight(Int3 point)
+        {
+            BlendAxis(point.X, out int x0, out int x1, out int wx);
+            BlendAxis(point.Y, out int y0, out int y1, out int wy);
+            BlendAxis(point.Z, out int z0, out int z1, out int wz);
+            int near = Mix(Mix(Rugged(x0, y0, z0), Rugged(x1, y0, z0), wx), Mix(Rugged(x0, y1, z0), Rugged(x1, y1, z0), wx), wy);
+            int far = Mix(Mix(Rugged(x0, y0, z1), Rugged(x1, y0, z1), wx), Mix(Rugged(x0, y1, z1), Rugged(x1, y1, z1), wx), wy);
+            return Mix(near, far, wz);
+        }
+
+        private void BlendAxis(int coordinate, out int lower, out int upper, out int weight)
+        {
+            int band = Math.Max(1, SlotSize / BlendDivisor);
+            for (int border = 1; border < CubePlacement.AxisLength; border++)
+            {
+                int offset = (2 * coordinate) + 1 - (2 * border * SlotSize);
+                if (Math.Abs(offset) < 2 * band)
+                {
+                    long t = (long)(offset + (2 * band)) * BlendOne / (4 * band);
+                    lower = border - 1;
+                    upper = border;
+                    weight = (int)(t * t * ((3 * BlendOne) - (2 * t)) / ((long)BlendOne * BlendOne));
+                    return;
+                }
+            }
+
+            lower = Math.Min(coordinate / SlotSize, CubePlacement.AxisLength - 1);
+            upper = lower;
+            weight = 0;
+        }
+
+        private static int Mix(int a, int b, int weight)
+        {
+            return a + ((b - a) * weight / BlendOne);
+        }
+
+        private int Rugged(int x, int y, int z)
+        {
+            // 코어 칸은 겉면이 없어서 성격이 쓰이지 않는다.
+            return _rugged[CubePlacement.IdOf(new Int3(x, y, z))] ? BlendOne : 0;
+        }
+
+        // 바깥 슬롯 26개 중 절반을 험하게 고른다. 어느 면이든 한 가지 성격만 나오면 다시 고른다.
+        private bool[] ChooseRuggedSlots()
+        {
+            for (int attempt = 0; ; attempt++)
+            {
+                var order = new int[CubePlacement.SlotCount - 1];
+                var scores = new int[order.Length];
+                int count = 0;
+                for (int id = 0; id < CubePlacement.SlotCount; id++)
+                {
+                    if (!CubePlacement.IsCoreSlot(id))
+                    {
+                        order[count] = id;
+                        scores[count] = (Lattice(SaltStyle, id, attempt, 0) << 5) | id;
+                        count++;
+                    }
+                }
+
+                Array.Sort(scores, order);
+                var rugged = new bool[CubePlacement.SlotCount];
+                for (int i = 0; i < order.Length / 2; i++)
+                {
+                    rugged[order[i]] = true;
+                }
+
+                if (EveryFaceIsMixed(rugged))
+                {
+                    return rugged;
+                }
+            }
+        }
+
+        private static bool EveryFaceIsMixed(bool[] rugged)
+        {
+            for (int axis = 0; axis < 3; axis++)
+            {
+                for (int side = 0; side < CubePlacement.AxisLength; side += CubePlacement.AxisLength - 1)
+                {
+                    int count = 0;
+                    for (int id = 0; id < CubePlacement.SlotCount; id++)
+                    {
+                        count += Coordinate(CubePlacement.OriginalPositionOf(id), axis) == side && rugged[id] ? 1 : 0;
+                    }
+
+                    if (count == 0 || count == CubePlacement.AxisLength * CubePlacement.AxisLength)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>원본 칸이 고체인가. 상자 밖은 능선·산이 솟은 곳만 고체다.</summary>
+        public bool IsSolid(Int3 cell)
+        {
+            int depth = DepthOf(cell);
+            if (depth < -MaxProtrusion)
+            {
+                return false;
+            }
+
+            // 겉에서 충분히 깊으면 지면 모양의 영향이 없다: 동굴이 아니면 고체다.
             if (depth >= MaxRelief + CaveRoof)
             {
                 return !IsCave(cell);
             }
 
-            // 겉면 기복: 얕은 칸은 파여 있다(골짜기·평지). 산 밑은 지면이 상자 겉(깊이 0)을 넘어 솟는다.
-            int surface = SurfaceDepth(cell);
+            int surface = ReliefAt(cell);
             if (depth < surface)
             {
                 return false;
             }
 
-            if (!IsCave(cell))
+            // 동굴 노이즈는 상자 안에서만 읽는다(상자 밖으로 솟은 부분은 속이 차 있다).
+            if (depth < 0 || (surface < 0 && depth < CaveRoof) || !IsCave(cell))
             {
                 return true;
             }
@@ -161,27 +471,16 @@ namespace CUBE.World
             return depth < Math.Max(surface, 0) + CaveRoof && !IsMouthZone(cell);
         }
 
-        /// <summary>산을 반영한 지면 깊이(상자 밖 칸도 읽는다). 이 값보다 얕은 칸은 공기, 같거나 깊으면 땅이다. 산 꼭대기는 음수.</summary>
+        /// <summary>지면 깊이(상자 밖 칸도 읽는다). 이 값보다 얕은 칸은 공기, 같거나 깊으면 땅이다. 산 꼭대기는 음수.</summary>
         public int SurfaceDepthAt(Int3 cell)
         {
-            if (Contains(cell))
-            {
-                return SurfaceDepth(cell);
-            }
-
-            if (!TryOutsideFace(cell, out int axis, out int side, out _))
-            {
-                return ReliefAt(ClampToWorld(cell));
-            }
-
-            Int3 onFace = ClampToWorld(cell);
-            return MountainSurface(axis, side, Coordinate(onFace, (axis + 1) % 3), Coordinate(onFace, (axis + 2) % 3), ReliefAt(onFace));
+            return ReliefAt(cell);
         }
 
-        /// <summary>상자 안의 칸이 산이 지면을 끌어올린 곳(산 발치 포함)인가.</summary>
+        /// <summary>상자 안의 칸이 산이 지면을 상자 여백까지 끌어올린 곳인가.</summary>
         public bool IsMountainCell(Int3 cell)
         {
-            return Contains(cell) && DepthOf(cell) < MaxRelief + CaveRoof && SurfaceDepth(cell) != ReliefAt(cell);
+            return Contains(cell) && DepthOf(cell) < MaxRelief + CaveRoof && ReliefAt(cell) < MinRelief;
         }
 
         /// <summary>한 슬롯의 최대 산 높이(에베레스트)가 상자 밖으로 솟는 칸 수.</summary>
@@ -190,8 +489,11 @@ namespace CUBE.World
         /// <summary>상자 밖으로 솟은 칸을 확인해야 하는 최대 거리(칸).</summary>
         public int MaxProtrusion => EverestHeight + 1;
 
+        /// <summary>에베레스트 꼭대기 바로 아래의 원본 표면 칸.</summary>
+        public Int3 EverestPeak => _everestPeak;
+
         /// <summary>
-        /// 원본 슬롯의 바깥면 하나에 붙은 산이 상자 겉 위로 솟는 높이(칸). 산이 없거나 그 면이 바깥이 아니면 0.
+        /// 원본 슬롯의 바깥면 하나에서 지형이 상자 겉 위로 가장 높이 솟은 칸 수. 솟은 곳이 없거나 그 면이 바깥이 아니면 0.
         /// </summary>
         /// <param name="slotOrigin">원본 슬롯 위치(각 축 0 ~ 2).</param>
         /// <param name="normal">그 슬롯의 바깥면 법선(축 단위 벡터).</param>
@@ -200,134 +502,35 @@ namespace CUBE.World
             int axis = normal.X != 0 ? 0 : normal.Y != 0 ? 1 : 2;
             int sign = axis == 0 ? normal.X : axis == 1 ? normal.Y : normal.Z;
             int side = sign > 0 ? 1 : 0;
-            int onAxis = Coordinate(slotOrigin, axis);
-            if (onAxis != (side == 1 ? CubePlacement.AxisLength - 1 : 0))
+            if (Coordinate(slotOrigin, axis) != (side == 1 ? CubePlacement.AxisLength - 1 : 0))
             {
                 return 0;
             }
 
-            return PatchHeight((axis * 2) + side, Coordinate(slotOrigin, (axis + 1) % 3), Coordinate(slotOrigin, (axis + 2) % 3));
+            int i = Coordinate(slotOrigin, (axis + 1) % 3);
+            int j = Coordinate(slotOrigin, (axis + 2) % 3);
+            int face = (axis * 2) + side;
+            int index = (((face * CubePlacement.AxisLength) + i) * CubePlacement.AxisLength) + j;
+            if (_faceRise[index] < 0)
+            {
+                int rise = 0;
+                for (int u = i * SlotSize; u < (i + 1) * SlotSize; u++)
+                {
+                    for (int v = j * SlotSize; v < (j + 1) * SlotSize; v++)
+                    {
+                        rise = Math.Max(rise, -ReliefAt(FacePoint(face, u, v)));
+                    }
+                }
+
+                _faceRise[index] = rise;
+            }
+
+            return _faceRise[index];
         }
 
         private static int Coordinate(Int3 cell, int axis)
         {
             return axis == 0 ? cell.X : axis == 1 ? cell.Y : cell.Z;
-        }
-
-        private int PatchHeight(int face, int i, int j)
-        {
-            if (face == _everestFace && i == _everestI && j == _everestJ)
-            {
-                return EverestHeight;
-            }
-
-            return Lattice(SaltMountain, face, i, j) % MountainOneIn == 0 ? Math.Max(1, SlotSize * NormalHeightPercent / 100) : 0;
-        }
-
-        // 바깥면 칸이 속한 면(가장 가까운 면)과 그 면 위의 좌표 (u, v) = (axis+1, axis+2) 축 성분.
-        private void FaceOf(Int3 cell, out int axis, out int side, out int u, out int v)
-        {
-            int last = WorldSize - 1;
-            axis = 0;
-            side = 0;
-            int best = int.MaxValue;
-            for (int a = 0; a < 3; a++)
-            {
-                int c = Coordinate(cell, a);
-                int near = Math.Min(c, last - c);
-                if (near < best)
-                {
-                    best = near;
-                    axis = a;
-                    side = c <= last - c ? 0 : 1;
-                }
-            }
-
-            u = Coordinate(cell, (axis + 1) % 3);
-            v = Coordinate(cell, (axis + 2) % 3);
-        }
-
-        // 산을 반영한 지면 깊이. 산이 없으면 기복(ReliefAt) 그대로, 산 한가운데는 -높이(상자 겉 위)까지 솟는다.
-        private int SurfaceDepth(Int3 cell)
-        {
-            FaceOf(cell, out int axis, out int side, out int u, out int v);
-            return MountainSurface(axis, side, u, v, ReliefAt(cell));
-        }
-
-        private int MountainSurface(int axis, int side, int u, int v, int relief)
-        {
-            int slot = SlotSize;
-            int i = Math.Min(u / slot, CubePlacement.AxisLength - 1);
-            int j = Math.Min(v / slot, CubePlacement.AxisLength - 1);
-            int face = (axis * 2) + side;
-            int height = PatchHeight(face, i, j);
-            if (height == 0)
-            {
-                return relief;
-            }
-
-            bool everest = face == _everestFace && i == _everestI && j == _everestJ;
-            double radius = slot * (everest ? EverestRadiusPercent : NormalRadiusPercent) / 100.0;
-            double du = u - ((i * slot) + (slot / 2));
-            double dv = v - ((j * slot) + (slot / 2));
-            double distance = Math.Sqrt((du * du) + (dv * dv));
-            if (distance >= radius)
-            {
-                return relief;
-            }
-
-            // 가운데에서 1, 가장자리에서 0. 봉우리 쪽이 가파르고 발치는 완만한 산 모양에 능선 노이즈를 얹는다(꼭대기에서는 0).
-            double t = 1.0 - (distance / radius);
-            double ridge = (Noise(SaltRidge, RidgePeriod, new Int3(u, v, face)) - NoiseHalf) / (double)NoiseHalf;
-            double crag = (Noise(SaltCrag, CragPeriod, new Int3(u, v, face)) - NoiseHalf) / (double)NoiseHalf;
-            ridge = (ridge + (0.6 * crag)) / 1.6;
-            double f = (t * Math.Sqrt(t)) + (0.3 * t * (1.0 - t) * ridge);
-            f = Math.Max(0.0, Math.Min(1.0, f));
-            return relief - (int)Math.Round(f * (relief + height));
-        }
-
-        // 상자 밖 칸: 바깥면 하나에서만 벗어난 칸 중 산이 솟은 곳만 고체다.
-        private bool IsSolidOutside(Int3 cell)
-        {
-            if (!TryOutsideFace(cell, out int axis, out int side, out int distance))
-            {
-                return false;
-            }
-
-            Int3 onFace = ClampToWorld(cell);
-            int u = Coordinate(onFace, (axis + 1) % 3);
-            int v = Coordinate(onFace, (axis + 2) % 3);
-            int surface = MountainSurface(axis, side, u, v, ReliefAt(onFace));
-            return -distance >= surface;
-        }
-
-        // 상자 밖으로 정확히 한 축만 벗어난 칸인가. distance 는 상자 겉(가장 바깥 칸)에서 바깥으로 떨어진 칸 수(1~).
-        private bool TryOutsideFace(Int3 cell, out int axis, out int side, out int distance)
-        {
-            axis = 0;
-            side = 0;
-            distance = 0;
-            int outside = 0;
-            for (int a = 0; a < 3; a++)
-            {
-                int c = Coordinate(cell, a);
-                if (c < 0)
-                {
-                    axis = a;
-                    side = 0;
-                    distance = -c;
-                    outside++;
-                }
-                else if (c >= WorldSize)
-                {
-                    axis = a;
-                    side = 1;
-                    distance = c - (WorldSize - 1);
-                    outside++;
-                }
-            }
-
-            return outside == 1;
         }
 
         private Int3 ClampToWorld(Int3 cell)
@@ -417,23 +620,13 @@ namespace CUBE.World
                 return IsSolid(SlotCellMapper.WorldCellToSourceCell(placement, worldCell, SlotSize));
             }
 
-            // 상자 밖(산): 가장 가까운 바깥 칸의 슬롯을 찾아, 월드의 바깥 방향을 그 슬롯의 원본 방향으로 되돌려 원본 칸에서 이어 읽는다.
-            if (!TryOutsideFace(worldCell, out int axis, out int side, out int distance))
-            {
-                return false;
-            }
-
+            // 상자 밖(산): 가장 가까운 상자 칸의 슬롯을 찾아, 바깥으로 벗어난 만큼을 그 슬롯의 원본 방향으로 되돌려 이어 읽는다.
             Int3 edge = ClampToWorld(worldCell);
             Int3 sourceEdge = SlotCellMapper.WorldCellToSourceCell(placement, edge, SlotSize);
             var slotPosition = new Int3(edge.X / SlotSize, edge.Y / SlotSize, edge.Z / SlotSize);
             SlotPose pose = placement.GetPose(placement.SlotIdAt(slotPosition));
-            int sign = side == 1 ? 1 : -1;
-            Int3 outward = axis == 0 ? new Int3(sign, 0, 0) : axis == 1 ? new Int3(0, sign, 0) : new Int3(0, 0, sign);
-            Int3 sourceOutward = pose.Orientation.Inverse().Apply(outward);
-            return IsSolid(new Int3(
-                sourceEdge.X + (sourceOutward.X * distance),
-                sourceEdge.Y + (sourceOutward.Y * distance),
-                sourceEdge.Z + (sourceOutward.Z * distance)));
+            Int3 offset = pose.Orientation.Inverse().Apply(worldCell - edge);
+            return IsSolid(sourceEdge + offset);
         }
     }
 }

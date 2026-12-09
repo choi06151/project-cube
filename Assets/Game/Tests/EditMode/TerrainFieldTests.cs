@@ -80,14 +80,15 @@ namespace CUBE.Tests.EditMode
         }
 
         [Test]
-        public void IsSolid_OutsideTheCube_IsAlwaysAir()
+        public void IsSolid_BeyondTheHighestPeak_IsAlwaysAir()
         {
             var field = new TerrainField(12345, Slot);
             int size = field.WorldSize;
+            int far = field.MaxProtrusion + 1;
             Int3[] outside =
             {
-                new Int3(-1, 5, 5), new Int3(5, -1, 5), new Int3(5, 5, -1),
-                new Int3(size, 5, 5), new Int3(5, size, 5), new Int3(5, 5, size), new Int3(-40, 99, 3),
+                new Int3(-far, 5, 5), new Int3(5, -far, 5), new Int3(5, 5, -far),
+                new Int3(size + far, 5, 5), new Int3(5, size + far, 5), new Int3(5, 5, size + far), new Int3(-400, 999, 3),
             };
 
             foreach (Int3 cell in outside)
@@ -136,22 +137,13 @@ namespace CUBE.Tests.EditMode
 
 
         [Test]
-        public void ReliefAt_IsWithinRange_AndNeverStepsMoreThanOneBetweenNeighbors()
+        public void ReliefAt_IsWithinRange()
         {
+            // 단차 규칙은 지형 성격마다 다르다(SlotTerrainStyleTests).
             var field = new TerrainField(12345, Slot);
-            var directions = new[] { new Int3(1, 0, 0), new Int3(0, 1, 0), new Int3(0, 0, 1) };
             foreach (Int3 cell in AllCells(field.WorldSize))
             {
-                int relief = field.ReliefAt(cell);
-                Assert.That(relief, Is.InRange(TerrainField.MinRelief, TerrainField.MaxRelief), $"{cell}");
-                foreach (Int3 step in directions)
-                {
-                    Int3 next = cell + step;
-                    if (field.Contains(next))
-                    {
-                        Assert.That(System.Math.Abs(relief - field.ReliefAt(next)), Is.LessThanOrEqualTo(1), $"{cell} → {next} 사이에 인공 단차");
-                    }
-                }
+                Assert.That(field.ReliefAt(cell), Is.InRange(-field.MaxProtrusion, field.MaxRelief), $"{cell}");
             }
         }
 
@@ -164,21 +156,6 @@ namespace CUBE.Tests.EditMode
             bool[] viaPlacement = SolidGridInWorld(field, placement);
 
             CollectionAssert.AreEqual(direct, viaPlacement, "최초 배치에서 슬롯별로 읽은 결과가 연속 함수를 그대로 읽은 결과와 다르다");
-
-            // 슬롯 경계(16, 32 칸)를 가로지르는 이웃 사이의 기복 차가 경계가 아닌 곳과 같은 상한을 지킨다.
-            for (int seam = Slot; seam < field.WorldSize; seam += Slot)
-            {
-                foreach (Int3 cell in AllCells(field.WorldSize))
-                {
-                    if (cell.X != seam - 1)
-                    {
-                        continue;
-                    }
-
-                    int step = System.Math.Abs(field.ReliefAt(cell) - field.ReliefAt(new Int3(seam, cell.Y, cell.Z)));
-                    Assert.That(step, Is.LessThanOrEqualTo(1), $"X 경계 {seam}, 칸 {cell}");
-                }
-            }
         }
 
         [Test]
@@ -232,37 +209,6 @@ namespace CUBE.Tests.EditMode
         }
 
         [Test]
-        public void SurfaceRelief_HasBalancedPeaksAndValleys()
-        {
-            foreach (int seed in SampleSeeds)
-            {
-                var field = new TerrainField(seed, Slot);
-                int total = 0;
-                int peaks = 0;
-                int valleys = 0;
-                double sum = 0;
-                foreach (Int3 cell in AllCells(field.WorldSize))
-                {
-                    if (field.DepthOf(cell) != 0)
-                    {
-                        continue;
-                    }
-
-                    int relief = field.ReliefAt(cell);
-                    total++;
-                    sum += relief;
-                    peaks += relief <= TerrainField.MinRelief + 1 ? 1 : 0;
-                    valleys += relief >= TerrainField.MaxRelief - 1 ? 1 : 0;
-                }
-
-                Assert.That(TerrainField.MaxRelief - TerrainField.MinRelief, Is.GreaterThanOrEqualTo(6), "기복 폭이 너무 작아 산·골짜기가 안 생긴다");
-                Assert.That(((sum / total) - TerrainField.MinRelief) / (TerrainField.MaxRelief - TerrainField.MinRelief), Is.InRange(0.3, 0.7), $"시드 {seed}: 평균 높이가 한쪽으로 치우쳤다");
-                Assert.That(peaks / (double)total, Is.GreaterThanOrEqualTo(0.10), $"시드 {seed}: 봉우리(가장 높은 땅)가 너무 적다");
-                Assert.That(valleys / (double)total, Is.GreaterThanOrEqualTo(0.10), $"시드 {seed}: 골짜기(가장 낮은 땅)가 너무 적다");
-            }
-        }
-
-        [Test]
         public void Caves_AreRoofedChambersBelowTheSurface_NotJustPits()
         {
             foreach (int seed in SampleSeeds)
@@ -288,7 +234,7 @@ namespace CUBE.Tests.EditMode
                         roofed += depth >= relief + 2 ? 1 : 0;
                     }
 
-                    if (depth > TerrainField.MaxRelief + 2)
+                    if (depth > field.MaxRelief + 2)
                     {
                         deepTotal++;
                         deepAir += air ? 1 : 0;
@@ -325,7 +271,7 @@ namespace CUBE.Tests.EditMode
                 while (queue.Count > 0)
                 {
                     Int3 current = queue.Dequeue();
-                    if (field.DepthOf(current) > TerrainField.MaxRelief)
+                    if (field.DepthOf(current) > field.MaxRelief)
                     {
                         deepReached++;
                     }
@@ -350,7 +296,7 @@ namespace CUBE.Tests.EditMode
                 int deepTotal = 0;
                 foreach (Int3 cell in AllCells(size))
                 {
-                    if (field.DepthOf(cell) > TerrainField.MaxRelief)
+                    if (field.DepthOf(cell) > field.MaxRelief)
                     {
                         deepTotal++;
                     }

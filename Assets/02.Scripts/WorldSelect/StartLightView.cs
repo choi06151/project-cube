@@ -5,48 +5,65 @@ using UnityEngine;
 namespace CUBE.WorldSelect
 {
     /// <summary>
-    /// 시작 빛 표시: 월드 칸에 고정된 발광 구와 점광원. 슬롯의 자식이 아니라서 층을 돌려도 제자리에 있다(PRD §1 3항).
+    /// 시작 빛 표시: 월드 칸의 보이는 면 땅이 은은하게 빛난다. 지형 메시를 한 번 더 그리고
+    /// 셰이더가 그 칸 안만 남기므로, 층을 돌려도 빛은 제자리에 있다(PRD §1 3항).
     /// 어느 칸인지는 <see cref="StartLight"/> 가 정하고 이 클래스는 그리기만 한다.
     /// </summary>
     public sealed class StartLightView : IDisposable
     {
-        // 슬롯 반 변 0.5 보다 조금 띄워 지형 위에 얹힌 모양으로 둔다.
-        private const float Lift = 0.62f;
+        // PROVISIONAL(확정 아님): 밝기의 가운데값·숨쉬는 폭·주기(초).
+        private const float Strength = 0.42f;
+        private const float Pulse = 0.12f;
+        private const float PeriodSeconds = 2.4f;
 
-        private readonly Transform _transform;
+        // 빛 칸 중심에서 이 거리 안의 슬롯만 다시 그린다. 회전 중에 지나가는 슬롯까지 들어온다.
+        private const float DrawRadius = 1.3f;
+
         private readonly Material _material;
-        private readonly Light _source;
+        private readonly Transform[] _slots;
+        private readonly Mesh[] _meshes = new Mesh[CubePlacement.SlotCount];
+        private readonly MeshRenderer[] _renderers = new MeshRenderer[CubePlacement.SlotCount];
+        private readonly int[] _materialCounts = new int[CubePlacement.SlotCount];
+        private bool _active = true;
 
-        public StartLightView()
+        public StartLightView(Transform[] slots, CubeTerrainRenderer terrain)
         {
-            GameObject lightObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            lightObject.name = "StartLight";
-            UnityEngine.Object.Destroy(lightObject.GetComponent<Collider>());
-            _material = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(1f, 0.85f, 0.35f) };
-            lightObject.GetComponent<Renderer>().sharedMaterial = _material;
-            _transform = lightObject.transform;
-
-            // 주변 큐브 윗면을 따뜻하게 비추는 점광원.
-            var sourceObject = new GameObject("StartLightSource");
-            sourceObject.transform.SetParent(_transform, false);
-            _source = sourceObject.AddComponent<Light>();
-            _source.type = LightType.Point;
-            _source.color = new Color(1f, 0.8f, 0.4f);
-            _source.range = 3.5f;
-            _source.intensity = 3f;
+            _slots = slots;
+            _material = new Material(Resources.Load<Shader>("StartLight/StartGroundGlow"));
+            for (int id = 0; id < CubePlacement.SlotCount; id++)
+            {
+                var child = new GameObject("StartGroundGlow");
+                child.transform.SetParent(slots[id], false);
+                _meshes[id] = terrain.MeshOf(id);
+                child.AddComponent<MeshFilter>().sharedMesh = _meshes[id];
+                _renderers[id] = child.AddComponent<MeshRenderer>();
+                _renderers[id].enabled = false;
+            }
         }
 
         public void SetActive(bool active)
         {
-            _transform.gameObject.SetActive(active);
+            _active = active;
+            if (!active)
+            {
+                foreach (MeshRenderer renderer in _renderers)
+                {
+                    renderer.enabled = false;
+                }
+            }
         }
 
-        /// <summary>구를 빛 칸의 보이는 면 한 장 중심에 붙이고 은은히 깜빡이게 한다.</summary>
+        /// <summary>빛 칸의 위치를 셰이더에 알리고 밝기를 갱신한다.</summary>
         /// <param name="cell">빛이 있는 월드 칸.</param>
         /// <param name="cellCenter">그 칸 중심의 화면 월드 좌표.</param>
         public void Show(Int3 cell, Vector3 cellCenter)
         {
-            // 위 > 앞 -Z > 앞 -X 순으로 보이는 면을 고른다. 어느 칸의 빛인지 분명하게 한다.
+            if (!_active)
+            {
+                return;
+            }
+
+            // 위 > 앞 -Z > 앞 -X 순으로 보이는 면을 고른다.
             Vector3 normal;
             if (cell.Y == CubePlacement.AxisLength - 1)
             {
@@ -61,10 +78,19 @@ namespace CUBE.WorldSelect
                 normal = Vector3.left;
             }
 
-            _transform.position = cellCenter + (normal * Lift);
-            float pulse = 1f + (0.18f * Mathf.Sin(Time.time * 3f));
-            _transform.localScale = Vector3.one * 0.38f * pulse;
-            _source.intensity = 1.5f * pulse;
+            _material.SetVector("_Center", cellCenter);
+            _material.SetVector("_Normal", normal);
+            _material.SetFloat("_Strength", Strength + (Pulse * Mathf.Sin(Time.time * 2f * Mathf.PI / PeriodSeconds)));
+
+            for (int id = 0; id < CubePlacement.SlotCount; id++)
+            {
+                bool near = (_slots[id].position - cellCenter).sqrMagnitude < DrawRadius * DrawRadius;
+                _renderers[id].enabled = near;
+                if (near)
+                {
+                    MatchSubMeshes(id);
+                }
+            }
         }
 
         public void Dispose()
@@ -73,11 +99,25 @@ namespace CUBE.WorldSelect
             {
                 UnityEngine.Object.Destroy(_material);
             }
+        }
 
-            if (_transform != null)
+        // 지형 메시의 서브메시 수는 시드마다 다르다. 수가 바뀔 때만 재질 배열을 새로 만든다.
+        private void MatchSubMeshes(int id)
+        {
+            int count = _meshes[id].subMeshCount;
+            if (_materialCounts[id] == count)
             {
-                UnityEngine.Object.Destroy(_transform.gameObject);
+                return;
             }
+
+            var materials = new Material[count];
+            for (int i = 0; i < count; i++)
+            {
+                materials[i] = _material;
+            }
+
+            _renderers[id].sharedMaterials = materials;
+            _materialCounts[id] = count;
         }
     }
 }
