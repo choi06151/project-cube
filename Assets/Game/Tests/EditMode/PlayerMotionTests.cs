@@ -98,12 +98,109 @@ namespace CUBE.Tests
             var motion = new PlayerMotion();
             motion.Tick(new PlayerInput { Dash = true }, Step);
             Assert.AreEqual(PlayerAction.DashStart, motion.Action);
-            Run(motion, default, 0.25f);
+            Run(motion, default, 0.12f);
             Assert.AreEqual(PlayerAction.Cloud, motion.Action);
-            Run(motion, default, 0.25f);
+            Run(motion, default, 0.2f);
             Assert.AreEqual(PlayerAction.DashEnd, motion.Action);
-            Run(motion, default, 0.35f);
+            Run(motion, default, 0.2f);
             Assert.AreEqual(PlayerAction.Idle, motion.Action);
+        }
+
+        [Test]
+        public void Walk_is_about_twice_the_old_speed_and_run_is_faster_still()
+        {
+            Assert.GreaterOrEqual(PlayerMotion.WalkSpeed, 9f);
+            Assert.Greater(PlayerMotion.RunSpeed, PlayerMotion.WalkSpeed * 1.3f);
+            var motion = new PlayerMotion();
+            var input = Move(1f, 0f);
+            input.Run = true;
+            (float x, _) = Run(motion, input, 1f);
+            Assert.AreEqual(PlayerMotion.RunSpeed, x, 0.01f);
+        }
+
+        [Test]
+        public void Run_without_movement_does_not_move()
+        {
+            var motion = new PlayerMotion();
+            (float x, float y) = Run(motion, new PlayerInput { Run = true }, 0.5f);
+            Assert.AreEqual(0f, x, 0.0001f);
+            Assert.AreEqual(0f, y, 0.0001f);
+            Assert.AreEqual(PlayerAction.Idle, motion.Action);
+        }
+
+        [Test]
+        public void Dash_front_loads_its_distance()
+        {
+            var motion = new PlayerMotion();
+            motion.Tick(new PlayerInput { Dash = true, MoveX = 1f }, Step);
+            Run(motion, new PlayerInput { MoveX = 0f }, 0.1f);
+            Assert.AreEqual(PlayerAction.Cloud, motion.Action);
+            float x = 0f;
+            for (int i = 0; i < 10; i++)
+            {
+                motion.Tick(default, Step);
+                x += motion.DeltaX;
+            }
+
+            Assert.Greater(x, PlayerMotion.DashDistance * 0.6f);
+        }
+
+        // 카메라가 시계 방향으로 돌면(위에서 볼 때) 월드에 고정된 몸 방향은 화면에서 반시계로 돈다: 동쪽 → 북쪽.
+        [TestCase(90f, PlayerFacing.North)]
+        [TestCase(-90f, PlayerFacing.South)]
+        [TestCase(180f, PlayerFacing.West)]
+        [TestCase(20f, PlayerFacing.East)]
+        public void Camera_rotation_turns_the_body_so_it_still_faces_the_same_world_direction(float degrees, PlayerFacing expected)
+        {
+            var motion = new PlayerMotion();
+            Run(motion, Move(1f, 0f), 0.05f);
+            Run(motion, default, 0.05f);
+            motion.RotateView(degrees);
+            Assert.AreEqual(expected, motion.Facing);
+        }
+
+        [Test]
+        public void Small_camera_steps_add_up_instead_of_being_lost()
+        {
+            var motion = new PlayerMotion();
+            Run(motion, Move(1f, 0f), 0.05f);
+            for (int i = 0; i < 10; i++)
+            {
+                motion.RotateView(9f);
+            }
+
+            Assert.AreEqual(PlayerFacing.North, motion.Facing);
+            for (int i = 0; i < 10; i++)
+            {
+                motion.RotateView(-9f);
+            }
+
+            Assert.AreEqual(PlayerFacing.East, motion.Facing);
+        }
+
+        [Test]
+        public void Dash_goes_farther_and_jump_is_bolder_than_the_first_version()
+        {
+            Assert.GreaterOrEqual(PlayerMotion.DashDistance, 12f);
+            Assert.GreaterOrEqual(PlayerMotion.JumpHeight, 2f);
+        }
+
+        [Test]
+        public void Dash_recovery_can_be_cancelled_by_movement_or_attack()
+        {
+            var moving = new PlayerMotion();
+            moving.Tick(new PlayerInput { Dash = true, MoveX = 1f }, Step);
+            Run(moving, default, 0.36f);
+            Assert.AreEqual(PlayerAction.DashEnd, moving.Action);
+            moving.Tick(Move(0f, 1f), Step);
+            Assert.AreEqual(PlayerAction.Walk, moving.Action);
+
+            var attacking = new PlayerMotion();
+            attacking.Tick(new PlayerInput { Dash = true, MoveX = 1f }, Step);
+            Run(attacking, default, 0.36f);
+            Assert.AreEqual(PlayerAction.DashEnd, attacking.Action);
+            attacking.Tick(new PlayerInput { Attack = true }, Step);
+            Assert.AreEqual(PlayerAction.Attack, attacking.Action);
         }
 
         [TestCase(0.01f)]
@@ -164,7 +261,7 @@ namespace CUBE.Tests
         {
             var motion = new PlayerMotion();
             motion.Tick(new PlayerInput { Dash = true }, Step);
-            Run(motion, default, 0.8f);
+            Run(motion, default, 0.5f);
             motion.Tick(new PlayerInput { Dash = true }, Step);
             Assert.AreEqual(PlayerAction.Idle, motion.Action);
             Run(motion, default, PlayerMotion.DashCooldown);

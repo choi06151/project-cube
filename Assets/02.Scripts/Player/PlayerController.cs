@@ -116,6 +116,7 @@ namespace CUBE.PlayerView
             {
                 input.MoveX = (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f);
                 input.MoveY = (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f);
+                input.Run = keyboard.shiftKey.isPressed;
             }
 
             Mouse mouse = Mouse.current;

@@ -180,6 +180,14 @@ namespace CUBE.Combat
                 Math.Max(-halfExtent, Math.Min(halfExtent, Position.Z)));
         }
 
+        /// <summary>가운데가 <paramref name="center"/> 인 한 변 2×<paramref name="halfExtent"/> 정사각형 밖으로 나가지 않게 한다.</summary>
+        public void Confine(CombatVector center, float halfExtent)
+        {
+            Position = new CombatVector(
+                Math.Max(center.X - halfExtent, Math.Min(center.X + halfExtent, Position.X)),
+                Math.Max(center.Z - halfExtent, Math.Min(center.Z + halfExtent, Position.Z)));
+        }
+
         /// <summary>피해를 적용했으면 true. 살아 있으면 단계·방향·타이밍을 바꾸지 않는다.</summary>
         public bool TakeDamage(int amount)
         {

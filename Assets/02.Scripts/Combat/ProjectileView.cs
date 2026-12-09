@@ -22,12 +22,15 @@ namespace CUBE.CombatView
         private readonly SpriteRenderer _body;
         private readonly SpriteRenderer _shadow;
         private readonly Camera _camera;
+        private readonly float _groundY;
         private Vector3 _knockStart;
         private Vector3 _knockDirection;
         private float _knockTime;
 
-        public ProjectileView(Projectile projectile, Texture2D texture, Texture2D shadowTexture, Camera camera)
+        /// <param name="groundY">발사체가 날아가는 지면의 높이. 평평한 시험 바닥은 0, 지형 위 싸움터는 그 평지의 높이다.</param>
+        public ProjectileView(Projectile projectile, Texture2D texture, Texture2D shadowTexture, Camera camera, float groundY = 0f)
         {
+            _groundY = groundY;
             Projectile = projectile;
             _camera = camera;
             _root = new GameObject("Seed");
@@ -43,7 +46,7 @@ namespace CUBE.CombatView
 
         public void Render()
         {
-            Place(new Vector3(Projectile.Position.X, 0f, Projectile.Position.Z), FlightHeight);
+            Place(new Vector3(Projectile.Position.X, _groundY, Projectile.Position.Z), FlightHeight);
         }
 
         private void Place(Vector3 ground, float height)
@@ -58,7 +61,7 @@ namespace CUBE.CombatView
         /// <summary>쳐내진 발사체는 판정 없이 휘두른 방향으로 튕겨 나가며 사라진다.</summary>
         public void Knock(CombatVector direction)
         {
-            _knockStart = new Vector3(Projectile.Position.X, 0f, Projectile.Position.Z);
+            _knockStart = new Vector3(Projectile.Position.X, _groundY, Projectile.Position.Z);
             _knockDirection = new Vector3(direction.X, 0f, direction.Z);
             _knockTime = 0f;
             _body.color = Color.white;

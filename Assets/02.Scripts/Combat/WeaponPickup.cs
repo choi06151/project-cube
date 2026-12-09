@@ -12,6 +12,12 @@ namespace CUBE.CombatView
 
         private SpriteRenderer _renderer;
 
+        /// <summary>런타임 통합 장면에서 나뭇가지 그림을 연결한다.</summary>
+        public void Configure(Sprite sprite)
+        {
+            _sprite = sprite;
+        }
+
         /// <summary>아직 바닥에 놓여 있다.</summary>
         public bool Available => _renderer != null && _renderer.enabled;
 

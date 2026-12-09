@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CUBE.Player;
 using UnityEngine;
 
@@ -17,6 +18,8 @@ namespace CUBE.CombatView
         private const int LastArcFrame = 3;
         // 발보다 아래로 뻗는 가지·궤적이 바닥에 잘리지 않게 카메라 쪽으로 더 당긴다(직교 카메라라 화면 위치는 같고, 앞뒤는 sortingOrder 가 정한다).
         private const float GroundClearance = 2f;
+        private const float PieceSeconds = 0.55f;
+        private const float PieceGravity = 7f;
 
         // PROVISIONAL(확정 아님): 손 위치는 player_sheet_chickxel.png 에서 잰 칸 좌표(왼쪽 위 원점),
         // 각도는 가지 끝 방향(화면 반시계, 0 = 오른쪽). 행 = PlayerFacing(S, E, N, W). 시트가 바뀌면 다시 잰다.
@@ -54,6 +57,43 @@ namespace CUBE.CombatView
         private SpriteRenderer _arc;
         private Sprite _handSprite;
         private Rect _handRect;
+        private readonly List<SpriteRenderer> _pieces = new();
+        private Vector2[] _pieceVelocity;
+        private Vector3 _breakOrigin;
+        private float _pieceTime;
+
+        /// <summary>런타임 통합 장면에서 도트 무기 에셋을 연결한다.</summary>
+        public void Configure(Texture2D swingSheet, Texture2D arcTexture, Texture2D playerSheet)
+        {
+            _swingSheet = swingSheet;
+            _arcTexture = arcTexture;
+            _playerSheet = playerSheet;
+        }
+
+        /// <summary>마지막으로 그린 손 위치에서 가지가 두 동강 나 튄다.</summary>
+        public void Break()
+        {
+            if (_angles == null)
+            {
+                return;
+            }
+
+            _breakOrigin = _weapon.transform.position;
+            _pieceTime = 0f;
+            foreach (SpriteRenderer piece in _pieces)
+            {
+                piece.enabled = true;
+            }
+        }
+
+        /// <summary>튀는 조각을 지운다.</summary>
+        public void Clear()
+        {
+            foreach (SpriteRenderer piece in _pieces)
+            {
+                piece.enabled = false;
+            }
+        }
 
         /// <summary>플레이어 스프라이트를 배치한 뒤에 호출한다.</summary>
         public void Render(PlayerMotion motion, SpriteRenderer body, Camera camera, bool armed)
@@ -62,6 +102,8 @@ namespace CUBE.CombatView
             {
                 Build();
             }
+
+            FlyPieces(body, camera.transform.rotation);
 
             bool visible = armed && motion.Action <= PlayerAction.Attack;
             bool attacking = motion.Action == PlayerAction.Attack;
@@ -104,12 +146,41 @@ namespace CUBE.CombatView
             }
         }
 
-        private static Vector3 World(Vector3 feet, Quaternion view, Vector2 pixel)
+        private void FlyPieces(SpriteRenderer body, Quaternion view)
+        {
+            if (!_pieces[0].enabled)
+            {
+                return;
+            }
+
+            _pieceTime += Time.deltaTime;
+            float progress = _pieceTime / PieceSeconds;
+            if (progress >= 1f)
+            {
+                Clear();
+                return;
+            }
+
+            for (int i = 0; i < _pieces.Count; i++)
+            {
+                var offset = new Vector3(
+                    _pieceVelocity[i].x * _pieceTime,
+                    _pieceVelocity[i].y * _pieceTime - 0.5f * PieceGravity * _pieceTime * _pieceTime,
+                    0f);
+                _pieces[i].transform.SetPositionAndRotation(
+                    _breakOrigin + view * offset,
+                    view * Quaternion.Euler(0f, 0f, (i == 0 ? 540f : -720f) * _pieceTime));
+                _pieces[i].color = new Color(1f, 1f, 1f, 1f - progress * progress);
+                _pieces[i].sortingOrder = body.sortingOrder + 4;
+            }
+        }
+
+        private Vector3 World(Vector3 feet, Quaternion view, Vector2 pixel)
         {
             const int Size = PlayerSheet.FrameSize;
             return feet + view * new Vector3(
-                (pixel.x - Size * 0.5f) / PixelsPerUnit,
-                (Size - FeetPivotPixels - pixel.y) / PixelsPerUnit,
+                (pixel.x - Size * 0.5f) / PixelsPerUnit * transform.lossyScale.x,
+                (Size - FeetPivotPixels - pixel.y) / PixelsPerUnit * transform.lossyScale.x,
                 -GroundClearance);
         }
 
@@ -147,6 +218,17 @@ namespace CUBE.CombatView
                 var rect = new Rect(i * SwingCell, 0f, SwingCell, SwingCell);
                 _angles[i] = Sprite.Create(
                     _swingSheet, rect, new Vector2(0.5f, 0.5f), PixelsPerUnit, 0, SpriteMeshType.FullRect);
+            }
+
+            // 45도 그림을 손잡이 쪽과 끝 쪽으로 나눠 부러진 조각으로 쓴다.
+            Rect[] halves = { new Rect(SwingCell + 22f, 22f, 15f, 15f), new Rect(SwingCell + 34f, 35f, 19f, 19f) };
+            _pieceVelocity = new[] { new Vector2(-1.6f, 1.8f), new Vector2(1.9f, 2.8f) };
+            for (int i = 0; i < halves.Length; i++)
+            {
+                SpriteRenderer piece = Child("BrokenPiece");
+                piece.sprite = Sprite.Create(
+                    _swingSheet, halves[i], new Vector2(0.5f, 0.5f), PixelsPerUnit, 0, SpriteMeshType.FullRect);
+                _pieces.Add(piece);
             }
 
             _weapon = Child("Weapon");

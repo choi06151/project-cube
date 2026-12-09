@@ -53,6 +53,17 @@ namespace CUBE.CombatView
         private Vector3 _lastGround;
         private bool _moved;
 
+        /// <summary>런타임 장면에서 도트 시트를 연결한다.</summary>
+        public void Configure(Texture2D sheet, Texture2D flashSheet, Texture2D shadowTexture, Texture2D arrowHead, Texture2D arrowShaft, bool walks)
+        {
+            _sheet = sheet;
+            _flashSheet = flashSheet;
+            _shadowTexture = shadowTexture;
+            _arrowHeadTexture = arrowHead;
+            _arrowShaftTexture = arrowShaft;
+            _walks = walks;
+        }
+
         public override void ResetPose()
         {
             if (_sprites == null)

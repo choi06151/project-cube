@@ -29,6 +29,14 @@ namespace CUBE.CombatView
 
         public Texture2D ShotShadowTexture => _shotShadowTexture;
 
+        /// <summary>런타임 통합 장면에서 외형과 발사체 표시를 연결한다.</summary>
+        public void Configure(EnemyAppearance appearance, Texture2D shotTexture = null, Texture2D shotShadowTexture = null)
+        {
+            _appearance = appearance;
+            _shotTexture = shotTexture;
+            _shotShadowTexture = shotShadowTexture;
+        }
+
         /// <summary>처음 자리에서 새 상태로 시작한다. 인스펙터에서 바꾼 수치도 이때 반영된다.</summary>
         public void Respawn()
         {
@@ -42,6 +50,14 @@ namespace CUBE.CombatView
                 CreateStats(), CreateMovement(), CreateAttack(), new CombatVector(_home.x, _home.z), _wanderSeed);
             _appearance.ResetPose();
             Present(0f);
+        }
+
+        /// <summary>다시 태어날 자리를 바꾼다(지형 위 평지로 옮길 때). 다음 <see cref="Respawn"/> 부터 이 자리가 기준이다.</summary>
+        public void Relocate(Vector3 position)
+        {
+            transform.position = position;
+            _home = position;
+            _hasHome = true;
         }
 
         /// <summary>상태를 화면에 반영한다.</summary>
