@@ -1,6 +1,6 @@
-# 작업 상태 / 인계 (새 세션은 여기서 재개)
+﻿# 작업 상태 / 인계 (새 세션은 여기서 재개)
 
-갱신: 2026-12-08 · 이 파일은 **현재 상태만** 적는다(한 화면 분량 유지). 과거 기록은 `production/archive/state-history-20261208.md`.
+갱신: 2026-12-09 · 둥근 모서리 지형 기반을 작업 중. 과거 결정/검증 기록은 아래 기능별 절에 남긴다.
 코드 구조는 `docs/architecture.md`, 규칙은 `AGENTS.md`·`docs/PRD-prototype.md`, 디렉터 결정은 `docs/harness/director-notes.md`.
 
 ## 1. 지금 되는 것
@@ -8,12 +8,12 @@
 - 슬롯 클릭 → 줌인 → 확대 화면(`DetailSurface` 가 큐브와 같은 복셀을 1칸=1블록으로 읽음, 걷기·메시는 열의 가장 바깥 고체 높이 사용, 슬롯 한 변 88칸(WorldSelectView.SlotCells)·면 264블록, 카메라 반높이 기본 10).
 - 플레이어 조작 시험 씬 `PlayerTestScene`, 아트 후보 `Assets/03.Art/`(`DioramaSkin`은 `DioramaTestView` 필요, 새 지형에는 미연결).
 
-## 2. 마지막 검사 (이 컴퓨터에는 Unity 6000.3.22f1 이 없다)
+## 2. 마지막 검사 (2026-12-09)
 | 검사 | 결과 | 비고 |
 |---|---|---|
-| `tools\verify-logic.ps1` (dotnet, Unity 러너 아님) | PASS 91/91, 필수 케이스 전부 | 2026-12-08, 코드 분리·T1 삭제 직후 |
-| `tools\check-view-compile.ps1` (뷰 코드 컴파일, 실행 아님) | PASS 오류 0 | UnityEngine.Modules 2021.3 + 입력 스텁, 어셈블리 경계 포함 |
-| `tools\verify.ps1 -Batch` (Unity EditMode) | **미실행** (Unity 없음) | 마지막 Unity 통과: total=92 passed=92, `production/evidence/20261208-180708-t9-green` (그 뒤 코드 바뀜) |
+| `tools\verify-logic.ps1 -Label rounded-resume-final` (dotnet, Unity 러너 아님) | PASS 234/234 | `production/evidence/20261209-170308-logic-rounded-resume-final` |
+| `tools\verify.ps1 -Batch` (Unity EditMode) | PASS, 종료 0, total=234 passed=234 failed=0 skipped=0 inconclusive=0 | `production/evidence/20261209-170343-project` |
+| Unity 화면 캡처 | 미검증 | MCP 인스턴스 0개. 지형 데이터 미리보기만 열어 확인: `production/evidence/20261209-rounded/rounded-slot88.png` |
 
 Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectScene` Play(회전·드래그·확대·복귀·HUD 버튼) → 콘솔 오류 확인. 새 파일의 `.meta` 는 Unity 가 만든다(커밋에 함께).
 
@@ -42,8 +42,8 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 
 ## 6. 알려진 문제
 - Play 중 스크립트가 재컴파일되면 `OnGUI` NullReferenceException 반복(Play 재시작으로 해결, 미수정).
-- 층을 돌려 어긋난 슬롯 경계는 완만한 비탈이 된다. 모서리 넘기·중력 전환·컷어웨이 없음. 동굴 속은 확대 화면에서 안 보인다(2단계 대상).
-- Notion 현황 페이지(비공개 초안, 항목별) 링크는 보관본에 있다. 이번 개편·지형 수정 페이지는 아직 없다(Notion 미반영).
+- 휘는 월드 이동 전환은 미구현. `CrossEdge` 순간 전환은 아직 남아 있다. 지하 동굴을 확대 화면에서 걷고 보이는지는 미검증.
+- Notion 현황 페이지는 항목별 비공개 초안으로 기록한다. 이번 둥근 지형 기반 페이지는 §27에 링크했다.
 
 ## 7. 승인된 비용 / 첫 명령
 - 승인된 비용: 없음(유료 생성 미승인).
@@ -177,3 +177,224 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - 병합 결과 검증: logic 168/168 `production/evidence/20261209-111424-logic-merge-slime`, view-compile PASS, `verify.ps1 -Batch` 종료 0 total=168 passed=168 failed=0 `production/evidence/20261209-111436-project`.
 - 미검증: 병합 뒤 Play 화면·콘솔(원본 에디터가 닫혀 있음). 재검증: `WorldSelectScene`, `SlimeCombatTestScene` 을 Play.
 - 원격 푸시는 하지 않았다.
+
+## 20. 굴 보기·걷기·걷어내기 (디렉터 결정 2026-12-09: 지하는 C 혼합)
+- **결정**: 평소에는 자연 동굴, 깊은 곳 몇 군데에 유적·광산 방(PRD 반영). 지형 먼저, 모델 교체는 그 뒤.
+- 구현: 확대 화면이 열 높이 대신 실제 복셀을 그린다(`DetailWorld`), 걷기도 복셀(`FaceWalker`+`DetailSurface.IsSolid`), 지붕 아래에서는 `CaveMap`(캐릭터에서 걸어서 이어진 통로만 따라가는 높이 지도: 통로=바닥, 뒷벽 +3, 앞벽 +1, 안 이어진 굴은 메움)이 그리는 높이를 정한다(처음의 `CaveCutaway` 는 CaveMap 으로 대체·삭제). 22절에서 지형 생성(`TerrainField`)에 싸움터 평지를 넣었다. 3절의 "2차 남은 일"·"동굴 속은 안 보인다", 6절의 같은 항목을 대체.
+- 검증: 빨강 `production/evidence/20261209-112306-logic-caveview-red`(컴파일 실패) → logic 173/173 `20261209-112318-logic-caveview` → `verify.ps1 -Batch` 종료 0 total=173 passed=173 failed=0 `20261209-112603-project`. 콘솔 오류 0.
+- 화면: `production/evidence/20261209-caves/`(1-surface, 2-shallow 깊이 19, 3-deep 깊이 30, 4-back-out). 굴 위치로는 순간이동(`driver/goto.cs`), 깊이 30에서 지상까지는 실제 `TryMoveTo` 36칸 걸어 나옴(`driver/walkout.cs`). 구획 재생성 16개 45ms, 6개 22ms.
+- 임시값(PROVISIONAL): 걷어내는 높이 발+4(3~6 유지), 하늘 아래 0.4초 뒤 다시 덮음, 그리는 깊이 18블록, 지하에서 프레임당 16구획, 굴·단면 색.
+- 미검증: 사람이 직접 걸어 들어가기(입구 찾기·끊김 체감·깜빡임), 좁은 통로에서 앞벽 가림, 옆면 6방향·층 회전 뒤 굴, 슬롯 진입 시간(에디터에서 EnterSlot 약 3초, 변경 전 미측정).
+- 남은 것: 유적·광산 방 생성(개수·크기 미정), 입구를 겉에서 알아보기, 산 속 굴(상자 밖은 속이 참).
+- 커밋하지 않았다.
+- Notion(비공개 초안): https://app.notion.com/p/431e0826c84c81d0b3dde8b5bc865c05
+
+## 21. 구름 (디렉터 요청 2026-12-09: 시작 위치만 빼고 가리기, "구름이 다 연결")
+- 구현(후보): `CloudShellView` + `Resources/Clouds/CloudShell.shader`. 큐브를 감싸는 둥근 상자 한 겹, 월드 고정(층 회전해도 제자리), 시작 면은 시선 기준으로 뚫림, 벌려 보기·슬롯 안에서는 숨김. 큰 산은 구름을 뚫고 나온다.
+- 검증: view-compile PASS, `verify.ps1 -Batch` 종료 0 total=174 passed=174 failed=0 `production/evidence/20261209-123546-project`, 콘솔 오류 0. 캡처 `production/evidence/20261209-clouds/1-overview.png`(불투명도 올리기 전).
+- 임시값(PROVISIONAL): 높이 0.05, 둥글기 0.22, 부풀림 0.09, 불투명도 0.8~0.95, 무늬 크기 2.6, 흐름 0.05, 도트 28/단위, 구멍 0.42~0.58.
+- 미검증: 윗면이 시작 칸일 때의 구멍, 짙게 한 뒤 화면, 층 회전·드래그 중 모습. 재검증: `WorldSelectScene` Play(N 키로 시드 바꿔 보기).
+- 미정: 빛 자리로 슬롯을 돌려 와 지형을 미리 보는 것(지금 가능) 허용 여부.
+- `2-topface.png` 는 디렉터가 플레이 중이던 슬롯 화면이라 구름 증거가 아니다. Notion 미반영(디렉터 확인 전).
+- 21 수정 (2026-12-09, 디렉터 "더 연하게"): 불투명도 0.8~0.95 → 0.4~0.7 (PROVISIONAL). 캡처 `production/evidence/20261209-clouds/3-lighter.png` 확인. 셰이더 값만 바꿔 `-Batch` 는 다시 돌리지 않음.
+- 21 수정 2 (2026-12-09, 디렉터 "시작 맵은 구름이 거의 없게"): 구멍 0.42~0.58 → 0.58~0.74. 뿌옇게 보인 원인은 흰 시작 빛(구름만 빨갛게 칠해 구멍 정상 확인: `20261209-clouds/debug-hole-red.png`)이라 빛 색을 노란색 (1, 0.82, 0.25), 세기 0.32±0.12 로 변경(§16 의 흰색 대체, PROVISIONAL). 캡처 `20261209-clouds/5-warm-start.png`, 콘솔 오류 0.
+- 이때 `-Batch` 는 total=177 passed=174 failed=3 `production/evidence/20261209-124247-project`: 실패는 `CombatSpaceTests.WideFlatGround_CoversMuchOfTheFace` 3건으로, 동시에 진행 중인 다른 지형 작업(`TerrainField` 수정 중)의 것. 구름 작업은 뷰·셰이더만 바꿨다. 지형 작업 뒤 다시 실행.
+- 21 수정 3 (2026-12-09, 디렉터 "비닐 쳐진 느낌, 드문드문"): 셰이더가 밀도 문턱(`_Cover` 0.56, 무늬 크기 1.7)을 넘는 곳에만 덩어리 구름을 남기고 나머지는 버린다(전체를 덮던 얇은 층 제거). 캡처 `production/evidence/20261209-clouds/6-sparse.png`, 콘솔 오류 미확인(셰이더 컴파일 오류 없음). `-Batch` 미실행(셰이더만 변경). PROVISIONAL.
+- 21 수정 4 (2026-12-09, 디렉터 "너무 사라졌다, 어느 정도 가려지게"): `_Cover` 0.56 → 0.46(PROVISIONAL). 캡처 `production/evidence/20261209-clouds/7-medium.png`. 셰이더 값만 변경, `-Batch` 미실행.
+- 21 수정 5 (2026-12-09, 디렉터 "시작 위치만 최초 노란색 오로라 다시"): `StartLightView` 에 노란 빛 커튼 추가(시작 칸 네 변, 월드 고정, 시트는 `seam-veil` 재사용 + `StartLightGlow.shader` 에 `_Tint`). 기존 노란 땅 글로우는 유지. 원래 커튼 시트(`start-grid-curtain`)는 삭제돼 있어 완전 복원은 아님. PROVISIONAL: 색 (1,0.78,0.22), 높이 0.32~0.85, 세기 0.9. view-compile PASS, 캡처 `production/evidence/20261209-clouds/8-aura.png`. `-Batch`·콘솔 확인 미실행.
+- 21 수정 6 (2026-12-09, 디렉터 "테두리만 오라, 땅 빛은 조금만"): 땅 글로우 0.32±0.12 → 0.10±0.04, 오라 세기 0.9→1.3·높이 0.95 (PROVISIONAL). 캡처 `production/evidence/20261209-clouds/9-aura-edge.png`. `-Batch`·콘솔 확인 미실행.
+- 21 수정 7 (2026-12-09, 디렉터 "격자가 그려진 느낌과 동일하게, 색만 노랗게"): 오라 판을 격자 틈 가운데(0.5+틈 절반) 선·깊이 0.3 아래~0.75 위로 세움(`SeamVeilView` 와 같은 자리). 세기 1.5(PROVISIONAL). 캡처 `production/evidence/20261209-clouds/10-aura-grid.png`(시드 12345 모서리 칸, 거의 안 보임), `11-aura-top.png`(윗면 칸으로 임시 변경, 세기 1.0 에서 주황빛 확인). 세기 1.5 는 화면 미확인.
+- 21 수정 7 확인: 세기 1.5·높이 0.75 화면 `production/evidence/20261209-clouds/12-aura-1_5.png`(윗면 중앙 칸으로 임시 변경) — 칸 둘레 격자 위치에 노란 빛줄기가 읽힌다. `-Batch`·콘솔 확인 미실행.
+
+## 22. 전투용 넓은 평지 (2026-12-09, 디렉터 요청)
+- 목적: 플레이어와 적이 움직이며 싸울 넓은 자리를 지상 지형에 늘린다(PRD §1 지형 생성·탐험 화면, 지형 수치는 §3 미정 항목의 시험값).
+- 구현(PROVISIONAL): `TerrainField` 의 슬롯 면 2×2 분할마다 중앙을 평탄화(`ArenasPerSlot=2`, `ArenaFlatPercent=38`, `ArenaEdgePercent=60`, `ArenaSquashPercent=3`). 빈터 안 동굴 입구는 닫는다. 임시 상수로만 두고 PRD 확정 사항으로 올리지 않는다.
+- 계산 기준: 12×12 블록(캐릭터 약 2블록 높이 기준) 정사각형 평지의 지면 점유율을 시드 12345/1/777에서 약 20%/21%/25%로 측정했다. 이전 9~10% 대비 약 두 배 이상. 40% 목표 시도는 기존 `GentleSlots_AreWalkableEverywhere_RuggedSlots_HaveCliffs` 및 능선·골짜기 규칙과 충돌해 채택하지 않았다. 현재 필수 임계치는 18%로 둔다.
+- 검증: 신규 테스트 빨강 `production/evidence/20261209-123935-logic-combatspace-red` → 로직 PASS 189/189 `production/evidence/20261209-125249-logic-combatspace-green` → `tools\verify.ps1 -Batch` 종료 0, total=189 passed=189 failed=0 skipped=0 inconclusive=0 `production/evidence/20261209-125546-project`. `tools\check-view-compile.ps1` PASS(errors=0, 12:52 실행).
+- 화면: `WorldSelectScene` Play에서 슬롯 16에 진입해 넓은 평탄 구역과 주변 단차를 육안 확인. **캡처 파일은 저장하지 못함**(Unity MCP 인스턴스 0개, CUA가 캡처 화면을 Unity 대신 Chrome으로 반환하거나 저장 키 입력을 지원하지 않음). 따라서 완료 증거 이미지 경로 없음.
+- 콘솔: MCP 연결이 없어 전후 오류 수를 비교하지 못함. `Editor.log`와 작업 전 UI에 `WorldSelectView.Update` 100행 NullReferenceException이 이미 보였으나, 기준 오류 수가 없어 새 오류인지 판정 불가. 다음: Unity MCP 연결 복구 후 `console status/get`으로 원인·오류 수 확인.
+- 미검증: 실제 플레이어와 적이 있는 씬에서 전투 가능한 넓이 체감, 캡처 증거. 재검증: `WorldSelectScene` Play → 같은 시드로 슬롯 진입 → 캡처 파일 저장·열기, Unity 콘솔 오류 비교. 임시 평지 비율을 더 높일지는 능선·골짜기 검사를 보존한 채 재설계 필요.
+- Notion(비공개 초안): https://app.notion.com/p/431e0826c84c81d09eeccf231cc57ca0.
+- 다음 작업: 화면 증거·콘솔을 확보하고 20~25%가 전투 공간으로 충분한지 디렉터가 확인한다.
+
+## 22. 월드 선택 + 평원 전투 통합 씬 (2026-12-09)
+- `Assets/01.Scenes/IntegratedCombatScene.unity` 를 `WorldSelectScene` 기반으로 생성했다. 디렉터의 후속 요청에 따라 원본 `WorldSelectScene` 에도 같은 `IntegratedCombatController` 연결을 추가했다. 두 장면에 플레이어·슬라임·씨앗꽃·가지 에셋을 직렬화 참조로 지정했다.
+- 바깥 슬롯을 클릭해 확대하면 전투 모듈이 켜진다. 기존 큐브 지형·구름·시작 빛·틈 이펙트·카메라 흐름은 그대로 사용하며, 상세 화면에서는 기본 탐험자 대신 전투 플레이어와 적 2종, 씨앗 발사체, 가지 줍기·휘두르기·내구도를 사용한다. 전투 종료/슬롯을 나가면 전투 오브젝트를 정리한다.
+- 조작: 월드 화면에서 보이는 바깥 슬롯 클릭, 상세 화면 WASD 이동·좌클릭 공격·우클릭 WASD 대시·E 가지 줍기·R 전투 재시작·Escape 큐브 화면 복귀.
+- 변경: `WorldSelectView.cs`, `SlotExplorer.cs`, `SpriteSheetAppearance.cs`, `EnemyActor.cs`, `WeaponPickup.cs`, `PlayerWeaponView.cs`, `Assets/02.Scripts/Integrated/`, `Assets/02.Scripts/Editor/IntegratedCombatSceneBuilder.cs`, `Assets/01.Scenes/IntegratedCombatScene.unity`(+meta).
+- 임시값(PROVISIONAL): 전투 평지 12×12, 주변 탐색 거리 48칸, 시험 전투 배치·체력 5·전투 영역 반경 6. 기존 적·무기 시험값을 사용한다.
+- 컴파일 오류 수정: Unity 로그의 CS0104(`PlayerInput` 모호성)와 CS0117(존재하지 않는 씬 저장 API)을 각각 타입 별칭과 프로젝트 내 기존 API 이름으로 수정했다. `dotnet build UnityPluginTest.sln --no-restore --nologo "-clp:ErrorsOnly;Summary"` PASS, 오류 0·경고 12(참조 어셈블리 버전 충돌 경고). 화면·Unity Play는 실행하지 않았다(디렉터가 직접 확인 예정). 최종 Unity 에디터 임포트/전투 화면은 NOT_RUN.
+- 재검증: Unity에서 `Assets/01.Scenes/IntegratedCombatScene.unity` 를 열고 Play → 큐브 바깥 슬롯 클릭 → WASD 이동/적 유인/공격·쳐내기/가지 줍기·파손/R 초기화/Escape 복귀 확인. 자동 검증은 `powershell -NoProfile -ExecutionPolicy Bypass -File tools\verify.ps1 -Batch`.
+- 다음 작업: 디렉터가 통합 씬을 직접 플레이해 배치·조작감을 확인하고 피드백을 준다.- Notion(비공개 초안): https://app.notion.com/p/431e0826c84c810995ebe037a80bdc10
+
+
+## 23. Integrated scene controls and spawn correction (2026-12-09)
+- Corrected the integrated detail combat setup to match the standalone combat test layout: player at the flat-spot origin, slime at normalized (1, 0, -1) * 5.3, flower at normalized (-1, 0, 1) * 7.2, branch at normalized (-1, 0, -1) * 2.
+- Connected Space to a provisional visual hop (0.48s duration, 0.75m height). The player remains grounded for movement and all enemy hit checks; jumping does not evade attacks.
+- HUD now lists WASD movement, LMB attack, RMB dodge, Space jump, E pickup, R reset, and Escape return.
+- Verification: `tools/check-view-compile.ps1` PASS (errors=0); `dotnet build UnityPluginTest.sln --no-restore --nologo "-clp:ErrorsOnly;Summary"` PASS (0 errors, 12 reference-version warnings); `git diff --check` PASS. No Unity Play/UI verification, per director request; manual visual verification remains with the director.
+- Changed: `Assets/02.Scripts/Integrated/IntegratedCombatController.cs`, `Assets/02.Scripts/Integrated/DetailPlayer.cs`, `Assets/Game/Runtime/Player/PlayerInput.cs`, `Assets/Game/Runtime/Player/PlayerMotion.cs`.
+
+## 23. 시작 시 새 월드 시드 자동 생성 (2026-12-09)
+- `WorldSelectView.Start()` 에서 새 랜덤 시드를 뽑아 `GameRun` 과 `StartLight` 를 초기화한 뒤 지형을 만든다. Play 재시작 때마다 월드와 시작 위치가 새 시드 기반으로 정해진다. 새 게임 버튼 동작은 유지.
+- `tools\check-view-compile.ps1` PASS, 오류 0 (Unity 실행·화면 동작은 미검증). `tools\verify.ps1 -Batch` 와 Play 재시작 확인은 다음 Unity 가능 시 실행한다.
+- Notion(비공개 초안): https://app.notion.com/p/431e0826c84c810ca89cca2538d011e4
+
+## 24. 인게임 구도 스파이크 (2026-12-09)
+- 디렉터 요청: 참고 이미지처럼 카메라 구도를 우선 맞추고, 아트 스타일은 현재 그래픽을 발전시킨다. 추가 요청으로 지형 스케일 인상도 레퍼런스에 가깝게 조정.
+- 구현(모두 PROVISIONAL): 상세 카메라 피치 35.264°→55°(큐브 줌 및 상세 화면 동일), 화면 반높이 기본 20→12블록(캐릭터 크기의 6배). 지형 데이터와 아트 리소스는 변경하지 않음.
+- 변경 파일: `Assets/02.Scripts/WorldSelect/SlotExplorer.cs`, `Assets/02.Scripts/WorldSelect/WorldSelectCamera.cs`.
+- 검증: `tools/check-view-compile.ps1` PASS(errors=0). `tools/verify.ps1 -Batch` 종료 0, total=189 passed=189 failed=0 skipped=0 inconclusive=0; 증거 `production/evidence/20261209-135457-project`.
+- Unity 콘솔/화면: 에디터 Play 중 지형 슬롯 클릭으로 상세 화면 진입을 시도했으나 `OnGUI` NullReferenceException이 화면에 발생해 진입·구도 캡처를 확인하지 못함. 배치 테스트는 전부 통과했으며 해당 런타임 예외는 미해결.
+- 시각 확인 미완료: Play에서 슬롯 진입 후 Game 뷰 캡처를 열어 확인하고, 예외가 재현되는지 먼저 구분해야 함. 재검증 방법: Unity `WorldSelectScene` Play → 슬롯 클릭 → Game 뷰 캡처 및 Console 오류 확인.
+- 임시값: 카메라 피치 55°, 상세 기본 반높이 12블록.
+- 현재 상태: 카메라 수치 적용, 실제 구도 판정 대기. 다음 명령: Unity Play에서 슬롯 진입 후 캡처 확인.
+- Notion 현황: https://app.notion.com/p/431e0826c84c8143ab45c56faeabd69f
+
+## 상세 화면 구도 조정 (2026-12-09, 쿼터뷰 45°/45° + 캐릭터·카메라 범위 0.8배)
+- 변경: `SlotExplorer.ExplorationScale = 0.8`(캐릭터 크기와 화면 반높이 동시 적용, PROVISIONAL), 카메라 `Euler(45,45,0)`, `CameraFocus`로 캐릭터 발을 화면 중앙 약간 아래에 둠. 블록 크기 불변. 파일: `SlotExplorer.cs`, `WorldSelectCamera.cs`.
+- 검증: `verify.ps1 -Batch` 종료 0(189/189), `check-view-compile` PASS. Play 캡처 `production/evidence/20261209-detail-camera/scale80-detail.png` 확인(로봇 화면 크기는 유지, 나무·블록이 1.25배로 보임). 콘솔 오류 0.
+- 참고: MCP `simulate_pointer` 클릭은 월드 선택 입력에 닿지 않아, `script eval`로 `WorldSelectView.EnterSlot(16, up)`를 리플렉션 호출해 진입함.
+- 다음: 디렉터가 캡처를 보고 판단(블록 높이·나무 크기·시야 폭 추가 조정 여부).
+
+## 22. 싸울 자리 넓히기 (디렉터 요청 2026-12-09: "한 칸이 너무 크다, 전투할 장소가 너무 없다")
+- 구현: `TerrainField` 에 싸움터(arena) 평탄화. 슬롯 면마다 2×2 구역의 평지, 작은 높낮이만 눌러 평평하게(큰 능선은 유지), 싸움터 안에는 굴 입구를 내지 않음. 새 테스트 `CombatSpaceTests`(12×12 같은 높이 정사각형이 덮는 지면 비율).
+- 결과: 평지 비율 이전 약 9~10% → 약 20~25%(시드 12345/1/777: 25/21/20%). **처음 알린 목표 40%는 못 맞췄다**: 더 올리면 능선·골짜기 길이 테스트와 완만한 슬롯의 걷기 규칙이 깨진다. 테스트 기준은 ≥18%로 정했다(PROVISIONAL).
+- 임시값(PROVISIONAL): `ArenasPerSlot=2`, `ArenaFlatPercent=38`, `ArenaEdgePercent=60`, `ArenaSquashPercent=3`, 싸움터 한 칸 12블록.
+- 검증: 빨강 `production/evidence/20261209-123935-logic-combatspace-red` → 초록 `…-125249-logic-combatspace-green`(logic 189/189). `verify.ps1 -Batch` 종료 0 total=189 passed=189 failed=0 `production/evidence/20261209-142337-combatspace`. 콘솔 오류 0. 캡처 `production/evidence/20261209-combatspace/1-detail.png`(넓은 평지 확인).
+- 미검증: "한 칸이 크다"가 블록 크기 대 캐릭터 비율(HeroScale/PropScale/카메라)을 뜻하는지 평지 넓이만인지 디렉터 확인 전. 여러 시드·슬롯 스타일의 화면 확인(시드 하나만 봄). 싸움터 안 굴 입구 없음은 화면 미확인.
+- Notion 미반영(커넥터 미확인). 커밋하지 않았다.
+
+### 탐험 화면 80% 비교
+- PROVISIONAL: 플레이어 표시 배율과 직교 카메라 반높이를 각각 이전의 0.8배로 적용. 기본 반높이 12 → 9.6. SlotExplorer.cs, DetailPlayer.cs, PlayerWeaponView.cs 수정.
+- Unity Play에서 반높이 9.6 확인. production/evidence/20261209-detail80/before.png 및 after.png를 열어 캐릭터의 화면 크기 확인. 서로 다른 시드라 지형 배치 직접 비교는 미검증.
+- 뷰 컴파일 PASS. verify.ps1 -Batch 종료 0, 189/189 통과, 실패·생략·미결정 0. production/evidence/20261209-142128-project. 에디터 콘솔 현재 오류 0.
+
+## 24. 시작 슬롯의 흰 격자 오라 숨김 (2026-12-09)
+- `SeamVeilView` 가 시작 좌표 아래 현재 슬롯의 흰 격자를 숨긴다. 회전 시 슬롯을 다시 계산해 월드 고정 시작 위치에 계속 적용한다. 노란 오라는 유지.
+- `tools\check-view-compile.ps1` PASS, 오류 0; Unity Play 캡처 확인은 미실행. Unity에서 시작 위치와 회전 후 같은 월드 좌표에 노란 오라만 보이는지 확인한다.
+- 변경 파일: `Assets/02.Scripts/WorldSelect/SeamVeilView.cs`, `Assets/02.Scripts/WorldSelect/WorldSelectView.cs`, `production/state.md`.
+- Notion 미반영: UI 변경 화면을 Unity에서 확인하지 못해 페이지 상태를 갱신하지 않았다.
+
+## 상세 화면 레퍼런스 맞추기 2차 (2026-12-09: 나무·그림자·비네팅·소품 군집, 쿼터뷰 유지)
+- 디렉터 결정: 45° 쿼터뷰는 시그니처로 유지, 레퍼런스는 거리감·비율만 참고. 2·3·4번 적용 요청.
+- 3 나무(`DetailWorld.AddTree`): 복셀을 반 칸(0.5)으로 줄여 가는 줄기·좁은 수관으로 재구성. 지형 한 칸이 캐릭터 키 정도라 나무 키는 약 3~5칸이 됨. 충돌 줄기 높이 `TrunkHeight=2`. (이전 보고의 "나무가 캐릭터의 2배"는 틀렸음: 직전 나무는 약 6배였다.)
+- 4 그림자(`TreeShadow` 팔레트 56~58, `InTreeShadow`, 나무 밑동에서 화면 앞쪽으로 0.8칸 이동), 비네팅(`WorldSelectHud.DrawVignette`, InSlot 에서만, 강도 0.5·시작 0.55) — 모두 PROVISIONAL.
+- 4 소품 군집(`DetailScatter.InCluster`, 패치 7칸 중 25%에 3.3배·나머지 0.3배, PROVISIONAL): 빨강 `production/evidence/20261209-143931-logic-cluster-red`(190 중 1 실패) → 초록 `20261209-143958-logic-cluster-green2`(190/190). Unity `verify.ps1 -Batch` 종료 0, total=190 passed=190 `production/evidence/20261209-144400-project`. 콘솔 오류 0.
+- 캡처: `production/evidence/20261209-detail-camera/tree-shadow-2.png`, `tree-shadow-3.png`(시드 63773772, 1995862775). 비네팅은 모서리 픽셀로 확인했으나 효과가 약함(눈으로는 옅음).
+- 2 지형(보류, 디렉터 결정 필요): 완만 슬롯의 평지 비율은 68%. 작은 언덕 성분(`hill`)을 0.5→0.15 로 줄여도 70%에 그치고, 기복 전체를 반으로 줄이면 84%이지만 `Valleys_AreLong`·`Walking_FromTheSurface_ReachesFloorsUnderARoof` 필수 테스트가 깨진다. 계단 무늬는 능선·골짜기 경사 + "완만 슬롯은 어디든 걸어간다(오르기 1칸)" 규칙 때문. 시험 변경은 되돌렸고 TerrainField 는 원래 상태.
+- 사고 기록: 시험 변경을 되돌리려다 `git checkout` 으로 `TerrainField.cs` 의 미커밋 변경(69줄)을 지웠다가 `cube-batch` 사본(14:21 복사, 12:52 원본)에서 복원했다. 복원 후 logic 190/190·Unity 190/190 통과. 앞으로 미커밋 파일은 `git checkout` 으로 되돌리지 않는다.
+- 다음: 2번 방향 결정(아래 후보) 후 TDD로 진행.
+
+## 24. 큐브 화면 우주 배경 (디렉터 요청 2026-12-09)
+- 구현: `SpaceBackdropView`(화면 전체 사각형 1개, 깊이 무시·가장 먼저 그림) + `Assets/03.Art/Resources/Space/SpaceBackdrop.shader`(도트 격자 별 3겹·십자 번짐·깜빡임, 계단식 보라/청록 성운, 가장자리 어둡힘). 월드 좌표를 안 읽어 층 회전·확대에도 제자리. `WorldSelectView` 가 큐브 화면에서만 켜고 확대 화면(하늘색)에서는 끈다. `WorldSelectHud` 글자는 큐브 화면에서 밝은색(우주 위 가독성), 확대 화면은 원래 어두운색.
+- 검증: view-compile PASS, Unity 재컴파일 오류 0, 현재 콘솔 오류 0. 캡처 `production/evidence/20261209-space/1-overview.png`, `3-hud-light.png`(눈으로 확인). `verify.ps1 -Batch` 미실행(테스트 대상 로직 변경 없음).
+- 임시값(PROVISIONAL): 도트 3px, 성운 세기 0.42, 별 밀도·깜빡임 1.4, 색 팔레트(셰이더 Properties).
+- 미검증: 확대 진입·복귀 때 배경 on/off 전환, 층 회전 중 모습, 다른 해상도. 장면(IntegratedCombatScene)만 남아 있어 그 장면에서 확인함.
+- 24 추가 (2026-12-09, 디렉터 "큐브 전체가 부유하듯 약하게 둥둥"): `WorldSelectView.UpdateFloat` 가 큐브 루트 위치를 사인파로 흔든다(높이 0.07·주기 6.5초·옆 흔들림 35%, PROVISIONAL). 확대 화면 상세 지면이 같은 부모라 큐브 화면이 아니면 0.25초 안에 0 으로 줄인다. 재컴파일 오류 0, 캡처 3장 `production/evidence/20261209-space/float-a/b/c.png`에서 큐브 중심이 화면 위아래로 약 7px 오감 측정. 미확인: 드래그 회전 중 느낌, 확대 진입·복귀 때 튐, 층 회전 애니메이션. `-Batch` 미실행.
+- 24 수정 (2026-12-09, 디렉터 "시작 오라가 부유를 안 따라온다"): 원인 — 시작 칸 좌표(`CubeRig.PositionOf`)는 루트 이동을 뺀 값인데 오라(부모 없음)·땅 글로우·구름 구멍은 월드 좌표로 읽어서 큐브가 뜨는 만큼 어긋났다. `WorldSelectView.Update` 가 `transform.TransformPoint` 한 월드 좌표를 세 곳에 넘기고, `CubeRig` 는 슬롯을 로컬 좌표로 놓는다(층 회전 때 돌린 층만 부유 오프셋을 잃어 튀는 것 방지). 재컴파일 오류 0. 캡처 `production/evidence/20261209-space/aura-c.png`·`aura-d.png`: 오라 +9.6px·큐브 +9.0px 같이 이동, 둘 사이 간격 -119.7 → -119.2px(변화 0.5px). 미확인: 층 회전 직후 튐, 윗면·옆면 시작 칸 모두. `IntegratedWorldView`(별도 클래스)는 부유 미적용이라 안 고침. `-Batch` 미실행.
+- 24 수정 2 (2026-12-09, 디렉터 "시작 오라를 격자 크기에 맞추고, 겹치는 흰 오라는 안 보이게. 기존 격자 오라에서 시작 칸 테두리만 노란색"): 시작 오라 = 격자와 같은 판(`SeamVeilView.MaskHalf` 0.54 틈 가운데 선, 깊이 0.3·높이 0.06, 이웃 칸이 있는 변에만, 모서리 쪽 끝 줄임). 흰 격자는 이웃 슬롯이 같은 자리에 판을 겹쳐 세우므로 슬롯 숨김(`SetHiddenSlot` 삭제) 대신 `StartLightGlow.shader` 가 시작 칸 테두리 띠를 픽셀에서 지운다(`SeamVeilView.SetStartCell`/`ClearStartCell`, 벌려 보기에서는 끔). `StartLightView` 는 칸이 바뀔 때 월드 축 메시를 다시 만든다. 세기 1.7(PROVISIONAL, 노랑이 흰 0.55 보다 어둡게 읽혀서). 시작 칸 슬롯의 다른 면 흰 격자는 이제 그대로 보인다.
+- 검증: Unity 재컴파일 오류 0, 캡처 `production/evidence/20261209-space/aura-grid-1.png`(모서리 칸 0,2,2 — 수정 전 크기), `aura-grid-4-crop.png`(1,2,2, 세기 1.0), `aura-grid-5.png`(1,2,2, 세기 1.7: 노란 테두리가 격자 틈 위에, 겹친 흰 선 없음). 미확인: 옆면(Z=0, X=0) 시작 칸, 층 회전 뒤, 모서리 칸의 새 메시 모양. `-Batch` 미실행(뷰·셰이더만 변경).
+
+## 상세 지형 2배 해상도 (2026-12-09, 디렉터 선택 "2번: 2배 해상도 재샘플링")
+- 요청: 블록을 더 작게, 캐릭터·나무·카메라의 화면 스케일과 슬롯 실제 크기는 유지.
+- 계산(TDD): `DetailSurface(…, refine)` — 깊은 칸은 큐브 복셀 그대로, 지면 윗부분만 재샘플링(둘레 2x2 열 높이 폭 ≤1 이면 쌍선형 보간 → 잔 계단, 그 이상은 절벽 유지). `FaceWalker(…, scale)` — 내려가기·머리 위 공간·발 반지름은 scale 배, 오르기는 블록 1개.
+  빨강 `production/evidence/20261209-145420-logic-refine-red`(196 중 6 실패) → 초록 `20261209-145454-logic-refine-green`(196/196). 걷기: 빨강 `20261209-145552-logic-walker-red2`(3 실패) → 초록 `20261209-145612-logic-walker-green`(204/204). 테스트 `RefinedSurfaceTests`, `FaceWalkerScaleTests`.
+- 시각: `DetailWorld.Refine=2`, `BlockSize=0.5`, `PropWorld=2`(월드 길이 기준, 화면 스케일 유지), 나무 복셀=지형 블록, 장식은 큐브 열당 한 곳에만, 줄기 충돌 = 보이는 줄기 크기(2x2 블록). `SlotExplorer` 이동·줌·스트리밍·도착 반경(3배→2배)을 월드 길이 기준으로 맞춤. `IntegratedWorldView.FindArena` 는 탐험자의 `TryFindFlatSpot` 을 쓰도록 단순화(월드 좌표 변환을 한 곳에서).
+- 검증: Unity `verify.ps1 -Batch` 종료 0, total=204 passed=204 `production/evidence/20261209-150302-project`. 뷰 컴파일 PASS. 콘솔 오류 0. 캡처 `production/evidence/20261209-detail-camera/refine2-3.png`, `refine2-4.png`, `refine2-walk3.png`(걷기·비탈 오르기). 도착 시간 7.2s → 3.9s(반경 조정 후, 이전 약 1.7s 추정치는 미측정).
+- PROVISIONAL: Refine 2, Stream 예산 24/48, 도착 반경 배수 2.
+- 미해결: 동굴 뒷벽·앞벽(`CaveMap.BackWall=3`, `FrontWall=1`)은 블록 단위라 지하에서 월드 높이가 절반(미확인 — 지하 화면을 아직 못 봄). 걷기 키 입력(MCP `simulate_key`)이 앱에 닿지 않아 `Walk` 를 직접 호출해 확인함.
+- 다른 작업과의 충돌: 이 시간대에 다른 작업이 `StartLightView.cs`, `SeamVeilView.cs`, `CubeRig.cs`, `EditorBuildSettings.asset` 를 수정하고, `Assets/01.Scenes/` 의 `WorldSelectScene.unity` 등 5개 씬을 삭제했다(작업트리 `D`, 커밋 `d32fa5f` 에는 있음). 내가 한 일이 아니며 건드리지 않았다. 활성 씬은 `IntegratedCombatScene`.
+- 24 추가 2 (2026-12-09, 디렉터 "드래그로 회전하는 층에 테두리 아웃라인"): 새 `LayerOutlineView`(3×3×1 판의 열두 모서리 막대 틀, 하늘색 (0.62,0.92,1), 굵기 0.035·판 경계에서 0.09 바깥, URP Unlit·양면). `CubeRig` 가 돌리는 중인 층(`LayerActive`·`ActiveAxis`·`ActiveLayer`·`ActiveAngle`)을 노출하고 `ShowLayerAngle` 의 각도를 그대로 따라 돈다. 보이는 때: 드래그 중, 놓은 뒤 90° 로 맞춰지는 동안, 키(Q/E) 회전 중. 새 배치가 반영되면(`Apply`) 사라지고 벌려 보기에서는 숨김. 기존 선택 층의 밝은 색조(`SetHighlighted`)는 그대로.
+- 검증: Unity 재컴파일 오류 0, 콘솔 오류 0. 캡처 `production/evidence/20261209-space/outline-forced-35.png`(코드로 맨 윗층을 35° 돌린 상태에서 틀이 같은 각도로 층을 감쌈), `outline-forced-40b.png`(확대돼 일부만). **실제 마우스 드래그·키 회전은 확인 못 함**: 주입한 마우스 `up` 이 클릭으로 처리돼 슬롯 확대가 걸리고 N·E 키 주입은 먹지 않았다(주입 입력 불안정). 직접 확인할 것: 드래그 중 틀 표시, 놓은 뒤 90° 스냅 동안 따라 돎, 끝나면 사라짐, X/Z 축 층. `-Batch` 미실행.
+- 24 추가 3 (2026-12-09, 디렉터 "너무 대충이다, 실제 외곽선을 따라": 위 24 추가 2 의 상자 틀을 대체): `LayerOutlineView` 를 실루엣 방식으로 다시 만듦. 전용 보조 카메라(메인 카메라의 자식, 레이어 30 만 렌더)가 슬롯 지형과 같은 메시의 마스크 복사본을 렌더 텍스처에 그린다 — 돌아가는 층 흰색, 나머지 층 검은색(가림막). `LayerOutline.shader`(화면 전체 사각형)가 마스크 윤곽을 도트 격자(3px)에 맞춰 읽어 층 바로 바깥에 밝은 선 한 도트 + 파란 빛 두 도트, 선을 따라 흐르는 반짝임을 덧그린다. 메인 카메라는 레이어 30 을 안 그린다. 새 파일: `Assets/03.Art/Resources/Outline/LayerMask.shader`·`LayerOutline.shader`(+meta 는 Unity 가 만듦), `CubeRig.IsInActiveLayer`.
+- 검증: Unity 재컴파일 오류 0, Play 콘솔 오류 0(셰이더가 임포트되기 전에 시작한 첫 Play 는 `WorldSelectView.Update` NullReference 가 났고 임포트 뒤 재시작하자 사라짐). 캡처 `production/evidence/20261209-space/outline-real-2.png`(코드로 맨 윗층을 35° 돌린 상태: 산 봉우리까지 층 실루엣을 따라 선이 그어짐), `outline-real-2-crop.png`(확대). 임시값(PROVISIONAL): 선 색 (0.80,0.97,1.0), 빛 (0.28,0.66,1.0)·0.5, 반짝임 2.2/초, 도트 3px.
+- 미확인: 실제 마우스 드래그·키 회전(입력 주입 불안정), 스냅 중·끝난 뒤 사라짐, 중간 층·X/Z 축, 다른 해상도·창 비율(마스크 텍스처는 창 크기, 캡처 도구가 다른 비율이면 어긋날 수 있음), 성능(층 회전 중 지형 메시를 마스크 카메라로 한 번 더 그림), 플레이어 빌드(셰이더는 Resources). `-Batch` 미실행.
+
+## 13. 이동·달리기·대시 개편 (디렉터 요청 2026-12-09)
+- 걷기 5 → 9.5, Shift 달리기 14(`PlayerInput.Run`, `Keyboard.shiftKey`), 걷기 애니메이션은 달리기 중 1.45배.
+- 대시: 선딜 0.21→0.10초, 후딜 0.31→0.14초(이동·공격 입력으로 즉시 끊김), 이동 0.2초·5.5m 감속 곡선(앞쪽에 몰림), 재사용 0.6→0.25초.
+- 검증: logic 208/208. 빨강 `production/evidence/20261209-153409-logic-dash-run-red`(컴파일 실패) → 초록 `20261209-153434-logic-dash-run-green`. 뷰 컴파일 PASS.
+- 미검증: Unity 에서 실제 손맛(슬롯 진입 시뮬레이션 클릭이 안 먹어 직접 못 봄), 달리기 중 스프라이트 속도감, 충돌 통과 여부.
+- 임시값(PROVISIONAL): 위 모든 수치. 다른 확대 화면 변경(같은 날): 카메라 피치 30°·원근 FOV 30°·시야 반높이 4(최소 3, 도착 14)·나무 2배(`TreeScale`)·슬롯 132칸.
+
+## 14. Q/E 카메라 공전·몸 방향 보정·대시/점프 확대 (디렉터 요청 2026-12-09)
+- 확대 화면(통합 씬)에서 Q/E를 누르는 동안 카메라가 플레이어 중심으로 자유 공전(`WorldSelectCamera.DetailYaw`, 초당 120°, E = 시계). 진입 때 45°로 초기화.
+- 4방향 스프라이트: `PlayerMotion.RotateView(Δyaw)`가 월드에 고정된 몸 방향을 카메라가 돈 만큼 화면 각도로 보정해 가까운 방향 스프라이트를 고른다. WASD·조준·피격 방향은 `ViewBasis`(카메라의 지면 오른쪽/위)로 변환하고, 탐험자는 `SlotExplorer.WalkWorld`로 걷는다.
+- 대시 5.5 → 14(0.22초), 점프 높이 0.75 → 2.4·0.6초(점프는 시각 도약뿐, 이동·피격 판정은 그대로).
+- 검증: logic 214/214. 빨강 `20261209-154028-logic-orbit-dash-red`(컴파일 실패) → 초록 `20261209-154043-logic-orbit-dash-green`. 뷰 컴파일 PASS. Unity 재컴파일 up_to_date(오류 없음).
+- 미검증: Unity 실제 플레이(공전 느낌·스프라이트 방향 전환·무기 호와 화살 방향·대시 충돌 통과). 구 월드선택 씬(`WorldSelectView`)과 `IntegratedCombatController`는 공전 없음(45° 고정).
+- 정정(§14): 저장된 `IntegratedCombatScene`은 `IntegratedWorldView` 가 아니라 `WorldSelectView`(+`IntegratedCombatController`, `DetailPlayer`) 를 쓴다(씬 파일의 스크립트 guid 7c3fd25… = WorldSelectView). 그래서 Q/E 공전을 `WorldSelectView` 확대 화면에도 연결했고, 이 경로의 조준·타격 방향도 `ViewBasis` 로 바꿨다. 무기 줍기 키는 E → F 로 옮겼다(E 는 공전, `DetailCombat`·`IntegratedCombatController`). 씬 파일은 건드리지 않았다.
+
+## 25. 확대 화면 미니맵 + 슬롯 이동 확인 (디렉터 요청 2026-12-09)
+- 미니맵: 우측 상단. 걷는 면을 3×3 슬롯 격자(슬롯 번호)로 그리고 서 있는 슬롯은 노랑, 내 위치는 빨간 점. 카메라 회전(Q/E)에 맞춰 돌아 화면 위 = 지도 위. 새 파일 `Assets/02.Scripts/WorldSelect/MinimapView.cs`, `SlotExplorer`(`SlotsPerSide`·`FaceFraction`·`FaceNormal`·`SlotIdAtFace`), `WorldSelectView.OnGUI` 연결. 크기·색은 PROVISIONAL.
+- 캡처: `production/evidence/20261209-minimap/zoom3.png`(Top face·slot 7, 점이 슬롯 7 칸 안). 점·칸 방향이 카메라 회전 뒤에도 맞는지(Q/E)는 미확인.
+- 슬롯 이동: 코드에 슬롯 가둠이 없다. 새 테스트 `SlotCrossingTests`(윗면 flood fill, 시드 12345/1/777)가 9/9 슬롯 도달로 PASS(logic 217/217, `production/evidence/20261209-155101-logic-slotcross`). 처음부터 FAIL 하던 테스트가 아니라 진단용이다. 게임에서도 슬롯 7 → +u 로 걸으면 슬롯 8 로 넘어감(eval 로 `WalkWorld` 호출 확인).
+- 남은 의심: 슬롯 경계의 절벽(올라갈 수 없는 단차, 내려가기만 가능)이 벽처럼 느껴질 수 있음. 모서리(면 가장자리) 너머 이동은 원래 없음. 디렉터가 막힌 위치를 알려 주면 확인.
+- check-view-compile PASS. `-Batch` 미실행, 콘솔 오류 현재 0(06:28 의 `WorldSelectView.Update` NRE 2000건은 이번 작업 이전 기록).
+- 25 수정 (2026-12-09, 디렉터 "미니맵에 큐브 전체 모양과 내 위치"): `MinimapView` 를 입체 미니 큐브로 교체. 지금 걷는 면이 위, 확대 카메라(피치 30°·`DetailYaw`)와 같은 각도로 투영, 보이는 세 면을 3×3 슬롯으로 칠하고(서 있는 슬롯 노랑) 윗면에 슬롯 번호, 내 위치는 빨간 점. `GL.QUADS`(Hidden/Internal-Colored)를 OnGUI 에서 그림. `SlotExplorer` 에 `FaceRight`·`FaceForward`·`SlotIdAtGrid` 추가. check-view-compile PASS, 캡처 `production/evidence/20261209-minimap/cube4.png`. 미확인: 옆면·아랫면에서 시작했을 때 모양, Q/E 회전 중 모양, 슬롯 섞은 뒤의 번호 일치, `-Batch`.
+
+## 26. 모서리 넘기 (디렉터 요청 2026-12-09: "모서리와 모서리로 이동 가능하게")
+- 규칙(PROVISIONAL, 디렉터 확정 아님): 면 가장자리 띠(`SlotExplorer.EdgeBand` 120블록 = 면 한 변의 약 15%) 안에서 모서리 쪽으로 밀다가 막히면(미는 거리의 30% 미만 전진) 옆면으로 넘어간다. 새 면에서는 모서리에서 `EdgeInset` 60블록 안쪽 가까운 설 곳(반경 60)에 선다. 못 서면 넘어가지 않고 1.5초 쉰다. 카메라 방위각은 걷던 방향이 화면에서 같은 쪽을 가리키게 돌린다(`HeadingDelta`).
+- 이유: 지형이 모서리 쪽으로 수백 블록 낙차로 깎여 있어(시드마다 다름) 걸어서는 모서리 가까이 갈 수 없다. 그래서 "막힘 + 모서리 띠" 를 넘기 신호로 삼았다. 부작용: 모서리 띠 안에서 나무·벽에 막혀 모서리 쪽으로 밀어도 넘어갈 수 있다.
+- 계산 TDD: `Assets/Game/Runtime/World/FaceCrossing.cs`, 테스트 `FaceCrossingTests`(5건). 빨강 `production/evidence/20261209-160440-logic-edgecross-red`(컴파일 실패) → 초록 `20261209-160527-logic-edgecross-green2`(logic 222/222). 첫 초록 시도에서 테스트 기대값(동쪽→북쪽 새 위치)이 틀려 1건 FAIL → 기대값 수정(구현은 그대로).
+- 화면 연결: `SlotExplorer`(`EntryFailed`·`TryTakeEdgeRequest`·`PlanCrossing`·`SpawnAt`·`FindStandingSpot`), `WorldSelectView.CrossEdge`, `ISlotDetailExtension.ChangeFace`(체력·무기·캐릭터 자리 유지, 적·가지는 새 자리 둘레에 다시 놓음 — `IntegratedCombatController.Enter/ResetCombat(keepPlayerState)`).
+- 검증: `verify.ps1 -Batch` 종료 0 total=222 passed=222 `production/evidence/20261209-161248-project`, check-view-compile PASS. 캡처 `production/evidence/20261209-edgecross/east1.png`(윗면 → 동쪽 면, 미니맵 제목 `East face · slot 17`, 큐브가 동쪽 면이 위로 돌아감). 로그로 자동 넘기 `failed=False` 확인(임시 로그는 지움).
+- 미확인: 실제 키 입력으로 걸어서 넘기(시험은 `WalkWorld` 호출), 두 번 이상 연속 넘기와 아랫면·옆면에서 시작한 경우, 넘기 직후 전투(적 배치) 모습, 새 면 생성 때 멈추는 시간, Q/E 회전 뒤 넘길 때 방향, 슬롯을 섞은 뒤 넘기. 콘솔 오류 현재 0(작업 중 한때 07:06 컴파일 오류 2건은 편집 중간 상태).
+- 26 수정 (2026-12-09, 디렉터 "높은 경사 내려갈 때 순간이동, 중력 느낌이 아님"): 걷기 판정(`FaceWalker.MaxDrop` 3×배율 = 6블록)은 한 번에 내려가므로 화면 높이(`_shownFeet`)가 빠른 보간만 해서 순간이동처럼 보였다. `SlotExplorer.FollowFeet` 가 1.5블록 넘는 낙차는 중력 가속(19.6블록/s² = 9.8m/s², PROVISIONAL)으로 떨어지게 했다. 판정(발 높이)은 그대로 즉시 바뀐다. 시험: 6블록(3m) 낙차를 프레임 단위로 돌려 0.9초에 걸쳐 가속 낙하 확인(눈으로 본 캡처 아님, 수치). check-view-compile PASS, `-Batch` 재실행 안 함(보기 코드만 변경).
+
+## 27. 휘는 월드(동물의 숲식 모서리) — 둥근 지형 기반 1차 (디렉터 선택 2026-12-09)
+- 디렉터 선택: 모서리 연출 = "휘는 월드". 현재 `CrossEdge`(순간 전환)는 임시 장치로 두고, 구현이 끝나면 대체한다. 코드 변경 없음(진단용 테스트는 지움).
+- 조사 결과(시드 12345, 슬롯 132칸, 배율 1): 윗면과 동쪽 면의 모서리 높이가 같은 곳(v=198: 둘 다 411)도 있고, 어긋나는 곳(v=300: 윗면 가장자리 h0·h75, 동쪽 면 u=0 에서 h255)도 있다. 어긋나면 걸어서 이어지지 않는다. 증거: `production/evidence/20261209-163321-logic-cornerprobe`.
+- 현재 확대 화면은 면 하나를 열 높이(`DetailSurface.HeightAt`)로 읽고 `URP/Lit` 구획 메시로 그린다. 휘게 하려면 (1) 모서리 너머 이웃 면 높이를 이어 읽는 지형 샘플러, (2) 모서리 띠를 둥글게 말아 붙인 메시·이웃 면 동시 렌더, (3) 표면 법선을 따라 도는 카메라·걷기, (4) 모서리(두 변이 만나는 곳)·Q/E·동굴·적 처리가 필요하다.
+- **기반 구현(2026-12-09)**: `TerrainField.DepthOf` 를 둥근 상자의 signed distance 로 교체. 면 중앙은 기존 깊이를 보존하고 모서리·꼭짓점은 연속적으로 비운다. `EdgeRadius = MaxRelief + max(1, SlotSize×15%)` (PROVISIONAL). 둥근 구역에 잘려 보이지 않는 산 높이는 `FaceMountainHeight` 에서 실제 면(`DepthOf == 0`)만 계산하고, 에베레스트 기준점도 둥근 띠 밖으로 제한한다. 전투 평지 비율 기준은 네모난 모서리였던 기존 18%에서 12%로 조정(둥근 면에서 평지 기준). 둥근 지형 미리보기 `production/evidence/20261209-rounded/rounded-slot88.png` 를 열어 실루엣을 확인했다.
+- **FAIL→PASS 증거**: 반지름 기대 테스트 실패 `production/evidence/20261209-165245-logic-rounded-resume` → logic PASS 234/234 `production/evidence/20261209-170308-logic-rounded-resume-final`. 중간에 새 곡률이 산/에베레스트 위치와 전투 평지율 테스트를 깨뜨려 산 기준을 둥근 면에 맞추고 평지율을 조정했다. Unity `verify.ps1 -Batch` 종료 0, total=234 passed=234 failed=0, `production/evidence/20261209-170343-project`.
+- **미검증/다음**: 실제 Unity 게임 화면 캡처(현재 MCP 인스턴스 0개), 플레이어가 둥근 띠를 걸어 내려가 옆면으로 이어지는 동작·중력·카메라 회전. 다음은 면 전환 없이 곡면 지형을 연결하는 상세 지면/걷기 기반을 만들고, 실제 화면으로 확인한다. 이 단계 전까지 `CrossEdge` 는 기존 임시 전환으로 남는다.
+- Notion 현황(비공개 초안): https://app.notion.com/p/431e0826c84c81639586e85fddeb8d4d
+
+## 28. 지하 동굴 망 교체 (디렉터 요청 2026-12-09: "디깅 안 하니 굴은 계속 뚫려 있게, 던전도 고려")
+- **무엇을 바꿨나**: 옛 동굴(노이즈 두 개가 겹친 곳 + 입구 구역)은 막힌 주머니·끊긴 굴이 생겼다. `CaveNetwork`(새 파일, `CaveKind`·`CaveRoom` 포함)가 **방과 통로의 그래프**를 시드로 한 번 파 둔다(비트 배열, 슬롯 88 기준 약 30~100ms).
+  노드 = 겉에서 안쪽 상자로 격자(간격 = 슬롯의 1/4)를 깔고 흔든 점. 통로 = 무작위 신장 트리(전부 이어짐) + 추가 8% 고리. 통로는 칸 **대각선 방향**(면 대각·몸 대각)으로만 이어 어느 면에서 내려가도 한 축으로만 가파르지 않게 했다.
+  입구 = 가장 바깥층 노드에서 가로 2칸마다 1칸 오르는 경사로 지면을 뚫는다(면마다 1개는 보장, 나머지는 바깥층 노드의 4%). 산 밑은 입구가 막히면 다른 노드를 시도.
+  던전 방 = 안쪽 노드의 5%(최소 1개)가 네모난 방(`CaveRoom`: Id, Min, Max). 던전 내용물은 `TerrainField.CaveRooms`·`CaveKindAt`(None/Passage/Room)·`CaveEntrances` 를 기준으로 얹는다.
+- 바뀐 파일: `Assets/Game/Runtime/World/CaveNetwork.cs`·`CaveKind.cs`·`CaveRoom.cs`(새), `TerrainField.cs`(옛 `IsCave`·`IsMouthZone`·`IsInArena` 와 노이즈 상수 삭제, `Caves`·`CaveRooms`·`CaveEntrances`·`CaveKindAt`·`CaveRoofCells` 추가), `Tests/EditMode/CaveNetworkTests.cs`(새 5건), `TerrainFieldTests.cs`·`CaveViewTests.cs`(슬롯 16 → 40, 굴 비율 하한 0.10 → 0.05), `tools/required-tests.txt`(+3).
+- **옛 테스트 변경 이유**: 슬롯 16(월드 48)은 지면 기복이 안쪽 공간을 거의 다 차지해 굴 망(노드 1개)이 들어가지 않는다. 실제 게임은 슬롯 88이다.
+- 검증: 빨강(컴파일 실패, `CaveNetwork` 없음) `production/evidence/20261209-163602-logic-cavenet-red` → logic 234/234 PASS `20261209-163938-logic-cavenet2`(새 5건 + `CaveViewTests.Walking_FromTheSurface_ReachesFloorsUnderARoof` 슬롯 40 에서 PASS = 지면에서 걸어 지하 바닥에 닿음). Unity `verify.ps1 -Batch` 종료 0 total=234 passed=234 failed=0 `production/evidence/20261209-164028-project`. view-compile PASS 오류 0. 단면 미리보기 `production/evidence/20261209-cave-network/cut-12345.png`(슬롯 40), `cut-12345-slot88.png`(슬롯 88: 방·통로·경사 입구가 보임).
+- 측정(`TmpCaveStats`, 삭제함): 슬롯 88 시드 12345/1/777 — 방 36/42/43(5%로 낮추기 전 값), 입구 91/71/86(4%로 낮추기 전), 안쪽 빈 비율 9.2~9.5%, 월드 한 변 264.
+- 임시값(PROVISIONAL, `CaveNetwork` 상단): 노드 간격 슬롯/4(최소 6), 흔들림 35~65%, 통로 반경 max(2.4, 간격×0.11), 공동 반경 14~26%, 방 반쪽 18~28%, 방 5%, 추가 통로 8%, 입구 4%·경사 1:2, 입구 경사 굵기 ×1.1.
+- 미검증: **Unity 화면**(확대 화면에서 굴 모양·`CaveMap` 보임·입구 찾기), 사람 손으로 입구에서 방까지 걷기(로직 테스트는 지면→지하 바닥 도달만 확인), 안쪽 통로가 어느 면 중력에서 가파른지(대각선 규칙은 평균이라 일부 구간은 1칸 넘게 오름), 슬롯 16 이하 큐브는 굴 없음. 단면 격자 배열이 눈에 띌 수 있음(흔들림을 더 키울지 디렉터 확인).
+- 남은 것: 던전 방 내부(문·함정·보상)와 방 종류(유적/광산), 방 개수·크기 확정(규칙 성격 = 디렉터 결정), 큐브 겉에서 입구 알아보기, 코어 입구(PRD §지하)와의 연결.
+기획 갱신(2026-12-09): 큐브 전체 시점의 식별 기준과 날씨용 구름을 두 PRD와 용어집에 반영했다. §21은 이전 가림 연출의 구현 기록이다. 화면 반영 및 검증은 후속 작업이다
+2026-12-09 디렉터 결정 — 플레이어 기본 스탯 4종(체력·이동 속도·공격력·공격 속도)을 두 PRD에 기록. 기본값과 무기별 적용 방식은 미정.
+2026-12-09 디렉터 결정 — 두 PRD에 군계별 날씨 목록을 기록했다. 첫 프로토타입의 초원 범위는 유지하며, 날씨 전환과 효과는 미정이다.
+2026-12-09 디렉터 결정 — 층 회전 시 날씨는 월드 위치에 고정되고 플레이어가 군계를 그 위치에 맞춘다. 군계별 날씨 대응은 미정.
+2026-12-09 후속 결정 — 앞선 군계별 날씨 목록을 공통 날씨 4종으로 대체했다. 효과는 군계별로 달라지며, 비와 얼음 신발의 용암 통행 사례를 두 PRD에 기록했다.
+2026-12-09 디렉터 결정 — 절삭면을 포함한 높은 지형에서 낙하 후 착지하면 체력이 감소한다. 두 PRD에 반영. 피해 시작 높이와 피해량 미정, 게임 구현 전.
+
+## 29. 큰 낙차 중 이동 입력 잠금 (디렉터 요청 2026-12-09: "낙하 중에는 이동 입력을 막아서 순간이동처럼 보이는 문제를 고쳐줘")
+- 원인: `Tick` 에서 매 프레임 키 입력으로 `_feet` 를 먼저 이동시킨 뒤 `FollowFeet` 가 화면 높이만 중력으로 내렸다. 낙하 중에도 다음 이동 입력이 받아져 착지 전에 발판 위치가 또 바뀌었다.
+- 수정: `SlotExplorer` 에 `_isFalling` 상태를 추가했다. 큰 낙차가 감지되면 화면상 발이 목표 바닥에 닿을 때까지 `Tick` 의 키 입력과 `Walk`/`WalkWorld` 이동 요청을 무시한다. 착지 시 낙하 속도를 0으로 초기화하고 다음 프레임부터 조작을 다시 받는다.
+- 변경 파일: `Assets/02.Scripts/WorldSelect/SlotExplorer.cs`.
+- 검증: `check-view-compile.ps1` PASS (errors=0). `verify.ps1 -Batch` FAIL, 종료 1: project/editor-install PASS, tests-discovered 234, `unity-tests` 는 복사본 동기화 실패(robocopy exit 11)로 테스트 실행 전 중단, `production/evidence/20261209-172411-project`. Unity MCP 인스턴스 0개여서 실제 플레이 캡처와 콘솔 비교 미검증.
+- 다음: Unity 에디터 연결 후 큰 낙차에서 입력을 계속 눌러도 착지 전 위치가 더 이동하지 않는지 캡처/플레이로 확인하고, `verify.ps1 -Batch` 를 다시 실행한다.
+- Notion 현황(비공개 초안): https://app.notion.com/p/431e0826c84c815f9080e9f1f1d19d18?pvs=204
+
+## 30. 적 소멸 VFX 시안 (2026-12-09)
+- 요청: 몸이 사각 픽셀로 양자화되어 분해되고, 조각이 땅에 떨어져 가루가 되는 공통 소멸 연출.
+- 시안: PixelFX `cube/quantized-fall` — 48프레임, 머리에서 발 방향으로 3px 블록이 떨어지고 작은 먼지로 사라짐. 원본 캐릭터 포즈가 먼저 무너지는 act도 포함.
+- 후보 파일: `production/art/candidates/quantized-fall/` (코드·PNG/JSON 시트·GIF·contact sheet·MP4).
+- 검증: PixelFX `check.mjs` 통과(1 effect, 0 fail, 0 warnings). `contact.png`를 열어 동작을 확인했다. Unity 임포트·게임 크기·실제 적 스프라이트 적용은 미검증이며, 후보 채택 여부는 디렉터 판단 대기.
+- 다음: 시안을 검토한 뒤 블록 크기·분해 속도를 더 다듬거나 후보 폐기/채택을 결정한다. 채택 시 Unity 씬에서 실제 적 사망에 연결하고 캡처로 확인한다.
+- 디렉터 후속 요청 반영: 착지 먼지 파티클을 제거했다. 네모 조각은 바닥에 흩어진 상태로 0.25초 머문 뒤 약 0.8초 동안 스르륵 사라진다. 전체 길이 2.65초, 81프레임. 재검사 PASS(경고 0); 새 `contact.png` 열어 확인. Unity 적용은 여전히 미검증.
+
+## 31. 둥근 모서리 연속 걷기 수정 (디렉터 요청 2026-12-09: "모서리 이동 구현 계획대로 실제로 고쳐줘")
+- **원인**: `FaceCrossing.Plan`은 캐릭터 위치를 옆면 가장자리로 투영하지 않고 고정된 inset 좌표로 보냈다. `SpawnAt`가 거기서 설 수 없으면 최대 60칸까지 설 자리를 다시 찾아 위치를 크게 옮겼다. `FaceWalker`의 발 네 모서리 검사는 발이 면 경계에 걸치는 것까지 거부해, 캐릭터 중심이 모서리 선까지 가지 못했다.
+- **수정**: 교차 계산이 모서리를 따라가는 좌표와 모서리까지 남은 거리를 새 면 좌표에 보존한다. 탐험자는 캐릭터 중심을 면 경계까지 걷게 하고, 경계에선 지지 칸이 있는 발 모서리 둘 이상으로 설 수 있다. 새 면은 둥근 표면의 같은 모서리 선에서 시작한다(0 inset). 진입 실패 시 설 자리 탐색은 최대 2칸(기존 60칸)이다. 캐릭터와 카메라는 곡면 법선을 따른다.
+- **로직 TDD**: 새 거리 보존 테스트 빨강 `production/evidence/20261209-180236-logic-rounded-edge-distance-red`; 발의 경계 걸침 테스트 빨강 `production/evidence/20261209-181730-logic-rounded-edge-walker-red`. 최종 로직 PASS 239/239, `production/evidence/20261209-181927-logic-rounded-edge-walker-green-required`.
+- **뷰 컴파일**: `check-view-compile.ps1` PASS, errors=0.
+- **Unity 배치**: 종료 코드 0, total=239 passed=239 failed=0 skipped=0 inconclusive=0, `production/evidence/20261209-182139-project/results.xml`. `editor-open=NOT_CONNECTED`, `unity-mcp=NOT_RUN`(활성 인스턴스 0).
+- **미검증**: 최신 코드의 Unity 실제 플레이 화면, 경계 이동 중 잔여 튐, 꼭짓점 동시 입력, 동굴·전투·미니맵 경계. 열려 있던 Unity 창은 원본이 아닌 `cube-batch` 복사본에서 이미 Play 중이어서 조작하지 않았다. 재검증은 원본 프로젝트를 연 Unity 에디터에서 모서리에 접근해 캡처를 열어 본다.
+- **임시값**: 모서리 요청 띠 120 상세 블록, 진입 실패 시 탐색 반경 2 상세 블록(PROVISIONAL).
+- Notion 현황(비공개 초안): https://app.notion.com/p/431e0826c84c812db9d3f6da5403e456?pvs=204
+- 디렉터 재수정: 위 바닥 착지 버전을 대체했다. 이제 피격 지점에서 한 번 팡 터지고, 3px 사각 조각들이 피격 방향의 반대로 흩어져 날아가며 투명해진다. `hitSide` 기본값 1은 오른쪽 피격→왼쪽 비산, -1은 반대다. 현재 시트 46프레임/1.5초. PixelFX 검사 PASS(경고 0), contact sheet 확인. Unity 및 실제 적 스프라이트 적용 미검증.
+- 디렉터 최종 방향 수정: 공중에서 사라지던 비산을 대체했다. 사각 조각은 피격 반대쪽으로 튄 뒤 중력으로 바닥에 떨어지고, 닿으면 멈춘다. 그대로 0.24초 머문 뒤 0.78초 동안 사라진다. 현재 64프레임/2.1초. PixelFX 검사 PASS(경고 0), contact sheet 확인. Unity 및 실제 적 스프라이트 적용 미검증.

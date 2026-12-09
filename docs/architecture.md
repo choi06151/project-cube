@@ -18,7 +18,7 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 ## CUBE.Runtime (계산)
 | 파일 | 하는 일 |
 |---|---|
-| `TerrainField` | 시드로 만든 큐브 원본 3D 지형(고체 여부, 지면 깊이, 동굴). 상자 겉 `MinRelief`칸은 항상 빈 공간 |
+| `TerrainField` | 시드로 만든 큐브 원본 3D 지형(고체 여부, 지면 깊이, 동굴: `CaveNetwork` 가 판 항상 이어진 망 + 던전 방 `CaveRooms`). 상자 겉 `MinRelief`칸은 항상 빈 공간 |
 | `CubePlacement`, `SlotPose`, `Orientation`, `SlotCellMapper` | 27슬롯 배치, 층 회전·복원, 월드 칸 ↔ 원본 칸 |
 | `StartLight` | 시드로 정하는 시작 빛 칸(보이는 면만) |
 | `GameRun` | 탐험 시작 뒤 시드 초기화 잠금 |
@@ -36,8 +36,9 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `WorldSelectHud` | IMGUI 글자·시험 버튼·흰색 페이드 (`WorldSelectHudState` 로 값을 받음) |
 | `StartLightView` | 월드 칸에 고정된 시작 빛 표시 |
 | `SeamVeilView` | 슬롯 사이 틈에서 올라오는 빛기둥(슬롯의 자식) |
+| `CloudShellView` | 큐브를 감싸는 이어진 구름, 시작 칸만 뚫림(월드 고정, 셰이더 `Resources/Clouds/CloudShell`) |
 | `CubeTerrainRenderer` | `TerrainField` 를 슬롯별 메시로 그림 |
-| `SlotExplorer`, `DetailWorld` | 확대 화면의 캐릭터 이동·카메라 중심, 상세 지면 메시·장식 |
+| `SlotExplorer`, `DetailWorld` | 확대 화면의 캐릭터 이동·카메라 중심, 상세 지면 복셀 메시(굴 포함)·장식. 지붕 아래에서는 `CaveMap`(Runtime)이 이어진 통로를 따라 정한 높이까지만 그린다 |
 
 ## 전투 (CUBE.Combat 계산 + CUBE.CombatView 화면)
 | 위치 | 하는 일 |
