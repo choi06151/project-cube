@@ -16,11 +16,11 @@ namespace CUBE.EditorTools
     public static class SlimeCombatSceneBuilder
     {
         private const string ScenePath = "Assets/01.Scenes/SlimeCombatTestScene.unity";
-        private const string SheetPath = "Assets/03.Art/Player/player_sheet_chickxel.png";
-        private const string GroundFolder = "Assets/03.Art/Player";
-        private const string MaterialFolder = "Assets/03.Art/Slime";
-        private const string FlowerFolder = "Assets/03.Art/Flower";
-        private const string WeaponFolder = "Assets/03.Art/Weapons";
+        internal const string SheetPath = "Assets/03.Art/Player/player_sheet_chickxel.png";
+        internal const string GroundFolder = "Assets/03.Art/Player";
+        internal const string MaterialFolder = "Assets/03.Art/Slime";
+        internal const string FlowerFolder = "Assets/03.Art/Flower";
+        internal const string WeaponFolder = "Assets/03.Art/Weapons";
         private const string PipelineAssetPath = "Assets/Settings/UniversalRP.asset";
         private const string Renderer3DPath = "Assets/Settings/Renderer3D_HD2D.asset";
 
@@ -126,14 +126,14 @@ namespace CUBE.EditorTools
             Debug.Log($"[SlimeCombat] 씬 저장 {(saved ? "성공" : "실패")}: {ScenePath}");
         }
 
-        private static void Assign(Object target, string property, Object value)
+        internal static void Assign(Object target, string property, Object value)
         {
             var serialized = new SerializedObject(target);
             serialized.FindProperty(property).objectReferenceValue = value;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void AssignBool(Object target, string property, bool value)
+        internal static void AssignBool(Object target, string property, bool value)
         {
             var serialized = new SerializedObject(target);
             serialized.FindProperty(property).boolValue = value;
@@ -141,7 +141,7 @@ namespace CUBE.EditorTools
         }
 
         // 2D 도트 외형. 그림자와 바닥 화살표는 적들이 같이 쓴다.
-        private static SpriteSheetAppearance SpriteLook(GameObject parent, string folder, string name)
+        internal static SpriteSheetAppearance SpriteLook(GameObject parent, string folder, string name)
         {
             var look = Look<SpriteSheetAppearance>(parent, "Look2D");
             Assign(look, "_sheet", PixelTexture($"{folder}/{name}_sheet.png"));
@@ -152,7 +152,7 @@ namespace CUBE.EditorTools
             return look;
         }
 
-        private static void AssignArray(Object target, string property, params Object[] values)
+        internal static void AssignArray(Object target, string property, params Object[] values)
         {
             var serialized = new SerializedObject(target);
             SerializedProperty array = serialized.FindProperty(property);
@@ -165,7 +165,7 @@ namespace CUBE.EditorTools
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static T Look<T>(GameObject parent, string name)
+        internal static T Look<T>(GameObject parent, string name)
             where T : EnemyAppearance
         {
             var child = new GameObject(name);
@@ -174,7 +174,7 @@ namespace CUBE.EditorTools
         }
 
         // 도트가 뭉개지지 않게: 점 필터, 무압축, 밉맵 없음, 2의 거듭제곱으로 늘리지 않음.
-        private static Texture2D PixelTexture(string path)
+        internal static Texture2D PixelTexture(string path)
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.textureType = TextureImporterType.Default;
@@ -188,7 +188,7 @@ namespace CUBE.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
-        private static Material SlimeMaterial(string name, Color color)
+        internal static Material SlimeMaterial(string name, Color color)
         {
             string path = $"{MaterialFolder}/{name}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -249,7 +249,7 @@ namespace CUBE.EditorTools
         }
 
         // 프로젝트 기본 렌더러는 2D 라서 3D 가 안 그려진다. 이미 등록된 3D 렌더러 번호를 쓴다(설정은 수정하지 않는다).
-        private static int FindRenderer3DIndex()
+        internal static int FindRenderer3DIndex()
         {
             var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PipelineAssetPath);
             var renderer3D = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(Renderer3DPath);
