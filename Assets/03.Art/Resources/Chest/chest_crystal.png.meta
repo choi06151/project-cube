@@ -1,0 +1,767 @@
+fileFormatVersion: 2
+guid: 94b6b7e6dd56fe044aa840c33575932b
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 645710517515555149
+    second: chest_crystal_0
+  - first:
+      213: -8548374166883790108
+    second: chest_crystal_1
+  - first:
+      213: 1922506491353110236
+    second: chest_crystal_2
+  - first:
+      213: 830537219986634469
+    second: chest_crystal_3
+  - first:
+      213: -3563771475979225499
+    second: chest_crystal_4
+  - first:
+      213: -7912234693268838380
+    second: chest_crystal_5
+  - first:
+      213: 8909331958486147012
+    second: chest_crystal_6
+  - first:
+      213: 1937609087983636529
+    second: chest_crystal_7
+  - first:
+      213: -3873407312772086165
+    second: chest_crystal_8
+  - first:
+      213: -801206084829211228
+    second: chest_crystal_9
+  - first:
+      213: 7433083522505240772
+    second: chest_crystal_10
+  - first:
+      213: -4687347420102301788
+    second: chest_crystal_11
+  - first:
+      213: -3893199242073818815
+    second: chest_crystal_12
+  - first:
+      213: 6465683317684979587
+    second: chest_crystal_13
+  - first:
+      213: 2553074387830276118
+    second: chest_crystal_14
+  - first:
+      213: -2553280496942605257
+    second: chest_crystal_15
+  - first:
+      213: -5408327825686355475
+    second: chest_crystal_16
+  - first:
+      213: 4421243682163833085
+    second: chest_crystal_17
+  - first:
+      213: 4058958919097280717
+    second: chest_crystal_18
+  - first:
+      213: 1236103108446406145
+    second: chest_crystal_19
+  - first:
+      213: -5940613231062037827
+    second: chest_crystal_20
+  - first:
+      213: -1344479748815983523
+    second: chest_crystal_21
+  - first:
+      213: 157838701900194092
+    second: chest_crystal_22
+  - first:
+      213: 4654785388954479530
+    second: chest_crystal_23
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: chest_crystal_0
+      rect:
+        serializedVersion: 2
+        x: 14
+        y: 8
+        width: 38
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d419f386b4606f800800000000000000
+      internalID: 645710517515555149
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_1
+      rect:
+        serializedVersion: 2
+        x: 78
+        y: 8
+        width: 38
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e214c78cf21e5980800000000000000
+      internalID: -8548374166883790108
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_2
+      rect:
+        serializedVersion: 2
+        x: 142
+        y: 8
+        width: 38
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd61c7fc77d1eaa10800000000000000
+      internalID: 1922506491353110236
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_3
+      rect:
+        serializedVersion: 2
+        x: 206
+        y: 8
+        width: 38
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e63b028339a68b00800000000000000
+      internalID: 830537219986634469
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_4
+      rect:
+        serializedVersion: 2
+        x: 269
+        y: 8
+        width: 38
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 566b69969b0fa8ec0800000000000000
+      internalID: -3563771475979225499
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_5
+      rect:
+        serializedVersion: 2
+        x: 335
+        y: 4
+        width: 38
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4186030a778123290800000000000000
+      internalID: -7912234693268838380
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_6
+      rect:
+        serializedVersion: 2
+        x: 396
+        y: 2
+        width: 41
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4cf1a9b663e44ab70800000000000000
+      internalID: 8909331958486147012
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_7
+      rect:
+        serializedVersion: 2
+        x: 457
+        y: 2
+        width: 47
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 13055da1335c3ea10800000000000000
+      internalID: 1937609087983636529
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_8
+      rect:
+        serializedVersion: 2
+        x: 517
+        y: 3
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b66c1db3294ee3ac0800000000000000
+      internalID: -3873407312772086165
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_9
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 1
+        width: 39
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a59fd19f4b81e4f0800000000000000
+      internalID: -801206084829211228
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_10
+      rect:
+        serializedVersion: 2
+        x: 562
+        y: 3
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c0fbb0e41e972760800000000000000
+      internalID: 7433083522505240772
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_11
+      rect:
+        serializedVersion: 2
+        x: 581
+        y: 1
+        width: 55
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a765f52b5233feb0800000000000000
+      internalID: -4687347420102301788
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_12
+      rect:
+        serializedVersion: 2
+        x: 645
+        y: 1
+        width: 55
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 149be589ae398f9c0800000000000000
+      internalID: -3893199242073818815
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_13
+      rect:
+        serializedVersion: 2
+        x: 709
+        y: 1
+        width: 55
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 38748c488b8bab950800000000000000
+      internalID: 6465683317684979587
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_14
+      rect:
+        serializedVersion: 2
+        x: 773
+        y: 3
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 61085c301a75e6320800000000000000
+      internalID: 2553074387830276118
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_15
+      rect:
+        serializedVersion: 2
+        x: 779
+        y: 1
+        width: 43
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 73c9dc77aece09cd0800000000000000
+      internalID: -2553280496942605257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_16
+      rect:
+        serializedVersion: 2
+        x: 818
+        y: 3
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de1aa114f72c1f4b0800000000000000
+      internalID: -5408327825686355475
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_17
+      rect:
+        serializedVersion: 2
+        x: 839
+        y: 3
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df8b0d444b96b5d30800000000000000
+      internalID: 4421243682163833085
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_18
+      rect:
+        serializedVersion: 2
+        x: 845
+        y: 1
+        width: 39
+        height: 63
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc862b2b1a1545830800000000000000
+      internalID: 4058958919097280717
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_19
+      rect:
+        serializedVersion: 2
+        x: 882
+        y: 3
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10644bc5a35872110800000000000000
+      internalID: 1236103108446406145
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_20
+      rect:
+        serializedVersion: 2
+        x: 906
+        y: 2
+        width: 45
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dbacf86bdb3be8da0800000000000000
+      internalID: -5940613231062037827
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_21
+      rect:
+        serializedVersion: 2
+        x: 969
+        y: 3
+        width: 44
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5ced14bac2775de0800000000000000
+      internalID: -1344479748815983523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_22
+      rect:
+        serializedVersion: 2
+        x: 1033
+        y: 8
+        width: 46
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c21e19e8671c03200800000000000000
+      internalID: 157838701900194092
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chest_crystal_23
+      rect:
+        serializedVersion: 2
+        x: 1100
+        y: 8
+        width: 40
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aab6f4e26ae199040800000000000000
+      internalID: 4654785388954479530
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      chest_crystal_0: 645710517515555149
+      chest_crystal_1: -8548374166883790108
+      chest_crystal_10: 7433083522505240772
+      chest_crystal_11: -4687347420102301788
+      chest_crystal_12: -3893199242073818815
+      chest_crystal_13: 6465683317684979587
+      chest_crystal_14: 2553074387830276118
+      chest_crystal_15: -2553280496942605257
+      chest_crystal_16: -5408327825686355475
+      chest_crystal_17: 4421243682163833085
+      chest_crystal_18: 4058958919097280717
+      chest_crystal_19: 1236103108446406145
+      chest_crystal_2: 1922506491353110236
+      chest_crystal_20: -5940613231062037827
+      chest_crystal_21: -1344479748815983523
+      chest_crystal_22: 157838701900194092
+      chest_crystal_23: 4654785388954479530
+      chest_crystal_3: 830537219986634469
+      chest_crystal_4: -3563771475979225499
+      chest_crystal_5: -7912234693268838380
+      chest_crystal_6: 8909331958486147012
+      chest_crystal_7: 1937609087983636529
+      chest_crystal_8: -3873407312772086165
+      chest_crystal_9: -801206084829211228
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
