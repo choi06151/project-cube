@@ -4,6 +4,7 @@
 
 - 2026-12-10 디렉터가 Graytail을 인게임 화면의 대표 레퍼런스로 채택했다. [PRD의 인게임 아트 방향](../docs/PRD-prototype.md)을 기준으로 초원 슬롯을 다듬는다. 다음 시각 비교에서는 §44의 같은 장소에서 토끼 키 대비 지형 한 칸과 턱의 크기, 이동 공간, 빛의 분위기를 먼저 본다. §44에 기록된 후보별 채택은 별도 결정 사항이다.
 - 초원 첫 비교는 현재 구도를 유지하고 더 먼 거리도 시험한다. [디렉터 제공 화면](art/reference/graytail-camera.png)의 캐릭터 대비 큐브·지형지물·배경 크기와 픽셀 표현을 먼저 충실히 맞춘 뒤 CUBE에 맞춰 수정한다. 큐브 한 변의 첫 비교값은 플레이어 몸의 약 2/3다.
+- 2026-12-10 §46: Graytail 비율 초원 첫 시안(기존/현재 거리/먼 거리 3장 + 수정 후)을 `production/evidence/20261210-graytail-scale/`에 남겼다. 후보이며 채택은 디렉터 결정이다.
 - §44의 초원 시안 작업에 기록된 Unity EditMode 결과는 PASS, 종료 0, total=334 passed=334 failed=0 skipped=0 inconclusive=0이다. 증거는 `production/evidence/20261210-174043-project/results.xml`에 있다.
 - 승인된 비용은 없음. 게임 기준은 `docs/PRD-prototype.md`, 작업 규칙은 `AGENTS.md`를 따른다.
 - 인계 시 이 요약을 갱신하고 기능별 증거는 아래 이력에 남긴다.
@@ -761,3 +762,14 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - **디렉터 결정 대기(기획 미정 항목)**: ① 호수 수심별 이동 제한·수영/익사 규칙 ② 서로 다른 군계 경계면의 특수 반응 규칙(예: 설원×화산 증기, 빙판×호수 등) ③ 빙판 미끄러짐·화산 용암 피해 등 군계별 물리/환경 규칙.
 - **미검증 항목**: 사람 손의 WASD 직접 조작감, 둥근 모서리를 넘어 옆면으로 이동한 뒤 층 회전 재탐험, `IntegratedWorldView` 씬 직접 Play, 빌드 실행.
 - **Notion 미반영**: 이 세션에 Notion 커넥터/MCP 도구가 노출되지 않아 페이지 작성·갱신을 건너뜀.
+
+
+## 46. Graytail 비율 초원 첫 시안 → CUBE 수정 (후보, 2026-12-10)
+- **구도**: 시드 `12345`, 초원 슬롯 24(+Y면), 피치 30°·요 45°·FOV 30°, 1280×720. 주인공은 진입점 기준 u-122·v+80블록(월드 `-457.75, 576, 437.75`)의 1칸 턱 옆. 재현 `repro/A~D-*.cs`(eval 순서대로). 증거·수치 표: `production/evidence/20261210-graytail-scale/README.md`.
+- **구현(후보, 기본 탐험·다른 군계 불변)**: `DioramaPreviewController`에 F6 시안 5번째 "Graytail 비율" 추가, `GraytailCubeTextures`(큐브 테두리 타일, 타일=1.0 월드), `GrasslandComparisonOverride.PropSizeFactor`+`DetailWorld.AddDecoration`(소품 크기 배율), 적·바닥 무기 도트를 주인공 격자(0.8배)로 통일, 드롭 발밑 고리 마커, 적 몸 축소 시 공격 예고 화살표는 루트로 옮겨 사거리 보존.
+- **측정(720p)**: 01/02 거리 반높이 6.4 → 주인공 몸 89px, 큐브 변 바닥 45~47·세로 51(02에서만 격자로 보임). 03 반높이 10.7 → 몸 53px, 큐브 변 27~28·세로 30. 비율은 거리와 무관(바닥 변÷몸 0.50~0.51).
+- **수정 전후**: 드롭(돌)이 02에서 윤곽이 묻히고 03에서 8px → 고리 마커 후 04·06에서 읽힘. 적 몸 축소 때문에 예고 화살표가 20% 짧아지는 문제를 코드에서 고침.
+- **검증**: `tools\check-view-compile.ps1` PASS errors=0. Unity 콘솔(작업 후 `console status` groundTruth): compilationFailed=false, consoleErrors=0, consoleWarnings=0. `verify.ps1 -Batch`: PASS, 종료 0, total=343 passed=343 failed=0 skipped=0 inconclusive=0 (`production/evidence/20261210-185937-project/results.xml`).
+- **임시값(PROVISIONAL)**: 타일 16텍셀·색, `TileWorldSize` 1.0, 소품 배율 0.5, 적·무기 배율 0.8, 먼 카메라 반높이 10.7, 고리 지름 1.5·색.
+- **미검증/대기**: 시안 채택(디렉터), 적 공격 예고의 실제 장면(가림으로 못 잡음), 1칸 턱 걷기 감각, 정수 도트 배율(반높이 5.3 필요), 적 가림·나무 줄기 굵기(미수정), Notion 현황 미반영.
+
