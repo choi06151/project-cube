@@ -1,3 +1,4 @@
+using CUBE.World;
 using UnityEngine;
 
 namespace CUBE.WorldSelect
@@ -45,10 +46,84 @@ namespace CUBE.WorldSelect
         /// </summary>
         public float PropSizeFactor { get; set; } = 1f;
 
+        /// <summary>
+        /// true 이면 초원 시안 v2(사각 도트): 옆면 칸당 타일, 풀 처마 옆면, 직육면체 덩어리 나무·바위·풀·꽃을 쓴다.
+        /// 구역(<see cref="Contains"/>) 안의 초원 군계 열에만 적용된다. PROVISIONAL(확정 아님): 비교 후보.
+        /// </summary>
+        public bool Meadow { get; set; }
+
+        /// <summary>풀 처마가 있는 흙 옆면 텍스처(<see cref="Meadow"/>).</summary>
+        public Texture2D GrassSideTexture { get; set; }
+
+        /// <summary>나무껍질 텍스처(<see cref="Meadow"/>).</summary>
+        public Texture2D BarkTexture { get; set; }
+
+        /// <summary>잎 텍스처(<see cref="Meadow"/>).</summary>
+        public Texture2D LeafTexture { get; set; }
+
+        /// <summary>윗면 큐브 격자 하이라이트 강도(0 = 없음). PROVISIONAL(확정 아님).</summary>
+        public float TopEdgeHighlight { get; set; }
+
+        /// <summary>햇빛이 닿는 면의 색 보정(따뜻함). null 이면 셰이더 기본값. PROVISIONAL(확정 아님).</summary>
+        public Color? HighlightTint { get; set; }
+
+        /// <summary>그늘 면의 색 보정(서늘함). null 이면 셰이더 기본값. PROVISIONAL(확정 아님).</summary>
+        public Color? ShadowTint { get; set; }
+
+        /// <summary>이 반경(상세 블록) 안에는 새 군집 장식을 놓지 않아 시작 지점 주변을 비운다. 0 이면 끈다.</summary>
+        public int ClearRadius { get; set; }
+
+        /// <summary>비운 지점의 면 좌표 u.</summary>
+        public int ClearU { get; set; }
+
+        /// <summary>비운 지점의 면 좌표 v.</summary>
+        public int ClearV { get; set; }
+
         /// <summary>고도 틴트 기준 월드 Y 높이.</summary>
         public float BaseWorldHeight { get; set; } = 191f;
 
-        /// <summary>열 (u, v) 가 비교 구간 안에 있는지 반환한다.</summary>
+        /// <summary>
+        /// null 이 아니면 이 법선의 면에서만 구역이 적용된다(이웃 면은 면 좌표가 겹쳐도 영향받지 않는다).
+        /// </summary>
+        public Int3? FaceNormal { get; set; }
+
+        /// <summary>
+        /// true 이면 초원 시안 v3(Graytail 분위기): <see cref="Meadow"/> 의 구역 규칙 위에 구름 그림자·국소 광원 셰이더, 두툼한 절벽 단,
+        /// 2D 도트 빌보드 소품, 접지 그림자, 랜턴을 쓴다. PROVISIONAL(확정 아님): 비교 후보.
+        /// </summary>
+        public bool Graytail { get; set; }
+
+        /// <summary>구역 안 초원 열의 높이를 두툼한 단으로 묶는 규칙(<see cref="Graytail"/>). null 이면 원본 높이.</summary>
+        public TerraceHeights Terrace { get; set; }
+
+        /// <summary>2D 도트 빌보드용 컷아웃 재질(<see cref="Graytail"/>).</summary>
+        public Material BillboardMaterial { get; set; }
+
+        /// <summary>접지 그림자용 알파 재질(<see cref="Graytail"/>).</summary>
+        public Material ShadowDecalMaterial { get; set; }
+
+        /// <summary>랜턴 기둥을 세울 면 좌표(u, v).</summary>
+        public Vector2Int[] Lanterns { get; set; }
+
+        /// <summary>평지 큰 패치 색 변화 강도(0~1).</summary>
+        public float PatchStrength { get; set; }
+
+        /// <summary>절벽 윗모서리 다크 라인 강도(0~1).</summary>
+        public float LipStrength { get; set; }
+
+        /// <summary>처마 아래 음영 강도(0~1).</summary>
+        public float OverhangAO { get; set; } = 0.55f;
+
+        /// <summary>벽·바닥 접선 접촉 음영 강도(0~1).</summary>
+        public float ContactAO { get; set; } = 0.62f;
+
+        /// <summary>열 (u, v) 가 비교 구간 안에 있고, 지정한 면이면 그 면인지 반환한다.</summary>
+        public bool ContainsOnFace(Int3 face, int u, int v)
+        {
+            return Contains(u, v) && (!FaceNormal.HasValue || FaceNormal.Value.Equals(face));
+        }
+
+        /// <summary>열 (u, v) 가 비교 구간 안에 있는지 반환한다(면 구분 없음).</summary>
         public bool Contains(int u, int v)
         {
             return u >= MinU && u <= MaxU && v >= MinV && v <= MaxV;

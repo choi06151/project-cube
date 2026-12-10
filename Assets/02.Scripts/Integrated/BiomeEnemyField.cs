@@ -84,7 +84,7 @@ namespace CUBE.Integrated
                     {
                         Id = nearId,
                         Spec = startRoster[n % startRoster.Length],
-                        Ground = explorer.Focus + nearOffsets[n],
+                        Ground = explorer.SnapToGround(explorer.Focus + nearOffsets[n]),
                     });
                 }
             }

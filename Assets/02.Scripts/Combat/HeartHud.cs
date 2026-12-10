@@ -1,3 +1,4 @@
+using CUBE.Shared;
 using UnityEngine;
 
 namespace CUBE.CombatView
@@ -35,6 +36,7 @@ namespace CUBE.CombatView
                 return;
             }
 
+            Texture2D sheet = HudTone.Texture(_sheet);
             int scale = Scale;
             float width = CellWidth * scale;
             float height = CellHeight * scale;
@@ -43,7 +45,7 @@ namespace CUBE.CombatView
             {
                 int column = current >= i + 1f ? FullColumn : current >= i + 0.5f ? HalfColumn : EmptyColumn;
                 var uv = new Rect((float)column * CellWidth / _sheet.width, 0f, (float)CellWidth / _sheet.width, 1f);
-                GUI.DrawTextureWithTexCoords(new Rect(Margin + i * pitch, TopMargin, width, height), _sheet, uv);
+                GUI.DrawTextureWithTexCoords(new Rect(Margin + i * pitch, TopMargin, width, height), sheet, uv);
             }
         }
 

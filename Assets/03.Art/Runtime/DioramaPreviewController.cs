@@ -1,5 +1,8 @@
 using System.Collections.Generic;
+using CUBE.Integrated;
+using CUBE.Shared;
 using CUBE.WorldSelect;
+using CUBE.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -21,6 +24,8 @@ namespace CUBE.Art
             CalmDiorama,
             Original,
             Graytail,
+            Meadow,
+            MeadowV3,
         }
 
         private const string ResourceRoot = "CalmDiorama/";
@@ -50,6 +55,34 @@ namespace CUBE.Art
         // PROVISIONAL(확정 아님): Graytail 시안의 바닥 소품 크기 배율(기존 대비).
         private const float GraytailPropSize = 0.5f;
 
+        // 초원 시안 v2(Meadow) 후보 자원. PROVISIONAL(확정 아님).
+        private Texture2D _meadowGrass;
+        private Texture2D _meadowGrassSide;
+        private Texture2D _meadowDirt;
+        private Texture2D _meadowStone;
+        private Texture2D _meadowBark;
+        private Texture2D _meadowLeaf;
+        private Texture2D _explorerSheet;
+        private Texture2D _explorerSheetV3;
+        private Texture2D _gtGrass;
+        private Texture2D _gtGrassSide;
+        private Texture2D _gtDirt;
+        private Texture2D _gtStone;
+        private Texture2D _gtBark;
+        private Texture2D _gtLeaf;
+        private Shader _gtShader;
+        private Shader _gtPostShader;
+        private Material _gtPostMat;
+        private MeadowV3Rig _v3Rig;
+        private bool _terraceWasActive;
+        private bool _explorerSheetOff;
+        private MeadowCandidateSpec.CameraShot _shot = MeadowCandidateSpec.CameraShot.Current;
+        private Light _sun;
+        private bool _sunSaved;
+        private Color _savedSunColor;
+        private float _savedSunIntensity;
+        private bool _characterIsCandidate;
+
         private Volume _volume;
         private VolumeProfile _calmProfile;
         private UniversalAdditionalCameraData _cameraData;
@@ -76,6 +109,10 @@ namespace CUBE.Art
         private const float GraytailEntityDotScale = SlotExplorer.ExplorationScale;
         private const float EntityScanSeconds = 0.4f;
         private readonly Dictionary<Transform, Vector3> _dotScaled = new();
+        private float _dotScaleActive;
+        // 큰 블록 시험(F11): 시안 v3 위에서만 적용된다. 시험 전용이라 규칙에는 쓰이지 않는다.
+        private bool _bigBlock;
+        private bool _bigBlockApplied;
         // 적 몸을 줄일 때 바닥 공격 예고 화살표는 실제 사거리를 그려야 하므로 줄이지 않고 루트로 옮긴다.
         private readonly List<KeyValuePair<Transform, Transform>> _detachedArrows = new();
         // 바닥 무기(드롭)가 먼 카메라에서도 읽히도록 발밑에 까는 고리. PROVISIONAL(확정 아님): 색·크기.
@@ -116,6 +153,7 @@ namespace CUBE.Art
                 _calmProfile = null;
             }
 
+            _v3Rig?.Dispose();
             ReleasePixelPassResources();
         }
 
@@ -133,9 +171,25 @@ namespace CUBE.Art
             if (inSlot)
             {
                 Keyboard keyboard = Keyboard.current;
+                if (keyboard != null && keyboard.f7Key.wasPressedThisFrame)
+                {
+                    ApplyCameraShot((MeadowCandidateSpec.CameraShot)(((int)_shot + 1) % MeadowCandidateSpec.CameraShotCount), explorer);
+                }
+
+                if (keyboard != null && keyboard.f11Key.wasPressedThisFrame)
+                {
+                    _bigBlock = !_bigBlock;
+                }
+
+                if (keyboard != null && keyboard.f10Key.wasPressedThisFrame)
+                {
+                    _explorerSheetOff = !_explorerSheetOff;
+                    ApplyCharacter();
+                }
+
                 if (keyboard != null && keyboard.f6Key.wasPressedThisFrame)
                 {
-                    _preset = (PreviewPreset)(((int)_preset + 1) % 5);
+                    _preset = (PreviewPreset)(((int)_preset + 1) % 7);
                     ApplyToExplorer(explorer);
                     ApplyLook(true);
                 }
@@ -150,52 +204,101 @@ namespace CUBE.Art
                     EnsureHeroSpritesOnOverlayLayer();
                 }
 
-                SyncEntityDots(_preset == PreviewPreset.Graytail);
+                ApplyBigBlock(explorer, _bigBlock && _preset == PreviewPreset.MeadowV3);
+                SyncEntityDots(_preset == PreviewPreset.Graytail ? GraytailEntityDotScale
+                    : _bigBlockApplied ? MeadowCandidateSpec.BigBlockScale : 0f);
+                _v3Rig?.Tick(Camera.main, explorer);
             }
             else if (_lastMode == WorldSelectMode.InSlot)
             {
-                SyncEntityDots(false);
+                ApplyBigBlock(_worldView.ActiveExplorer, false);
+                SyncEntityDots(0f);
+                _v3Rig?.SetActive(false, Camera.main);
                 _appliedExplorer = null;
                 ApplyLook(false);
+                RestoreLighting();
+                _characterIsCandidate = false;
+                if (_worldView.ActiveExplorer != null)
+                {
+                    ApplyCameraShot(MeadowCandidateSpec.CameraShot.Current, _worldView.ActiveExplorer);
+                }
             }
 
             _lastMode = mode;
         }
 
-        private void SyncEntityDots(bool on)
+        // 큰 블록 시험을 켜거나 끈다. 켜면 주인공·적·드롭 도트, 카메라 반높이, 이동 속도를 BigBlockScale 만큼 줄여 블록이 커 보이게 한다.
+        private void ApplyBigBlock(SlotExplorer explorer, bool want)
         {
-            if (!on)
+            if (want == _bigBlockApplied)
             {
-                foreach (KeyValuePair<Transform, Vector3> entry in _dotScaled)
-                {
-                    if (entry.Key != null)
-                    {
-                        entry.Key.localScale = entry.Value;
-                    }
-                }
-
-                _dotScaled.Clear();
-                foreach (KeyValuePair<Transform, Transform> arrow in _detachedArrows)
-                {
-                    if (arrow.Key != null && arrow.Value != null)
-                    {
-                        arrow.Key.SetParent(arrow.Value, true);
-                    }
-                }
-
-                _detachedArrows.Clear();
-                foreach (GameObject marker in _itemMarkers)
-                {
-                    if (marker != null)
-                    {
-                        Destroy(marker);
-                    }
-                }
-
-                _itemMarkers.Clear();
                 return;
             }
 
+            _bigBlockApplied = want;
+            Shader.SetGlobalFloat("_GtBlockGrid", want ? 1f : 0f);
+            if (_v3Rig != null)
+            {
+                _v3Rig.OverhangScale = want ? MeadowCandidateSpec.BigBlockScale : 1f;
+            }
+            FindFirstObjectByType<IntegratedCombatController>()?.SetPreviewSpeedScale(want ? MeadowCandidateSpec.BigBlockScale : 1f);
+            if (explorer != null)
+            {
+                explorer.ViewLimitScale = want ? MeadowCandidateSpec.BigBlockScale : 1f;
+                ApplyCameraShot(_shot, explorer);
+            }
+        }
+
+        private void SyncEntityDots(float scale)
+        {
+            if (!Mathf.Approximately(scale, _dotScaleActive))
+            {
+                RestoreEntityDots();
+                _dotScaleActive = scale;
+                _nextEntityScan = 0f;
+            }
+
+            if (scale <= 0f)
+            {
+                return;
+            }
+
+            ScanEntityDots();
+        }
+
+        private void RestoreEntityDots()
+        {
+            foreach (KeyValuePair<Transform, Vector3> entry in _dotScaled)
+            {
+                if (entry.Key != null)
+                {
+                    entry.Key.localScale = entry.Value;
+                }
+            }
+
+            _dotScaled.Clear();
+            foreach (KeyValuePair<Transform, Transform> arrow in _detachedArrows)
+            {
+                if (arrow.Key != null && arrow.Value != null)
+                {
+                    arrow.Key.SetParent(arrow.Value, true);
+                }
+            }
+
+            _detachedArrows.Clear();
+            foreach (GameObject marker in _itemMarkers)
+            {
+                if (marker != null)
+                {
+                    Destroy(marker);
+                }
+            }
+
+            _itemMarkers.Clear();
+        }
+
+        private void ScanEntityDots()
+        {
             if (Time.unscaledTime < _nextEntityScan)
             {
                 return;
@@ -212,11 +315,13 @@ namespace CUBE.Art
 
                 Transform target = parent.name == "Look2D" ? parent
                     : parent.name.StartsWith("Weapon_") ? parent
+                    : parent.name == "DetailPlayer" && _bigBlockApplied ? parent
+                    : parent.name == "Billboards" && _bigBlockApplied ? sprite.transform
                     : null;
                 if (target != null && !_dotScaled.ContainsKey(target))
                 {
                     _dotScaled[target] = target.localScale;
-                    target.localScale = target.localScale * GraytailEntityDotScale;
+                    target.localScale = target.localScale * _dotScaleActive;
                     if (target.name.StartsWith("Weapon_"))
                     {
                         AddItemMarker(target);
@@ -310,9 +415,10 @@ namespace CUBE.Art
                 return;
             }
 
-            if (_bgRT != null && _postRT != null && _pixelPostMat != null)
+            Material post = _preset == PreviewPreset.MeadowV3 && _gtPostMat != null ? _gtPostMat : _pixelPostMat;
+            if (_bgRT != null && _postRT != null && post != null)
             {
-                Graphics.Blit(_bgRT, _postRT, _pixelPostMat);
+                Graphics.Blit(_bgRT, _postRT, post);
             }
         }
 
@@ -339,10 +445,12 @@ namespace CUBE.Art
                 PreviewPreset.PixelBg3x => "[F6] 시안: 픽셀 배경 3x (7번)",
                 PreviewPreset.CalmDiorama => "[F6] 시안: 차분한 3D 디오라마 (9번)",
                 PreviewPreset.Graytail => "[F6] 시안: Graytail 비율",
+                PreviewPreset.MeadowV3 => $"[F6] 초원 시안 v3 (Graytail 분위기) · [F7] 구도 {ShotLabel(_shot)} · [F10] 탐험가 {(_characterIsCandidate ? "후보" : "기존")} · [F11] 큰 블록 {(_bigBlock ? "켬" : "끔")}",
+                PreviewPreset.Meadow => $"[F6] 초원 시안 v2 · [F7] 구도 {ShotLabel(_shot)} · [F10] 탐험가 {(_characterIsCandidate ? "후보" : "기존")}",
                 _ => "[F6] 시안: 기본 원본",
             };
 
-            const float Width = 250f;
+            const float Width = 470f;
             const float Height = 28f;
             GUI.Box(new Rect(Screen.width - Width - 14f, 14f, Width, Height), label, _pillStyle);
         }
@@ -359,6 +467,15 @@ namespace CUBE.Art
             _pastelStone = Resources.Load<Texture2D>($"{ResourceRoot}Grassland_Pastel_Stone");
             _pastelShader = Resources.Load<Shader>($"{ResourceRoot}VoxelDiorama");
             _pixelPostShader = Resources.Load<Shader>($"{ResourceRoot}VoxelScreenPost");
+
+            _meadowGrass = MeadowTextures.Grass();
+            _meadowGrassSide = MeadowTextures.GrassSide();
+            _meadowDirt = MeadowTextures.Dirt();
+            _meadowStone = MeadowTextures.Stone();
+            _meadowBark = MeadowTextures.Bark();
+            _meadowLeaf = MeadowTextures.Leaf();
+            _gtShader = Resources.Load<Shader>("Graytail/VoxelDioramaGraytail");
+            _gtPostShader = Resources.Load<Shader>("Graytail/GraytailScreenPost");
 
             if (_pastelGrass != null) _pastelGrass.filterMode = FilterMode.Point;
             if (_pastelDirt != null) _pastelDirt.filterMode = FilterMode.Point;
@@ -390,6 +507,15 @@ namespace CUBE.Art
                     CustomShader = _calmShader,
                     BaseWorldHeight = baseHeight,
                 });
+            }
+            else if (_preset == PreviewPreset.MeadowV3 && _gtShader != null && _gtShader.isSupported)
+            {
+                explorer.SetComparisonOverride(BuildMeadowV3Override(explorer, maxCoord, baseHeight));
+                _v3Rig.PlaceLanterns(explorer, MeadowCandidateSpec.Lanterns);
+            }
+            else if (_preset == PreviewPreset.Meadow && _pastelShader != null)
+            {
+                explorer.SetComparisonOverride(BuildMeadowOverride(explorer, maxCoord, baseHeight));
             }
             else if (_preset == PreviewPreset.Graytail && _pastelShader != null)
             {
@@ -435,6 +561,223 @@ namespace CUBE.Art
             {
                 explorer.SetComparisonOverride(null);
             }
+
+            bool terraceNow = _preset == PreviewPreset.MeadowV3 && explorer.HasTerrace;
+            if (terraceNow != _terraceWasActive)
+            {
+                _terraceWasActive = terraceNow;
+                FindFirstObjectByType<IntegratedCombatController>()?.ReseatOnTerrainChange();
+            }
+        }
+
+        private GrasslandComparisonOverride BuildMeadowOverride(SlotExplorer explorer, int maxCoord, float baseHeight)
+        {
+            int width = explorer.SurfaceWidth;
+            bool fixedZone = _worldView.Run != null && _worldView.Run.Seed == MeadowCandidateSpec.Seed;
+            int heroU = MeadowCandidateSpec.HeroU;
+            int heroV = MeadowCandidateSpec.HeroV;
+            int minU = MeadowCandidateSpec.ZoneMinU;
+            int maxU = MeadowCandidateSpec.ZoneMaxU;
+            int minV = MeadowCandidateSpec.ZoneMinV;
+            int maxV = MeadowCandidateSpec.ZoneMaxV;
+            if (!fixedZone)
+            {
+                // 다른 시드에서는 지금 서 있는 자리 둘레를 같은 크기로 구역으로 삼는다.
+                heroU = Mathf.FloorToInt(explorer.FaceFraction.x * width);
+                heroV = Mathf.FloorToInt(explorer.FaceFraction.y * width);
+                int half = (MeadowCandidateSpec.ZoneMaxU - MeadowCandidateSpec.ZoneMinU) / 2;
+                minU = Mathf.Max(0, heroU - half);
+                maxU = Mathf.Min(maxCoord, heroU + half);
+                minV = Mathf.Max(0, heroV - half);
+                maxV = Mathf.Min(maxCoord, heroV + half);
+            }
+
+            return new GrasslandComparisonOverride
+            {
+                MinU = minU,
+                MaxU = maxU,
+                MinV = minV,
+                MaxV = maxV,
+                GrassTexture = _meadowGrass,
+                GrassSideTexture = _meadowGrassSide,
+                DirtTexture = _meadowDirt,
+                StoneTexture = _meadowStone,
+                BarkTexture = _meadowBark,
+                LeafTexture = _meadowLeaf,
+                // 한 타일 = 큐브 한 변 = 월드 1.0. 칸(데이터)은 0.5, 소품은 원래 크기. PROVISIONAL(확정 아님).
+                TileWorldSize = 1.0f,
+                FinerSteps = false,
+                CustomShader = _pastelShader,
+                BaseWorldHeight = baseHeight,
+                Meadow = true,
+                FaceNormal = fixedZone ? new CUBE.World.Int3(0, 1, 0) : explorer.FaceNormal,
+                TopEdgeHighlight = 0.08f,
+                ClearU = heroU,
+                ClearV = heroV,
+                ClearRadius = MeadowCandidateSpec.ClearRadius,
+                HighlightTint = MeadowCandidateSpec.HighlightTint,
+                ShadowTint = MeadowCandidateSpec.ShadowTint,
+            };
+        }
+
+        private GrasslandComparisonOverride BuildMeadowV3Override(SlotExplorer explorer, int maxCoord, float baseHeight)
+        {
+            _gtGrass ??= GraytailMeadowTextures.Grass();
+            _gtGrassSide ??= GraytailMeadowTextures.GrassSide();
+            _gtDirt ??= GraytailMeadowTextures.Dirt();
+            _gtStone ??= GraytailMeadowTextures.Stone();
+            _gtBark ??= GraytailMeadowTextures.Bark();
+            _gtLeaf ??= GraytailMeadowTextures.Leaf();
+            _v3Rig ??= new MeadowV3Rig(transform, _worldView.transform);
+
+            GrasslandComparisonOverride o = BuildMeadowOverride(explorer, maxCoord, baseHeight);
+            o.GrassTexture = _gtGrass;
+            o.GrassSideTexture = _gtGrassSide;
+            o.DirtTexture = _gtDirt;
+            o.StoneTexture = _gtStone;
+            o.BarkTexture = _gtBark;
+            o.LeafTexture = _gtLeaf;
+            o.CustomShader = _gtShader;
+            o.Graytail = true;
+            o.PatchStrength = 0.55f;
+            o.LipStrength = 0.85f;
+            o.HighlightTint = MeadowCandidateSpec.V3HighlightTint;
+            o.ShadowTint = MeadowCandidateSpec.V3ShadeTint;
+            o.Lanterns = MeadowCandidateSpec.Lanterns;
+            o.BillboardMaterial = _v3Rig.BillboardMaterial;
+            o.ShadowDecalMaterial = _v3Rig.DecalMaterial;
+            bool fixedZone = _worldView.Run != null && _worldView.Run.Seed == MeadowCandidateSpec.Seed;
+            if (fixedZone)
+            {
+                // 지형 높이 데이터는 그대로 두고, 읽는 높이만 두꺼운 단으로 양자화한다(통로 한 곳은 1블록 계단).
+                int baseBlocks = explorer.SurfaceHeightAt(MeadowCandidateSpec.HeroU, MeadowCandidateSpec.HeroV);
+                var ramp = new TerraceRamp(MeadowCandidateSpec.RampMinU, MeadowCandidateSpec.RampMaxU, MeadowCandidateSpec.RampMinV, MeadowCandidateSpec.RampMaxV, true, true, baseBlocks, baseBlocks + MeadowCandidateSpec.RampRawRise);
+                o.Terrace = new TerraceHeights(baseBlocks, MeadowCandidateSpec.TerraceStepBlocks, new[] { ramp });
+            }
+
+            return o;
+        }
+
+        private static string ShotLabel(MeadowCandidateSpec.CameraShot shot)
+        {
+            return shot switch
+            {
+                MeadowCandidateSpec.CameraShot.Current => "A 현재",
+                MeadowCandidateSpec.CameraShot.Wide => "B 넓게",
+                MeadowCandidateSpec.CameraShot.Open => "C 열린",
+                MeadowCandidateSpec.CameraShot.Level => "D 수평",
+                _ => "E 비스듬",
+            };
+        }
+
+        /// <summary>구도 후보를 적용한다(피치·화면 반높이). 규칙·이동 계산에는 영향이 없다.</summary>
+        private void ApplyCameraShot(MeadowCandidateSpec.CameraShot shot, SlotExplorer explorer)
+        {
+            _shot = shot;
+            explorer.PitchDegrees = MeadowCandidateSpec.PitchOf(shot);
+            explorer.OverrideViewHalfHeight(MeadowCandidateSpec.HalfHeightOf(shot) * (_bigBlockApplied ? MeadowCandidateSpec.BigBlockScale : 1f));
+            if (_worldView != null)
+            {
+                _worldView.DetailCameraYaw = MeadowCandidateSpec.YawOf(shot);
+            }
+
+            if (_preset == PreviewPreset.MeadowV3)
+            {
+                _v3Rig?.RequestOverhang();
+            }
+        }
+
+        // 탐험가 후보는 초원 시안 v2 에서만 쓴다(F8 로 기존 캐릭터와 번갈아 본다). 다른 시안으로 가면 기존 캐릭터로 복원한다.
+        private void ApplyCharacter()
+        {
+            bool inSlot = _worldView != null && _worldView.Mode == WorldSelectMode.InSlot;
+            bool v3 = _preset == PreviewPreset.MeadowV3;
+            bool wantCandidate = inSlot && (_preset == PreviewPreset.Meadow || v3) && !_explorerSheetOff;
+            IntegratedCombatController combat = FindFirstObjectByType<IntegratedCombatController>();
+            if (combat == null)
+            {
+                return;
+            }
+
+            if (wantCandidate)
+            {
+                if (v3)
+                {
+                    _explorerSheetV3 ??= ExplorerCandidateSheet.Build(true);
+                    combat.SetPlayerAppearance(_explorerSheetV3);
+                }
+                else
+                {
+                    _explorerSheet ??= ExplorerCandidateSheet.Build();
+                    combat.SetPlayerAppearance(_explorerSheet);
+                }
+            }
+            else
+            {
+                combat.SetPlayerAppearance(null);
+            }
+
+            _characterIsCandidate = wantCandidate;
+        }
+
+        // 따뜻한 햇빛과 서늘한 그늘. 그늘색은 재질(ShadowTint)이 맡고, 여기서는 해의 색과 세기만 건드려 나갈 때 복원한다.
+        private void ApplyMeadowLighting(bool on)
+        {
+            if (!on)
+            {
+                RestoreLighting();
+                return;
+            }
+
+            if (_sun == null)
+            {
+                foreach (Light candidate in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                {
+                    if (candidate.type == LightType.Directional)
+                    {
+                        _sun = candidate;
+                        break;
+                    }
+                }
+            }
+
+            if (_sun == null)
+            {
+                return;
+            }
+
+            if (!_sunSaved)
+            {
+                _savedSunColor = _sun.color;
+                _savedSunIntensity = _sun.intensity;
+                _sunSaved = true;
+            }
+
+            bool v3Sun = _preset == PreviewPreset.MeadowV3;
+            _sun.color = v3Sun ? MeadowCandidateSpec.V3SunColor : MeadowCandidateSpec.SunColor;
+            _sun.intensity = v3Sun ? MeadowCandidateSpec.V3SunIntensity : MeadowCandidateSpec.SunIntensity;
+        }
+
+        // 다른 곳이 이미 바꿨으면(예: 큐브 화면 조명 복원) 그 값을 덮어쓰지 않는다.
+        private void RestoreLighting()
+        {
+            if (!_sunSaved || _sun == null)
+            {
+                _sunSaved = false;
+                return;
+            }
+
+            if (_sun.color == MeadowCandidateSpec.SunColor || _sun.color == MeadowCandidateSpec.V3SunColor)
+            {
+                _sun.color = _savedSunColor;
+            }
+
+            if (Mathf.Approximately(_sun.intensity, MeadowCandidateSpec.SunIntensity) || Mathf.Approximately(_sun.intensity, MeadowCandidateSpec.V3SunIntensity))
+            {
+                _sun.intensity = _savedSunIntensity;
+            }
+
+            _sunSaved = false;
         }
 
         private void ApplyLook(bool active)
@@ -445,8 +788,30 @@ namespace CUBE.Art
                 return;
             }
 
-            bool isPixel = active && (_preset == PreviewPreset.PixelBg2x || _preset == PreviewPreset.PixelBg3x);
-            bool isCalm = active && (_preset == PreviewPreset.CalmDiorama || _preset == PreviewPreset.Graytail);
+            bool isV3 = active && _preset == PreviewPreset.MeadowV3;
+            ApplyMeadowLighting(active && (_preset == PreviewPreset.Meadow || isV3));
+            if (_v3Rig != null)
+            {
+                _v3Rig.SetActive(isV3, cam);
+                if (isV3)
+                {
+                    _v3Rig.RequestOverhang();
+                }
+            }
+
+            ApplyCharacter();
+            if (active && _preset == PreviewPreset.Original && _worldView != null && _worldView.ActiveExplorer != null)
+            {
+                ApplyCameraShot(MeadowCandidateSpec.CameraShot.Current, _worldView.ActiveExplorer);
+            }
+
+            bool isPixel = active && (_preset == PreviewPreset.PixelBg2x || _preset == PreviewPreset.PixelBg3x || isV3);
+            bool isCalm = active && (_preset == PreviewPreset.CalmDiorama || _preset == PreviewPreset.Graytail || _preset == PreviewPreset.Meadow);
+            if (isV3)
+            {
+                isCalm = false;
+            }
+
 
             if (isPixel)
             {
@@ -460,6 +825,21 @@ namespace CUBE.Art
                 if (_pixelPostMat != null)
                 {
                     _pixelPostMat.SetFloat("_PixelBlock", _preset == PreviewPreset.PixelBg2x ? 2.0f : 3.0f);
+                }
+
+                if (isV3)
+                {
+                    cam.backgroundColor = MeadowCandidateSpec.V3Sky;
+                    if (_gtPostMat == null && _gtPostShader != null && _gtPostShader.isSupported)
+                    {
+                        _gtPostMat = new Material(_gtPostShader) { name = "Graytail_ScreenPost" };
+                        _gtPostMat.SetFloat("_Vignette", MeadowCandidateSpec.V3Vignette);
+                    }
+
+                    if (_v3Rig != null)
+                    {
+                        _v3Rig.PostMaterial = _gtPostMat;
+                    }
                 }
             }
             else
@@ -476,7 +856,11 @@ namespace CUBE.Art
                 }
                 else
                 {
-                    if (active)
+                    if (isV3)
+                    {
+                        cam.backgroundColor = MeadowCandidateSpec.V3Sky;
+                    }
+                    else if (active)
                     {
                         cam.backgroundColor = new Color(0.74f, 0.88f, 0.98f);
                     }
@@ -677,6 +1061,7 @@ namespace CUBE.Art
             if (_postRT != null) { _postRT.Release(); Destroy(_postRT); _postRT = null; }
             if (_pixelPostMat != null) { Destroy(_pixelPostMat); _pixelPostMat = null; }
             if (_quadMat != null) { Destroy(_quadMat); _quadMat = null; }
+            if (_gtPostMat != null) { Destroy(_gtPostMat); _gtPostMat = null; }
         }
 
         private void EnsureCalmVolume(Camera cam)

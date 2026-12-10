@@ -10,7 +10,7 @@ namespace CUBE.WorldSelect
     /// 상세 지면(<see cref="DetailSurface"/>)을 블록 1개 = 1 단위의 메시로 그린다. 캐릭터 주변 구획만 만들고 멀어지면 지운다.
     /// 나무·꽃·작은 바위는 원본 지형 위치로 정해 슬롯과 함께 움직인다. 좌표는 면 좌표 (u, h, v) 이고 h 가 위다.
     /// </summary>
-    public sealed class DetailWorld : IDisposable
+    public sealed partial class DetailWorld : IDisposable
     {
         // PROVISIONAL(확정 아님): 배치·색 수치는 모두 시험용이다(색은 DioramaTestView 의 파스텔 팔레트).
         private const int ChunkSize = 16;
@@ -86,7 +86,12 @@ namespace CUBE.WorldSelect
         private const int CompTreeShadow = CompGrass + 3;
         private const int CompDirt = CompTreeShadow + 3;
         private const int CompStone = CompDirt + 3;
-        private const int TotalPaletteCount = CompStone + 1;
+        // 초원 시안 v2 전용(Meadow): 풀 처마 옆면, 나무껍질, 잎, 바위(각 3단). CompDirt..CompGrassSide+2 는 옆면 칸당 타일 UV 를 쓴다.
+        private const int CompGrassSide = CompStone + 1;
+        private const int CompBark = CompGrassSide + 3;
+        private const int CompLeaf = CompBark + 3;
+        private const int CompRock = CompLeaf + 3;
+        private const int TotalPaletteCount = CompRock + 3;
         // PROVISIONAL(확정 아님): 횃불은 굴 벽 면 약 1/TorchSpacing 에 꽂고, 가장 가까운 TorchLightCount 개만 실제로 비춘다(블록 단위).
         private const int TorchSpacing = 48;
         private const int TorchLightCount = 6;
@@ -257,6 +262,9 @@ namespace CUBE.WorldSelect
         public void SetComparisonOverride(GrasslandComparisonOverride comparison)
         {
             _comparisonOverride = comparison;
+            _trees.Clear();
+            ClearAllBillboards();
+            _surface.HeightFilter = BuildHeightFilter(comparison);
             if (comparison != null)
             {
                 Shader targetShader = comparison.CustomShader != null
@@ -274,6 +282,15 @@ namespace CUBE.WorldSelect
                 }
 
                 ConfigureComparisonMaterial(_materials[CompStone], targetShader, comparison.StoneTexture, Color.white, voxelStep, comparison.BaseWorldHeight);
+                if (comparison.Meadow)
+                {
+                    ConfigureMeadowMaterials(comparison, targetShader, tierTints, dirtTints);
+                }
+
+                if (comparison.Graytail)
+                {
+                    ConfigureGraytailMaterials(comparison);
+                }
             }
 
             foreach (Vector2Int key in _chunks.Keys)
@@ -296,13 +313,41 @@ namespace CUBE.WorldSelect
             }
 
             material.SetTexture("_BaseMap", texture);
+            material.SetTextureScale("_BaseMap", Vector2.one);
+            material.SetTextureOffset("_BaseMap", Vector2.zero);
             material.SetColor("_BaseColor", tint);
+            ResetColorToShaderDefault(material, "_HighlightTint");
+            ResetColorToShaderDefault(material, "_ShadowTint");
+            ResetToShaderDefault(material, "_EdgeHighlight");
+            ResetToShaderDefault(material, "_SideOverhangAO");
+            ResetToShaderDefault(material, "_SideBottomAO");
             material.SetFloat("_Smoothness", 0f);
             material.SetFloat("_Metallic", 0f);
             material.SetFloat("_SpecularHighlights", 0f);
             material.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
             material.SetFloat("_VoxelStep", voxelStep);
             material.SetFloat("_BaseHeight", baseWorldHeight);
+        }
+
+        private static void ResetColorToShaderDefault(Material material, string property)
+        {
+            Shader shader = material.shader;
+            int index = shader.FindPropertyIndex(property);
+            if (index >= 0)
+            {
+                material.SetColor(property, shader.GetPropertyDefaultVectorValue(index));
+            }
+        }
+
+        // 시안 v2 가 바꾼 값이 다음 시안(차분한 디오라마 등)에 남지 않게 셰이더 기본값으로 되돌린다.
+        private static void ResetToShaderDefault(Material material, string property)
+        {
+            Shader shader = material.shader;
+            int index = shader.FindPropertyIndex(property);
+            if (index >= 0)
+            {
+                material.SetFloat(property, shader.GetPropertyDefaultFloatValue(index));
+            }
         }
 
         /// <summary>지하에 있을 때 캐릭터에서 걸어 닿는 통로 지도. 상자 보임 판정에만 쓰고 그리기에는 쓰지 않는다.</summary>
@@ -470,6 +515,7 @@ namespace CUBE.WorldSelect
                 _chunks.Remove(key);
                 _signatures.Remove(key);
                 _torches.Remove(key);
+                DestroyBillboards(key);
             }
         }
 
@@ -609,6 +655,7 @@ namespace CUBE.WorldSelect
 
         public void Dispose()
         {
+            ClearAllBillboards();
             SetUndergroundLighting(false);
             foreach (GameObject chunk in _chunks.Values)
             {
@@ -677,11 +724,14 @@ namespace CUBE.WorldSelect
                 int v = centerV + ((((hash >> 16) % 3) - 1) * jitterStep);
                 int height = _surface.HeightAt(u, v);
                 bool walkableGround = height > 0 && height <= _surface.RockHeight && !_surface.IsWaterAt(u, v);
+                // 시안 v3 의 두툼한 절벽 단에서는 줄기 발치가 단 경계에 걸쳐 공중에 뜨지 않게 거의 평평한 땅만 쓴다.
+                int footTolerance = _comparisonOverride != null && _comparisonOverride.Terrace != null
+                    && _comparisonOverride.ContainsOnFace(_surface.FaceNormal, u, v) ? 1 : PropScale;
                 for (int du = 0; du < PropScale && walkableGround; du++)
                 {
                     for (int dv = 0; dv < PropScale && walkableGround; dv++)
                     {
-                        walkableGround = Mathf.Abs(_surface.HeightAt(u + du, v + dv) - height) <= PropScale
+                        walkableGround = Mathf.Abs(_surface.HeightAt(u + du, v + dv) - height) <= footTolerance
                             && !_surface.IsWaterAt(u + du, v + dv);
                     }
                 }
@@ -718,6 +768,10 @@ namespace CUBE.WorldSelect
             MeshBuilder builder = _builder;
             builder.Clear();
             builder.UvScale = 1f / Mathf.Max(0.25f, _comparisonOverride != null ? _comparisonOverride.TileWorldSize : 4f);
+            builder.BlockUvFirst = _comparisonOverride != null && _comparisonOverride.Meadow ? CompDirt : -1;
+            builder.BlockUvLast = CompGrassSide + 2;
+            builder.UseSecondUv = _comparisonOverride != null && _comparisonOverride.Graytail;
+            _billboardBuffer.Clear();
             _torchBuffer.Clear();
             int firstU = key.x * ChunkSize;
             int firstV = key.y * ChunkSize;
@@ -727,6 +781,10 @@ namespace CUBE.WorldSelect
                 for (int v = firstV; v < Mathf.Min(firstV + ChunkSize, _surface.Width); v++)
                 {
                     AddColumn(builder, voxels, u, v);
+                    if (_comparisonOverride != null && _comparisonOverride.Meadow)
+                    {
+                        AddMeadowClusters(builder, u, v);
+                    }
 
                     PlacedTree? tree = TreeIn(new Vector2Int(u / TreeGrid, v / TreeGrid));
                     if (tree.HasValue && tree.Value.Position == new Vector2Int(u, v)
@@ -771,6 +829,7 @@ namespace CUBE.WorldSelect
             }
 
             renderer.sharedMaterials = materials;
+            SyncBillboards(key);
             return chunk;
         }
 
@@ -1028,7 +1087,7 @@ namespace CUBE.WorldSelect
                 : snowy ? Snow : rocky ? Rock : SurfaceColorFor(source, biome, InTreeShadow(u, v));
 
             bool useComparison = _comparisonOverride != null
-                && _comparisonOverride.Contains(u, v)
+                && _comparisonOverride.ContainsOnFace(_surface.FaceNormal, u, v)
                 && IsGrassBiome(source)
                 && !clipped
                 && !snowy
@@ -1048,6 +1107,8 @@ namespace CUBE.WorldSelect
                     return;
                 }
             }
+
+            bool graytailColumn = useComparison && _comparisonOverride.Graytail;
 
             // 그리는 깊이 아래까지 뚫린 곳은 어두운 바닥으로 막아 하늘이 비치지 않게 한다.
             if (!voxels.IsSolid(u, voxels.Low, v) && voxels.Low < height)
@@ -1099,6 +1160,11 @@ namespace CUBE.WorldSelect
                                 : isShore ? ShoreSand
                                 : surfaceColor + (height % 3))
                         : CaveFloor + (h % 3);
+                    if (graytailColumn && h == height - 1 && !clipped)
+                    {
+                        builder.Info = TopFaceInfo(voxels, u, v, height, columnBasis);
+                    }
+
                     builder.AddFace(center, Vector3.one, Vector3Int.up, top, columnBasis);
                 }
 
@@ -1117,12 +1183,18 @@ namespace CUBE.WorldSelect
                     int color = snowy ? Snow + Shade(u, h, v)
                         : h < _surface.GroundFloor || (readsVoxels && h < realTop - SoilDepth) ? CaveWall + (h % 3)
                         : rocky ? Rock + Shade(u, h, v)
+                        : useComparison && _comparisonOverride.Meadow && realTop - 1 - h == 0 ? CompGrassSide + (h % 3)
                         : realTop - 1 - h < SoilDepth ? (useComparison ? CompDirt : Dirt) + (h % 3)
                         : useComparison ? CompStone : Stone;
                     if (!hasCenter)
                     {
                         center = ToPosition(u + 0.5f, h + 0.5f, v + 0.5f);
                         hasCenter = true;
+                    }
+
+                    if (graytailColumn && !outside && !clipped)
+                    {
+                        builder.Info = new Vector2(realTop - 1 - h, Mathf.Max(0, h - voxels.TopAt(nextU, nextV)));
                     }
 
                     builder.AddFace(center, Vector3.one, side, color, columnBasis);
@@ -1204,6 +1276,7 @@ namespace CUBE.WorldSelect
                     int color = clipped ? CaveWall + (h % 3)
                         : snowy ? Snow + Shade(u, h, v)
                         : rocky ? Rock + Shade(u, h, v)
+                        : useComparison && _comparisonOverride.Meadow && h == height - 1 ? CompGrassSide + (h % 3)
                         : k < SoilDepth ? (useComparison ? CompDirt : Dirt) + (h % 3)
                         : useComparison ? CompStone : Stone;
                     builder.AddFace(ToPosition(u + 0.5f, h + 0.5f, v + 0.5f), Vector3.one, side, color, basis);
@@ -1226,8 +1299,17 @@ namespace CUBE.WorldSelect
             float offsetU = 0.2f + ((hash >> 4) % 100 * 0.006f);
             float offsetV = 0.2f + ((hash >> 11) % 100 * 0.006f);
 
+            if (UseMeadow(u, v, source))
+            {
+                AddMeadowDecoration(builder, u, v, height, source, kind, hash, biome);
+                return;
+            }
+
             // 아래 치수는 장식 단위. (u, v) 열 모서리 기준 위치와 크기에 PropScale 을 곱한다.
-            float propSize = _comparisonOverride != null ? _comparisonOverride.PropSizeFactor : 1f;
+            // 비교 구역 밖·다른 군계에는 크기 배율이 새지 않게 한다(구역과 초원 군계 안에서만 적용).
+            float propSize = _comparisonOverride != null && _comparisonOverride.ContainsOnFace(_surface.FaceNormal, u, v) && IsGrassBiome(source)
+                ? _comparisonOverride.PropSizeFactor
+                : 1f;
             void Box(float du, float up, float dv, Vector3 boxSize, int color) =>
                 builder.AddBox(ToPosition(u + (du * PropScale), height + (up * PropScale * propSize), v + (dv * PropScale)), boxSize * (PropScale * propSize), color, BasisAt(u + (du * PropScale), v + (dv * PropScale)));
 
@@ -1269,6 +1351,12 @@ namespace CUBE.WorldSelect
         {
             PlacedTree tree = TreeIn(new Vector2Int(u / TreeGrid, v / TreeGrid)).Value;
             int ground = _surface.HeightAt(u, v);
+            if (UseMeadow(u, v, _surface.SourceColumn(u, v)))
+            {
+                AddMeadowTree(builder, u, v, ground, tree.Kind);
+                return;
+            }
+
             int leaf = LeafOf(tree.Biome, tree.Kind);
             var voxels = new Dictionary<Vector3Int, int>();
             int trunk = tree.Kind == TreeKind.Tall ? 6 : 3;
@@ -1533,9 +1621,23 @@ namespace CUBE.WorldSelect
             private readonly List<Vector3> _vertices = new();
             private readonly List<Vector3> _normals = new();
             private readonly List<Vector2> _uvs = new();
+            private readonly List<Vector2> _infos = new();
             private readonly List<int>[] _triangles;
 
             public float UvScale { get; set; } = 0.25f;
+
+            /// <summary>이 번호 범위의 색(옆면)은 면 하나가 타일 한 장이 되는 UV 를 쓴다(칸 단위 도트 정렬). -1 이면 끈다.</summary>
+            public int BlockUvFirst { get; set; } = -1;
+
+            public int BlockUvLast { get; set; } = -1;
+
+            /// <summary>true 면 면마다 두 번째 UV(면 정보)를 함께 쓴다. 시안 v3 셰이더가 절벽 윗선·접촉 음영에 읽는다.</summary>
+            public bool UseSecondUv { get; set; }
+
+            /// <summary>다음 한 면에만 쓰는 면 정보. 쓰고 나면 (-1, -1)(정보 없음)으로 돌아간다.</summary>
+            public Vector2 Info { get; set; } = NoInfo;
+
+            private static readonly Vector2 NoInfo = new(-1f, -1f);
 
             public MeshBuilder(int colorCount)
             {
@@ -1548,6 +1650,8 @@ namespace CUBE.WorldSelect
                 _vertices.Clear();
                 _normals.Clear();
                 _uvs.Clear();
+                _infos.Clear();
+                Info = NoInfo;
                 foreach (List<int> triangles in _triangles)
                 {
                     triangles?.Clear();
@@ -1604,15 +1708,32 @@ namespace CUBE.WorldSelect
                 Vector3 uAxis = direction.y != 0 ? side : other;
                 Vector3 vAxis = direction.y != 0 ? other : side;
                 float scale = UvScale;
-                _uvs.Add(new Vector2(Vector3.Dot(v0, uAxis) * scale, Vector3.Dot(v0, vAxis) * scale));
-                _uvs.Add(new Vector2(Vector3.Dot(v1, uAxis) * scale, Vector3.Dot(v1, vAxis) * scale));
-                _uvs.Add(new Vector2(Vector3.Dot(v2, uAxis) * scale, Vector3.Dot(v2, vAxis) * scale));
-                _uvs.Add(new Vector2(Vector3.Dot(v3, uAxis) * scale, Vector3.Dot(v3, vAxis) * scale));
+                if (BlockUvFirst >= 0 && direction.y == 0 && color >= BlockUvFirst && color <= BlockUvLast)
+                {
+                    // 면 하나 = 타일 한 장: 단차가 반 칸·한 칸이어도 풀 처마와 흙 층이 항상 같은 자리에서 시작한다.
+                    _uvs.Add(new Vector2(0f, 0f));
+                    _uvs.Add(new Vector2(0f, 1f));
+                    _uvs.Add(new Vector2(1f, 1f));
+                    _uvs.Add(new Vector2(1f, 0f));
+                }
+                else
+                {
+                    _uvs.Add(new Vector2(Vector3.Dot(v0, uAxis) * scale, Vector3.Dot(v0, vAxis) * scale));
+                    _uvs.Add(new Vector2(Vector3.Dot(v1, uAxis) * scale, Vector3.Dot(v1, vAxis) * scale));
+                    _uvs.Add(new Vector2(Vector3.Dot(v2, uAxis) * scale, Vector3.Dot(v2, vAxis) * scale));
+                    _uvs.Add(new Vector2(Vector3.Dot(v3, uAxis) * scale, Vector3.Dot(v3, vAxis) * scale));
+                }
 
                 for (int i = 0; i < 4; i++)
                 {
                     _normals.Add(normal);
+                    if (UseSecondUv)
+                    {
+                        _infos.Add(Info);
+                    }
                 }
+
+                Info = NoInfo;
 
                 List<int> triangles = _triangles[color] ??= new List<int>();
                 triangles.Add(start);
@@ -1630,6 +1751,11 @@ namespace CUBE.WorldSelect
                 mesh.SetVertices(_vertices);
                 mesh.SetNormals(_normals);
                 mesh.SetUVs(0, _uvs);
+                if (UseSecondUv && _infos.Count == _vertices.Count)
+                {
+                    mesh.SetUVs(1, _infos);
+                }
+
                 usedColors.Clear();
                 for (int i = 0; i < _triangles.Length; i++)
                 {

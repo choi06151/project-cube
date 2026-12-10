@@ -24,6 +24,8 @@ namespace CUBE.World
         private readonly int _coarseWidth;
         private readonly int _coarseMaxHeight;
         private Int3[] _mouthCells;
+        private Func<int, int, int, int> _heightFilter;
+        private int[] _filteredHeights;
 
         /// <param name="terrain">큐브 지형.</param>
         /// <param name="placement">현재 배치.</param>
@@ -52,6 +54,21 @@ namespace CUBE.World
             if (refine > 1)
             {
                 _fineHeights = new int[Width * Width];
+            }
+        }
+
+        /// <summary>
+        /// 열 높이를 걸러내는 선택적 함수(u, v, 원래 높이) → 높이. 시안 후보(두툼한 절벽 단)용이며 null 이면 원본 지형 그대로다.
+        /// 걷기·그리기·소품 배치가 모두 <see cref="HeightAt"/>·<see cref="IsSolid"/> 를 거치므로 같은 높이를 본다.
+        /// </summary>
+        public Func<int, int, int, int> HeightFilter
+        {
+            get => _heightFilter;
+            set
+            {
+                _heightFilter = value;
+                // 걸러낸 값은 열마다 한 번만 계산해 둔다(필터가 무겁고 높이는 한 프레임에도 수만 번 읽힌다).
+                _filteredHeights = value == null ? null : new int[Width * Width];
             }
         }
 
@@ -168,6 +185,25 @@ namespace CUBE.World
                 return false;
             }
 
+            if (_heightFilter != null)
+            {
+                int raw = RawHeightAt(faceCell.X, faceCell.Z);
+                int filtered = FilteredHeightAt(faceCell.X, faceCell.Z);
+                if (filtered != raw)
+                {
+                    // 걸러낸 높이가 원래와 다르면 그 높이까지를 속이 찬 땅으로 본다(굴 천장은 입구 밖에서는 걸러내지 않는다).
+                    if (faceCell.Y >= filtered)
+                    {
+                        return false;
+                    }
+
+                    if (faceCell.Y >= raw)
+                    {
+                        return true;
+                    }
+                }
+            }
+
             if (_refine == 1)
             {
                 return CoarseSolid(faceCell.X, faceCell.Y, faceCell.Z);
@@ -196,7 +232,34 @@ namespace CUBE.World
         /// <summary>열 (u, v) 에서 가장 바깥 고체의 윗면 높이(블록). 고체가 없으면 0. 면 밖은 가장 가까운 열의 값이다.</summary>
         public int HeightAt(int u, int v)
         {
-            return _refine == 1 ? CoarseHeight(Clamp(u), Clamp(v)) : FineHeightAt(Clamp(u), Clamp(v));
+            int clampedU = Clamp(u);
+            int clampedV = Clamp(v);
+            return FilteredHeightAt(clampedU, clampedV);
+        }
+
+        private int FilteredHeightAt(int u, int v)
+        {
+            if (_heightFilter == null)
+            {
+                return RawHeightAt(u, v);
+            }
+
+            int index = (u * Width) + v;
+            int cached = _filteredHeights[index];
+            if (cached != 0)
+            {
+                return cached - 1;
+            }
+
+            int filtered = _heightFilter(u, v, RawHeightAt(u, v));
+            _filteredHeights[index] = filtered + 1;
+            return filtered;
+        }
+
+        // 필터를 거치기 전 열 높이(원본 지형이 정한 값).
+        private int RawHeightAt(int u, int v)
+        {
+            return _refine == 1 ? CoarseHeight(u, v) : FineHeightAt(u, v);
         }
 
         /// <summary>상세 지면의 면 좌표를 둥근 큐브 중심 원점의 블록 좌표로 바꾼다.</summary>

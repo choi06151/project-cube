@@ -56,6 +56,19 @@ namespace CUBE.WorldSelect
         private CubeRig _rig;
         private CubeDragController _drag;
         private WorldSelectCamera _cameraRig;
+
+        /// <summary>확대 화면 카메라의 방위각(도). 구도 비교 후보가 바꾼다(기본 45). 규칙·이동 계산에는 쓰이지 않는다.</summary>
+        public float DetailCameraYaw
+        {
+            get => _cameraRig != null ? _cameraRig.DetailYaw : 45f;
+            set
+            {
+                if (_cameraRig != null)
+                {
+                    _cameraRig.DetailYaw = value;
+                }
+            }
+        }
         private StartLightView _startLightView;
         private SeamVeilView _seamVeil;
         private CloudShellView _clouds;

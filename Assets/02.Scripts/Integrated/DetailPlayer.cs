@@ -26,7 +26,7 @@ namespace CUBE.Integrated
         private int _pendingFallDamage;
         private float _lastYaw;
         private bool _hasYaw;
-        private readonly Sprite[] _sprites;
+        private Sprite[] _sprites;
         private readonly SpriteRenderer _renderer;
         private readonly GameObject _root;
         private readonly GameObject _aimIndicator;
@@ -41,18 +41,7 @@ namespace CUBE.Integrated
             _root = new GameObject("DetailPlayer");
             _root.transform.SetParent(parent, false);
             _root.transform.localScale = Vector3.one * SlotExplorer.ExplorationScale;
-            _sprites = new Sprite[PlayerSheet.Rows * PlayerSheet.Columns];
-            const int Size = PlayerSheet.FrameSize;
-            var pivot = new Vector2(0.5f, FeetPivotPixels / Size);
-            for (int row = 0; row < PlayerSheet.Rows; row++)
-            {
-                for (int column = 0; column < PlayerSheet.Columns; column++)
-                {
-                    var rect = new Rect(column * Size, (PlayerSheet.Rows - 1 - row) * Size, Size, Size);
-                    _sprites[(row * PlayerSheet.Columns) + column] =
-                        Sprite.Create(sheet, rect, pivot, PixelsPerUnit, 0, SpriteMeshType.FullRect);
-                }
-            }
+            _sprites = CutSheet(sheet);
 
             _renderer = new GameObject("Sprite").AddComponent<SpriteRenderer>();
             _renderer.transform.SetParent(_root.transform, false);
@@ -84,6 +73,35 @@ namespace CUBE.Integrated
             tip.GetComponent<Renderer>().sharedMaterial = _aimTipMaterial;
         }
 
+        private static Sprite[] CutSheet(Texture2D sheet)
+        {
+            var sprites = new Sprite[PlayerSheet.Rows * PlayerSheet.Columns];
+            const int Size = PlayerSheet.FrameSize;
+            var pivot = new Vector2(0.5f, FeetPivotPixels / Size);
+            for (int row = 0; row < PlayerSheet.Rows; row++)
+            {
+                for (int column = 0; column < PlayerSheet.Columns; column++)
+                {
+                    var rect = new Rect(column * Size, (PlayerSheet.Rows - 1 - row) * Size, Size, Size);
+                    sprites[(row * PlayerSheet.Columns) + column] =
+                        Sprite.Create(sheet, rect, pivot, PixelsPerUnit, 0, SpriteMeshType.FullRect);
+                }
+            }
+
+            return sprites;
+        }
+
+        /// <summary>외형 시트를 바꾼다(탐험가 후보 전환). 이동·공격·피격 계산은 <see cref="PlayerMotion"/> 이 하므로 변하지 않는다.</summary>
+        public void SetSheet(Texture2D sheet)
+        {
+            foreach (Sprite sprite in _sprites)
+            {
+                UnityEngine.Object.Destroy(sprite);
+            }
+
+            _sprites = CutSheet(sheet);
+        }
+
         /// <summary>이동·공격·대시 상태.</summary>
         public PlayerMotion Motion => _motion;
 
@@ -98,6 +116,12 @@ namespace CUBE.Integrated
 
         /// <summary>기본 스탯·아이템에 의한 이동 속도 배율.</summary>
         public float MoveSpeedMultiplier { get; set; } = 1f;
+
+        /// <summary>
+        /// 큰 블록 시험 프리셋 전용: 지형 블록이 화면에서 커 보이는 만큼 이동 속도도 줄여 화면상 속도를 유지한다.
+        /// 기본 1이며 규칙에는 쓰이지 않는다. PROVISIONAL(확정 아님).
+        /// </summary>
+        public float PreviewSpeedScale { get; set; } = 1f;
 
         public bool Visible
         {
@@ -139,7 +163,7 @@ namespace CUBE.Integrated
             _hasYaw = true;
 
             _motion.Tick(Enabled ? input : default, deltaTime);
-            var delta = new Vector2(_motion.DeltaX, _motion.DeltaY) * MoveSpeedMultiplier;
+            var delta = new Vector2(_motion.DeltaX, _motion.DeltaY) * (MoveSpeedMultiplier * PreviewSpeedScale);
             float distance = delta.magnitude;
             if (distance > 0.00001f)
             {

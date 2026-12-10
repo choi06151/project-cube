@@ -1,3 +1,4 @@
+using CUBE.Shared;
 using CUBE.Inventory;
 using CUBE.Loot;
 using UnityEngine;
@@ -47,6 +48,14 @@ namespace CUBE.CombatView
         }
 
         private static void DrawSlot(Rect slot, CollectedItem item, float scale, float descWidth)
+        {
+            Color savedColor = GUI.color;
+            GUI.color = HudTone.Tint;
+            DrawSlotBody(slot, item, scale, descWidth);
+            GUI.color = savedColor;
+        }
+
+        private static void DrawSlotBody(Rect slot, CollectedItem item, float scale, float descWidth)
         {
             GUI.DrawTexture(slot, _background);
             Texture2D icon = Resources.Load<Texture2D>($"Items/{item.Id}");

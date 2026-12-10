@@ -1,0 +1,495 @@
+using System.Collections.Generic;
+using CUBE.Shared;
+using CUBE.WorldSelect;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace CUBE.Art
+{
+    /// <summary>
+    /// 초원 시안 v3(Graytail 분위기)의 화면 쪽 연출을 한곳에서 켜고 끈다: 틸트시프트 피사계 심도·비네트 볼륨, 구름 그림자·랜턴 점광원 전역값,
+    /// 캐릭터·적·바닥 무기 스프라이트의 조명 반응과 접지 그림자, 전경 수관 빌보드, HUD 뮤트 톤.
+    /// 끄면 모든 것이 원래대로 돌아온다. PROVISIONAL(확정 아님): 모든 수치는 시험값이다.
+    /// </summary>
+    internal sealed class MeadowV3Rig
+    {
+        private const float ScanSeconds = 0.5f;
+        private const int MaxLights = 4;
+
+        private static readonly Color SpriteSun = new(1.00f, 0.97f, 0.90f);
+        private static readonly Color SpriteShade = new(0.58f, 0.64f, 0.76f);
+
+        private readonly Transform _host;
+        private readonly Transform _worldRoot;
+        private readonly List<Light> _lights = new();
+        private readonly Vector4[] _lightPositions = new Vector4[MaxLights];
+        private readonly Vector4[] _lightColors = new Vector4[MaxLights];
+        private readonly Dictionary<SpriteRenderer, SpriteTint> _sprites = new();
+        private readonly Dictionary<Transform, GameObject> _blobs = new();
+        private readonly List<SpriteRenderer> _removeBuffer = new();
+
+        private readonly List<Transform> _glows = new();
+        private Sprite _glowSprite;
+        private Material _billboardMaterial;
+        private Material _decalMaterial;
+        private GameObject _overhangRoot;
+        private MeadowBillboardField _overhangField;
+        private float _overhangDue = -1f;
+        private float _nextScan;
+        private bool _active;
+
+        public MeadowV3Rig(Transform host, Transform worldRoot)
+        {
+            _host = host;
+            _worldRoot = worldRoot;
+        }
+
+        /// <summary>2D 도트 빌보드용 컷아웃 재질(지형 셰이더와 같은 구름 그림자·광원을 받는다).</summary>
+        public Material BillboardMaterial
+        {
+            get
+            {
+                if (_billboardMaterial == null)
+                {
+                    Shader shader = Resources.Load<Shader>("Graytail/GraytailBillboard");
+                    _billboardMaterial = shader != null ? new Material(shader) { name = "Graytail_Billboard", hideFlags = HideFlags.HideAndDontSave } : null;
+                }
+
+                return _billboardMaterial;
+            }
+        }
+
+        /// <summary>접지 그림자용 알파 재질.</summary>
+        public Material DecalMaterial
+        {
+            get
+            {
+                if (_decalMaterial == null)
+                {
+                    _decalMaterial = new Material(Shader.Find("Sprites/Default")) { name = "Graytail_Decal", hideFlags = HideFlags.HideAndDontSave };
+                }
+
+                return _decalMaterial;
+            }
+        }
+
+        /// <summary>화면 후처리 재질(컨트롤러가 풀스크린 블릿에 쓴다). 틸트시프트 초점선 값을 매 프레임 갱신받는다.</summary>
+        public Material PostMaterial { get; set; }
+
+        /// <summary>켜져 있는가.</summary>
+        public bool Active => _active;
+
+        /// <summary>v3 연출을 켜거나 끈다. 끄면 볼륨·광원·스프라이트 색·그림자·전경 수관·HUD 톤이 모두 원래대로 돌아온다.</summary>
+        public void SetActive(bool on, Camera camera)
+        {
+            if (on == _active)
+            {
+                return;
+            }
+
+            _active = on;
+            HudTone.Muted = on;
+            if (on)
+            {
+                PushGlobals();
+                return;
+            }
+
+            DestroyLights();
+            RestoreSprites();
+            DestroyOverhang();
+            PushGlobals();
+        }
+
+        /// <summary>랜턴 위치마다 따뜻한 점광원을 둔다(실제 Light + 셰이더 전역값). 지형 높이가 정해진 뒤에 부른다.</summary>
+        public void PlaceLanterns(SlotExplorer explorer, Vector2Int[] lanterns)
+        {
+            DestroyLights();
+            if (explorer == null || lanterns == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < lanterns.Length && _lights.Count < MaxLights; i++)
+            {
+                if (!explorer.TrySurfaceGroundPoint(lanterns[i].x, lanterns[i].y, out Vector3 ground))
+                {
+                    continue;
+                }
+
+                var go = new GameObject($"LanternLight{i}");
+                go.transform.SetParent(_host, false);
+                go.transform.position = ground + (Vector3.up * 2.9f);
+                var light = go.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.color = MeadowCandidateSpec.LanternColor;
+                light.intensity = MeadowCandidateSpec.LanternIntensity;
+                light.range = MeadowCandidateSpec.LanternRange;
+                light.shadows = LightShadows.None;
+                _lights.Add(light);
+                AddGlow(go.transform);
+            }
+
+            PushGlobals();
+        }
+
+        /// <summary>구도가 바뀐 뒤 잠시 있다가(카메라가 자리를 잡은 뒤) 전경 수관을 다시 건다.</summary>
+        /// <summary>전경 수관 크기 배율. 큰 블록 시험(F11)이 카메라를 당긴 만큼 줄인다(기본 1). PROVISIONAL(확정 아님).</summary>
+        public float OverhangScale { get; set; } = 1f;
+
+        public void RequestOverhang()
+        {
+            _overhangDue = Time.unscaledTime + 0.9f;
+        }
+
+        /// <summary>한 프레임: 전역값·DoF 초점·스프라이트 조명을 갱신한다.</summary>
+        public void Tick(Camera camera, SlotExplorer explorer)
+        {
+            if (!_active || camera == null || explorer == null)
+            {
+                return;
+            }
+
+            PushGlobals();
+            foreach (Transform glow in _glows)
+            {
+                if (glow != null)
+                {
+                    glow.rotation = camera.transform.rotation;
+                }
+            }
+
+            if (PostMaterial != null)
+            {
+                // 틸트시프트 초점선 = 플레이어의 화면 세로 위치.
+                PostMaterial.SetFloat("_FocusY", Mathf.Clamp(camera.WorldToViewportPoint(explorer.Focus).y + 0.04f, 0.1f, 0.9f));
+            }
+
+            MeadowBillboardField.FadeTarget = explorer.Focus;
+            if (_overhangDue > 0f && Time.unscaledTime >= _overhangDue)
+            {
+                _overhangDue = -1f;
+                PlaceOverhang(camera, explorer);
+            }
+
+            if (Time.unscaledTime >= _nextScan)
+            {
+                _nextScan = Time.unscaledTime + ScanSeconds;
+                ScanSprites();
+            }
+
+            ApplySpriteLighting();
+        }
+
+        /// <summary>정리: 만든 재질·볼륨 프로필을 지운다.</summary>
+        public void Dispose()
+        {
+            SetActive(false, null);
+            if (_billboardMaterial != null)
+            {
+                Object.Destroy(_billboardMaterial);
+            }
+
+            if (_decalMaterial != null)
+            {
+                Object.Destroy(_decalMaterial);
+            }
+        }
+
+        // ── 전역 셰이더 값 ──
+
+        private void PushGlobals()
+        {
+            Shader.SetGlobalVector("_GtCloudParams", new Vector4(MeadowCandidateSpec.CloudScale, MeadowCandidateSpec.CloudSpeed, MeadowCandidateSpec.CloudLow, MeadowCandidateSpec.CloudHigh));
+            Shader.SetGlobalVector("_GtCloudDir", new Vector4(0.8f, 0.6f, 0f, 0f));
+            Shader.SetGlobalFloat("_GtCloudShade", _active ? MeadowCandidateSpec.CloudShadeShare : 1f);
+            int count = _active ? _lights.Count : 0;
+            for (int i = 0; i < MaxLights; i++)
+            {
+                if (i < count && _lights[i] != null)
+                {
+                    Vector3 p = _lights[i].transform.position;
+                    _lightPositions[i] = new Vector4(p.x, p.y, p.z, _lights[i].range);
+                    Color c = _lights[i].color * _lights[i].intensity;
+                    _lightColors[i] = new Vector4(c.r, c.g, c.b, 1f);
+                }
+                else
+                {
+                    _lightPositions[i] = Vector4.zero;
+                    _lightColors[i] = Vector4.zero;
+                }
+            }
+
+            Shader.SetGlobalVectorArray("_GtLightPos", _lightPositions);
+            Shader.SetGlobalVectorArray("_GtLightCol", _lightColors);
+            Shader.SetGlobalFloat("_GtLightCount", count);
+        }
+
+        private void DestroyLights()
+        {
+            foreach (Light light in _lights)
+            {
+                if (light != null)
+                {
+                    Object.Destroy(light.gameObject);
+                }
+            }
+
+            _lights.Clear();
+            _glows.Clear();
+        }
+
+        // 랜턴 불꽃 둘레의 따뜻한 번짐(빌보드). 알파 블렌드로 그려 어두운 곳에서 더 도드라진다. PROVISIONAL(확정 아님): 크기·세기.
+        private void AddGlow(Transform lightHolder)
+        {
+            if (_glowSprite == null)
+            {
+                const int Size = 64;
+                var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, name = "LanternGlow" };
+                var pixels = new Color[Size * Size];
+                for (int y = 0; y < Size; y++)
+                {
+                    for (int x = 0; x < Size; x++)
+                    {
+                        float dx = (x - ((Size - 1) * 0.5f)) / (Size * 0.5f);
+                        float dy = (y - ((Size - 1) * 0.5f)) / (Size * 0.5f);
+                        float fall = Mathf.Clamp01(1f - Mathf.Sqrt((dx * dx) + (dy * dy)));
+                        pixels[(y * Size) + x] = new Color(1f, 0.66f, 0.30f, fall * fall * 0.85f);
+                    }
+                }
+
+                texture.SetPixels(pixels);
+                texture.Apply(false, true);
+                _glowSprite = Sprite.Create(texture, new Rect(0, 0, Size, Size), new Vector2(0.5f, 0.5f), Size / 4.2f, 0, SpriteMeshType.FullRect);
+            }
+
+            var go = new GameObject("LanternGlow");
+            go.transform.SetParent(lightHolder, false);
+            go.transform.localPosition = new Vector3(0f, -0.25f, 0f);
+            var renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sprite = _glowSprite;
+            renderer.sharedMaterial = DecalMaterial;
+            renderer.sortingOrder = 6;
+            _glows.Add(go.transform);
+        }
+
+        // ── 스프라이트(캐릭터·적·바닥 무기) 조명 반응 + 접지 그림자 ──
+
+        private struct SpriteTint
+        {
+            public Color Original;
+            public Color Written;
+        }
+
+        private void ScanSprites()
+        {
+            foreach (SpriteRenderer sprite in Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None))
+            {
+                if (sprite == null || _sprites.ContainsKey(sprite) || sprite.sharedMaterial == _billboardMaterial || sprite.sharedMaterial == _decalMaterial
+                    || sprite.name == "Bb" || sprite.name == "GraytailItemMarker")
+                {
+                    continue;
+                }
+
+                _sprites[sprite] = new SpriteTint { Original = sprite.color, Written = sprite.color };
+                Transform parent = sprite.transform.parent;
+                if (parent == null)
+                {
+                    continue;
+                }
+
+                // 접지 그림자: 적(Look2D)은 몸 뿌리, 플레이어(DetailPlayer/Sprite)는 그 뿌리 밑에 깐다.
+                Transform root = parent.name == "Look2D" ? parent.parent : parent.name == "DetailPlayer" ? parent : null;
+                if (root != null && !_blobs.ContainsKey(root))
+                {
+                    var blob = new GameObject("GraytailContactShadow");
+                    blob.transform.SetParent(root, false);
+                    blob.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+                    blob.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                    blob.transform.localScale = Vector3.one * (parent.name == "DetailPlayer" ? 1.7f : 2.0f);
+                    var renderer = blob.AddComponent<SpriteRenderer>();
+                    renderer.sprite = MeadowBillboardSprites.ShadowBlob;
+                    renderer.sharedMaterial = DecalMaterial;
+                    renderer.color = new Color(1f, 1f, 1f, 0.75f);
+                    renderer.sortingOrder = -3;
+                    _blobs[root] = blob;
+                }
+            }
+        }
+
+        private void ApplySpriteLighting()
+        {
+            float time = Time.timeSinceLevelLoad;
+            _removeBuffer.Clear();
+            var keys = new List<SpriteRenderer>(_sprites.Keys);
+            foreach (SpriteRenderer sprite in keys)
+            {
+                if (sprite == null)
+                {
+                    _removeBuffer.Add(sprite);
+                    continue;
+                }
+
+                SpriteTint state = _sprites[sprite];
+                // 게임 코드가 색을 바꿨다면(피격 번쩍임 등) 그 값을 새 원본으로 본다.
+                if (sprite.color != state.Written)
+                {
+                    state.Original = sprite.color;
+                }
+
+                Color tint = LightAt(sprite.transform.position, time);
+                Color written = new(state.Original.r * tint.r, state.Original.g * tint.g, state.Original.b * tint.b, state.Original.a);
+                sprite.color = written;
+                state.Written = written;
+                _sprites[sprite] = state;
+            }
+
+            foreach (SpriteRenderer dead in _removeBuffer)
+            {
+                _sprites.Remove(dead);
+            }
+        }
+
+        private void RestoreSprites()
+        {
+            foreach (KeyValuePair<SpriteRenderer, SpriteTint> entry in _sprites)
+            {
+                if (entry.Key != null)
+                {
+                    // 우리가 쓴 색이 그대로면 원본으로, 게임 코드가 바꿨으면 그대로 둔다.
+                    if (entry.Key.color == entry.Value.Written)
+                    {
+                        entry.Key.color = entry.Value.Original;
+                    }
+                }
+            }
+
+            _sprites.Clear();
+            foreach (GameObject blob in _blobs.Values)
+            {
+                if (blob != null)
+                {
+                    Object.Destroy(blob);
+                }
+            }
+
+            _blobs.Clear();
+        }
+
+        // 셰이더(GraytailBillboard)와 같은 식: 구름 그림자로 햇빛·그늘을 섞고, 랜턴이 가까우면 따뜻하게 밝힌다.
+        private Color LightAt(Vector3 position, float time)
+        {
+            float cloud = CloudMask(position, time);
+            float share = Mathf.Lerp(MeadowCandidateSpec.CloudShadeShare, 1f, cloud);
+            Color light = Color.Lerp(SpriteShade, SpriteSun, share);
+            for (int i = 0; i < _lights.Count && i < MaxLights; i++)
+            {
+                if (_lights[i] == null)
+                {
+                    continue;
+                }
+
+                float distance = Vector3.Distance(position, _lights[i].transform.position);
+                float falloff = Mathf.Clamp01(1f - (distance / _lights[i].range));
+                falloff *= falloff;
+                Color warm = _lights[i].color * (_lights[i].intensity * falloff * 0.55f);
+                light.r += warm.r;
+                light.g += warm.g;
+                light.b += warm.b;
+            }
+
+            light.r = Mathf.Min(light.r, 1.15f);
+            light.g = Mathf.Min(light.g, 1.15f);
+            light.b = Mathf.Min(light.b, 1.15f);
+            return light;
+        }
+
+        // GraytailAtmosphere.hlsl 의 GtCloudMask 와 같다(1 = 햇빛, 0 = 구름 그림자).
+        private static float CloudMask(Vector3 position, float time)
+        {
+            float snappedX = Mathf.Floor(position.x * 16f) / 16f;
+            float snappedZ = Mathf.Floor(position.z * 16f) / 16f;
+            float qx = (snappedX * MeadowCandidateSpec.CloudScale) + (0.8f * time * MeadowCandidateSpec.CloudSpeed);
+            float qz = (snappedZ * MeadowCandidateSpec.CloudScale) + (0.6f * time * MeadowCandidateSpec.CloudSpeed);
+            float n = (ValueNoise(qx, qz) * 0.65f) + (ValueNoise((qx * 2.13f) + 7.3f, (qz * 2.13f) + 7.3f) * 0.35f);
+            float t = Mathf.Clamp01((n - MeadowCandidateSpec.CloudLow) / (MeadowCandidateSpec.CloudHigh - MeadowCandidateSpec.CloudLow));
+            return t * t * (3f - (2f * t));
+        }
+
+        private static float Frac(float value)
+        {
+            return value - Mathf.Floor(value);
+        }
+
+        private static float Hash21(float x, float y)
+        {
+            float px = Frac(x * 123.34f);
+            float py = Frac(y * 456.21f);
+            float d = (px * (px + 45.32f)) + (py * (py + 45.32f));
+            px += d;
+            py += d;
+            return Frac(px * py);
+        }
+
+        private static float ValueNoise(float x, float y)
+        {
+            float ix = Mathf.Floor(x);
+            float iy = Mathf.Floor(y);
+            float fx = x - ix;
+            float fy = y - iy;
+            fx = fx * fx * (3f - (2f * fx));
+            fy = fy * fy * (3f - (2f * fy));
+            float a = Hash21(ix, iy);
+            float b = Hash21(ix + 1f, iy);
+            float c = Hash21(ix, iy + 1f);
+            float d = Hash21(ix + 1f, iy + 1f);
+            return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
+        }
+
+        // ── 전경 수관 ──
+
+        // 카메라 앞쪽 프레임 가장자리에 큰 잎 층을 월드에 건다(월드 좌표라 걸으면 시차로 흘러간다). 플레이어를 가릴 때는 디더로 비운다.
+        private void PlaceOverhang(Camera camera, SlotExplorer explorer)
+        {
+            DestroyOverhang();
+            if (BillboardMaterial == null)
+            {
+                return;
+            }
+
+            _overhangRoot = new GameObject("GraytailForegroundOverhang");
+            _overhangRoot.transform.SetParent(_host, false);
+            _overhangField = _overhangRoot.AddComponent<MeadowBillboardField>();
+            float depth = Vector3.Distance(camera.transform.position, explorer.Focus) * 0.74f;
+            Sprite[] leaves = MeadowBillboardSprites.LeafClusters;
+            // 뷰포트 위치(x, y)와 크기. 위쪽 두 모서리에 걸친다.
+            Vector3[] anchors = { new(0.02f, 1.00f, 1f), new(0.24f, 1.07f, 0.65f), new(0.99f, 0.98f, 1f), new(0.80f, 1.07f, 0.62f) };
+            for (int i = 0; i < anchors.Length; i++)
+            {
+                Vector3 world = camera.ViewportToWorldPoint(new Vector3(anchors[i].x, anchors[i].y, depth));
+                var go = new GameObject("OverhangLeaf");
+                go.transform.SetParent(_overhangRoot.transform, false);
+                go.transform.position = world;
+                go.transform.localScale = Vector3.one * (2.0f * anchors[i].z * OverhangScale);
+                var renderer = go.AddComponent<SpriteRenderer>();
+                renderer.sprite = leaves[i % leaves.Length];
+                renderer.sharedMaterial = BillboardMaterial;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                _overhangField.Register(renderer, true, true, new Color(0.62f, 0.68f, 0.64f, 1f));
+            }
+        }
+
+        private void DestroyOverhang()
+        {
+            if (_overhangRoot != null)
+            {
+                Object.Destroy(_overhangRoot);
+                _overhangRoot = null;
+            }
+
+            _overhangField = null;
+            MeadowBillboardField.FadeTarget = null;
+        }
+    }
+}

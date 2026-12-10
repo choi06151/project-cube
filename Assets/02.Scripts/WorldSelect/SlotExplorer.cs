@@ -213,7 +213,7 @@ namespace CUBE.WorldSelect
                 forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), up).normalized;
             }
 
-            return Quaternion.LookRotation(forward, up) * Quaternion.Euler(DetailPitch, yaw, 0f);
+            return Quaternion.LookRotation(forward, up) * Quaternion.Euler(PitchDegrees, yaw, 0f);
         }
 
         /// <summary>큐브 화면에서 진입 지점의 위치(큐브 중심 원점, 슬롯 한 변 1).</summary>
@@ -235,6 +235,26 @@ namespace CUBE.WorldSelect
 
         /// <summary>직교 카메라 크기(블록).</summary>
         public float ViewHalfHeight { get; private set; } = DefaultViewHalfHeight;
+
+        /// <summary>
+        /// 상세 카메라 피치(도). 기본은 <see cref="DetailPitch"/>. 구도 비교 후보가 바꾸며, 규칙·이동 계산에는 쓰이지 않는다.
+        /// PROVISIONAL(확정 아님).
+        /// </summary>
+        public float PitchDegrees { get; set; } = DetailPitch;
+
+        /// <summary>구도 비교용으로 화면 반높이를 직접 정한다(Q/E 줌 한계 안으로 자른다). 기본값 복원은 <see cref="DefaultViewHalfHeightValue"/>.</summary>
+        public void OverrideViewHalfHeight(float halfHeight)
+        {
+            ViewHalfHeight = Mathf.Clamp(halfHeight, MinViewHalfHeight * ViewLimitScale, MaxViewHalfHeight);
+        }
+
+        /// <summary>
+        /// 큰 블록 시험 프리셋이 화면 반높이 하한을 같은 비율로 낮춘다(기본 1). 규칙·이동 계산에는 쓰이지 않는다. PROVISIONAL(확정 아님).
+        /// </summary>
+        public float ViewLimitScale { get; set; } = 1f;
+
+        /// <summary>기본 화면 반높이.</summary>
+        public static float DefaultViewHalfHeightValue => DefaultViewHalfHeight;
 
         /// <summary>캐릭터가 지금 있는 슬롯 번호.</summary>
         public int StandingSlotId
@@ -346,6 +366,48 @@ namespace CUBE.WorldSelect
         public Vector3 GroundPoint(int fineU, int feet, int fineV)
         {
             return _world.ToPosition(fineU + 0.5f, feet, fineV + 0.5f);
+        }
+
+        /// <summary>
+        /// 지형 높이가 바뀐 뒤(시안 전환으로 읽는 높이가 달라진 뒤) 지금 서 있는 자리를 새 땅에 다시 앉힌다. 서 있을 수 없으면 가까운 설 자리를 찾는다.
+        /// </summary>
+        public void RestandAfterTerrainChange()
+        {
+            if (_surface == null || _walker == null)
+            {
+                return;
+            }
+
+            int u = Mathf.FloorToInt(_u);
+            int v = Mathf.FloorToInt(_v);
+            if (_walker.TryStand(_u, _v, _feet, out int feet)
+                || (_walker.TryFindSurface(u, v, out int surfaceFeet) && _walker.TryStand(_u, _v, surfaceFeet, out feet)))
+            {
+                _feet = feet;
+            }
+            else
+            {
+                FindStandingSpot(u, v, 20 * DetailWorld.Refine);
+            }
+
+            _shownFeet = _feet;
+            _isFalling = false;
+            _fallSpeed = 0f;
+            Place();
+        }
+
+        /// <summary>면 위 세밀한 열 (u, v) 의 지금 읽는 지면 높이(블록).</summary>
+        public int SurfaceHeightAt(int fineU, int fineV)
+        {
+            return _surface.HeightAt(fineU, fineV);
+        }
+
+        /// <summary>상세 월드 좌표 <paramref name="position"/> 의 x·z 는 두고, 높이만 그 자리 지상 표면에 맞춘다. 표면이 없으면 그대로 돌려준다.</summary>
+        public Vector3 SnapToGround(Vector3 position)
+        {
+            int u = Mathf.FloorToInt((position.x / DetailWorld.BlockSize) + (_surface.Width * 0.5f));
+            int v = Mathf.FloorToInt((position.z / DetailWorld.BlockSize) + (_surface.Width * 0.5f));
+            return TrySurfaceGroundPoint(u, v, out Vector3 ground) ? new Vector3(position.x, ground.y, position.z) : position;
         }
 
         /// <summary>면 위 세밀한 열 (u, v) 의 실제 지상 표면 월드 좌표를 반환한다(적·제단 지상 배치용).</summary>
@@ -624,6 +686,9 @@ namespace CUBE.WorldSelect
 
         /// <summary>현재 활성 면 한 변의 상세 블록 수.</summary>
         public int SurfaceWidth => _surface != null ? _surface.Width : 0;
+
+        /// <summary>두꺼운 단(Terrace) 높이 필터가 켜져 있는가.</summary>
+        public bool HasTerrace => _comparisonOverride != null && _comparisonOverride.Terrace != null;
 
         /// <summary>실시간 시안 체험용 지형 재질·단차 오버라이드를 모든 면에 적용한다(null 이면 기본으로 복원).</summary>
         public void SetComparisonOverride(GrasslandComparisonOverride comparison)
@@ -967,7 +1032,7 @@ namespace CUBE.WorldSelect
         {
             if (keyboard.qKey.isPressed)
             {
-                ViewHalfHeight = Mathf.Max(MinViewHalfHeight, ViewHalfHeight - (12f * DetailWorld.PropWorld * ExplorationScale * deltaTime));
+                ViewHalfHeight = Mathf.Max(MinViewHalfHeight * ViewLimitScale, ViewHalfHeight - (12f * DetailWorld.PropWorld * ExplorationScale * deltaTime));
             }
 
             if (keyboard.eKey.isPressed)

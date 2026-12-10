@@ -70,6 +70,33 @@ namespace CUBE.CombatView
             _playerSheet = playerSheet;
         }
 
+        /// <summary>
+        /// 무기를 쥐는 손의 칸 좌표(왼쪽 위 원점, 56px 칸). 다른 외형 시트도 이 자리에 손을 그려야 무기가 맞는다.
+        /// </summary>
+        public static Vector2 HandPixel(PlayerAction action, int facing, int frame)
+        {
+            if (action == PlayerAction.Attack)
+            {
+                return AttackHand[facing][frame];
+            }
+
+            return new Vector2(RestHandX[facing], action == PlayerAction.Walk ? WalkHandY[frame] : IdleHandY[frame]);
+        }
+
+        /// <summary>
+        /// 외형 시트를 바꾼다(탐험가 후보 전환용). 손 부분 덧그림이 새 시트에서 잘리도록 캐시한 손 조각을 비운다.
+        /// </summary>
+        public void SetPlayerSheet(Texture2D playerSheet)
+        {
+            _playerSheet = playerSheet;
+            _handRect = default;
+            if (_handSprite != null)
+            {
+                Destroy(_handSprite);
+                _handSprite = null;
+            }
+        }
+
         /// <summary>마지막으로 그린 손 위치에서 가지가 두 동강 나 튄다.</summary>
         public void Break()
         {
@@ -117,9 +144,7 @@ namespace CUBE.CombatView
 
             int facing = (int)motion.Facing;
             int frame = motion.Frame;
-            Vector2 hand = attacking
-                ? AttackHand[facing][frame]
-                : new Vector2(RestHandX[facing], motion.Action == PlayerAction.Walk ? WalkHandY[frame] : IdleHandY[frame]);
+            Vector2 hand = HandPixel(motion.Action, facing, frame);
             int angle = attacking ? AttackAngle[facing][frame] : RestAngle[facing];
 
             // 등을 보이고 내려칠 때는 가지가 몸 너머(카메라 반대쪽)에 있다.

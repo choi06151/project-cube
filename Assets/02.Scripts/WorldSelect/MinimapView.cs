@@ -1,3 +1,4 @@
+using CUBE.Shared;
 using CUBE.World;
 using UnityEngine;
 
@@ -108,7 +109,7 @@ namespace CUBE.WorldSelect
                         : explorer.Biomes != null
                             ? BiomePalette.MinimapColor(explorer.Biomes.OfSlot(slotId), slotId)
                             : SlotTint(slotId);
-                    GL.Color(new Color(color.r * shade, color.g * shade, color.b * shade, 1f));
+                    GL.Color(HudTone.Apply(new Color(color.r * shade, color.g * shade, color.b * shade, 1f)));
                     float h = 0.5f * CellShrink;
                     Vertex(cellCenter - (axisA * h) - (axisB * h), center, inverseView);
                     Vertex(cellCenter + (axisA * h) - (axisB * h), center, inverseView);
@@ -171,7 +172,7 @@ namespace CUBE.WorldSelect
         private static void Fill(Rect rect, Color color)
         {
             Color saved = GUI.color;
-            GUI.color = color;
+            GUI.color = HudTone.Apply(color);
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = saved;
         }

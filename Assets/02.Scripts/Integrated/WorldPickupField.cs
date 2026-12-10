@@ -48,8 +48,10 @@ namespace CUBE.Integrated
 
             if (placeStarters)
             {
-                AddStarter("starter-branch", WeaponCatalog.ById("W002"), starterOrigin + (new Vector3(-1f, 0f, -1f).normalized * 2.0f));
-                AddStarter("starter-rock", WeaponCatalog.ById("W001"), starterOrigin + (new Vector3(1f, 0f, -1f).normalized * 2.2f));
+                Vector3 branchSpot = starterOrigin + (new Vector3(-1f, 0f, -1f).normalized * 2.0f);
+                Vector3 rockSpot = starterOrigin + (new Vector3(1f, 0f, -1f).normalized * 2.2f);
+                AddStarter("starter-branch", WeaponCatalog.ById("W002"), explorer != null ? explorer.SnapToGround(branchSpot) : branchSpot);
+                AddStarter("starter-rock", WeaponCatalog.ById("W001"), explorer != null ? explorer.SnapToGround(rockSpot) : rockSpot);
             }
 
             if (explorer == null || plan == null)

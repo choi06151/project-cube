@@ -1,0 +1,478 @@
+using System;
+using System.Collections.Generic;
+using CUBE.World;
+using UnityEngine;
+
+namespace CUBE.WorldSelect
+{
+    /// <summary>
+    /// 초원 시안 v3(Graytail 분위기) 비교 후보: 구역 안의 초원 열에만 구름 그림자·국소 광원 셰이더, 두툼한 절벽 단(읽는 높이 필터),
+    /// 2D 도트 빌보드 수관·수풀·들꽃, 접지 그림자, 랜턴을 쓴다. 구역 밖·다른 군계·시안을 끈 뒤에는 아무것도 바뀌지 않는다.
+    /// PROVISIONAL(확정 아님): 모든 크기·색·밀도·위치는 시험값이다.
+    /// </summary>
+    public sealed partial class DetailWorld
+    {
+        // 굴 입구 둘레는 단으로 묶지 않는다(입구 경사와 어긋난다). 블록 단위 반경 제곱.
+        private const int TerraceMouthKeepOutSquared = 18 * 18;
+
+        // 절벽 가장자리 판정에서 이만큼 낮은 이웃이 있으면 큰 소품을 놓지 않는다(공중에 뜨는 것을 막는다). 블록.
+        private const int CliffKeepOut = 2;
+
+        private readonly Dictionary<Vector2Int, List<GameObject>> _billboards = new();
+        private readonly List<BillboardSpec> _billboardBuffer = new();
+        private Transform _billboardRoot;
+        private MeadowBillboardField _billboardField;
+
+        private readonly struct BillboardSpec
+        {
+            public BillboardSpec(Sprite sprite, Vector3 position, float scale, bool flat, Quaternion flatRotation, bool fades, Color tint)
+            {
+                Sprite = sprite;
+                Position = position;
+                Scale = scale;
+                Flat = flat;
+                FlatRotation = flatRotation;
+                Fades = fades;
+                Tint = tint;
+            }
+
+            public Sprite Sprite { get; }
+
+            public Vector3 Position { get; }
+
+            public float Scale { get; }
+
+            public bool Flat { get; }
+
+            public Quaternion FlatRotation { get; }
+
+            public bool Fades { get; }
+
+            public Color Tint { get; }
+        }
+
+        /// <summary>시안 v3 구역 안의 초원 열인가(재질·소품·빌보드·단 규칙을 쓰는 열).</summary>
+        private bool UseGraytail(int u, int v, Int3 source)
+        {
+            return _comparisonOverride != null && _comparisonOverride.Graytail && UseMeadow(u, v, source);
+        }
+
+        /// <summary>읽는 높이를 두툼한 단으로 묶는 필터. 구역과 면, 초원·마른 땅·굴 입구 밖에서만 바꾼다.</summary>
+        private Func<int, int, int, int> BuildHeightFilter(GrasslandComparisonOverride comparison)
+        {
+            if (comparison == null || comparison.Terrace == null)
+            {
+                return null;
+            }
+
+            if (comparison.FaceNormal.HasValue && !comparison.FaceNormal.Value.Equals(_surface.FaceNormal))
+            {
+                return null;
+            }
+
+            return (u, v, raw) =>
+            {
+                if (raw <= 0 || !comparison.Contains(u, v) || _surface.IsInEdgeBand(u + 0.5f, v + 0.5f))
+                {
+                    return raw;
+                }
+
+                if (!IsGrassBiome(_surface.SourceColumn(u, v)) || _surface.IsWaterAt(u, v) || _surface.IsShoreAt(u, v)
+                    || _surface.MouthDistanceSquared(u, v) <= TerraceMouthKeepOutSquared)
+                {
+                    return raw;
+                }
+
+                return comparison.Terrace.Apply(u, v, raw);
+            };
+        }
+
+        private void ConfigureGraytailMaterials(GrasslandComparisonOverride comparison)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                foreach (int index in new[] { CompGrass + i, CompTreeShadow + i })
+                {
+                    Material top = _materials[index];
+                    top.SetFloat("_VoxelStep", BlockSize);
+                    top.SetFloat("_PatchStrength", comparison.PatchStrength);
+                    top.SetFloat("_LipStrength", comparison.LipStrength);
+                    top.SetFloat("_SideBottomAO", comparison.ContactAO);
+                }
+
+                foreach (int index in new[] { CompDirt + i, CompGrassSide + i })
+                {
+                    Material side = _materials[index];
+                    side.SetFloat("_SideOverhangAO", comparison.OverhangAO);
+                    side.SetFloat("_SideBottomAO", comparison.ContactAO);
+                }
+            }
+
+            _materials[CompStone].SetFloat("_SideOverhangAO", comparison.OverhangAO);
+            _materials[CompStone].SetFloat("_SideBottomAO", comparison.ContactAO);
+        }
+
+        // 윗면 정보: x = 100 + 높은 이웃(벽) 마스크, y = 낮은 이웃(낭떠러지) 마스크. 비트: 1 = +x, 2 = -x, 4 = +z, 8 = -z (월드 축).
+        private Vector2 TopFaceInfo(ChunkVoxels voxels, int u, int v, int height, MeshBasis basis)
+        {
+            int higher = 0;
+            int lower = 0;
+            foreach (Vector3Int side in Sides)
+            {
+                int nextU = u + side.x;
+                int nextV = v + side.z;
+                if ((uint)nextU >= _surface.Width || (uint)nextV >= _surface.Width)
+                {
+                    continue;
+                }
+
+                int difference = voxels.TopAt(nextU, nextV) - height;
+                if (difference >= 2)
+                {
+                    higher |= WorldBit(basis.Transform(side));
+                }
+                else if (difference <= -2)
+                {
+                    lower |= WorldBit(basis.Transform(side));
+                }
+            }
+
+            return new Vector2(100f + higher, lower);
+        }
+
+        private static int WorldBit(Vector3 direction)
+        {
+            return Mathf.Abs(direction.x) >= Mathf.Abs(direction.z)
+                ? (direction.x > 0f ? 1 : 2)
+                : (direction.z > 0f ? 4 : 8);
+        }
+
+        // 근처(반경 블록) 안에 height 보다 CliffKeepOut 이상 낮거나 높은 열이 있는가.
+        private bool NearCliff(int u, int v, int height, int radius)
+        {
+            for (int du = -radius; du <= radius; du += radius)
+            {
+                for (int dv = -radius; dv <= radius; dv += radius)
+                {
+                    if (du == 0 && dv == 0)
+                    {
+                        continue;
+                    }
+
+                    if (Mathf.Abs(_surface.HeightAt(u + du, v + dv) - height) >= CliffKeepOut)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        // ── 빌보드 ──
+
+        private void AddBillboard(Sprite sprite, int u, int v, int ground, float du, float up, float dv, float scale = 1f, bool fades = false, float shade = 1f)
+        {
+            _billboardBuffer.Add(new BillboardSpec(
+                sprite,
+                ToPosition(u + du, ground + up, v + dv),
+                scale,
+                false,
+                Quaternion.identity,
+                fades,
+                new Color(shade, shade, shade, 1f)));
+        }
+
+        // 바닥에 눕힌 부드러운 접지 그림자. diameter 는 월드 단위.
+        private void AddContactShadow(int u, int v, int ground, float du, float dv, float diameter, float alpha)
+        {
+            MeshBasis basis = BasisAt(u + du, v + dv);
+            Quaternion rotation = Quaternion.LookRotation(-basis.Up, basis.Transform(Vector3.forward));
+            _billboardBuffer.Add(new BillboardSpec(
+                MeadowBillboardSprites.ShadowBlob,
+                ToPosition(u + du, ground + 0.12f, v + dv),
+                diameter,
+                true,
+                rotation,
+                false,
+                new Color(1f, 1f, 1f, alpha)));
+        }
+
+        private void SyncBillboards(Vector2Int key)
+        {
+            DestroyBillboards(key);
+            if (_billboardBuffer.Count == 0 || _comparisonOverride == null || _comparisonOverride.BillboardMaterial == null)
+            {
+                return;
+            }
+
+            if (_billboardRoot == null)
+            {
+                _billboardRoot = new GameObject("Billboards").transform;
+                _billboardRoot.SetParent(_root, false);
+                _billboardField = _billboardRoot.gameObject.AddComponent<MeadowBillboardField>();
+            }
+
+            var objects = new List<GameObject>(_billboardBuffer.Count);
+            foreach (BillboardSpec spec in _billboardBuffer)
+            {
+                var go = new GameObject("Bb");
+                go.transform.SetParent(_billboardRoot, false);
+                go.transform.position = spec.Position;
+                go.transform.localScale = Vector3.one * spec.Scale;
+                var renderer = go.AddComponent<SpriteRenderer>();
+                renderer.sprite = spec.Sprite;
+                renderer.sharedMaterial = spec.Flat ? _comparisonOverride.ShadowDecalMaterial : _comparisonOverride.BillboardMaterial;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                if (spec.Flat)
+                {
+                    go.transform.rotation = spec.FlatRotation;
+                    renderer.color = spec.Tint;
+                    renderer.sortingOrder = -2;
+                }
+                else
+                {
+                    _billboardField.Register(renderer, true, spec.Fades, spec.Tint);
+                }
+
+                objects.Add(go);
+            }
+
+            _billboards[key] = objects;
+        }
+
+        private void DestroyBillboards(Vector2Int key)
+        {
+            if (!_billboards.TryGetValue(key, out List<GameObject> objects))
+            {
+                return;
+            }
+
+            foreach (GameObject go in objects)
+            {
+                if (go != null)
+                {
+                    UnityEngine.Object.Destroy(go);
+                }
+            }
+
+            _billboards.Remove(key);
+        }
+
+        private void ClearAllBillboards()
+        {
+            foreach (List<GameObject> objects in _billboards.Values)
+            {
+                foreach (GameObject go in objects)
+                {
+                    if (go != null)
+                    {
+                        UnityEngine.Object.Destroy(go);
+                    }
+                }
+            }
+
+            _billboards.Clear();
+        }
+
+        // ── 소품 ──
+
+        // 나무: 3D 줄기(충돌 4x4 칸, 높이 6칸 그대로) + 어두운 수관 심 + 잎 층 빌보드 + 밑동 풀·접지 그림자.
+        private void AddGraytailTree(MeshBuilder builder, int u, int v, int ground, TreeKind kind)
+        {
+            int hash = Hash(new Int3(u, v, 7), 5);
+            float spread = 0.9f + ((hash % 3) * 0.12f);
+            int extra = (hash >> 5) % 2;
+            float mirror = ((hash >> 9) & 1) == 0 ? 1f : -1f;
+            const float Cx = 2f;
+            const float Cz = 2f;
+
+            MeadowBox(builder, u, v, ground, Cx, 0.5f, Cz, new Vector3(4f, 1f, 2.6f), CompBark + 2);
+            MeadowBox(builder, u, v, ground, Cx, 0.5f, Cz, new Vector3(2.6f, 1f, 4f), CompBark + 2);
+            MeadowBox(builder, u, v, ground, Cx, 3.5f, Cz, new Vector3(3.6f, 5f, 2.6f), CompBark);
+            MeadowBox(builder, u, v, ground, Cx, 3.5f, Cz, new Vector3(2.6f, 5f, 3.6f), CompBark + 1);
+            float trunkTop = 6f + extra;
+            MeadowBox(builder, u, v, ground, Cx, 6f + ((trunkTop - 6f) * 0.5f) + 1.5f, Cz, new Vector3(2.4f, 3f + (trunkTop - 6f), 2.4f), CompBark);
+
+            // 수관 심: 잎 빌보드 사이로 하늘이 비치지 않게 어두운 덩어리를 깐다.
+            float crownBase = trunkTop + 3f;
+            int dark = kind == TreeKind.Blossom ? LeafBlossom + 2 : kind == TreeKind.Autumn ? LeafAutumn + 2 : CompLeaf + 2;
+            MeadowBox(builder, u, v, ground, Cx, crownBase + 1.5f, Cz, new Vector3(6f * spread, 3f, 6f * spread), dark);
+            MeadowBox(builder, u, v, ground, Cx + (0.4f * mirror), crownBase + 4f, Cz, new Vector3(3.6f * spread, 2.4f, 3.6f * spread), dark);
+
+            // 잎 층 빌보드: 가장자리 고리(아래·어둡게) → 안쪽 고리 → 꼭대기(위·밝게). 블록 단위 위치.
+            Sprite[] leaves = MeadowBillboardSprites.LeafClusters;
+            int count = 6;
+            for (int i = 0; i < count; i++)
+            {
+                float angle = (i / (float)count * Mathf.PI * 2f) + (hash % 7 * 0.2f);
+                float radius = 4.4f * spread;
+                AddBillboard(leaves[(hash + i) % leaves.Length], u, v, ground, Cx + (Mathf.Cos(angle) * radius), crownBase + 1.2f + ((i % 2) * 0.9f), Cz + (Mathf.Sin(angle) * radius), 1.05f, true, 0.80f);
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                float angle = (i / 4f * Mathf.PI * 2f) + 0.7f + (hash % 5 * 0.3f);
+                float radius = 2.4f * spread;
+                AddBillboard(leaves[(hash + i + 1) % leaves.Length], u, v, ground, Cx + (Mathf.Cos(angle) * radius), crownBase + 3.6f + ((i % 2) * 0.6f), Cz + (Mathf.Sin(angle) * radius), 0.95f, true, 0.94f);
+            }
+
+            AddBillboard(leaves[hash % leaves.Length], u, v, ground, Cx + (0.4f * mirror), crownBase + 6.2f, Cz, 0.9f, true, 1.04f);
+
+            // 밑동 둘레 풀과 접지 그림자.
+            AddContactShadow(u, v, ground, Cx, Cz, 5.4f, 0.65f);
+            Sprite[] tufts = MeadowBillboardSprites.Tufts;
+            for (int i = 0; i < 5; i++)
+            {
+                float angle = (i / 5f * Mathf.PI * 2f) + (hash % 9 * 0.17f);
+                AddBillboard(tufts[(hash + i) % tufts.Length], u, v, ground, Cx + (Mathf.Cos(angle) * 2.7f), 0f, Cz + (Mathf.Sin(angle) * 2.7f), 0.9f);
+            }
+
+            if ((hash >> 4) % 3 == 0)
+            {
+                Sprite[] flowers = MeadowBillboardSprites.Flowers;
+                AddBillboard(flowers[(hash >> 6) % flowers.Length], u, v, ground, Cx + (3.2f * mirror), 0f, Cz - 2.4f, 0.9f);
+            }
+        }
+
+        private void AddGraytailDecoration(MeshBuilder builder, int u, int v, int height, Decoration kind, int hash)
+        {
+            if (InMeadowClear(u, v))
+            {
+                return;
+            }
+
+            bool nearCliff = NearCliff(u, v, height, 3);
+            switch (kind)
+            {
+                case Decoration.Flower:
+                    Sprite[] flowers = MeadowBillboardSprites.Flowers;
+                    AddBillboard(flowers[(hash >> 7) % flowers.Length], u, v, height, 1f, 0f, 1f, 0.95f);
+                    break;
+                case Decoration.TallGrass:
+                    Sprite[] tufts = MeadowBillboardSprites.Tufts;
+                    AddBillboard(tufts[(hash >> 5) % tufts.Length], u, v, height, 0.8f, 0f, 1.2f, 1f);
+                    break;
+                case Decoration.SmallStone:
+                    if ((hash >> 9) % 3 == 0 && !nearCliff)
+                    {
+                        AddMeadowRockSmall(builder, u, v, height, hash);
+                        AddContactShadow(u, v, height, 1f, 1f, 2.4f, 0.55f);
+                    }
+
+                    break;
+                case Decoration.Boulder:
+                    if (nearCliff)
+                    {
+                        break;
+                    }
+
+                    if (((hash >> 3) & 1) == 0)
+                    {
+                        AddMeadowRockTall(builder, u, v, height, hash);
+                        AddContactShadow(u, v, height, 1.5f, 1.5f, 4.2f, 0.7f);
+                    }
+                    else
+                    {
+                        AddMeadowRockFlat(builder, u, v, height, hash);
+                        AddContactShadow(u, v, height, 2f, 1.4f, 4.8f, 0.65f);
+                    }
+
+                    Sprite[] baseTufts = MeadowBillboardSprites.Tufts;
+                    AddBillboard(baseTufts[hash % baseTufts.Length], u, v, height, 0.2f, 0f, 2.6f, 0.9f);
+                    AddBillboard(baseTufts[(hash >> 3) % baseTufts.Length], u, v, height, 3.2f, 0f, 0.4f, 0.85f);
+                    break;
+                case Decoration.Bush:
+                    Sprite[] bushes = MeadowBillboardSprites.Bushes;
+                    AddBillboard(bushes[(hash >> 4) % bushes.Length], u, v, height, 1f, 0f, 1f, 1f);
+                    AddContactShadow(u, v, height, 1f, 1f, 2.2f, 0.45f);
+                    break;
+                case Decoration.Log:
+                    if (nearCliff)
+                    {
+                        break;
+                    }
+
+                    Vector3 size = (hash & 1) == 0 ? new Vector3(3.6f, 1.2f, 1.4f) : new Vector3(1.4f, 1.2f, 3.6f);
+                    MeadowBox(builder, u, v, height, 1f, 0.6f, 1f, size, CompBark);
+                    AddContactShadow(u, v, height, 1f, 1f, 3.4f, 0.55f);
+                    break;
+                case Decoration.Mushroom:
+                    MeadowBox(builder, u, v, height, 1f, 0.6f, 1f, new Vector3(0.6f, 1.2f, 0.6f), MushroomStem);
+                    MeadowBox(builder, u, v, height, 1f, 1.5f, 1f, new Vector3(1.8f, 0.8f, 1.8f), MushroomCap);
+                    break;
+            }
+        }
+
+        // 절벽 윗모서리 수풀·들꽃 다발과 나무 밑동 둘레 풀. 랜턴은 지정한 열에만 세운다.
+        private void AddGraytailClusters(MeshBuilder builder, int u, int v)
+        {
+            Vector2Int[] lanterns = _comparisonOverride.Lanterns;
+            if (lanterns != null)
+            {
+                for (int i = 0; i < lanterns.Length; i++)
+                {
+                    if (lanterns[i].x == u && lanterns[i].y == v && _comparisonOverride.ContainsOnFace(_surface.FaceNormal, u, v))
+                    {
+                        AddLantern(builder, u, v, _surface.HeightAt(u, v));
+                    }
+                }
+            }
+
+            if (u % ClusterSpacing != 0 || v % ClusterSpacing != 0)
+            {
+                return;
+            }
+
+            Int3 source = _surface.SourceColumn(u, v);
+            if (!UseMeadow(u, v, source) || _surface.IsInEdgeBand(u + 0.5f, v + 0.5f) || IsTrunk(u, v) || InMeadowClear(u, v))
+            {
+                return;
+            }
+
+            int height = _surface.HeightAt(u, v);
+            if (height <= 0 || height > _surface.RockHeight || _surface.IsWaterAt(u, v) || MouthColorAt(u, v) != null)
+            {
+                return;
+            }
+
+            int hash = Hash(new Int3(u, v, 11), 17);
+            Sprite[] tufts = MeadowBillboardSprites.Tufts;
+            Sprite[] flowers = MeadowBillboardSprites.Flowers;
+            Sprite[] bushes = MeadowBillboardSprites.Bushes;
+            if (NearTreeBase(u, v) && hash % 100 < TreeBaseClusterPercent)
+            {
+                AddBillboard(tufts[hash % tufts.Length], u, v, height, 1f, 0f, 1.2f, 1f);
+                AddBillboard(tufts[(hash >> 3) % tufts.Length], u, v, height, 2.6f, 0f, 2.4f, 0.9f);
+                if ((hash >> 8) % 3 == 0)
+                {
+                    AddBillboard(flowers[(hash >> 12) % flowers.Length], u, v, height, 2f, 0f, 0.6f, 0.95f);
+                }
+
+                return;
+            }
+
+            if (IsTopEdge(u, v, height) && hash % 100 < EdgeClusterPercent + 12)
+            {
+                // 절벽 윗모서리 수풀: 3D 각진 선을 부드럽게 감싼다.
+                AddBillboard(bushes[(hash >> 2) % bushes.Length], u, v, height, 1.2f, 0f, 1.2f, 1f);
+                AddBillboard(tufts[hash % tufts.Length], u, v, height, 3f, 0f, 1.4f, 0.95f);
+                if ((hash >> 9) % 3 == 0)
+                {
+                    AddBillboard(flowers[(hash >> 11) % flowers.Length], u, v, height, 2.4f, 0f, 2.8f, 0.9f);
+                }
+            }
+        }
+
+        // 길가 랜턴: 나무 기둥 + 팔 + 매달린 발광 상자. 빛은 DioramaPreviewController 가 같은 자리에 점광원으로 건다.
+        private void AddLantern(MeshBuilder builder, int u, int v, int ground)
+        {
+            MeadowBox(builder, u, v, ground, 0.5f, 3.5f, 0.5f, new Vector3(0.8f, 7f, 0.8f), TorchWood);
+            MeadowBox(builder, u, v, ground, 1.5f, 6.6f, 0.5f, new Vector3(2.8f, 0.5f, 0.5f), TorchWood);
+            MeadowBox(builder, u, v, ground, 2.6f, 5.6f, 0.5f, new Vector3(1.4f, 1.7f, 1.4f), TorchFlame);
+            MeadowBox(builder, u, v, ground, 2.6f, 6.55f, 0.5f, new Vector3(1.7f, 0.3f, 1.7f), TorchWood);
+            AddContactShadow(u, v, ground, 0.5f, 0.5f, 2.2f, 0.6f);
+        }
+    }
+}

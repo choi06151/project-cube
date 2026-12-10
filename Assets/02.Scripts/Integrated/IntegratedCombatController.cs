@@ -58,6 +58,8 @@ namespace CUBE.Integrated
         private SlotExplorer _explorer;
         private DetailPlayer _player;
         private PlayerWeaponView _weaponView;
+        // 외형 후보 시트(탐험가 후보 전환). null 이면 장면에 연결된 원래 시트를 쓴다. 다시 진입해 플레이어를 새로 만들 때도 유지한다.
+        private Texture2D _appearanceOverride;
         private ItemEffectEngine _itemEffects;
         private IReadOnlyList<ChestSpot> _chestPlan;
         private IReadOnlyList<WeaponSpawnSpot> _weaponPlan;
@@ -81,6 +83,42 @@ namespace CUBE.Integrated
         private float _breakMessage;
         private bool _wasSwinging;
         private Vector3 _worldAimDirection = Vector3.forward;
+
+        /// <summary>장면에 연결된 원래 플레이어 시트(탐험가 후보 전환 뒤 복원에 쓴다).</summary>
+        public Texture2D OriginalPlayerSheet => _playerSheet;
+
+        /// <summary>플레이어 외형(시트)만 바꾼다. null 이면 원래 시트로 복원한다. 이동·타격 범위 계산은 그대로다.</summary>
+        public void SetPlayerAppearance(Texture2D sheet)
+        {
+            _appearanceOverride = sheet;
+            Texture2D shown = sheet != null ? sheet : _playerSheet;
+            _player?.SetSheet(shown);
+            _weaponView?.SetPlayerSheet(shown);
+        }
+
+        /// <summary>큰 블록 시험 프리셋이 이동 속도 배율을 정한다(기본 1). 규칙에는 쓰이지 않는다. PROVISIONAL(확정 아님).</summary>
+        public void SetPreviewSpeedScale(float scale)
+        {
+            if (_player != null)
+            {
+                _player.PreviewSpeedScale = scale;
+            }
+        }
+
+        /// <summary>
+        /// 시안 전환으로 지형 읽는 높이가 달라진 뒤 플레이어·적·바닥 무기·상자를 새 땅에 다시 앉힌다(체력·장비·모은 아이템은 그대로).
+        /// </summary>
+        public void ReseatOnTerrainChange()
+        {
+            if (_explorer == null || _player == null)
+            {
+                return;
+            }
+
+            _explorer.RestandAfterTerrainChange();
+            _player.Reset(_explorer.Focus);
+            RefreshFaceContent(_explorer, placeStarters: true);
+        }
 
         /// <summary>에디터 씬 생성기가 통합 장면의 시각 에셋을 연결한다.</summary>
         public void ConfigureAssets(
@@ -277,10 +315,11 @@ namespace CUBE.Integrated
             }
 
             explorer.SetDefaultSpriteVisible(false);
-            _player = new DetailPlayer(transform, _playerSheet);
+            Texture2D bodySheet = _appearanceOverride != null ? _appearanceOverride : _playerSheet;
+            _player = new DetailPlayer(transform, bodySheet);
             _player.Reset(explorer.Focus);
             _weaponView = _player.Body.transform.parent.gameObject.AddComponent<PlayerWeaponView>();
-            _weaponView.Configure(_branchSwingSheet, _swingArcTexture, _playerSheet);
+            _weaponView.Configure(_branchSwingSheet, _swingArcTexture, bodySheet);
 
             if (_worldView != null && _worldView.WeatherFx != null)
             {

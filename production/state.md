@@ -6,6 +6,7 @@
 - 초원 첫 비교는 현재 구도를 유지하고 더 먼 거리도 시험한다. [디렉터 제공 화면](art/reference/graytail-camera.png)의 캐릭터 대비 큐브·지형지물·배경 크기와 픽셀 표현을 먼저 충실히 맞춘 뒤 CUBE에 맞춰 수정한다. 큐브 한 변의 첫 비교값은 플레이어 몸의 약 2/3다.
 - 2026-12-10 §46: Graytail 비율 초원 첫 시안(기존/현재 거리/먼 거리 3장 + 수정 후)을 `production/evidence/20261210-graytail-scale/`에 남겼다. 후보이며 채택은 디렉터 결정이다.
 - §44의 초원 시안 작업에 기록된 Unity EditMode 결과는 PASS, 종료 0, total=334 passed=334 failed=0 skipped=0 inconclusive=0이다. 증거는 `production/evidence/20261210-174043-project/results.xml`에 있다.
+- 2026-12-10 §48: 초원 시안 v3(Graytail 분위기) 후보와 증거를 `production/evidence/20261210-meadow-v3/`에 남겼다. 채택은 디렉터 결정이다.
 - 승인된 비용은 없음. 게임 기준은 `docs/PRD-prototype.md`, 작업 규칙은 `AGENTS.md`를 따른다.
 - 인계 시 이 요약을 갱신하고 기능별 증거는 아래 이력에 남긴다.
 
@@ -773,3 +774,35 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - **임시값(PROVISIONAL)**: 타일 16텍셀·색, `TileWorldSize` 1.0, 소품 배율 0.5, 적·무기 배율 0.8, 먼 카메라 반높이 10.7, 고리 지름 1.5·색.
 - **미검증/대기**: 시안 채택(디렉터), 적 공격 예고의 실제 장면(가림으로 못 잡음), 1칸 턱 걷기 감각, 정수 도트 배율(반높이 5.3 필요), 적 가림·나무 줄기 굵기(미수정), Notion 현황 미반영.
 
+
+
+## 47. 초원 시안 v2 — 사각 도트 환경 + 탐험가 후보 (후보, 2026-12-10)
+- **구현(후보, 기본 탐험·다른 군계 불변)**: 시드 12345·초원 슬롯 24·+Y면 구역(u152~392, v1943~2183)만 `GrasslandComparisonOverride.Meadow`로 재질·소품·햇빛 변경. F6 여섯 번째 "초원 시안 v2", F7 구도 A/B/C, F10 탐험가 후보 on/off. 재현: `production/evidence/20261210-meadow-v2/README.md`, `repro/A~E-*.cs`.
+- **변경 파일**: 신규 `DetailWorld.Meadow.cs`, `MeadowTextures.cs`, `MeadowCandidateSpec.cs`, `ExplorerCandidateSheet.cs`. 수정 `DetailWorld.cs`, `GrasslandComparisonOverride.cs`, `SlotExplorer.cs`, `DioramaPreviewController.cs`, `DetailPlayer.cs`, `IntegratedCombatController.cs`, `PlayerWeaponView.cs`.
+- **줄무늬 원인**: 메시 결함 아님(0 퇴화 면). 데이터 1블록 단차 + 월드 UV 옆면 + 어두운 그늘. 시각만 수정. 보이는 단차 확대는 보행 규칙 변경이라 디렉터 결정 대기.
+- **측정(720p)**: 캐릭터 높이 A 83px / B 49px / C 58px. 지형 텍셀 ≈3.6px, 캐릭터 도트 ≈3.3px(A).
+- **검증**: `check-view-compile.ps1` PASS errors=0. `verify.ps1 -Batch` PASS 종료 0, total=343 passed=343 failed=0 skipped=0 (`production/evidence/20261210-211120-project/results.xml`). Unity 콘솔 전후 error 0/warning 0, compilationFailed=false. 계산 로직 변경 없음(TDD 해당 없음).
+- **임시값(PROVISIONAL)**: 구역 크기, 텍스처 색·타일, 나무·바위·풀 크기·밀도, 햇빛(1.0,0.95,0.84 / 1.25)·하이라이트·그늘 틴트, 구도 B/C(반높이 10.7·9.0, 피치 42), 탐험가 도트 2px·색.
+- **미검증**: 실제 WASD(MCP 키 시뮬은 이동 안 됨, `PlayerInput` 주입으로 대체), 카메라 이동 픽셀 흔들림, 이웃 면 누출, 공격·대시 프레임 육안, 깊은 그늘 가독성, 영상(GIF·연속 캡처로 대체).
+- **디렉터 결정 대기**: 후보 채택·구도 A/B/C 선택, 보이는 단차 확대(보행 규칙), 전체 월드 적용.
+- **Notion**: 비공개 초안 https://app.notion.com/p/432e0826c84c81d69e98c5cb1ed04745 (공유·이동 안 함).
+- **다음 명령**: Unity에서 시드 12345 초원 진입 → F6로 "초원 시안 v2" → F7/F10으로 비교.
+
+## 48. 초원 시안 v3 — Graytail 분위기 (후보, 2026-12-10)
+- **구현(후보, 기본 탐험·v2·다른 군계 불변)**: F6 일곱 번째 "초원 시안 v3 (Graytail 분위기)", F7 구도 A/B/C + **D(Yaw 0°)·E(Yaw 18°)**, F10 탐험가 후보(v3 은 뮤트 시트). 시드 12345 초원 슬롯 24 구역(u152~392, v1943~2183)에서 켜진다. 값 표·측정·재현은 `production/evidence/20261210-meadow-v3/README.md`.
+  - 색·조명: 올리브/세이지 풀·황토 흙·슬레이트 바위, 햇빛 (1.00,0.93,0.80)/1.05, 구름 그림자 구름 덩어리(`GraytailAtmosphere.hlsl`), 랜턴 3곳 주황 점광원 + 글로우. 그늘/햇빛 휘도비 지형 0.43~0.52.
+  - 바닥 체스판 제거(월드 좌표 큰 색 밭) + 절벽 윗모서리 어두운 줄·풀 처마·처마 음영·접촉 AO(메시 두 번째 UV 로 면 정보 전달).
+  - 카메라: URP 볼륨은 이 렌더러(`Renderer3D_HD2D.asset`, `postProcessData` 없음)에서 동작하지 않음을 확인 → 풀스크린 후처리(`GraytailScreenPost.shader`: 틸트시프트·비네트 0.40·블룸·대비·분리 톤). 전경 수관 4장.
+  - 두툼한 절벽 단(1.5 월드 = 3블록) + 경사로 1곳. `DetailSurface.HeightFilter` 한 곳에서 읽는 높이만 바꿔 보행·지형·소품이 일치(`TerrainField` 데이터 불변), 해제하면 원래 높이로 정확히 복원.
+  - 2.5D 하이브리드 소품(3D 줄기·바위 + 도트 빌보드 수관·덤불·들꽃), 캐릭터·적·바닥 무기 조명 반응(스프라이트 색 CPU 보정) + 접지 그림자, HUD 뮤트(`HudTone`).
+- **변경 파일**: 신규 `Assets/Game/Runtime/World/TerraceHeights.cs`, `Assets/Game/Tests/EditMode/TerraceHeightsTests.cs`, `Assets/02.Scripts/Shared/HudTone.cs`, `Assets/02.Scripts/WorldSelect/{DetailWorld.Graytail,MeadowBillboardField,MeadowBillboardSprites}.cs`, `Assets/03.Art/Runtime/{GraytailMeadowTextures,MeadowV3Rig}.cs`, `Assets/03.Art/Resources/Graytail/{GraytailAtmosphere.hlsl,VoxelDioramaGraytail.shader,GraytailBillboard.shader,GraytailScreenPost.shader}`. 수정 `DetailSurface.cs`, `DetailWorld.cs`, `GrasslandComparisonOverride.cs`, `SlotExplorer.cs`, `WorldSelectView.cs`, `DioramaPreviewController.cs`, `MeadowCandidateSpec.cs`, `ExplorerCandidateSheet.cs`, `IntegratedCombatController.cs`, `BiomeEnemyField.cs`, `WorldPickupField.cs`, `HeartHud.cs`, `EquipSlotHud.cs`, `ItemStackHud.cs`, `MinimapView.cs`, `tools/required-tests.txt`.
+- **TDD(계산 부분만)**: FAIL → PASS 쌍 `production/evidence/20261210-215121-logic-v3-terrace-red`(6 FAIL) → `...215213-logic-v3-terrace-green`(351/351), `...220426-logic-v3-ramp-red`(2 FAIL) → `...220517-logic-v3-ramp-green`(352/352). 새 필수 케이스 9개를 `tools/required-tests.txt`에 추가. 시각 부분은 §3.0 에 따라 캡처 확인.
+- **검증**: `check-view-compile.ps1` PASS errors=0(최종 코드로 재실행). `verify.ps1 -Batch` PASS 종료 0, total=352 passed=352 failed=0 skipped=0 (`production/evidence/20261210-222705-project/results.xml`; 이 실행의 복사본은 마지막 두 번의 뷰 전용 상수 변경 직전 상태이고 테스트는 뷰 코드를 쓰지 않아 결과 해석은 같다 — 그래도 최종 파일 기준 재실행은 안 했다). Unity 콘솔 작업 전·후 error 0 / warning 0, compilationFailed=false(MCP 파이프라인 서버의 일시 오류 2건은 도메인 리로드 중 도구 오류).
+- **시각 증거**: `production/evidence/20261210-meadow-v3/` — A 구도 v2↔v3 비교, D·E 구도, 걷기 시퀀스 4컷(햇빛→그늘→랜턴→경사로), 기본 원본 복원. 모두 열어서 확인.
+- **측정**: 걸어서 경사로 등반 420프레임, 발 높이 오차 최대 0.245(경사로 한 프레임), 평지 0.000. 복원 시 지형 높이 격자 해시가 v2·기본 원본과 같음.
+- **임시값(PROVISIONAL)**: 햇빛·틴트·구름 파라미터, 랜턴 색·세기·반경, 후처리 값(초점 폭 0.16·번짐 5px·비네트 0.40 등), 단 높이 3블록·경사로 좌표, 전경 수관 크기·위치, 빌보드 스프라이트 모양·색, 캐릭터 시트 팔레트, HUD 뮤트 계수(0.86 등).
+- **진단 중 알게 된 것**: ① URP 볼륨은 이 3D 렌더러에서 안 먹는다(v2 의 `CalmDiorama` 볼륨도 같은 영향 가능, 이번엔 건드리지 않음). ② 정적 스프라이트 캐시가 플레이 종료 후에도 남아 다음 플레이에서 죽은 스프라이트가 된다(도메인 리로드 끔) → `MeadowBillboardSprites` 에서 생존 확인으로 수정. ③ `source: camera` 캡처는 IMGUI 비네팅·HUD 위치가 어긋나므로 `source: screen`(기본)으로 찍는다.
+- **미검증**: 실제 WASD(포커스 문제로 입력 주입 대체), 영상·구름 흐름·틸트시프트의 움직임, 피격 번쩍임 중간 프레임, 다른 시드에서의 두툼한 단(없음), 단 가장자리 1블록 톱니 정리.
+- **디렉터 결정 대기**: v3 채택 여부와 방향(단 높이·전경 수관·구름 대비·그늘 밝기), 후처리를 시안 전용 블릿으로 둘지 URP 렌더러 후처리 데이터로 올릴지, 전체 월드 적용 범위.
+- **Notion**: 비공개 초안 https://app.notion.com/p/432e0826c84c815289bff58222afe9e9 (공유·이동 안 함).
+- **다음 명령**: Unity 에서 시드 12345 초원 진입 → F6 로 "초원 시안 v3" → F7 구도 D/E, F10 캐릭터 비교.
