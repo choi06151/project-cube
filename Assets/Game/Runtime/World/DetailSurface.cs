@@ -135,8 +135,22 @@ namespace CUBE.World
                 return 0;
             }
 
-            SurfaceVector3 here = WorldPosition(u + 0.5f, HeightAt(u, v), v + 0.5f);
-            SurfaceVector3 there = WorldPosition(nextU + 0.5f, HeightAt(nextU, nextV), nextV + 0.5f);
+            return GroundDrop(u, v, HeightAt(u, v), nextU, nextV, HeightAt(nextU, nextV));
+        }
+
+        /// <summary>
+        /// 두 열의 윗면을 지정한 높이로 그렸을 때의 곡면 높이 차(블록). 지붕을 걷어낸 굴에서는 그리는 높이가 실제 지면보다 한참 낮아
+        /// 같은 이웃이라도 곡률 차이가 지면 기준 값과 달라지므로 그린 높이로 재야 틈이 안 생긴다.
+        /// </summary>
+        public int GroundDrop(int u, int v, int height, int nextU, int nextV, int nextHeight)
+        {
+            if ((uint)nextU >= Width || (uint)nextV >= Width)
+            {
+                return 0;
+            }
+
+            SurfaceVector3 here = WorldPosition(u + 0.5f, height, v + 0.5f);
+            SurfaceVector3 there = WorldPosition(nextU + 0.5f, nextHeight, nextV + 0.5f);
             SurfaceVector3 normal = SurfaceNormalAt(u + 0.5f, v + 0.5f);
             float drop = ((here.X - there.X) * normal.X) + ((here.Y - there.Y) * normal.Y) + ((here.Z - there.Z) * normal.Z);
             return drop <= 0f ? 0 : (int)Math.Ceiling(drop);
