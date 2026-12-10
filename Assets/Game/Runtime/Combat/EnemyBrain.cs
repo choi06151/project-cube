@@ -45,6 +45,9 @@ namespace CUBE.Combat
         /// <summary>피격 넉백·스쿼시. 외형이 <see cref="HitReaction.ScaleY"/>·<see cref="HitReaction.ScaleXZ"/> 를 읽어 그린다.</summary>
         public HitReaction Reaction { get; } = new();
 
+        /// <summary>둔화·비틀거림·고정·젖음 상태.</summary>
+        public EnemyStatus Status { get; } = new();
+
         public Health Health { get; }
 
         /// <summary>공격 판정 구간의 길이(초). 외형이 궤적 안의 위치를 알 때 쓴다.</summary>
@@ -83,11 +86,27 @@ namespace CUBE.Combat
                 return;
             }
 
+            Status.Tick(deltaTime);
+
             // 넉백은 몸 전체를 옮긴다. 도약 중이면 궤적의 시작점도 같이 옮겨, 공격 모양과 끝나는 시점은 그대로다.
             CombatVector pushed = Reaction.Advance(deltaTime);
             Position += pushed;
             _attackOrigin += pushed;
 
+            if (Status.IsStaggered)
+            {
+                if (Phase == EnemyPhase.Telegraph || Phase == EnemyPhase.Attack)
+                {
+                    Enter(EnemyPhase.Recover);
+                    Height = 0f;
+                    _movement.Reset();
+                }
+
+                return;
+            }
+
+            float speedScale = Status.SpeedMultiplier;
+            float moveTime = deltaTime * speedScale;
             float remaining = deltaTime;
 
             // 긴 프레임에서도 다음 단계로 남은 시간을 넘겨 공격 시점이 밀리지 않게 한다. 횟수 상한은 설정값이 0 일 때의 보호다.
@@ -98,7 +117,7 @@ namespace CUBE.Combat
                     case EnemyPhase.Wander:
                         if (!Within(target, Stats.DetectRange))
                         {
-                            Wander(remaining);
+                            Wander(moveTime);
                             return;
                         }
 
@@ -114,7 +133,7 @@ namespace CUBE.Combat
 
                         if (!CanTelegraph(target.Value))
                         {
-                            Approach(target.Value, remaining);
+                            Approach(target.Value, moveTime);
                             remaining = 0f;
                             if (!CanTelegraph(target.Value))
                             {
@@ -170,6 +189,18 @@ namespace CUBE.Combat
                         break;
                 }
             }
+        }
+
+        /// <summary>외부 힘(밀려남·끌림)으로 적의 위치를 즉시 이동시킨다.</summary>
+        public void ApplyPush(CombatVector offset)
+        {
+            if (Phase == EnemyPhase.Dead)
+            {
+                return;
+            }
+
+            Position += offset;
+            _attackOrigin += offset;
         }
 
         /// <summary>이번 공격에서 발사한 것이 있으면 한 번만 넘겨준다.</summary>

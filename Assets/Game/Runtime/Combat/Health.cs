@@ -33,5 +33,17 @@ namespace CUBE.Combat
             Current = Math.Max(0, Current - amount);
             return true;
         }
+
+        /// <summary>잃은 체력을 회복한다. 이미 최대 체력이거나 죽었으면 false.</summary>
+        public bool TryHeal(int amount)
+        {
+            if (amount <= 0 || IsDead || Current >= Max)
+            {
+                return false;
+            }
+
+            Current = Math.Min(Max, Current + amount);
+            return true;
+        }
     }
 }

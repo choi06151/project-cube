@@ -16,7 +16,7 @@ namespace CUBE.Loot
         private const int EdgeMargin = 2;
         private const int MaxNeighborStep = 1;
 
-        public static IReadOnlyList<ChestSpot> Plan(TerrainField terrain)
+        public static IReadOnlyList<ChestSpot> Plan(TerrainField terrain, BiomeMap biomes = null)
         {
             if (terrain == null)
             {
@@ -30,6 +30,7 @@ namespace CUBE.Loot
             {
                 Int3 position = CubePlacement.OriginalPositionOf(id);
                 string key = $"{position.X},{position.Y},{position.Z}";
+                string biomeId = biomes != null ? BiomeMap.IdOf(biomes.OfSlot(id)) : "grass";
                 int wanted = ChestCountPolicy.CountFor(terrain.Seed, key);
                 var random = new LootRandom(terrain.Seed, key, 3);
                 List<(int Axis, int Side)> faces = OuterFaces(position);
@@ -53,7 +54,7 @@ namespace CUBE.Loot
                 {
                     if (i < dungeon)
                     {
-                        spots.Add(new ChestSpot(IdOf(floors[i]), floors[i], ChestPlace.Dungeon, key));
+                        spots.Add(new ChestSpot(IdOf(floors[i]), floors[i], ChestPlace.Dungeon, key, biomeId));
                     }
                     else
                     {
@@ -67,7 +68,7 @@ namespace CUBE.Loot
                     if (TryFindSurface(terrain, position, faces, taken, ref random, out Int3 stand))
                     {
                         taken.Add(stand);
-                        spots.Add(new ChestSpot(IdOf(stand), stand, ChestPlace.Surface, key));
+                        spots.Add(new ChestSpot(IdOf(stand), stand, ChestPlace.Surface, key, biomeId));
                     }
                 }
             }

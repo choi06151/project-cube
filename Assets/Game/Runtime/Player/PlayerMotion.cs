@@ -192,9 +192,18 @@ namespace CUBE.Player
             if (next == PlayerAction.Walk)
             {
                 float speed = running ? RunSpeed : WalkSpeed;
-                Face(input.MoveX, input.MoveY);
                 DeltaX = input.MoveX / length * speed * deltaTime;
                 DeltaY = input.MoveY / length * speed * deltaTime;
+            }
+
+            // 디렉터 결정(2026-12-10): 마우스 조준이 있으면 평소에도 마우스 방향을 바라보고, 걷는 방향은 WASD 그대로 유지한다.
+            if (Length(input.AimX, input.AimY) > Epsilon)
+            {
+                Face(input.AimX, input.AimY);
+            }
+            else if (next == PlayerAction.Walk)
+            {
+                Face(input.MoveX, input.MoveY);
             }
         }
 

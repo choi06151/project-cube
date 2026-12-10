@@ -12,8 +12,19 @@ namespace CUBE.Combat
 
         public bool IsArmed => Current != Weapon.BareHands;
 
-        /// <summary>남은 내구도. 닳지 않는 무기(맨손)는 0.</summary>
+        /// <summary>남은 내구도. 닳지 않는 무기(맨손·일회 투척·무마모 회수)는 0.</summary>
         public int Durability { get; private set; }
+
+        /// <summary>HUD 내구도 막대 비율(0~1). 막대를 숨겨야 하는 무기는 음수.</summary>
+        public float DurabilityFraction => Current.ConsumeKind == WeaponConsumeKind.HitWear && Current.MaxDurability > 0
+            ? (float)Durability / Current.MaxDurability
+            : -1f;
+
+        /// <summary>감긴 줄돌처럼 회수형 무기가 날아가고 있어 다음 투척을 기다리는 중인가.</summary>
+        public bool IsAwaitingReturn { get; private set; }
+
+        /// <summary>무기 교체 시 증가하는 세대 번호. 교체 뒤 늦게 돌아온 회수형 무기가 현재 무기를 덮어쓰지 않게 막는다.</summary>
+        public int ThrowGeneration { get; private set; }
 
         /// <summary>새 휘두름이 시작될 때 호출한다.</summary>
         public void BeginSwing()
@@ -25,7 +36,7 @@ namespace CUBE.Combat
         public bool RegisterHit()
         {
             // 한 번 휘둘러 여럿을 맞혀도 1 만 닳는다. 헛스윙은 호출되지 않아 닳지 않는다.
-            if (_wornThisSwing || Current.MaxDurability <= 0)
+            if (_wornThisSwing || Current.ConsumeKind != WeaponConsumeKind.HitWear || Current.MaxDurability <= 0)
             {
                 return false;
             }
@@ -40,18 +51,72 @@ namespace CUBE.Combat
             return true;
         }
 
+        /// <summary>투척 무기를 던진다. 일회 투척은 즉시 맨손이 되고, 회수형은 돌아올 때까지 잠긴다.</summary>
+        public bool TryConsumeThrow(out Weapon thrown, out int generation)
+        {
+            thrown = null;
+            generation = ThrowGeneration;
+            if (Current.AttackKind != WeaponAttackKind.Throw || IsAwaitingReturn)
+            {
+                return false;
+            }
+
+            thrown = Current;
+            if (Current.ConsumeKind == WeaponConsumeKind.SingleThrow)
+            {
+                Current = Weapon.BareHands;
+                Durability = 0;
+                ThrowGeneration++;
+                return true;
+            }
+
+            if (Current.ConsumeKind == WeaponConsumeKind.Returnable)
+            {
+                IsAwaitingReturn = true;
+                generation = ThrowGeneration;
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>회수형 무기가 손으로 돌아왔다. 그 사이 무기를 바꿨다면 무시한다.</summary>
+        public void CompleteReturn(int generation)
+        {
+            if (generation == ThrowGeneration && Current.ConsumeKind == WeaponConsumeKind.Returnable)
+            {
+                IsAwaitingReturn = false;
+            }
+        }
+
         /// <summary>가까우면 든다. 들고 있던 무기는 <paramref name="dropped"/> 로 돌려줘 바닥에 놓게 한다(맨손이었으면 null).</summary>
         public bool TryPickUp(Weapon weapon, float distance, out Weapon dropped)
         {
+            return TryPickUp(weapon, distance, -1, out dropped, out _);
+        }
+
+        /// <summary>잔여 내구도를 보존하며 무기를 교체한다.</summary>
+        public bool TryPickUp(Weapon weapon, float distance, int incomingDurability, out Weapon dropped, out int droppedDurability)
+        {
             dropped = null;
+            droppedDurability = 0;
             if (weapon == null || distance > PickUpDistance)
             {
                 return false;
             }
 
-            dropped = IsArmed ? Current : null;
+            if (IsArmed)
+            {
+                dropped = Current;
+                droppedDurability = Durability;
+            }
+
             Current = weapon;
-            Durability = weapon.MaxDurability;
+            Durability = weapon.ConsumeKind == WeaponConsumeKind.HitWear
+                ? (incomingDurability > 0 && incomingDurability <= weapon.MaxDurability ? incomingDurability : weapon.MaxDurability)
+                : 0;
+            IsAwaitingReturn = false;
+            ThrowGeneration++;
             _wornThisSwing = false;
             return true;
         }
@@ -60,6 +125,8 @@ namespace CUBE.Combat
         {
             Current = Weapon.BareHands;
             Durability = 0;
+            IsAwaitingReturn = false;
+            ThrowGeneration++;
         }
     }
 }

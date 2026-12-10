@@ -229,7 +229,9 @@ namespace CUBE.Tests
             var input = Move(0f, 1f);
             input.Dash = true;
             input.AimX = 1f;
-            (float x, float y) = Run(motion, input, 0.4f);
+            // 대시 진행 중(0.25초, Cloud 구간)에는 조준(AimX)이 아닌 이동 키 방향(North)으로 이동·바라본다.
+            // 대시 종료 후 걷기로 전환되면 2026-12-10 규칙에 따라 마우스 조준(AimX) 방향을 바라본다.
+            (float x, float y) = Run(motion, input, 0.25f);
             Assert.AreEqual(PlayerFacing.North, motion.Facing);
             Assert.AreEqual(0f, x, 0.0001f);
             Assert.Greater(y, 1f);
