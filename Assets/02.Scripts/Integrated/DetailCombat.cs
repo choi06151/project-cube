@@ -185,6 +185,12 @@ namespace CUBE.Integrated
             }
 
             _wasSwinging = swinging;
+            int fallDamage = _player.TakeFallDamage();
+            if (fallDamage > 0 && !PlayerHealth.IsDead)
+            {
+                DamagePlayer(fallDamage);
+            }
+
             _breakMessage = Mathf.Max(0f, _breakMessage - deltaTime);
             ResolvePlayerStrike();
 
@@ -367,9 +373,9 @@ namespace CUBE.Integrated
             }
         }
 
-        private void DamagePlayer()
+        private void DamagePlayer(int amount = 1)
         {
-            if (!PlayerHealth.TryDamage(1))
+            if (!PlayerHealth.TryDamage(amount))
             {
                 return;
             }

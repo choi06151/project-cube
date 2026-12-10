@@ -60,6 +60,29 @@ namespace CUBE.World
             return true;
         }
 
+        /// <summary>
+        /// 걸어 내려갈 수 있는 높이(<c>MaxDrop</c>)를 넘는 낙차도 포함해 (u, v) 로 옮겨 설 수 있는가. 낙차가 크면 떨어져 내려앉는 높이를 준다.
+        /// 발자국 네 모서리 아래가 모두 비어 있다가 바닥을 만나야 하며, 벽(오를 수 없는 높이)은 통과하지 못한다.
+        /// </summary>
+        public bool TryDrop(float u, float v, int feet, out int newFeet)
+        {
+            newFeet = 0;
+            for (int corner = 0; corner < 4; corner++)
+            {
+                float cornerU = u + (corner % 2 == 0 ? -_footRadius : _footRadius);
+                float cornerV = v + (corner < 2 ? -_footRadius : _footRadius);
+                if (!TryFindDrop((int)Math.Floor(cornerU), (int)Math.Floor(cornerV), feet, out int floor))
+                {
+                    newFeet = 0;
+                    return false;
+                }
+
+                newFeet = Math.Max(newFeet, floor);
+            }
+
+            return true;
+        }
+
         /// <summary>큐브 모서리에서는 발 일부가 이웃 면에 걸쳐도 현재 면 위의 지지 칸으로 설 자리를 판정한다.</summary>
         public bool TryStandAtFaceBoundary(float u, float v, int feet, out int newFeet)
         {
@@ -131,6 +154,32 @@ namespace CUBE.World
             }
 
             floor = 0;
+            return false;
+        }
+
+        // 오를 수 있는 높이에서 아래로 처음 만나는 고체가 바닥이다. 그 위에 머리 공간이 없으면(벽 속) 막힌 것이다.
+        private bool TryFindDrop(int u, int v, int feet, out int floor)
+        {
+            floor = 0;
+            if (!IsOnFace(u, v))
+            {
+                return false;
+            }
+
+            for (int h = feet - 1 + MaxClimb; h >= 0; h--)
+            {
+                if (IsSolid(u, h, v))
+                {
+                    if (!HasHeadroom(u, h, v))
+                    {
+                        return false;
+                    }
+
+                    floor = h + 1;
+                    return true;
+                }
+            }
+
             return false;
         }
 

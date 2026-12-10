@@ -22,6 +22,8 @@ namespace CUBE.Integrated
         private const float MaxStep = 0.3f;
 
         private PlayerMotion _motion = new();
+        private Vector3 _up = Vector3.up;
+        private int _pendingFallDamage;
         private float _lastYaw;
         private bool _hasYaw;
         private readonly Sprite[] _sprites;
@@ -67,6 +69,14 @@ namespace CUBE.Integrated
             set => _root.SetActive(value);
         }
 
+        /// <summary>착지하며 쌓인 낙하 피해(하트 수)를 꺼낸다. 한 번 꺼내면 비운다.</summary>
+        public int TakeFallDamage()
+        {
+            int damage = _pendingFallDamage;
+            _pendingFallDamage = 0;
+            return damage;
+        }
+
         /// <summary>시작 위치를 정하고 동작을 처음으로 돌린다.</summary>
         public void Reset(Vector3 position)
         {
@@ -74,6 +84,7 @@ namespace CUBE.Integrated
             Enabled = true;
             _motion = new PlayerMotion();
             _hasYaw = false;
+            _pendingFallDamage = 0;
             _renderer.color = Color.white;
         }
 
@@ -113,6 +124,8 @@ namespace CUBE.Integrated
             // 키보드를 넘기지 않아 탐험자는 입력을 읽지 않고 지형 스트리밍·굴 처리만 한다.
             explorer.Tick(deltaTime, null);
             Position = explorer.Focus;
+            _up = explorer.SurfaceNormal;
+            _pendingFallDamage += explorer.TakeFallDamage();
             Render(camera);
         }
 
@@ -124,7 +137,8 @@ namespace CUBE.Integrated
             Quaternion view = camera.transform.rotation;
             _renderer.transform.rotation = view;
             // 직교 카메라라 화면 위치는 그대로이고, 기울인 스프라이트의 발 아래 픽셀이 바닥에 파묻히지 않는다.
-            _renderer.transform.position = Position + Vector3.up * _motion.JumpOffset + (view * (Vector3.back * DepthLift));
+            // 점프는 서 있는 면의 바깥쪽(법선)으로 뛴다. 월드 위쪽으로 뛰면 옆면에서는 옆으로 뛴다.
+            _renderer.transform.position = Position + _up * _motion.JumpOffset + (view * (Vector3.back * DepthLift));
             _renderer.sortingOrder = GroundSorting.Order(Position, camera);
         }
 

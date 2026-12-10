@@ -64,6 +64,9 @@ namespace CUBE.WorldSelect
         private const int CaveMapStep = 3 * DetailWorld.Refine;
         // PROVISIONAL(확정 아님): 도착 때 한 번에 만드는 구획 수.
         private const int ArrivalChunkBudget = 120;
+
+        // PROVISIONAL(확정 아님): 걷는 중 한 프레임에 구획 만들기에 쓰는 최대 시간(ms). 굴 지도가 바뀌어 구획이 한꺼번에 낡아도 멈춤이 이 안에 든다.
+        private const float StreamMilliseconds = 3f;
         private const int IdleFrames = 4;
         private const int WalkFrames = 8;
 
@@ -93,6 +96,8 @@ namespace CUBE.WorldSelect
 
         private float _fallSpeed;
         private bool _isFalling;
+        private float _fallStartFeet;
+        private int _pendingFallDamage;
         private bool _visible;
         private Int3? _edgeRequest;
         private float _u;
@@ -234,6 +239,60 @@ namespace CUBE.WorldSelect
 
         public int SlotWidth => _surface.SlotWidth;
 
+        /// <summary>이 월드의 시드. 상자 추첨처럼 시드로 정하는 값을 화면 쪽에서 쓰려고 노출한다.</summary>
+        public int Seed => _terrain.Seed;
+
+        /// <summary>월드 지형(상자 같은 배치 계획을 시드에서 만들 때 쓴다).</summary>
+        public TerrainField Terrain => _terrain;
+
+        /// <summary>
+        /// 원본 지형 칸(슬롯과 함께 움직이는 기준)이 지금 보는 면 위 어디인지 구한다. 세밀한 열 (u, v)와 발 높이, 그리고 그 칸이 면의 맨 위 지면인지(onTop)를 돌려준다.
+        /// </summary>
+        public bool TryLocate(Int3 sourceCell, out int fineU, out int feet, out int fineV, out bool onTop)
+        {
+            const int Refine = DetailWorld.Refine;
+            fineU = 0;
+            fineV = 0;
+            feet = 0;
+            onTop = false;
+            if (!_terrain.Contains(sourceCell))
+            {
+                return false;
+            }
+
+            Int3 world =SlotCellMapper.SourceCellToWorldCell(_placement, sourceCell, _terrain.SlotSize);
+            Int3 face = _faceFrame.ToFaceCell(world);
+            fineU = (face.X * Refine) + (Refine / 2);
+            fineV = (face.Z * Refine) + (Refine / 2);
+            feet = face.Y * Refine;
+            onTop = false;
+            if ((uint)fineU >= _surface.Width || (uint)fineV >= _surface.Width || face.Y < 0)
+            {
+                return false;
+            }
+
+            int top = _surface.HeightAt(fineU, fineV);
+            onTop = Mathf.Abs(feet - top) <= Refine;
+            if (onTop)
+            {
+                feet = top;
+            }
+
+            return true;
+        }
+
+        /// <summary>지금 면에서 통로로 이어진 열 (u, v) 의 바닥 높이(굴 밖이면 null).</summary>
+        public int? CaveFloorAt(int fineU, int fineV)
+        {
+            return _world.Cave?.FloorAt(fineU, fineV);
+        }
+
+        /// <summary>면 위 세밀한 열 (u, v) 의 발 높이를 상세 월드 좌표로 바꾼다.</summary>
+        public Vector3 GroundPoint(int fineU, int feet, int fineV)
+        {
+            return _world.ToPosition(fineU + 0.5f, feet, fineV + 0.5f);
+        }
+
         /// <summary>면 한 변의 슬롯 수.</summary>
         public int SlotsPerSide => CubePlacement.AxisLength;
 
@@ -312,6 +371,14 @@ namespace CUBE.WorldSelect
             _silhouette.enabled = visible;
         }
 
+        /// <summary>착지하며 쌓인 낙하 피해(하트 수)를 꺼낸다. 한 번 꺼내면 비운다.</summary>
+        public int TakeFallDamage()
+        {
+            int damage = _pendingFallDamage;
+            _pendingFallDamage = 0;
+            return damage;
+        }
+
         public void Tick(float deltaTime, Keyboard keyboard)
         {
             _walkClock = 0f;
@@ -330,9 +397,10 @@ namespace CUBE.WorldSelect
         private void FollowFeet(float deltaTime)
         {
             float gap = _shownFeet - _feet;
-            if (gap > FallStartGap)
+            if (gap > FallStartGap && !_isFalling)
             {
                 _isFalling = true;
+                _fallStartFeet = _shownFeet;
             }
 
             if (_isFalling)
@@ -343,6 +411,7 @@ namespace CUBE.WorldSelect
                 {
                     _fallSpeed = 0f;
                     _isFalling = false;
+                    _pendingFallDamage += FallDamage.ForDrop(Mathf.RoundToInt(_fallStartFeet - _feet), DetailWorld.Refine);
                 }
 
                 return;
@@ -428,7 +497,7 @@ namespace CUBE.WorldSelect
         {
             float radius = StreamRadius(ViewHalfHeight);
             _world.Visible = _visible;
-            _world.Stream(_u, _v, radius, _world.Cave != null ? 48 : 24);
+            _world.Stream(_u, _v, radius, _world.Cave != null ? 48 : 24, StreamMilliseconds);
             foreach (FaceContext context in _faceContexts)
             {
                 if (context.World == _world)
@@ -445,7 +514,7 @@ namespace CUBE.WorldSelect
 
                 FaceCrossing crossing = FaceCrossing.Plan(
                     _faceFrame, context.Frame.Up, _u, _v, _surface.Width, 0f);
-                context.World.Stream(crossing.U, crossing.V, radius, 12);
+                context.World.Stream(crossing.U, crossing.V, radius, 12, StreamMilliseconds / 2f);
             }
         }
 
@@ -662,7 +731,9 @@ namespace CUBE.WorldSelect
 
         private static float StreamRadius(float viewHalfHeight)
         {
-            return ((viewHalfHeight * 2f) + 16f) * DetailWorld.Refine;
+            // 원근 카메라는 위쪽(먼 쪽)이 직교 화면보다 훨씬 멀리 보여서, 모자라면 구획 경계에서 하늘이 비친다(캡처 확인).
+            // PROVISIONAL(확정 아님): 배수 1.5.
+            return ((viewHalfHeight * 2f) + 16f) * DetailWorld.Refine * 1.5f;
         }
 
         private SpriteRenderer AddSprite(string name, Sprite sprite)
@@ -818,8 +889,10 @@ namespace CUBE.WorldSelect
                 return true;
             }
 
+            // 걸어 내려갈 수 있는 높이를 넘는 낙차는 막지 않고 떨어진다(착지 때 FollowFeet 가 낙하 피해를 센다).
             if (!_walker.TryStand(boundaryU, boundaryV, _feet, out int feet)
-                && !_walker.TryStandAtFaceBoundary(boundaryU, boundaryV, _feet, out feet))
+                && !_walker.TryStandAtFaceBoundary(boundaryU, boundaryV, _feet, out feet)
+                && !_walker.TryDrop(boundaryU, boundaryV, _feet, out feet))
             {
                 return false;
             }

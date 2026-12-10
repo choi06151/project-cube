@@ -52,5 +52,41 @@ namespace CUBE.World
                 (origin.Y * slotSize) + sourceLocal.Y,
                 (origin.Z * slotSize) + sourceLocal.Z);
         }
+
+        /// <summary>
+        /// <see cref="WorldCellToSourceCell"/> 의 반대: 원본 지형 칸이 현재 배치에서 놓인 월드 격자 칸. 슬롯과 함께 움직이는 것(상자 등)을 화면에 놓을 때 쓴다.
+        /// </summary>
+        public static Int3 SourceCellToWorldCell(CubePlacement placement, Int3 sourceCell, int slotSize)
+        {
+            if (placement == null)
+            {
+                throw new ArgumentNullException(nameof(placement));
+            }
+
+            if (slotSize < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(slotSize));
+            }
+
+            int total = slotSize * CubePlacement.AxisLength;
+            if ((uint)sourceCell.X >= total || (uint)sourceCell.Y >= total || (uint)sourceCell.Z >= total)
+            {
+                throw new ArgumentOutOfRangeException(nameof(sourceCell), $"{sourceCell} 은 월드 밖이다.");
+            }
+
+            var originalSlot = new Int3(sourceCell.X / slotSize, sourceCell.Y / slotSize, sourceCell.Z / slotSize);
+            SlotPose pose = placement.GetPose(CubePlacement.IdOf(originalSlot));
+
+            int offset = slotSize - 1;
+            var centered = new Int3(
+                (2 * (sourceCell.X % slotSize)) - offset,
+                (2 * (sourceCell.Y % slotSize)) - offset,
+                (2 * (sourceCell.Z % slotSize)) - offset);
+            Int3 worldCentered = pose.Orientation.Apply(centered);
+            return new Int3(
+                (pose.Position.X * slotSize) + ((worldCentered.X + offset) / 2),
+                (pose.Position.Y * slotSize) + ((worldCentered.Y + offset) / 2),
+                (pose.Position.Z * slotSize) + ((worldCentered.Z + offset) / 2));
+        }
     }
 }
