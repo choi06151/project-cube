@@ -21,6 +21,15 @@ namespace CUBE.Integrated
         private static readonly Vector3 PlayerStartOffset = Vector3.zero;
         private static readonly Vector3 SlimeStartOffset = new Vector3(1f, 0f, -1f).normalized * 5.3f;
         private static readonly Vector3 FlowerStartOffset = new Vector3(-1f, 0f, 1f).normalized * 7.2f;
+        // PROVISIONAL(확정 아님): 군계 적 시험 전장의 세 자리. 어느 군계 슬롯에 어떤 적이 나오는지는 아직 정해지지 않았다.
+        private static readonly Vector3[] RosterOffsets =
+        {
+            new Vector3(1f, 0f, -1f).normalized * 5.3f,
+            new Vector3(-1f, 0f, 1f).normalized * 6.5f,
+            new Vector3(-1f, 0f, 0f).normalized * 5f,
+        };
+
+        private static readonly string[] RosterNames = { "기존(슬라임·씨앗꽃)", "초원", "숲", "설원" };
         private static readonly Vector3 BranchStartOffset = new Vector3(-1f, 0f, -1f).normalized * 2f;
         private const float ArenaHalfExtent = 6f;
         private const int FlatSpotSize = 12;
@@ -50,6 +59,16 @@ namespace CUBE.Integrated
         private PlayerWeaponView _weaponView;
         private WeaponPickup _branch;
         private bool _branchInReach;
+        private int _rosterIndex;
+        private float _rosterMessage;
+        // 상자: 배치 계획은 월드 시드마다 한 번 만들고(ChestPlanner), 보이는 상자는 ChestField 가 현재 면 기준으로 관리한다.
+        private readonly ChestField _chests = new();
+        private IReadOnlyList<CUBE.Loot.ChestSpot> _plan;
+        private Texture2D _chestSheet;
+        private CUBE.Loot.ChestOpener _opener;
+        private int _openerSeed;
+        private ChestActor _revealChest;
+        private string _revealName = string.Empty;
 
         /// <summary>모은 아이템 목록. 아이템을 먹는 코드가 <c>Items.Add(id)</c> 로 넣으면 좌측 누적 줄에 나타난다.</summary>
         public CUBE.Inventory.CollectedItems Items { get; } = new();
@@ -103,6 +122,11 @@ namespace CUBE.Integrated
             {
                 Enter(explorer, _playerHealth != null);
             }
+            else
+            {
+                // 같은 탐험자가 새 면으로 옮겨 갔다: 상자 자리를 새 면 좌표로 다시 옮긴다.
+                _chests.Enter(explorer, transform, _chestSheet, _plan, _opener);
+            }
         }
 
         private void Enter(SlotExplorer explorer, bool keepState)
@@ -137,9 +161,10 @@ namespace CUBE.Integrated
             _branch.Configure(_branchSprite);
             _branch.transform.position = _arenaCenter + BranchStartOffset;
 
-            CreateEnemy<SlimeActor>("PlainsSlime", _arenaCenter + SlimeStartOffset, _slimeSheet, _slimeFlashSheet, false, false);
-            CreateEnemy<FlowerActor>("PlainsSeedFlower", _arenaCenter + FlowerStartOffset, _flowerSheet, _flowerFlashSheet, true, true);
+            CreateRoster();
             ResetCombat(keepState);
+            // 상자는 전투 준비가 끝난 뒤에 놓는다: 여기서 오류가 나도 체력·플레이어가 이미 있어 매 프레임 예외가 쏟아지지 않는다.
+            SetUpChests(explorer);
         }
 
         public void TickSlot(SlotExplorer explorer, Camera camera, float deltaTime)
@@ -156,6 +181,13 @@ namespace CUBE.Integrated
                 return;
             }
 
+            if (keyboard != null && keyboard.bKey.wasPressedThisFrame)
+            {
+                CycleRoster();
+                ResetCombat(true);
+            }
+
+            _rosterMessage = Mathf.Max(0f, _rosterMessage - deltaTime);
             PlayerInput input = ReadInput(keyboard, Mouse.current, _player.Position);
             _player.Tick(input, deltaTime, explorer, camera);
             Vector3 position = _player.Position;
@@ -164,7 +196,10 @@ namespace CUBE.Integrated
             if (keyboard != null && keyboard.fKey.wasPressedThisFrame)
             {
                 TryPickUp();
+                TryOpenChest();
             }
+
+            _chests.Tick(deltaTime, camera, _player.Position, _playerHealth.IsDead);
 
             bool swinging = _player.Motion.Action == PlayerAction.Attack;
             if (swinging && !_wasSwinging)
@@ -223,6 +258,9 @@ namespace CUBE.Integrated
                 Destroy(_branch.gameObject);
             }
 
+            _chests.Clear();
+            _revealChest = null;
+
             if (_player != null)
             {
                 _player.Dispose();
@@ -233,6 +271,57 @@ namespace CUBE.Integrated
             _player = null;
             _branch = null;
             _weaponView = null;
+        }
+
+        // ── 시험 전장의 적 묶음: B 로 기존 → 초원 → 숲 → 설원 순으로 바꾼다. ──
+        private void CreateRoster()
+        {
+            if (_rosterIndex == 0)
+            {
+                CreateEnemy<SlimeActor>("PlainsSlime", _arenaCenter + SlimeStartOffset, _slimeSheet, _slimeFlashSheet, false, false);
+                CreateEnemy<FlowerActor>("PlainsSeedFlower", _arenaCenter + FlowerStartOffset, _flowerSheet, _flowerFlashSheet, true, true);
+                return;
+            }
+
+            BiomeEnemySpec[] roster = BiomeEnemySpec.Rosters[_rosterIndex - 1];
+            for (int i = 0; i < roster.Length; i++)
+            {
+                CreateBiomeEnemy(roster[i], _arenaCenter + RosterOffsets[i]);
+            }
+        }
+
+        private void CycleRoster()
+        {
+            foreach (EnemyActor enemy in _enemies)
+            {
+                Destroy(enemy.gameObject);
+            }
+
+            _enemies.Clear();
+            _rosterIndex = (_rosterIndex + 1) % (BiomeEnemySpec.Rosters.Length + 1);
+            _rosterMessage = 2.5f;
+            CreateRoster();
+        }
+
+        private void CreateBiomeEnemy(BiomeEnemySpec spec, Vector3 position)
+        {
+            Texture2D sheet = Resources.Load<Texture2D>($"Enemies/{spec.Slug}");
+            if (sheet == null)
+            {
+                return;
+            }
+
+            var root = new GameObject(spec.Slug);
+            root.transform.SetParent(transform, false);
+            root.transform.position = position;
+            var appearanceObject = new GameObject("Look2D");
+            appearanceObject.transform.SetParent(root.transform, false);
+            BiomeEnemyAppearance appearance = appearanceObject.AddComponent<BiomeEnemyAppearance>();
+            appearance.Configure(sheet, _shadowTexture, _arrowHeadTexture, _arrowShaftTexture);
+            BiomeEnemyActor enemy = root.AddComponent<BiomeEnemyActor>();
+            enemy.Apply(spec);
+            enemy.Configure(appearance, spec.Ranged ? _seedTexture : null, spec.Ranged ? _shadowTexture : null);
+            _enemies.Add(enemy);
         }
 
         private void CreateEnemy<T>(string name, Vector3 position, Texture2D sheet, Texture2D flashSheet, bool walks, bool ranged)
@@ -427,6 +516,53 @@ namespace CUBE.Integrated
             }
         }
 
+        // ── 보물상자: 자리는 ChestPlanner(지상 + 던전 방), 열기 결과는 ChestOpener 가 확정하고, 화면은 ChestActor 가 보여 준다. ──
+        private void SetUpChests(SlotExplorer explorer)
+        {
+            _chestSheet = Resources.Load<Texture2D>($"Chest/{TestLootData.BiomeId}");
+            if (_chestSheet == null)
+            {
+                return;
+            }
+
+            // 월드 시드가 바뀌면(새 게임) 배치 계획·열림 기록·추첨을 새로 시작한다. 보유 목록은 Items 를 그대로 쓴다.
+            if (_opener == null || _openerSeed != explorer.Seed || _plan == null)
+            {
+                _openerSeed = explorer.Seed;
+                _opener = new CUBE.Loot.ChestOpener(TestLootData.Catalog, _openerSeed, Items);
+                _plan = CUBE.Loot.ChestPlanner.Plan(explorer.Terrain);
+            }
+
+            _chests.Enter(explorer, transform, _chestSheet, _plan, _opener);
+        }
+
+        private void TryOpenChest()
+        {
+            ChestField.Entry entry = _chests.Reachable;
+            if (entry == null)
+            {
+                return;
+            }
+
+            // PROVISIONAL(확정 아님): 상자 그림·아이템 목록이 초원뿐이라 군계 구분 없이 초원 목록에서 뽑는다.
+            CUBE.Loot.ChestOpenResult result = _opener.Open(entry.Spot.Id, TestLootData.BiomeId);
+            if (result.Status == CUBE.Loot.ChestOpenStatus.AlreadyOpened)
+            {
+                return;
+            }
+
+            _revealChest = entry.Actor;
+            if (result.Item == null)
+            {
+                _revealName = string.Empty;
+                entry.Actor.BeginOpen(null);
+                return;
+            }
+
+            _revealName = $"{TestLootData.NameOf(result.Item.Id)} 획득!";
+            entry.Actor.BeginOpen(Resources.Load<Texture2D>($"Items/{result.Item.Id}"));
+        }
+
         private void DamagePlayer()
         {
             if (!_playerHealth.TryDamage(1))
@@ -468,6 +604,21 @@ namespace CUBE.Integrated
             if (_branchInReach && _branch != null && _branch.Available)
             {
                 InteractPrompt.Draw(Camera.main, _branch.transform.position, "F - 나뭇가지 장착");
+            }
+
+            if (_rosterMessage > 0f && _player != null)
+            {
+                InteractPrompt.Draw(Camera.main, _player.Position + Vector3.up * 2.2f, $"B - 적 묶음: {RosterNames[_rosterIndex]}");
+            }
+
+            if (_chests.Reachable != null)
+            {
+                InteractPrompt.Draw(Camera.main, _chests.Reachable.Actor.GroundPosition + Vector3.up * 0.4f, "F - 보물상자 열기");
+            }
+
+            if (_revealChest != null && _revealChest.RevealRemaining > 0f && _revealName.Length > 0)
+            {
+                InteractPrompt.Draw(Camera.main, _revealChest.IconWorldPosition, _revealName);
             }
 
             // 디렉터 요청(2026-12-10): 좌측 안내·수치 글자는 지웠다. 쓰러졌을 때 R 안내만 남긴다.
