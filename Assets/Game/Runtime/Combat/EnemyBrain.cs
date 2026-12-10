@@ -42,6 +42,9 @@ namespace CUBE.Combat
 
         public EnemyStats Stats { get; }
 
+        /// <summary>피격 넉백·스쿼시. 외형이 <see cref="HitReaction.ScaleY"/>·<see cref="HitReaction.ScaleXZ"/> 를 읽어 그린다.</summary>
+        public HitReaction Reaction { get; } = new();
+
         public Health Health { get; }
 
         /// <summary>공격 판정 구간의 길이(초). 외형이 궤적 안의 위치를 알 때 쓴다.</summary>
@@ -79,6 +82,11 @@ namespace CUBE.Combat
                 PhaseTime += deltaTime;
                 return;
             }
+
+            // 넉백은 몸 전체를 옮긴다. 도약 중이면 궤적의 시작점도 같이 옮겨, 공격 모양과 끝나는 시점은 그대로다.
+            CombatVector pushed = Reaction.Advance(deltaTime);
+            Position += pushed;
+            _attackOrigin += pushed;
 
             float remaining = deltaTime;
 
@@ -188,8 +196,11 @@ namespace CUBE.Combat
                 Math.Max(center.Z - halfExtent, Math.Min(center.Z + halfExtent, Position.Z)));
         }
 
-        /// <summary>피해를 적용했으면 true. 살아 있으면 단계·방향·타이밍을 바꾸지 않는다.</summary>
-        public bool TakeDamage(int amount)
+        /// <summary>
+        /// 피해를 적용했으면 true. 살아 있으면 단계·방향·타이밍을 바꾸지 않는다.
+        /// <paramref name="attacker"/> 를 주면 그 반대쪽으로 밀리고 찌그러진다(<see cref="Reaction"/>). 치명타는 제자리에서 부서진다.
+        /// </summary>
+        public bool TakeDamage(int amount, CombatVector? attacker = null)
         {
             if (!Health.TryDamage(amount))
             {
@@ -203,6 +214,13 @@ namespace CUBE.Combat
                 _hasSweep = false;
                 Height = 0f;
                 _movement.Reset();
+                Reaction.Clear();
+            }
+            else if (attacker.HasValue)
+            {
+                Reaction.Trigger(
+                    Position - attacker.Value, Stats.KnockbackDistance, Stats.KnockbackSeconds,
+                    Stats.SquashAmount, Stats.SquashSeconds);
             }
 
             return true;

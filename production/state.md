@@ -398,3 +398,87 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - Notion 현황(비공개 초안): https://app.notion.com/p/431e0826c84c812db9d3f6da5403e456?pvs=204
 - 디렉터 재수정: 위 바닥 착지 버전을 대체했다. 이제 피격 지점에서 한 번 팡 터지고, 3px 사각 조각들이 피격 방향의 반대로 흩어져 날아가며 투명해진다. `hitSide` 기본값 1은 오른쪽 피격→왼쪽 비산, -1은 반대다. 현재 시트 46프레임/1.5초. PixelFX 검사 PASS(경고 0), contact sheet 확인. Unity 및 실제 적 스프라이트 적용 미검증.
 - 디렉터 최종 방향 수정: 공중에서 사라지던 비산을 대체했다. 사각 조각은 피격 반대쪽으로 튄 뒤 중력으로 바닥에 떨어지고, 닿으면 멈춘다. 그대로 0.24초 머문 뒤 0.78초 동안 사라진다. 현재 64프레임/2.1초. PixelFX 검사 PASS(경고 0), contact sheet 확인. Unity 및 실제 적 스프라이트 적용 미검증.
+
+## 32. 둥근 몸체 반지름 보정 (2026-12-10)
+- 변경: `TerrainField.EdgeRadius` = `MaxRelief` + 슬롯의 15%(PROVISIONAL, 현재 51). 등고면 반지름이 `EdgeRadius - 깊이`라서 지면 깊이만큼 더해야 보이는 곡률이 남는다. 문서 주석 갱신.
+- 로직: `verify-logic` PASS 239/239 (`production/evidence/20261210-092933-logic-rounded-green2`). 동굴 테스트 포함 전부 통과.
+- Unity 수치 확인(eval): 모서리 중간(z=198)은 완만히 이어짐. 꼭짓점 근처(z=20)는 모서리 두 개가 겹쳐 급경사가 남음 → 꼭짓점 단계 과제.
+- `verify.ps1 -Batch`: FAIL 종료 1, `unity-tests` 가 복사본 동기화 실패(robocopy exit 11)로 실행 전 중단. 테스트 결과 아님. 재시도 필요.
+- 미검증: 모서리 줌 화면 캡처, 콘솔 오류 비교. 다음: 활성면 전환 + 카메라 기울기(2단계).
+
+## 33. Shared enemy disintegration template (2026-12-10)
+
+- PixelDisintegration ignores source RGB and samples alpha silhouette only; shared provisional fragment color is (0.71, 0.71, 0.70). Existing 2D sprite and 3D slime callers use 1/14 world-unit fragments and shared timing/physics. PixelFX candidate is fixed to 3px squares and neutral gray.
+- View compile PASS (errors=0); PixelFX check PASS (1 effect, 0 fail, 0 warnings); refreshed contact sheet opened. Unity MCP instance count=0, so in-game visual and console checks are unverified.
+- Notion page: https://app.notion.com/p/432e0826c84c819c8405f5930e8f18cc. Recheck by connecting Unity and capturing deaths for two enemies with different shapes/colors, plus console before/after comparison.
+
+## 22. 적 공통 연출: 소멸(도트 분해) + 피격 게임필 (디렉터 요청 2026-12-10)
+- **소멸 VFX**: 몸이 2칸 도트 조각으로 양자화(흰 번쩍임) → 위쪽부터 풀려 떨어짐 → 땅에 쌓임 → 칸 단위로 작아지며 가루가 되어 사라짐. 공통 `PixelDisintegration`(뷰), 2D 시트(`SpriteSheetAppearance`)와 3D 슬라임(`SlimeAppearance`, 14×11 도트 비트맵)이 같은 효과를 쓴다. 시간은 "죽은 뒤 경과 시간"의 닫힌 식. 새 적 외형은 비트맵만 넘기면 된다.
+- **피격 게임필**: 넉백 + 스쿼시 + 하얀 번쩍임(기존 `HitFlashRemaining`). 계산은 순수 `HitReaction`(Game/Runtime/Combat), 수치는 `EnemyStats`(`KnockbackDistance` 0.5, `KnockbackSeconds` 0.18, `SquashAmount` 0.3, `SquashSeconds` 0.3 — PROVISIONAL). `EnemyBrain.TakeDamage(amount, attacker)` 가 공격자 반대쪽으로 민다(위치를 안 주면 밀림·스쿼시 없음, 치명타는 제자리에서 분해). 도약 중에는 궤적 시작점을 같이 옮겨 공격 시간은 그대로. 호출 3곳(`CombatArena`, `DetailCombat`, `IntegratedCombatController`)이 플레이어 위치를 넘긴다.
+- 검증: 빨강 `production/evidence/20261210-094243-logic-hitreaction-red`(컴파일 실패). 초록은 **전투 소스만 따로 컴파일**한 dotnet 실행 54/54(HitReaction 17 + EnemyBrain·RangedEnemy 기존 전부). 전체 `verify-logic`/`verify.ps1 -Batch` 는 못 돌림: 다른 세션이 편집 중인 `CaveNetwork.cs(436)`/`CaveRoom` 컴파일 오류로 막힘(내 변경 아님). `-Batch` 1회는 Unity ILPP 설정 단계에서 실패(`20261210-093054-project`, 테스트 실패 아님), 재실행은 중단됨.
+- 시각 확인 **미검증**: Unity MCP 연결 없음(7800 거부). 분해 타이밍·조각 색(읽기 불가 텍스처 경로의 색공간), 스쿼시 발 기준(`FeetBelowPivot` 0.45 가정), 3D 슬라임 모양을 Play 로 봐야 한다. 재검증: `SlimeCombatTestScene` Play → 슬라임·꽃을 때려 보기 → 캡처.
+- 남은 것: 무기별 넉백 세기, 플레이어 소멸/피격에 같은 효과 적용 여부(디렉터), 소멸 사운드.
+
+## 34. 둥근 모서리 이동 재조사 — 중단 시점 (2026-12-10)
+- 디렉터 요청: 모서리 경계에서 팟 하며 다른 위치로 옮겨지는 느낌을 없애고, 언덕을 걸어 내려가듯 이어야 한다. 기존 §31의 같은 `SlotExplorer` 내 면 교체 방식만으로는 완료되지 않았다.
+- 새 진단: 경계 양쪽 `FaceWalker`가 설 수 있는 좌표를 함께 조사하는 로직 테스트를 임시로 추가했다. 둥근 큐브 경계 띠에서는 현재 평면 복셀 열만으로 교차 지점에서 설 수 있는 곳을 찾지 못했다. 곡면 지형을 재샘플링하는 시험 구현에서는 유효한 위치가 생겼으나, 보행 높이 차가 최대 6 상세 블록으로 남았다.
+- 시험 구현은 같은 3D 복셀 조회와 회전·산·동굴 기준을 보존하지 못했다. 검증에서 기존 테스트 27건이 실패하여 구현 및 임시 테스트 코드를 되돌렸다. 현재 런타임 동작은 이 재조사로 수정되지 않았다.
+- 검증 증거: 기준 로직 PASS 260/260 `production/evidence/20261210-095039-logic-rounded-edge-current`; 진단 테스트에서 경계 지지 좌표 0건 `production/evidence/20261210-095559-logic-rounded-edge-walk-ground-red`; 곡면 재샘플링 실험 FAIL 27/261 `production/evidence/20261210-100149-logic-rounded-edge-walk-ground-green2`; 후속 높이차 검사 FAIL 3/261, 최대 차이 6 상세 블록 `production/evidence/20261210-100247-logic-rounded-edge-walk-ground-green3`.
+- 현재 Unity MCP 인스턴스는 0개라 실제 플레이 화면·콘솔을 이 세션에서 검증하지 못했다. 원본 에디터 프로세스는 열려 있으나 자동 조작 연결이 없다.
+- 다음 단계: `DetailSurface`의 평면 `FaceWalker`를 곡면 지지 샘플러와 함께 쓰도록 설계하고, 양쪽 면의 경계 높이·법선·월드 위치를 동일 복셀 기준으로 맞춘다. 계산 테스트에서는 12개 모서리, 슬롯 회전, 산, 동굴을 포함해 기존 계약을 유지한다. 그 뒤 `SlotExplorer`가 이웃 면으로 옮기는 대신 동일한 곡면을 따라 좌표를 연속 진행하도록 연결하고, Unity 실제 플레이 캡처로 모서리 걷기와 카메라를 확인한다. Unity 연결 후 `verify.ps1 -Batch`, 콘솔 비교, state 및 Notion 갱신을 수행한다.
+- Notion 미반영: 구현 미완료라 기능 현황 페이지 갱신을 보류했다. 완료 시 기존 §27 모서리 페이지를 갱신한다.
+- **§34 해결 (2026-12-10 후속)**: 진짜 원인은 "열 높이 투영"이었다. 면의 복셀 열 높이(`HeightAt`)는 둥근 몸체를 평면에 투영한 값이라 모서리 둥근 띠(반지름 `EdgeRadius`×refine = 102블록)에서 급락한다(가장자리 열이 0~수백 블록 낮음). 반면 렌더링 지면은 `GroundPoint`로 이미 양쪽 면이 같은 곡면점에 놓여 이어져 있다. 걷기 판정(낙차 6칸)만 투영된 열을 봐서 막히거나 엉뚱한 곳으로 옮겨졌다. 이전 세션의 "경계 지지 0건 / 높이차 6" 진단은 이 때문이다.
+  - 수정: 둥근 띠 안에서 띠 안으로 걷는 동안 `_feet = HeightAt(열)`(지면 위 오프셋 0 = 렌더링 곡면 위)로 단차 판정 없이 걷는다(`SlotExplorer.TryMoveTo`; 나무 기둥·바위 능선(`RockHeight` 초과)은 막음). 띠 밖에서 들어올 때·나갈 때는 기존 평면 `FaceWalker` 규칙 그대로. 면 넘김은 `EdgeHandoff.TryResolve`가 도착 열의 같은 곡면점에 선다(월드 위치 연속). 새: `EdgeHandoff.cs`, `DetailSurface.EdgeBand/IsInEdgeBand`.
+  - 부수 버그 수정: 중심이 경계(`u=면 너비`)에 닿으면 `StandingSlotId`가 칸 범위를 벗어나 OnGUI 예외(콘솔 2000건) → 마지막 열로 제한.
+  - 로직 TDD: 빨강 `production/evidence/20261210-100621-logic-edge-handoff`(이전 접근, 65/146 설 수 없음) → 방향 전환 뒤 초록 PASS 262/262 `production/evidence/*-logic-edge-band`, 최종 `*-logic-edge-walk-final`. 새 필수 테스트 2건(`tools/required-tests.txt`): 12개 모서리×3시드×4지점 넘김 전후 월드 위치 차이 <1블록, 띠 범위.
+  - 뷰 컴파일 PASS errors=0. **Unity 플레이 확인(MCP 연결, projectPath 일치)**: `production/evidence/20261210-edge-walk/` 05(띠 안 곡면 위 보행)·06(면 전환 직후, 분홍 큐브·지형 그대로 이어짐, HUD East face)·07(동쪽 면 안쪽)·08. 위→동 `Focus` (187.08,187.08,-44.75) 전환 전후 동일, 동→위 되돌아감도 동일. 콘솔 오류 0(수정 후).
+  - 한계/미검증: (1) 띠 밖→띠 진입이 암석 단차에서 막힐 수 있다(예: u=109에서 정지, 기존 평면 규칙이 거부하는 절벽 — 우회하면 통과). 진입이 너무 자주 막히면 띠 진입 완화 필요(디렉터 판단). (2) 띠 안 걷기는 지면 위 오프셋 0이라 동굴·낮은 천장은 띠 안에서 무시됨. (3) 띠 안 월드 이동 속도는 모서리에 갈수록 최대 절반(투영 압축). (4) 꼭짓점 두 축 동시 이동, 아랫면, Q/E 공전 중 전환, 전투·체력 상호작용은 미확인. (5) 입력은 `simulate_key` 대신 `eval`로 `WalkWorld`를 호출해 재현했다(프레임별 실제 키 입력 아님). (6) `verify.ps1 -Batch` 결과는 아래 별도 기록.
+- **§34 후속: 모서리 띠 렌더링 깨짐 수정 (디렉터 지적 2026-12-10)**: 띠 안을 걸을 수 있게 되자 가늘고 긴 판·떠 있는 조각·구멍이 보였다(캡처 `production/evidence/20261210-edge-walk/09-band-grass.png`). 원인은 §34와 같은 열 높이 투영: `DetailWorld.AddColumn`이 복셀 높이 차(수백 블록)만큼 옆벽을 쌓고, 높이 0인 가장자리 열은 아예 안 그렸다. 수정: 띠 안 열은 `AddBandColumn`으로 곡면 지면 위에 윗면을 놓고 옆벽은 이웃과의 실제 곡면 높이 차(`DetailSurface.GroundDrop`, 최대 8칸)만 그린다. 열 간격 압축으로 윗면이 겹쳐 생기는 줄무늬는 `GroundSpacing`으로 윗면 크기를 줄여 해결. `WorldPosition`은 면 끝을 넘는 장식 좌표를 면 경계로 붙인다(수정 전 장식 예외로 청크가 안 만들어져 화면이 비었음). 수정 후 캡처 12·13·15, 콘솔 오류 0. PROVISIONAL: `BandWallDepth` 8, `BandSeamWall` 2.
+  - `verify.ps1 -Batch` 1회차(`20261210-103012-project`)는 FAIL 261/262: 새 `EdgeHandoff` 테스트가 면 지형을 24개 만들어 180초 시간 초과(로직 실패 아님). 면 6개 재사용·시드 2개로 줄여 logic 262/262 재통과. 그 뒤 렌더 수정 포함 `-Batch` 재실행 결과는 아래/보고 참조.
+- **§34 후속2: 일반 지면 구멍 수정 (디렉터 지적 2026-12-10, 캡처 = 하늘색 뚫림)**: 띠 밖 열에서도 윗면은 곡면 지면(연속 높이)에, 옆벽은 정수 복셀 높이 차로 그려 둘이 어긋났다. 측정(eval): 띠 밖 샘플 열의 약 1/3이 이웃과의 곡면 높이 차(`GroundDrop`)보다 벽이 모자라고 최대 7블록 빔. 수정: `DetailWorld.AddMissingWalls`가 모자란 만큼 옆면을 더 그린다(최대 `BandWallDepth` 8). 최악 지점 캡처 `production/evidence/20261210-edge-walk/18-worst-spot-fixed.png` 열어 확인, 콘솔 오류 0, 뷰 컴파일 PASS. 이 수정은 진행 중이던 `verify.ps1 -Batch` 2회차(복사본은 수정 전 소스, 로직 테스트 무관)에는 포함되지 않아 뷰 코드라 EditMode 테스트 대상 밖이다. 동굴 열·나무 줄기 근처 벽, 큰 슬롯 경계는 미확인.
+- **§34 Unity 배치 결과**: `verify.ps1 -Batch` 종료 0, total=262 passed=262 failed=0 skipped=0 inconclusive=0, `production/evidence/20261210-104953-project/results.xml`(띠 렌더·`WorldPosition` 수정 포함, `AddMissingWalls` 수정 전 소스). 앞의 시간 초과 FAIL(`20261210-103012-project`) 증거는 보존.
+- **슬라임 도트 교체 (디렉터 요청 2026-12-10, 레퍼런스 = 반투명 젤리 도트, 모든 엔티티 방향)**: `Assets/03.Art/Slime/slime_sheet.png`·`slime_sheet_flash.png` 를 젤리 슬라임으로 교체(같은 672×224, 칸 56px·12자세·4방향이라 코드·메타 변경 없음). 생성기 `production/art-candidates/slime/gen/slime_jelly_gen.lua`, 3배 미리보기 `production/art-candidates/slime/sheet-jelly-x3.png`, 옛 큐브형 시트 백업 `production/art-candidates/slime/prev-cube/`. 스쿼시 발 기준 `FeetBelowPivot` 을 추정 0.45 → 실측 6/28 로 수정. **Unity 화면 미확인**(MCP 연결 없음). 씨앗꽃·플레이어는 아직 옛 도트. 레퍼런스의 큰 초록 글로우는 굽지 않음(디렉터 확인 필요).
+
+## 29. 개미굴 구조로 교체 (디렉터 결정 2026-12-10: 면마다 랜덤 개수, 방 종류 확장성, 지하 던전 별도)
+- 28절의 "노드 격자 + 신장 트리"는 **던전 구역(큐브 가운데 정육면체, 월드의 35%)** 으로만 남고, 바깥은 **면마다 개미굴 1~2개**(시드로 개수·위치 랜덤, 되는 자리에서 최대 80번 시도)로 바뀌었다. 확장(개수·다양성)은 이 구조를 개발한 뒤로 미룸(디렉터).
+- 개미굴: 입구 → 지그재그 경사 줄기(가로 2칸에 1칸, 폭 5·높이 5) → 꺾이는 곳(착지)마다 평평한 통로 → 바닥이 평평한 타원 방. 얕은 착지 = 식량 창고, 중간 = 육아방(착지 하나는 쓰레기 방), 가장 깊은 착지 = 여왕방(굴마다 1개). 가장 깊은 방 가장자리에서 던전 구역 가장 가까운 노드로 연결 통로(걷기 보장 없음). 굴끼리는 겹치면 그 자리를 버리고 바닥 칸을 보호해 서로 구멍을 내지 않는다.
+- 방 종류 확장: `CaveRoomKind`(Dungeon, FoodStore, Nursery, Queen, Waste)에 한 줄 + `CaveRoomSpec` 표에 한 행. `CaveRoom` 은 Kind·ColonyId 를 갖는다(`CaveEntrances` 순서 = ColonyId). 던전 구역 방은 Kind=Dungeon, ColonyId=-1. 이후 다른 방 종류(유적·광산 등)는 같은 표로 추가한다.
+- 변경 파일: `CaveNetwork.cs`(재작성), `CaveRoomKind.cs`·`CaveRoomSpec.cs`(새), `CaveRoom.cs`, `CaveNetworkTests.cs`(방 테스트 교체 + 방 종류 표 + **입구→여왕방 걷기 테스트**), `TerrainField.cs`(`CaveNetwork` 생성자에 `DepthOf` 전달 한 줄: 둥근 모서리 반영), `tools/required-tests.txt`(방 테스트 이름 변경).
+- 검증: 빨강(컴파일 실패) `production/evidence/20261210-094245-logic-antcave-red` → 걷기 테스트가 막힘(1차: 다른 굴의 연결 통로가 바닥을 갈라 구멍) → 수정 후 logic 260/260 `20261210-095022-logic-antcave3` → Unity `verify.ps1 -Batch` 종료 0 total=260 passed=260 failed=0 `20261210-095126-project`. view-compile PASS.
+- 슬롯 88 측정(시드 12345/7/2024/99): 개미굴 10/10/7/10(면마다 1~2), 입구→여왕방 걷기 가능 전부(10/10, 7/7, 10/10, 10/10), 생성 40~84ms, 방 76~99개(던전 22~27). 그림: `production/evidence/20261210-ant-colony/colony0-projection.svg`(굴 0번 옆 투영), `cut-12345-slot88.png`(단면 평면은 굴을 거의 안 지나가 증거로는 약함).
+- 걷기 규칙(테스트·`FaceWalker` 와 같은 기준): 오르막 1칸, 낙차 3칸, 머리 위 1칸 비움. 이 보장은 "그 굴의 입구 면 중력"에서만이고, 던전 구역으로 가는 연결 통로와 던전 구역 안은 보장 없음.
+- 옛 테스트 변경: 굴 비율 상한/하한은 슬롯 40에서 0.05~0.35 유지(통과), 방 개수 범위 6~400.
+- PROVISIONAL(`CaveNetwork`·`CaveRoomSpec` 상단): 던전 구역 35%·던전 방 30%, 통로 폭 5·높이 5, 경사 1:2, 한 단 높이 max(5, 노드간격/2)(=11), 가지 길이 14~14+간격, 방 반지름/높이 표, 입구 평평함 허용 ±3(첫 8칸), 굴당 최대 착지 8, 면당 굴 1~2.
+- 미검증: **Unity 화면에서 굴 모습**(확대 화면 `DetailWorld`·`CaveMap` 이 새 굴을 알아보기 좋게 그리는지, 입구가 겉에서 잘 보이는지), 사람 손 걷기·카메라, 던전 구역 방 내용물, 면당 굴 개수가 실제 슬롯 88 확대 화면에서 너무 많거나 적은지.
+- 남은 것: 던전 구역을 "지하 던전"답게(복도·문·방 종류) 별도 생성기로 키우기, 방 종류 늘리기(유적·광산 등), 굴 개수·다양성 확장, 코어 입구와의 연결(PRD).
+- **씨앗꽃 도트 교체 (디렉터 요청 2026-12-10, 슬라임과 같은 젤리 결)**: `Assets/03.Art/Flower/flower_sheet.png`·`flower_sheet_flash.png` 교체(크기·칸 배치 동일, 코드·메타 변경 없음). 색 있는 짙은 외곽선, 꽃잎·얼굴 하이라이트와 반짝임, 점 눈. 생성기 `production/art-candidates/flower/gen/flower_jelly_gen.lua`, 미리보기 `production/art-candidates/flower/sheet-jelly-x3.png`, 옛 시트 백업 `production/art-candidates/flower/prev-flat/`. 씨앗(`seed.png`)은 그대로. **Unity 화면 미확인.** 남은 엔티티: 플레이어.
+- **플레이어 젤리 결 후처리 (디렉터 요청 2026-12-10)**: 시트가 35열×4방향 손 애니메이션이고 무기 손 위치(`PlayerWeaponView`)가 시트 좌표에 묶여 있어, 다시 그리지 않고 **색만** 바꿨다(모양·위치 불변): 외곽선을 닿은 면의 색조(크림 면 → 짙은 자주, 파란 면 → 짙은 남색)로, 머리 같은 큰 밝은 면에 위쪽 왼쪽 광택·반짝임과 아래쪽 안쪽 번지는 빛 추가. `Assets/03.Art/Player/player_sheet_chickxel.png` 교체, 스크립트 `production/art-candidates/player/gen/player_jelly_pass.lua`, 전후 비교 `production/art-candidates/player/jelly-before-after-x4.png`, 원본 백업 `production/art-candidates/player/prev-chickxel/`. 변화는 은은하다. 슬라임·꽃만큼 젤리 느낌을 내려면 캐릭터를 새로 그려야 한다(무기 손 위치 재측정 필요, 디렉터 결정). **Unity 화면 미확인.**
+
+## 23. 보물상자 도트 (디렉터 요청 2026-12-10, 아이템 획득용, 레퍼런스 = 마법진·섬광·초록 돔·빛기둥이 터지며 열리는 상자)
+- 에셋: `Assets/03.Art/Chest/chest_sheet.png`(64px 칸 × 18열 한 줄, 정면만). 열 0~3 대기(뚜껑 위로 지나가는 반짝임·자물쇠 보석 맥동), 4~15 열림(흔들림 → 지면 마법진 → 흰 섬광 → 뚜껑이 젖혀지며 빛기둥·돔·반짝임 → 잦아듦), 16~17 열린 뒤 대기. 발 밑 줄 54(피벗 아래 10px), 28px = 1m. 젤리 결(색 있는 외곽선·3~4단 명암·광택).
+- 생성기 `production/art-candidates/chest/gen/chest_gen.lua`, 3배 미리보기 `production/art-candidates/chest/sheet-x3.png`.
+- **게임에는 연결하지 않았다**(코드·씬 변경 없음, 후보). 열기 입력(E 줍기와 같게?)·열리는 시간·상자 한 번만 열림·아이템 나오는 규칙은 디렉터 결정 대기. Unity 화면 미확인.
+
+## 24. 체력 하트 도트 (디렉터 요청 2026-12-10, 좌측 상단 HP UI 전용)
+- 에셋: `Assets/03.Art/UI/heart_sheet.png`(54×16, 칸 18×16 × 3열): 0 꽉 찬 하트, 1 빈 하트, 2 피격 번쩍임(흰색). 젤리 결(짙은 색 외곽선·3~4단 명암·왼쪽 위 광택). 생성기 `production/art-candidates/heart/gen/heart_gen.lua`, 미리보기 `production/art-candidates/heart/preview-x10.png`.
+- **HUD 에는 연결하지 않았다**(현재 HUD 는 `OnGUI` 글자). 연결 시 Point·무압축·PPU 100 이하 정수 배율(3~4배) 권장. 플레이어 체력 5 라 하트 5칸. 반 칸·회복 반짝임·잃을 때 효과는 필요하면 추가. Unity 화면 미확인.
+- 24 추가 (2026-12-10, 디렉터 "0.5 데미지 전용 반칸 하트"): `heart_sheet.png` 를 72×16 으로 늘려 **열 3 = 반 칸 하트**(왼쪽 반 꽉 참, 오른쪽 반 빔) 추가. 열 0~2 는 그대로라 기존 참조 불변. 미리보기 `production/art-candidates/heart/preview-x10.png`(HP 2.5/5 줄 포함). 체력이 0.5 단위가 되면 `Health`(지금 정수)와 HUD 규칙을 함께 바꿔야 한다(디렉터 결정). HUD 미연결.
+- 24 추가 (2026-12-10, "하트 UI 좌측 상단 / 하트 5개"): **HUD 연결함.** 시트는 `Assets/03.Art/Resources/UI/heart_sheet.png`(Resources 로 이동)이고 `Assets/02.Scripts/Combat/HeartHud.cs`가 `PlayerHealth.Current/Max`(5)로 그린다. 호출처 3곳(`CombatArena.OnGUI`, `DetailCombat.DrawGui`, `IntegratedCombatController.OnGUI`)에서 기존 글자 상자를 `HeartHud.Height`만큼 내렸다. 배율(화면높이/360 정수)·여백(TopMargin 56)은 PROVISIONAL. 하트 API 는 float 라 0.5 지원, `Health` 는 아직 정수.
+  증거 `production/evidence/20261210-heart-hud/`(Play, 슬롯 6 진입은 eval 리플렉션으로 `EnterSlot` 호출 — simulate_pointer 클릭은 진입 안 됨). 알려진 문제: 하트가 설계색보다 어둡게 보임(샘플 126,41,67 vs 240,66,102, 원인 미확인 — IMGUI 색공간 추정). TopMargin 56 으로 올린 뒤 재캡처는 아직 안 했음(미검증). `verify.ps1 -Batch`는 이번 변경 후 재실행하지 않음(이전 시도는 ILPP 환경 오류).
+
+## 25. 상호작용 안내·아웃라인, 좌측 글자 제거 (2026-12-10, 디렉터 요청)
+- 좌측 상단 안내·수치 글자 제거(`WorldSelectHud` 슬롯 안 두 줄, `IntegratedCombatController`/`DetailCombat` 디버그 상자). "DOWN - press R"만 남김. `HeartHud.TopMargin` 12.
+- 새 `Combat/InteractPrompt.cs`: 물건 오른쪽 옆에 "F - 나뭇가지 장착" 형식 안내(IMGUI, 한글). `WeaponPickup.SetHighlighted`: 흰 실루엣 8방향 복제로 1px 노란 아웃라인(런타임 생성, 가까울 때만). 연결: `IntegratedCombatController`(F, 새로 추가), `DetailCombat`(F), `CombatArena`(E). 보물상자는 아직 장면에 없어 "F - 보물상자 열기"는 상자를 연결할 때 같은 `InteractPrompt.Draw` 로 쓴다.
+- 검증: `tools\check-view-compile.ps1` PASS errors=0. **Unity 화면 미확인**(이 프로젝트 에디터가 닫혀 있고 MCP 가 다른 프로젝트 CapybaraCliker 에 붙어 있었음). 재검증: UnityPluginTest 를 열고 슬롯 진입 → 나뭇가지 근처 캡처. 한글 글꼴 표시 여부도 그때 확인. 값(글자 크기 16, 아웃라인 색)은 PROVISIONAL.
+- 25 추가 (디렉터 "비네팅과 상관없이 UI 는 항상 최상단"): 비네팅(IMGUI 텍스처)을 `WorldSelect/VignetteOverlay.cs` 로 분리, `GUI.depth = 10000`(맨 뒤)에서 그린다. `WorldSelectHud` 는 `VignetteOverlay.Request()` 만 부른다. 다른 IMGUI(하트·안내·버튼)는 기본 깊이 0 이라 항상 위. URP Vignette 후처리는 카메라 효과라 IMGUI 아래. 검증: check-view-compile PASS errors=0, Unity 화면 미확인(에디터 닫힘). 재검증: 슬롯 진입 캡처에서 하트가 가장자리 어둠 위에 선명한지.
+
+## 26. 좌측 누적 아이템 줄 양식 (2026-12-10, 디렉터 요청)
+- 규칙: 하트 아래에서 위→아래로 쌓고 **10칸 넘으면 오른쪽 새 열**(`ItemStackLayout.RowsPerColumn = 10`, PROVISIONAL). 같은 id 는 한 칸에 개수 합침.
+- 계산(TDD): `Assets/Game/Runtime/Inventory/{ItemStackLayout,CollectedItem,CollectedItems}.cs`, 테스트 `CollectedItemsTests`(8건, `required-tests.txt` 2건 추가). 실패 증거 `production/evidence/20261210-105054-logic-items-red`(타입 없음 빌드 실패), 통과 `20261210-105106-logic-items-green`(total 270 passed 270, dotnet 로직 검증 — Unity -Batch 아님).
+- 화면(시각 작업): `Assets/02.Scripts/Combat/ItemStackHud.cs`(IMGUI, 칸 36px×배율, 개수 우하단, 아이콘은 `Resources/Items/<id>` 없으면 id 첫 글자). `IntegratedCombatController.Items` 에 `Add(id)` 하면 표시. check-view-compile PASS. **Unity 화면 미확인**(에디터 닫힘, 아이템 획득 코드·아이콘 아직 없음). 재검증: 슬롯 진입 후 eval 로 `Items.Add` 13종 넣고 캡처(열 넘김 확인).
+- 아이템 종류·아이콘·획득 규칙은 디렉터 결정 대기.
+
+## 27. 좌측 하단 고유 장착 슬롯 양식 (2026-12-10, 디렉터 요청)
+- `Assets/02.Scripts/Combat/EquipSlotHud.cs`: 누적 칸(36px)의 두 배(72px×배율) 홈 모양 칸. 밝은 테두리+안쪽 움푹한 그림자+모서리 핀, 가운데 장비 아이콘(나뭇가지 스프라이트), 아래 내구도 막대(닳지 않으면 숨김, 1/3 이하 빨강). 빈 손이면 빈 홈. `IntegratedCombatController.OnGUI` 에서 `_weapon` 으로 연결. 크기·색 PROVISIONAL.
+- 검증: check-view-compile PASS errors=0. **Unity 화면 미확인**(에디터 닫힘). 재검증: 슬롯 진입 → 빈 홈 캡처 → 나뭇가지 줍고(F) 끼워진 모양·내구도 막대 캡처. 그리는 방식(IMGUI 사각형 조합)이라 정식 아트가 정해지면 도트 프레임 텍스처로 교체 가능.
+- 현재 HUD 에서 내구도 표시가 이 슬롯으로 옮겨졌다(통합 장면의 디버그 글자 제거 후 표시가 없었음).

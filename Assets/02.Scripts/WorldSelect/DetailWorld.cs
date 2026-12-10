@@ -34,6 +34,10 @@ namespace CUBE.WorldSelect
         // PROVISIONAL: 나무를 키우는 배율(디렉터 요청 2026-12-09). 나무 복셀 하나가 지형 블록 TreeScale 칸을 차지한다.
         private const int TreeScale = 2;
         private const int EdgeCliff = 6 * Refine;
+
+        // PROVISIONAL(확정 아님): 모서리 띠 옆벽의 최대 깊이와 면 경계 쪽 벽 깊이(블록).
+        private const int BandWallDepth = 8;
+        private const int BandSeamWall = 2;
         // 지면 윗면 아래 이 블록 수까지의 옆면은 흙, 더 깊으면 돌.
         private const int SoilDepth = 3 * Refine;
 
@@ -507,8 +511,68 @@ namespace CUBE.WorldSelect
             }
         }
 
+        // 둥근 모서리 띠의 열: 복셀 열 높이는 투영 때문에 수백 블록씩 달라 그대로 쌓으면 기둥·구멍이 생긴다.
+        // 윗면을 곡면 지면 위에 놓고, 옆벽은 이웃 열과의 실제 곡면 높이 차이만큼만 그린다.
+        private void AddBandColumn(MeshBuilder builder, int u, int v)
+        {
+            int height = _surface.HeightAt(u, v);
+            Int3 source = _surface.SourceColumn(u, v);
+            Biome biome = _scatter.BiomeAt(source);
+            bool rocky = height > _surface.RockHeight;
+            int above = height - _surface.Width;
+            int everest = _surface.MaxHeight - _surface.Width - 1;
+            bool snowy = above > everest * 55 / 100;
+            int surfaceColor = snowy ? Snow : rocky ? Rock : InTreeShadow(u, v) ? TreeShadow : GrassOf(biome);
+
+            var drops = new int[Sides.Length];
+            int depth = 1;
+            for (int i = 0; i < Sides.Length; i++)
+            {
+                bool outside = (uint)(u + Sides[i].x) >= _surface.Width || (uint)(v + Sides[i].z) >= _surface.Width;
+                drops[i] = outside ? BandSeamWall : Mathf.Min(_surface.GroundDrop(u, v, u + Sides[i].x, v + Sides[i].z), BandWallDepth);
+                depth = Mathf.Max(depth, drops[i]);
+            }
+
+            MeshBasis basis = BasisAt(u + 0.5f, v + 0.5f);
+            var cubeSize = new Vector3(_surface.GroundSpacing(u, v, 1, 0), 1f, _surface.GroundSpacing(u, v, 0, 1));
+            for (int k = 0; k < depth; k++)
+            {
+                int h = height - 1 - k;
+                Vector3 center = ToPosition(u + 0.5f, h + 0.5f, v + 0.5f);
+                if (k == 0)
+                {
+                    builder.AddFace(center, cubeSize, Vector3Int.up, surfaceColor + (height % 3), basis);
+                }
+
+                for (int i = 0; i < Sides.Length; i++)
+                {
+                    if (k >= drops[i])
+                    {
+                        continue;
+                    }
+
+                    int color = snowy ? Snow + Shade(u, h, v)
+                        : rocky ? Rock + Shade(u, h, v)
+                        : k < SoilDepth ? Dirt + (h % 3)
+                        : Stone;
+                    builder.AddFace(center, cubeSize, Sides[i], color, basis);
+                }
+            }
+
+            if (!rocky && !IsTrunk(u, v))
+            {
+                AddDecoration(builder, u, v, height, source, biome);
+            }
+        }
+
         private void AddColumn(MeshBuilder builder, ChunkVoxels voxels, int u, int v)
         {
+            if (_surface.IsInEdgeBand(u + 0.5f, v + 0.5f))
+            {
+                AddBandColumn(builder, u, v);
+                return;
+            }
+
             int height = _surface.HeightAt(u, v);
             if (height == 0)
             {
@@ -567,12 +631,54 @@ namespace CUBE.WorldSelect
                 }
             }
 
+            AddMissingWalls(builder, voxels, u, v, height, rocky, snowy);
+
             if (rocky || height < _surface.GroundFloor || IsTrunk(u, v))
             {
                 return;
             }
 
             AddDecoration(builder, u, v, height, source, biome);
+        }
+
+        // 윗면은 곡면 지면(연속 높이)에 놓이지만 복셀 열 높이는 정수라, 이웃보다 지면이 더 높은데 복셀 높이 차가 작으면 사이가 뚫린다.
+        // 곡면 높이 차(GroundDrop)가 그려진 벽보다 크면 모자란 만큼 윗쪽 큐브의 옆면을 더 그린다.
+        private void AddMissingWalls(MeshBuilder builder, ChunkVoxels voxels, int u, int v, int height, bool rocky, bool snowy)
+        {
+            MeshBasis basis = default;
+            bool basisReady = false;
+            foreach (Vector3Int side in Sides)
+            {
+                int nextU = u + side.x;
+                int nextV = v + side.z;
+                if ((uint)nextU >= _surface.Width || (uint)nextV >= _surface.Width)
+                {
+                    continue;
+                }
+
+                int drawn = Mathf.Max(0, height - _surface.HeightAt(nextU, nextV));
+                int needed = Mathf.Min(_surface.GroundDrop(u, v, nextU, nextV), drawn + BandWallDepth);
+                for (int k = drawn; k < needed; k++)
+                {
+                    int h = height - 1 - k;
+                    if (!voxels.IsSolid(u, h, v))
+                    {
+                        break;
+                    }
+
+                    if (!basisReady)
+                    {
+                        basis = BasisAt(u + 0.5f, v + 0.5f);
+                        basisReady = true;
+                    }
+
+                    int color = snowy ? Snow + Shade(u, h, v)
+                        : rocky ? Rock + Shade(u, h, v)
+                        : k < SoilDepth ? Dirt + (h % 3)
+                        : Stone;
+                    builder.AddFace(ToPosition(u + 0.5f, h + 0.5f, v + 0.5f), Vector3.one, side, color, basis);
+                }
+            }
         }
 
         // 한 열 바닥의 작은 장식. 종류와 확률은 지대가 정한다(DetailScatter).

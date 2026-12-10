@@ -48,27 +48,23 @@ export function create(o) {
   const hitY = body.y + body.h * 0.48;
   for (const px of body.list) {
     const gx = Math.floor(px.mx / GRID), gy = Math.floor(px.my / GRID), key = `${gx},${gy}`;
-    if (!cells.has(key)) cells.set(key, { gx, gy, colors: [], count: 0 });
+    if (!cells.has(key)) cells.set(key, { gx, gy });
     const cell = cells.get(key);
-    cell.colors.push(px.c);
-    cell.count++;
   }
 
   const chunks = [...cells.values()].map((cell) => {
-    let color = cell.colors[0];
-    for (let i = 1; i < cell.colors.length; i++) color = mix(color, cell.colors[i], 1 / (i + 1));
     const x = body.x + cell.gx * GRID, y = body.y + cell.gy * GRID;
     const dx = x + GRID / 2 - hitX, dy = y + GRID / 2 - hitY;
     return {
       x,
       y,
-      color,
+      color: C[4],
       delay: R.range(0, BURST_SPREAD),
       vx: clamp(-hitSide * R.range(48, 128) + dx * 1.3 + R.range(-36, 36), -150, 150),
       vy: dy * 0.4 + R.range(-145, -60) + R.range(-14, 14),
       released: false,
       grounded: false,
-      size: cell.count > 5 ? 3 : 2,
+      size: GRID,
     };
   });
 

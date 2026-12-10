@@ -110,6 +110,65 @@ namespace CUBE.World
             return false;
         }
 
+        /// <summary>
+        /// 모서리 둥근 띠의 폭(블록). 이 띠 안의 열 높이는 둥근 몸체를 평면에 투영한 값이라 모서리로 갈수록 급락한다.
+        /// 걷기는 이 띠에서 열 단차 대신 렌더링되는 곡면(지면점)을 따른다.
+        /// </summary>
+        public int EdgeBand => _terrain.EdgeRadius * _refine;
+
+        /// <summary>면 좌표 (u, v) 가 모서리 둥근 띠 안인가.</summary>
+        public bool IsInEdgeBand(float u, float v)
+        {
+            float nearest = Math.Min(Math.Min(u, Width - u), Math.Min(v, Width - v));
+            return nearest < EdgeBand;
+        }
+
+        /// <summary>
+        /// 둥근 띠에서 열 (u, v) 의 지면이 이웃 열 지면보다 법선 방향으로 얼마나 높은가(블록, 올림, 0 이상).
+        /// 띠의 복셀 열 높이는 투영 때문에 수백 블록씩 다르므로, 옆벽은 이 값만큼만 그린다.
+        /// 이웃이 면 밖이면 0.
+        /// </summary>
+        public int GroundDrop(int u, int v, int nextU, int nextV)
+        {
+            if ((uint)nextU >= Width || (uint)nextV >= Width)
+            {
+                return 0;
+            }
+
+            SurfaceVector3 here = WorldPosition(u + 0.5f, HeightAt(u, v), v + 0.5f);
+            SurfaceVector3 there = WorldPosition(nextU + 0.5f, HeightAt(nextU, nextV), nextV + 0.5f);
+            SurfaceVector3 normal = SurfaceNormalAt(u + 0.5f, v + 0.5f);
+            float drop = ((here.X - there.X) * normal.X) + ((here.Y - there.Y) * normal.Y) + ((here.Z - there.Z) * normal.Z);
+            return drop <= 0f ? 0 : (int)Math.Ceiling(drop);
+        }
+
+        /// <summary>
+        /// 열 (u, v) 와 (u+du, v+dv) 지면점 사이 거리(블록, 최대 1). 둥근 띠에서 열 간격은 모서리에 갈수록 줄어들어,
+        /// 윗면을 1x1 로 그리면 서로 겹쳐 줄무늬가 생긴다. 면 밖 이웃은 반대쪽 이웃으로 잰다.
+        /// </summary>
+        public float GroundSpacing(int u, int v, int du, int dv)
+        {
+            int otherU = u + du;
+            int otherV = v + dv;
+            if ((uint)otherU >= Width || (uint)otherV >= Width)
+            {
+                otherU = u - du;
+                otherV = v - dv;
+                if ((uint)otherU >= Width || (uint)otherV >= Width)
+                {
+                    return 1f;
+                }
+            }
+
+            SurfaceVector3 a = WorldPosition(u + 0.5f, HeightAt(u, v), v + 0.5f);
+            SurfaceVector3 b = WorldPosition(otherU + 0.5f, HeightAt(otherU, otherV), otherV + 0.5f);
+            float dx = a.X - b.X;
+            float dy = a.Y - b.Y;
+            float dz = a.Z - b.Z;
+            float distance = (float)Math.Sqrt((dx * dx) + (dy * dy) + (dz * dz));
+            return distance > 1f ? 1f : distance;
+        }
+
         /// <summary>면 칸 (u, h, v) 가 고체인가. 큐브 지형의 같은 칸을 그대로 읽는다(h 가 상자 위면 산). 면 밖은 빈 칸이다.</summary>
         public bool IsSolid(Int3 faceCell)
         {
@@ -148,7 +207,10 @@ namespace CUBE.World
             int columnU = (int)Math.Floor(Clamp(u));
             int columnV = (int)Math.Floor(Clamp(v));
             float normalOffset = height - HeightAt(columnU, columnV);
-            return _roundedSurface.MapPoint(_faceNormal, u, normalOffset, v).Position;
+            // 가장자리 열의 장식처럼 면 끝을 살짝 넘는 좌표는 면 경계로 붙인다.
+            float edgeU = Math.Min(Math.Max(u, 0f), Width);
+            float edgeV = Math.Min(Math.Max(v, 0f), Width);
+            return _roundedSurface.MapPoint(_faceNormal, edgeU, normalOffset, edgeV).Position;
         }
 
         /// <summary>면 좌표에서 둥근 바깥 표면의 단위 법선을 구한다.</summary>

@@ -195,7 +195,7 @@ namespace CUBE.CombatView
             {
                 if (MeleeStrike.InArc(origin, facing, weapon.Range, weapon.HalfAngleDegrees, enemy.Brain.Position, enemy.BodyRadius))
                 {
-                    landed |= enemy.Brain.TakeDamage(weapon.Damage);
+                    landed |= enemy.Brain.TakeDamage(weapon.Damage, origin);
                 }
             }
 
@@ -312,19 +312,23 @@ namespace CUBE.CombatView
             // 밝은 바닥 위에서도 읽히게 어두운 바탕을 깐다. 첫 줄은 PlayerController 의 안내다.
             if (_branch.Available && DistanceToBranch() <= WeaponSlot.PickUpDistance)
             {
-                Vector3 prompt = _camera.WorldToScreenPoint(_branch.transform.position);
-                var label = new Rect(prompt.x - 40f, Screen.height - prompt.y + 14f, 80f, 22f);
-                DrawBox(label, new Color(0f, 0f, 0f, 0.65f));
-                GUI.Label(new Rect(label.x + 8f, label.y + 1f, 80f, 22f), "E pick up");
+                _branch.SetHighlighted(true);
+                InteractPrompt.Draw(_camera, _branch.transform.position, "E - 나뭇가지 장착");
+            }
+            else
+            {
+                _branch.SetHighlighted(false);
             }
 
             DrawDurability();
-            DrawBox(new Rect(4f, 30f, 720f, PlayerHealth.IsDead ? 48f : 24f), new Color(0f, 0f, 0f, 0.55f));
-            GUI.Label(new Rect(10f, 30f, 700f, 24f),
+            HeartHud.Draw(PlayerHealth.Current, PlayerHealth.Max);
+            float hud = HeartHud.Height;
+            DrawBox(new Rect(4f, 30f + hud, 720f, PlayerHealth.IsDead ? 48f : 24f), new Color(0f, 0f, 0f, 0.55f));
+            GUI.Label(new Rect(10f, 30f + hud, 700f, 24f),
                 $"Player HP {PlayerHealth.Current}/{PlayerHealth.Max}   hits taken {HitsTaken}   seeds knocked {ShotsDeflected}   weapon {_weapon.Current.Name}{(_weapon.IsArmed ? $" {_weapon.Durability}/{_weapon.Current.MaxDurability}" : string.Empty)}   R reset   V 2D/3D");
             if (PlayerHealth.IsDead)
             {
-                GUI.Label(new Rect(10f, 52f, 300f, 24f), "DOWN - press R");
+                GUI.Label(new Rect(10f, 52f + hud, 300f, 24f), "DOWN - press R");
             }
 
             foreach (EnemyActor enemy in _enemies)

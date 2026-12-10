@@ -17,6 +17,7 @@ namespace CUBE.CombatView
         private const float PixelsPerUnit = 28f;
         private const float CenterPivotPixels = 14f;
         private const float DepthLift = 0.8f;
+        private const float FeetBelowPivot = 6f / 28f; // 시트 피벗(아래 14px)에서 발 밑 줄(아래 8px)까지, 스쿼시 기준점.
         private const float ArrowStart = 0.65f;
 
         private const int Idle = 0;
@@ -47,6 +48,8 @@ namespace CUBE.CombatView
         private SpriteRenderer _shadow;
         private SpriteRenderer _arrowHead;
         private SpriteRenderer _arrowShaft;
+        private readonly PixelDisintegration _death = new();
+        private int _lastAliveIndex;
         private Camera _camera;
         private PlayerFacing _facing = PlayerFacing.South;
         private float _clock;
@@ -73,6 +76,16 @@ namespace CUBE.CombatView
 
             _facing = PlayerFacing.South;
             _clock = 0f;
+            _death.Clear();
+        }
+
+        // 공통 소멸 효과(PixelDisintegration): 마지막으로 보이던 도트를 2칸 조각으로 쪼갠다.
+        private void BeginDeath(Vector3 ground, Quaternion view, Vector3 viewOffset, float height)
+        {
+            Color[] pixels = PixelDisintegration.ReadSprite(_sprites[_lastAliveIndex], out int width, out int rows);
+            _death.Begin(
+                transform, pixels, width, rows, 2, PixelsPerUnit, new Vector2(FrameSize * 0.5f, CenterPivotPixels),
+                ground + Vector3.up * height + viewOffset, view, viewOffset, ground.y, GetInstanceID());
         }
 
         public override void Render(EnemyBrain brain, float deltaTime)
@@ -87,19 +100,46 @@ namespace CUBE.CombatView
             }
 
             _lastGround = ground;
+            bool dead = brain.Phase == EnemyPhase.Dead;
             int column = ColumnFor(brain);
-            bool visible = brain.Phase != EnemyPhase.Dead || brain.PhaseTime < 0.45f;
             int index = (int)_facing * Columns + column;
-            _body.enabled = visible;
+            _body.enabled = !dead;
             _body.sprite = brain.HitFlashRemaining > 0f ? _flashSprites[index] : _sprites[index];
             _body.sortingOrder = GroundSorting.Order(ground, _camera);
             Quaternion view = _camera.transform.rotation;
+            Vector3 viewOffset = view * (Vector3.back * DepthLift);
+            // 스쿼시: 발 밑은 그대로 두고 몸만 납작·길쭉해지도록, 줄어든 만큼 중심을 낮춘다.
+            float squashY = brain.Reaction.ScaleY;
+            float squashWide = brain.Reaction.ScaleXZ;
             _body.transform.SetPositionAndRotation(
-                ground + Vector3.up * brain.Height + view * (Vector3.back * DepthLift), view);
+                ground + Vector3.up * brain.Height + viewOffset + view * (Vector3.up * (FeetBelowPivot * (squashY - 1f))),
+                view);
+            _body.transform.localScale = new Vector3(squashWide, squashY, 1f);
+
+            bool visible = true;
+            if (dead)
+            {
+                if (!_death.Active)
+                {
+                    BeginDeath(ground, view, viewOffset, brain.Height);
+                }
+
+                _death.Render(brain.PhaseTime, _camera);
+                visible = !_death.IsFinished(brain.PhaseTime);
+            }
+            else
+            {
+                // 죽기 직전에 보이던 자세를 조각의 원본으로 쓴다.
+                _lastAliveIndex = index;
+                if (_death.Active)
+                {
+                    _death.Clear();
+                }
+            }
 
             _shadow.enabled = visible;
             _shadow.transform.position = ground + Vector3.up * 0.01f;
-            _shadow.transform.localScale = Vector3.one * Mathf.Lerp(1.15f, 0.8f, brain.Height);
+            _shadow.transform.localScale = Vector3.one * Mathf.Lerp(1.15f, 0.8f, brain.Height) * squashWide;
 
             RenderArrow(brain, ground);
         }

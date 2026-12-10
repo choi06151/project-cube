@@ -4,14 +4,18 @@ using System.Collections.Generic;
 namespace CUBE.World
 {
     /// <summary>
-    /// 큐브 안쪽의 지하 동굴 망. 시드로 만든 "방(공동)과 통로의 그래프"를 한 번 파 두고, 칸마다 열려 있는지 답한다.
-    /// 통로는 항상 하나로 이어진다(무작위 신장 트리 + 일부 고리). 디깅이 없으므로 한 번 뚫린 굴은 계속 뚫려 있고 막힌 주머니가 없다.
-    /// 겉에서는 완만한 경사 입구로 들어가며, 깊은 곳 몇 군데는 던전으로 쓸 네모난 방이다.
-    /// 어느 면에서 내려가도 오르내릴 수 있게 통로는 "한 축으로만 가파른 선"을 쓰지 않고 칸 대각선 방향으로 잇는다.
+    /// 큐브 안쪽의 지하 동굴 망. 시드로 한 번 파 두고 칸마다 열려 있는지 답한다. 두 부분으로 이루어진다.
+    /// <list type="bullet">
+    /// <item>개미굴: 바깥 6면마다 하나 이상. 면 위의 입구에서 지그재그 경사로(가로 2칸에 1칸)로 내려가고, 꺾이는 곳마다 평평한 통로가 갈라져
+    /// 바닥이 평평한 방(식량 창고·육아방·쓰레기 방·여왕방)으로 이어진다. 그 면의 바깥쪽이 위인 중력에서 걸어 다닐 수 있다.</item>
+    /// <item>던전 구역: 큐브 가운데 쪽. 방(네모난 던전 방)과 공동을 무작위 신장 트리 + 일부 고리 통로로 잇는다.
+    /// 모든 개미굴의 가장 깊은 곳이 이 구역으로 이어져 전체가 하나의 망이다.</item>
+    /// </list>
+    /// 디깅이 없으므로 한 번 뚫린 굴은 계속 뚫려 있고 막힌 주머니가 없다. 방 종류는 <see cref="CaveRoomKind"/>·<see cref="CaveRoomSpec"/> 표로 늘린다.
     /// </summary>
     public sealed class CaveNetwork
     {
-        // PROVISIONAL(확정 아님): 아래 수치는 모두 시험용 임시값이다(노드 간격은 슬롯 변의 1/4, 나머지는 노드 간격 S 의 백분율).
+        // PROVISIONAL(확정 아님): 아래 수치는 모두 시험용 임시값이다.
         private const int NoiseMax = 65535;
         private const int MinSpacing = 6;
         private const int SpacingDivisor = 4;
@@ -25,14 +29,28 @@ namespace CUBE.World
         private const int RoomHalfLowPercent = 18;
         private const int RoomHalfSpanPercent = 10;
         private const int RoomMinHalf = 3;
-        private const int RoomPercent = 5;
+        private const int DungeonRoomPercent = 30;
         private const int ExtraEdgePercent = 8;
-        private const int EntrancePercent = 4;
         private const int BodyDiagonalPenalty = 300;
         private const int BendPercent = 12;
 
-        // 입구 경사: 가로 2칸마다 1칸 오른다(걷기 규칙의 오르막 한계 1칸보다 훨씬 완만하다).
-        private const int RampRunPerRise = 2;
+        // 던전 구역: 월드 한 변에 대한 백분율(가운데 정육면체의 한 변).
+        private const int CoreWidthPercent = 35;
+
+        // 개미굴: 통로 단면은 폭 2*HalfWidth+1, 높이 TunnelHeight 칸. 경사는 가로 2칸에 1칸(걷기 규칙의 오르막 한계 1칸보다 완만).
+        private const int HalfWidth = 2;
+        private const int TunnelHeight = 5;
+        private const int RunPerRise = 2;
+        private const int MinRise = 5;
+        private const int MaxLegs = 8;
+        private const int LegShift = (2 * HalfWidth) + 4;
+        private const int BranchMinLength = 14;
+        private const int ColonyAttempts = 80;
+        private const int ColoniesPerFaceBase = 1;
+        private const int ColoniesPerFaceExtra = 2;
+        private const int EntranceFlatTolerance = 3;
+        private const int EntranceFlatRun = 8;
+        private const int LinkFreeRadius = 6;
 
         private const int SaltNodePosition = 101;
         private const int SaltNodeShape = 104;
@@ -41,9 +59,15 @@ namespace CUBE.World
         private const int SaltExtra = 109;
         private const int SaltBend = 110;
         private const int SaltTubeRadius = 114;
-        private const int SaltEntrance = 117;
-        private const int SaltRampDirection = 118;
-        private const int SaltFaceTie = 119;
+        private const int SaltColonyCount = 120;
+        private const int SaltColonyU = 121;
+        private const int SaltColonyV = 122;
+        private const int SaltColonyDirection = 123;
+        private const int SaltLandingSide = 124;
+        private const int SaltBranchSecond = 125;
+        private const int SaltBranchLength = 126;
+        private const int SaltRoomSize = 127;
+        private const int SaltWasteLanding = 128;
 
         // 이웃 노드로 가는 방향(절반만: 반대 방향은 같은 선). 면 대각선 6개와 몸 대각선 4개.
         private static readonly Int3[] Offsets =
@@ -61,6 +85,7 @@ namespace CUBE.World
         private readonly double _tubeRadius;
         private readonly ulong[] _open;
         private readonly ulong[] _room;
+        private readonly ulong[] _protect;
         private readonly List<CaveRoom> _rooms = new List<CaveRoom>();
         private readonly List<Int3> _entrances = new List<Int3>();
 
@@ -69,10 +94,10 @@ namespace CUBE.World
 
         /// <param name="seed">월드 시드.</param>
         /// <param name="worldSize">월드 한 변의 칸 수.</param>
-        /// <param name="slotSize">슬롯 한 변의 칸 수(노드 간격의 기준).</param>
+        /// <param name="slotSize">슬롯 한 변의 칸 수(간격의 기준).</param>
         /// <param name="topDepth">굴 가운데 줄이 올라올 수 있는 가장 얕은 깊이(지면 최대 깊이 + 지붕).</param>
-        /// <param name="reliefAt">칸 주변의 지면 깊이(<see cref="TerrainField.ReliefAt"/>). 입구가 지면을 뚫는지 볼 때 쓴다.</param>
-        /// <param name="depthOf">바깥 표면까지의 깊이(<see cref="TerrainField.DepthOf"/>, 모서리는 둥글다). 노드는 안쪽 상자에만 두므로 모서리 둥글기에 걸리지 않는다.</param>
+        /// <param name="reliefAt">칸 주변의 지면 깊이(<see cref="TerrainField.ReliefAt"/>). 입구를 놓을 자리를 고를 때 쓴다.</param>
+        /// <param name="depthOf">바깥 표면까지의 깊이(<see cref="TerrainField.DepthOf"/>, 모서리는 둥글다). 굴이 다른 면 지면을 뚫지 않는지 볼 때 쓴다.</param>
         public CaveNetwork(int seed, int worldSize, int slotSize, int topDepth, Func<Int3, int> reliefAt, Func<Int3, int> depthOf)
         {
             _seed = seed;
@@ -85,13 +110,14 @@ namespace CUBE.World
             long cells = (long)worldSize * worldSize * worldSize;
             _open = new ulong[(cells + 63) / 64];
             _room = new ulong[(cells + 63) / 64];
+            _protect = new ulong[(cells + 63) / 64];
             Build();
         }
 
-        /// <summary>던전으로 쓸 방 목록.</summary>
+        /// <summary>방 목록(개미굴 방과 던전 방).</summary>
         public IReadOnlyList<CaveRoom> Rooms => _rooms;
 
-        /// <summary>겉에서 굴로 들어가는 입구의 끝 칸(하늘이 열린 쪽 끝). 면마다 하나 이상 있다.</summary>
+        /// <summary>개미굴마다 하나, 겉에서 굴로 들어가는 입구(하늘이 열린 쪽 끝 칸). 순서가 <see cref="CaveRoom.ColonyId"/> 와 같다. 면마다 하나 이상.</summary>
         public IReadOnlyList<Int3> Entrances => _entrances;
 
         /// <summary>그 칸이 굴(통로·공동·방)로 파여 있는가.</summary>
@@ -109,6 +135,31 @@ namespace CUBE.World
             }
 
             return GetBit(_room, cell) ? CaveKind.Room : CaveKind.Passage;
+        }
+
+        /// <summary>가장 가까운 바깥면 번호(축 × 2 + (큰 쪽이면 1)). 같으면 작은 축이 먼저다.</summary>
+        public int NearestFace(Int3 cell)
+        {
+            int last = _world - 1;
+            int[] coords = { cell.X, cell.Y, cell.Z };
+            int best = int.MaxValue;
+            int face = 0;
+            for (int axis = 0; axis < 3; axis++)
+            {
+                if (coords[axis] < best)
+                {
+                    best = coords[axis];
+                    face = axis * 2;
+                }
+
+                if (last - coords[axis] < best)
+                {
+                    best = last - coords[axis];
+                    face = (axis * 2) + 1;
+                }
+            }
+
+            return face;
         }
 
         private bool InWorld(Int3 cell)
@@ -129,6 +180,11 @@ namespace CUBE.World
 
         private void SetBit(ulong[] bits, int x, int y, int z)
         {
+            if ((uint)x >= _world || (uint)y >= _world || (uint)z >= _world)
+            {
+                return;
+            }
+
             long index = IndexOf(x, y, z);
             bits[index >> 6] |= 1UL << (int)(index & 63);
         }
@@ -156,11 +212,22 @@ namespace CUBE.World
             return Value(salt, a, b, c) / (double)NoiseMax;
         }
 
+        private int Rand(int salt, int a, int b, int c, int count)
+        {
+            return Value(salt, a, b, c) % Math.Max(1, count);
+        }
+
+        private int RandRange(int salt, int a, int b, int c, int min, int max)
+        {
+            return min + Rand(salt, a, b, c, max - min + 1);
+        }
+
         private void Build()
         {
-            // 노드가 들어갈 안쪽 상자: 둘레 반경이 겉 기복 밑으로만 오도록 여유를 둔다.
+            // 던전 구역은 가운데 정육면체. 둘레 반경이 겉 기복 밑으로만 오도록 여유를 둔다.
             int reach = (int)Math.Ceiling(Math.Max(0.30 * _spacing, (_tubeRadius * 1.3) + 2.5)) + 1;
-            int margin = _topDepth + reach + 1;
+            int coreWidth = _world * CoreWidthPercent / 100;
+            int margin = Math.Max((_world - coreWidth) / 2, _topDepth + reach + 1);
             int inner = _world - (2 * margin);
             _nodesPerAxis = inner / _spacing;
             if (_nodesPerAxis < 1)
@@ -170,9 +237,8 @@ namespace CUBE.World
 
             int start = margin + ((inner - (_nodesPerAxis * _spacing)) / 2);
             MakeNodes(start, reach);
-            List<(int A, int B)> edges = ChooseEdges();
             int centerLow = _topDepth + (int)Math.Ceiling(_tubeRadius * 1.25) + 1;
-            foreach ((int A, int B) edge in edges)
+            foreach ((int A, int B) edge in ChooseEdges())
             {
                 CarveTube(edge.A, edge.B, centerLow);
             }
@@ -181,16 +247,18 @@ namespace CUBE.World
             {
                 if (node.IsRoom)
                 {
-                    CarveRoom(node);
+                    CarveDungeonRoom(node);
                 }
                 else
                 {
-                    CarveSphere(node.X, node.Y, node.Z, node.Radius, false);
+                    CarveSphere(node.X, node.Y, node.Z, node.Radius);
                 }
             }
 
-            MakeEntrances();
+            BuildColonies(margin);
         }
+
+        // ---------------------------------------------------------------- 던전 구역(노드 격자 + 통로)
 
         private void MakeNodes(int start, int reach)
         {
@@ -215,10 +283,9 @@ namespace CUBE.World
 
                         double radius = Math.Max(_tubeRadius + ChamberOverTube, _spacing * (ChamberLowPercent + (ChamberSpanPercent * Unit(SaltNodeSize, i, j, k))) / 100.0);
                         radius = Math.Min(radius, reach - 1);
-                        bool outer = i == 0 || j == 0 || k == 0 || i == n - 1 || j == n - 1 || k == n - 1;
                         int shape = Value(SaltNodeShape, i, j, k);
-                        bool isRoom = !outer && shape * 100L < (long)RoomPercent * NoiseMax;
-                        if (!outer && shape < bestRoomValue)
+                        bool isRoom = shape * 100L < (long)DungeonRoomPercent * NoiseMax;
+                        if (shape < bestRoomValue)
                         {
                             bestRoomValue = shape;
                             bestRoom = index;
@@ -231,16 +298,16 @@ namespace CUBE.World
                             half[axis] = Math.Min(reach - 1, Math.Max(RoomMinHalf, (int)(_spacing * size)));
                         }
 
-                        _nodes[index] = new Node(position[0], position[1], position[2], radius, half[0], half[1], half[2], isRoom, i, j, k);
+                        _nodes[index] = new Node(position[0], position[1], position[2], radius, half[0], half[1], half[2], isRoom);
                     }
                 }
             }
 
-            // 깊은 곳에는 방이 적어도 하나는 있게 한다.
+            // 던전 구역에는 방이 적어도 하나는 있게 한다.
             if (bestRoom >= 0 && !HasRoom())
             {
                 Node chosen = _nodes[bestRoom];
-                _nodes[bestRoom] = new Node(chosen.X, chosen.Y, chosen.Z, chosen.Radius, chosen.HalfX, chosen.HalfY, chosen.HalfZ, true, chosen.I, chosen.J, chosen.K);
+                _nodes[bestRoom] = new Node(chosen.X, chosen.Y, chosen.Z, chosen.Radius, chosen.HalfX, chosen.HalfY, chosen.HalfZ, true);
             }
         }
 
@@ -280,7 +347,7 @@ namespace CUBE.World
                             }
 
                             int b = bi + (n * (bj + (n * bk)));
-                            long weight = Value(SaltEdge, a, o, 0) % 1000 + (o >= 6 ? BodyDiagonalPenalty : 0);
+                            long weight = (Value(SaltEdge, a, o, 0) % 1000) + (o >= 6 ? BodyDiagonalPenalty : 0);
                             candidates.Add((weight, a, b));
                         }
                     }
@@ -344,7 +411,7 @@ namespace CUBE.World
             return index;
         }
 
-        // 두 노드 사이를 가운데가 살짝 휘고 굵기가 변하는 통로로 판다.
+        // 두 점 사이를 가운데가 살짝 휘고 굵기가 변하는 통로로 판다.
         private void CarveTube(int indexA, int indexB, int centerLow)
         {
             Node a = _nodes[indexA];
@@ -388,11 +455,11 @@ namespace CUBE.World
             for (int i = 0; i <= steps; i++)
             {
                 double t = i / (double)steps;
-                CarveSphere(ax + ((bx - ax) * t), ay + ((by - ay) * t), az + ((bz - az) * t), radiusA + ((radiusB - radiusA) * t), false);
+                CarveSphere(ax + ((bx - ax) * t), ay + ((by - ay) * t), az + ((bz - az) * t), radiusA + ((radiusB - radiusA) * t));
             }
         }
 
-        private void CarveSphere(double cx, double cy, double cz, double radius, bool room)
+        private void CarveSphere(double cx, double cy, double cz, double radius)
         {
             int x0 = Math.Max(0, (int)Math.Floor(cx - radius));
             int x1 = Math.Min(_world - 1, (int)Math.Ceiling(cx + radius));
@@ -417,7 +484,7 @@ namespace CUBE.World
             }
         }
 
-        private void CarveRoom(Node node)
+        private void CarveDungeonRoom(Node node)
         {
             var min = new Int3(node.X - node.HalfX, node.Y - node.HalfY, node.Z - node.HalfZ);
             var max = new Int3(node.X + node.HalfX, node.Y + node.HalfY, node.Z + node.HalfZ);
@@ -433,154 +500,453 @@ namespace CUBE.World
                 }
             }
 
-            _rooms.Add(new CaveRoom(_rooms.Count, min, max));
+            _rooms.Add(new CaveRoom(_rooms.Count, CaveRoomKind.Dungeon, -1, min, max));
         }
 
-        // 가장 바깥층 노드에서 겉까지 완만한 경사 통로를 낸다. 면마다 하나는 반드시(되는 노드를 찾을 때까지) 만든다.
-        private void MakeEntrances()
+        // ---------------------------------------------------------------- 개미굴
+
+        // 면 face 에서 본 지역 좌표: u, v 는 면 위 두 축, depth 는 그 면에서 안쪽으로 잰 깊이.
+        private Int3 Map(int face, int u, int v, int depth)
         {
-            int n = _nodesPerAxis;
+            int axis = face / 2;
+            int[] c = new int[3];
+            c[axis] = face % 2 == 1 ? _world - 1 - depth : depth;
+            c[(axis + 1) % 3] = u;
+            c[(axis + 2) % 3] = v;
+            return new Int3(c[0], c[1], c[2]);
+        }
+
+        private void BuildColonies(int coreMargin)
+        {
+            int latMin = _topDepth + 2;
+            int deepest = coreMargin - 2;
+            int firstLanding = _topDepth + CaveRoomSpec.MaxHeight + 2;
+            if (deepest < firstLanding || (2 * latMin) >= _world - 1)
+            {
+                return;
+            }
+
             for (int face = 0; face < 6; face++)
             {
-                var candidates = new List<(double Distance, int Tie, int Index)>();
-                int axis = face / 2;
-                int layer = face % 2 == 0 ? 0 : n - 1;
-                foreach (Node node in _nodes)
+                int count = ColoniesPerFaceBase + Rand(SaltColonyCount, face, 0, 0, ColoniesPerFaceExtra);
+                for (int index = 0; index < count; index++)
                 {
-                    if (node.Layer(axis) != layer)
+                    TryBuildColony(face, index, latMin, deepest, firstLanding, coreMargin);
+                }
+            }
+        }
+
+        private void TryBuildColony(int face, int index, int latMin, int deepest, int firstLanding, int coreMargin)
+        {
+            int span = _world - (2 * latMin);
+            for (int attempt = 0; attempt < ColonyAttempts; attempt++)
+            {
+                int u0 = latMin + Rand(SaltColonyU, face, index, attempt, span);
+                int v0 = latMin + Rand(SaltColonyV, face, index, attempt, span);
+                int surface = _reliefAt(Map(face, u0, v0, 0));
+                if (surface < 2)
+                {
+                    continue;
+                }
+
+                int dir = Rand(SaltColonyDirection, face, index, attempt, 2) == 0 ? 1 : -1;
+                int run = RunPerRise * (firstLanding - surface);
+                if (!EntranceIsFlat(face, u0, v0, surface, dir, run, latMin))
+                {
+                    continue;
+                }
+
+                var cells = new List<Int3>();
+                var drafts = new List<RoomDraft>();
+                if (!Layout(face, index, attempt, u0, v0, surface, dir, run, deepest, firstLanding, latMin, cells, drafts, out Int3 anchor))
+                {
+                    continue;
+                }
+
+                if (!TryPlanLink(face, cells, anchor, coreMargin, out List<Int3> link))
+                {
+                    continue;
+                }
+
+                Commit(face, u0, v0, surface, cells, drafts, link);
+                return;
+            }
+        }
+
+        // 입구 경사 첫머리(EntranceFlatRun 칸)의 지면이 입구 높이와 크게 다르지 않아야 지면에서 경사로 자연스럽게 걸어 들어간다.
+        private bool EntranceIsFlat(int face, int u0, int v0, int surface, int dir, int run, int latMin)
+        {
+            for (int s = 0; s <= run; s++)
+            {
+                int u = u0 + (dir * s);
+                if (u < latMin || u > _world - 1 - latMin)
+                {
+                    return false;
+                }
+
+                if (s > EntranceFlatRun)
+                {
+                    continue;
+                }
+
+                int relief = _reliefAt(Map(face, u, v0, 0));
+                if (Math.Abs(relief - surface) > EntranceFlatTolerance)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private bool Layout(int face, int index, int attempt, int u0, int v0, int surface, int dir0, int run0, int deepest, int firstLanding, int latMin, List<Int3> cells, List<RoomDraft> drafts, out Int3 anchor)
+        {
+            anchor = default;
+            int rise = Math.Max(MinRise, _spacing / 2);
+            AddRamp(cells, u0, v0, surface, dir0, run0);
+
+            // 굴의 뼈대: 지그재그로 내려가는 경사와, 꺾이는 곳(착지)의 위치.
+            var landings = new List<Landing>();
+            int floor = firstLanding;
+            int u = u0 + (dir0 * run0);
+            int v = v0;
+            int dir = dir0;
+            while (true)
+            {
+                int side = Rand(SaltLandingSide, face, index, (attempt * 16) + landings.Count, 2) == 0 ? 1 : -1;
+                bool last = floor + rise > deepest || landings.Count + 1 >= MaxLegs;
+                landings.Add(new Landing(u, v, floor, dir, side, last));
+                if (last)
+                {
+                    break;
+                }
+
+                AddFlat(cells, false, u, v, v + (side * LegShift), floor);
+                v += side * LegShift;
+                dir = -dir;
+                int run = RunPerRise * rise;
+                AddRamp(cells, u, v, floor, dir, run);
+                u += dir * run;
+                floor += rise;
+            }
+
+            // 방: 착지마다 옆으로 평평한 통로를 내고 끝에 방을 단다.
+            int waste = landings.Count > 2 ? 1 + Rand(SaltWasteLanding, face, index, attempt, landings.Count - 2) : -1;
+            for (int i = 0; i < landings.Count; i++)
+            {
+                Landing landing = landings[i];
+                CaveRoomKind first = landing.Last ? CaveRoomKind.Queen : i == 0 ? CaveRoomKind.FoodStore : i == waste ? CaveRoomKind.Waste : CaveRoomKind.Nursery;
+                Int3 firstAnchor = AddBranch(cells, drafts, landing, false, first, face, index, (attempt * 64) + (i * 2));
+                if (first == CaveRoomKind.Queen)
+                {
+                    anchor = firstAnchor;
+                }
+
+                bool second = landing.Last ? landings.Count == 1 || Rand(SaltBranchSecond, face, index, (attempt * 16) + i, 2) == 0 : Rand(SaltBranchSecond, face, index, (attempt * 16) + i, 2) == 0;
+                if (second)
+                {
+                    AddBranch(cells, drafts, landing, true, landings.Count == 1 && landing.Last ? CaveRoomKind.FoodStore : CaveRoomKind.Nursery, face, index, (attempt * 64) + (i * 2) + 1);
+                }
+            }
+
+            // 한 굴이 너무 크거나 다른 면 지면에 닿으면 이 자리를 버린다.
+            int limit = _world - 1 - latMin;
+            foreach (Int3 cell in cells)
+            {
+                if (cell.X < latMin || cell.X > limit || cell.Y < latMin || cell.Y > limit || cell.Z > deepest + 1)
+                {
+                    return false;
+                }
+
+                if (cell.Z >= firstLanding - TunnelHeight && _depthOf(Map(face, cell.X, cell.Y, cell.Z)) < _topDepth)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // 한 착지에서 옆(또는 계속 가는 방향)으로 평평한 통로를 내고 끝에 방을 단다.
+        private Int3 AddBranch(List<Int3> cells, List<RoomDraft> drafts, Landing landing, bool alongLeg, CaveRoomKind kind, int face, int index, int key)
+        {
+            CaveRoomSpec spec = CaveRoomSpec.For(kind);
+            int length = BranchMinLength + Rand(SaltBranchLength, face, index, key, _spacing + 1);
+            int longRadius = RandRange(SaltRoomSize, face, index, key, spec.LongRadiusMin, spec.LongRadiusMax);
+            int shortRadius = RandRange(SaltRoomSize + 1, face, index, key, spec.ShortRadiusMin, spec.ShortRadiusMax);
+            int sign = alongLeg ? landing.Dir : -landing.Side;
+            if (alongLeg)
+            {
+                AddFlat(cells, true, landing.V, landing.U, landing.U + (sign * length), landing.Floor);
+                AddRoom(cells, drafts, kind, landing.U + (sign * length), landing.V, landing.Floor, longRadius, shortRadius, spec.Height);
+                return new Int3(landing.U + (sign * (length + longRadius - 1)), landing.V, landing.Floor - (TunnelHeight / 2));
+            }
+            else
+            {
+                AddFlat(cells, false, landing.U, landing.V, landing.V + (sign * length), landing.Floor);
+                AddRoom(cells, drafts, kind, landing.U, landing.V + (sign * length), landing.Floor, shortRadius, longRadius, spec.Height);
+                return new Int3(landing.U, landing.V + (sign * (length + longRadius - 1)), landing.Floor - (TunnelHeight / 2));
+            }
+        }
+
+        // 경사 통로: s 칸 가는 동안 바닥이 s/2 칸 깊어진다. 바닥 칸(가장 깊은 빈 칸)의 깊이가 floor.
+        private static void AddRamp(List<Int3> cells, int uStart, int v, int floorStart, int dir, int run)
+        {
+            for (int s = 0; s <= run; s++)
+            {
+                int u = uStart + (dir * s);
+                int floor = floorStart + (s / RunPerRise);
+                for (int w = -HalfWidth; w <= HalfWidth; w++)
+                {
+                    for (int d = floor - TunnelHeight + 1; d <= floor; d++)
+                    {
+                        cells.Add(new Int3(u, v + w, d));
+                    }
+                }
+            }
+        }
+
+        // 평평한 통로. alongU 면 u 방향(고정 v), 아니면 v 방향(고정 u)으로 from ~ to.
+        private static void AddFlat(List<Int3> cells, bool alongU, int fixedCoord, int from, int to, int floor)
+        {
+            int low = Math.Min(from, to);
+            int high = Math.Max(from, to);
+            // alongU 일 때 인자 순서: (fixedCoord = v, from/to = u). 아니면 (fixedCoord = u, from/to = v).
+            for (int t = low; t <= high; t++)
+            {
+                for (int w = -HalfWidth; w <= HalfWidth; w++)
+                {
+                    for (int d = floor - TunnelHeight + 1; d <= floor; d++)
+                    {
+                        cells.Add(alongU ? new Int3(t, fixedCoord + w, d) : new Int3(fixedCoord + w, t, d));
+                    }
+                }
+            }
+        }
+
+        private static void AddRoom(List<Int3> cells, List<RoomDraft> drafts, CaveRoomKind kind, int centerU, int centerV, int floor, int radiusU, int radiusV, int height)
+        {
+            int start = cells.Count;
+            for (int du = -radiusU; du <= radiusU; du++)
+            {
+                for (int dv = -radiusV; dv <= radiusV; dv++)
+                {
+                    if (((double)du * du / ((double)radiusU * radiusU)) + ((double)dv * dv / ((double)radiusV * radiusV)) > 1.0)
                     {
                         continue;
                     }
 
-                    double distance = 0;
-                    for (int other = 0; other < 3; other++)
+                    for (int d = floor - height + 1; d <= floor; d++)
                     {
-                        distance += other == axis ? 0 : Math.Abs(node.Layer(other) - ((n - 1) / 2.0));
-                    }
-
-                    candidates.Add((distance, Value(SaltFaceTie, node.I, node.J, node.K), node.I + (n * (node.J + (n * node.K)))));
-                }
-
-                candidates.Sort((x, y) =>
-                {
-                    int byDistance = x.Distance.CompareTo(y.Distance);
-                    return byDistance != 0 ? byDistance : x.Tie.CompareTo(y.Tie);
-                });
-
-                foreach ((double Distance, int Tie, int Index) candidate in candidates)
-                {
-                    if (TryRamp(_nodes[candidate.Index], face, true))
-                    {
-                        break;
+                        cells.Add(new Int3(centerU + du, centerV + dv, d));
                     }
                 }
             }
 
-            foreach (Node node in _nodes)
-            {
-                bool outer = node.I == 0 || node.J == 0 || node.K == 0 || node.I == n - 1 || node.J == n - 1 || node.K == n - 1;
-                if (outer && Value(SaltEntrance, node.I, node.J, node.K) * 100L < (long)EntrancePercent * NoiseMax)
-                {
-                    TryRamp(node, NearestFace(new Int3(node.X, node.Y, node.Z)), false);
-                }
-            }
+            drafts.Add(new RoomDraft(kind, start, cells.Count));
         }
 
-        /// <summary>가장 가까운 바깥면 번호(축 × 2 + (큰 쪽이면 1)). 같으면 작은 축이 먼저다.</summary>
-        public int NearestFace(Int3 cell)
+        private void Commit(int face, int u0, int v0, int surface, List<Int3> cells, List<RoomDraft> drafts, List<Int3> link)
         {
-            int last = _world - 1;
-            int[] coords = { cell.X, cell.Y, cell.Z };
-            int best = int.MaxValue;
-            int face = 0;
-            for (int axis = 0; axis < 3; axis++)
+            int colony = _entrances.Count;
+            foreach (Int3 cell in cells)
             {
-                if (coords[axis] < best)
+                if (cell.Z >= 0)
                 {
-                    best = coords[axis];
-                    face = axis * 2;
-                }
-
-                if (last - coords[axis] < best)
-                {
-                    best = last - coords[axis];
-                    face = (axis * 2) + 1;
+                    Int3 world = Map(face, cell.X, cell.Y, cell.Z);
+                    SetBit(_open, world.X, world.Y, world.Z);
                 }
             }
 
-            return face;
+            foreach (RoomDraft draft in drafts)
+            {
+                var min = new Int3(int.MaxValue, int.MaxValue, int.MaxValue);
+                var max = new Int3(int.MinValue, int.MinValue, int.MinValue);
+                for (int i = draft.Start; i < draft.End; i++)
+                {
+                    Int3 local = cells[i];
+                    Int3 world = Map(face, local.X, local.Y, local.Z);
+                    SetBit(_room, world.X, world.Y, world.Z);
+                    min = new Int3(Math.Min(min.X, world.X), Math.Min(min.Y, world.Y), Math.Min(min.Z, world.Z));
+                    max = new Int3(Math.Max(max.X, world.X), Math.Max(max.Y, world.Y), Math.Max(max.Z, world.Z));
+                }
+
+                _rooms.Add(new CaveRoom(_rooms.Count, draft.Kind, colony, min, max));
+            }
+
+            // 입구: 입구 경사 맨 위 칸 바로 위(하늘 쪽). 지면 깊이보다 한 칸 얕다.
+            _entrances.Add(Map(face, u0, v0, surface - 1));
+
+            // 굴 바닥은 다른 굴이 파지 못하게 보호하고, 던전 구역으로 가는 통로를 낸다.
+            foreach (Int3 cell in cells)
+            {
+                Int3 below = Map(face, cell.X, cell.Y, cell.Z + 1);
+                if (cell.Z >= 0 && InWorld(below))
+                {
+                    SetBit(_protect, below.X, below.Y, below.Z);
+                }
+            }
+
+            foreach (Int3 cell in link)
+            {
+                SetBit(_open, cell.X, cell.Y, cell.Z);
+            }
         }
 
-        // 노드에서 face 방향으로, 옆으로 2칸 갈 때마다 1칸 오르는 직선 경사를 따라 지면에 닿을 때까지 판다.
-        private bool TryRamp(Node node, int face, bool requireFace)
+        // 여왕방 가장자리에서 던전 구역의 가장 가까운 노드까지 통로 칸을 모은다. 다른 굴과 겹치거나 이 굴의 바닥을 가르면 false.
+        private bool TryPlanLink(int face, List<Int3> cells, Int3 anchor, int coreMargin, out List<Int3> link)
         {
-            int axis = face / 2;
-            int outward = face % 2 == 0 ? -1 : 1;
-            int first = Value(SaltRampDirection, node.I, node.J, node.K) % 4;
-            for (int attempt = 0; attempt < 4; attempt++)
+            link = new List<Int3>();
+            var own = new HashSet<long>();
+            var floors = new HashSet<long>();
+            foreach (Int3 cell in cells)
             {
-                int choice = (first + attempt) % 4;
-                int sideAxis = (axis + 1 + (choice / 2)) % 3;
-                int sideSign = choice % 2 == 0 ? 1 : -1;
-                var path = new List<Int3>();
-                if (!TryTracePath(node, axis, outward, sideAxis, sideSign, path))
+                if (cell.Z < 0)
                 {
                     continue;
                 }
 
-                Int3 exit = path[path.Count - 1];
-                if (requireFace && NearestFace(exit) != face)
+                Int3 world = Map(face, cell.X, cell.Y, cell.Z);
+                if (!InWorld(world) || GetBit(_open, world) || GetBit(_protect, world))
+                {
+                    return false;
+                }
+
+                own.Add(IndexOf(world.X, world.Y, world.Z));
+            }
+
+            foreach (Int3 cell in cells)
+            {
+                Int3 below = Map(face, cell.X, cell.Y, cell.Z + 1);
+                if (cell.Z < 0 || !InWorld(below))
                 {
                     continue;
                 }
 
-                double radius = _tubeRadius * 1.1;
-                foreach (Int3 point in path)
+                long index = IndexOf(below.X, below.Y, below.Z);
+                if (!own.Contains(index))
                 {
-                    CarveSphere(point.X, point.Y, point.Z, radius, false);
-                }
+                    if (GetBit(_open, below))
+                    {
+                        return false;
+                    }
 
-                _entrances.Add(exit);
-                return true;
+                    floors.Add(index);
+                }
             }
 
-            return false;
+            Int3 from = Map(face, anchor.X, anchor.Y, anchor.Z);
+            int best = -1;
+            double bestDistance = double.MaxValue;
+            for (int i = 0; i < _nodes.Length; i++)
+            {
+                double distance = Square(_nodes[i].X - from.X) + Square(_nodes[i].Y - from.Y) + Square(_nodes[i].Z - from.Z);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = i;
+                }
+            }
+
+            if (best < 0)
+            {
+                return false;
+            }
+
+            Node target = _nodes[best];
+            double length = Math.Sqrt(bestDistance);
+            int steps = Math.Max(1, (int)Math.Ceiling(length));
+            double radius = _tubeRadius;
+            double limit = radius * radius;
+            for (int i = 0; i <= steps; i++)
+            {
+                double t = i / (double)steps;
+                double cx = from.X + ((target.X - from.X) * t);
+                double cy = from.Y + ((target.Y - from.Y) * t);
+                double cz = from.Z + ((target.Z - from.Z) * t);
+                for (int z = (int)Math.Floor(cz - radius); z <= (int)Math.Ceiling(cz + radius); z++)
+                {
+                    for (int y = (int)Math.Floor(cy - radius); y <= (int)Math.Ceiling(cy + radius); y++)
+                    {
+                        for (int x = (int)Math.Floor(cx - radius); x <= (int)Math.Ceiling(cx + radius); x++)
+                        {
+                            if (Square(x - cx) + Square(y - cy) + Square(z - cz) > limit)
+                            {
+                                continue;
+                            }
+
+                            var cell = new Int3(x, y, z);
+                            if (!InWorld(cell))
+                            {
+                                continue;
+                            }
+
+                            long index = IndexOf(x, y, z);
+                            bool nearAnchor = Square(x - from.X) + Square(y - from.Y) + Square(z - from.Z) <= LinkFreeRadius * LinkFreeRadius;
+                            if ((own.Contains(index) || floors.Contains(index)) && !nearAnchor)
+                            {
+                                return false;
+                            }
+
+                            bool taken = GetBit(_open, cell) || GetBit(_protect, cell);
+                            if (taken && _depthOf(cell) < coreMargin - 1 && !own.Contains(index))
+                            {
+                                return false;
+                            }
+
+                            link.Add(cell);
+                        }
+                    }
+                }
+            }
+
+            return true;
         }
 
-        private bool TryTracePath(Node node, int axis, int outward, int sideAxis, int sideSign, List<Int3> path)
+        private readonly struct Landing
         {
-            int limit = _world * RampRunPerRise;
-            for (int step = 0; step <= limit; step++)
+            public Landing(int u, int v, int floor, int dir, int side, bool last)
             {
-                int[] coords = { node.X, node.Y, node.Z };
-                coords[sideAxis] += sideSign * step;
-                coords[axis] += outward * (step / RampRunPerRise);
-                var point = new Int3(coords[0], coords[1], coords[2]);
-                if (!InWorld(point))
-                {
-                    return false;
-                }
-
-                int depth = _depthOf(point);
-                int relief = _reliefAt(point);
-                if (relief < 0 && depth < TerrainField.CaveRoofCells)
-                {
-                    return false;
-                }
-
-                path.Add(point);
-                if (depth < relief)
-                {
-                    return true;
-                }
+                U = u;
+                V = v;
+                Floor = floor;
+                Dir = dir;
+                Side = side;
+                Last = last;
             }
 
-            return false;
+            public int U { get; }
+
+            public int V { get; }
+
+            public int Floor { get; }
+
+            public int Dir { get; }
+
+            public int Side { get; }
+
+            public bool Last { get; }
+        }
+
+        private readonly struct RoomDraft
+        {
+            public RoomDraft(CaveRoomKind kind, int start, int end)
+            {
+                Kind = kind;
+                Start = start;
+                End = end;
+            }
+
+            public CaveRoomKind Kind { get; }
+
+            public int Start { get; }
+
+            public int End { get; }
         }
 
         private readonly struct Node
         {
-            public Node(int x, int y, int z, double radius, int halfX, int halfY, int halfZ, bool isRoom, int i, int j, int k)
+            public Node(int x, int y, int z, double radius, int halfX, int halfY, int halfZ, bool isRoom)
             {
                 X = x;
                 Y = y;
@@ -590,9 +956,6 @@ namespace CUBE.World
                 HalfY = halfY;
                 HalfZ = halfZ;
                 IsRoom = isRoom;
-                I = i;
-                J = j;
-                K = k;
             }
 
             public int X { get; }
@@ -610,17 +973,6 @@ namespace CUBE.World
             public int HalfZ { get; }
 
             public bool IsRoom { get; }
-
-            public int I { get; }
-
-            public int J { get; }
-
-            public int K { get; }
-
-            public int Layer(int axis)
-            {
-                return axis == 0 ? I : axis == 1 ? J : K;
-            }
         }
     }
 }

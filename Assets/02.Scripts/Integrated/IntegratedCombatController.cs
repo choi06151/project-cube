@@ -49,6 +49,10 @@ namespace CUBE.Integrated
         private DetailPlayer _player;
         private PlayerWeaponView _weaponView;
         private WeaponPickup _branch;
+        private bool _branchInReach;
+
+        /// <summary>모은 아이템 목록. 아이템을 먹는 코드가 <c>Items.Add(id)</c> 로 넣으면 좌측 누적 줄에 나타난다.</summary>
+        public CUBE.Inventory.CollectedItems Items { get; } = new();
         private Vector3 _arenaCenter;
         private Health _playerHealth;
         private float _playerFlash;
@@ -94,7 +98,11 @@ namespace CUBE.Integrated
         /// <summary>모서리를 넘어 새 면으로 간다: 체력·무기·캐릭터 자리는 그대로, 적과 가지는 새 자리 둘레에 다시 놓는다.</summary>
         public void ChangeFace(SlotExplorer explorer, Camera camera)
         {
-            Enter(explorer, _playerHealth != null);
+            // 경계 이동은 기존 SlotExplorer의 좌표계만 바뀐다. 전투 캐릭터를 다시 만들면 경계에서 팝 한다.
+            if (_explorer != explorer)
+            {
+                Enter(explorer, _playerHealth != null);
+            }
         }
 
         private void Enter(SlotExplorer explorer, bool keepState)
@@ -164,6 +172,8 @@ namespace CUBE.Integrated
                 _weapon.BeginSwing();
             }
 
+            _branchInReach = !_playerHealth.IsDead && _branch.Available && BranchDistance() <= WeaponSlot.PickUpDistance;
+            _branch.SetHighlighted(_branchInReach);
             _wasSwinging = swinging;
             _breakMessage = Mathf.Max(0f, _breakMessage - deltaTime);
             ResolvePlayerStrike();
@@ -338,7 +348,7 @@ namespace CUBE.Integrated
             {
                 if (MeleeStrike.InArc(origin, facing, weapon.Range, weapon.HalfAngleDegrees, enemy.Brain.Position, enemy.BodyRadius))
                 {
-                    landed |= enemy.Brain.TakeDamage(weapon.Damage);
+                    landed |= enemy.Brain.TakeDamage(weapon.Damage, origin);
                 }
             }
 
@@ -401,12 +411,17 @@ namespace CUBE.Integrated
             }
         }
 
-        private void TryPickUp()
+        private float BranchDistance()
         {
             Vector3 delta = _branch.transform.position - _player.Position;
             delta.y = 0f;
+            return delta.magnitude;
+        }
+
+        private void TryPickUp()
+        {
             if (!_playerHealth.IsDead && _branch.Available
-                && _weapon.TryPickUp(Weapon.Branch, delta.magnitude, out _))
+                && _weapon.TryPickUp(Weapon.Branch, BranchDistance(), out _))
             {
                 _branch.Take();
             }
@@ -444,13 +459,21 @@ namespace CUBE.Integrated
                 return;
             }
 
-            GUI.Box(new Rect(8f, 8f, 820f, _playerHealth.IsDead ? 66f : 46f), GUIContent.none);
-            GUI.Label(new Rect(18f, 10f, 810f, 22f), "WASD move   LMB attack   RMB dodge   Space jump   E pick up   R reset   Esc cube view");
-            GUI.Label(new Rect(18f, 30f, 810f, 22f),
-                $"HP {_playerHealth.Current}/{_playerHealth.Max}   hits {_hitsTaken}   seeds parried {_shotsDeflected}   {_weapon.Current.Name}{(_weapon.IsArmed ? $" {_weapon.Durability}/{_weapon.Current.MaxDurability}" : string.Empty)}");
+            HeartHud.Draw(_playerHealth.Current, _playerHealth.Max);
+            ItemStackHud.Draw(Items);
+            EquipSlotHud.Draw(
+                _weapon.IsArmed && _weapon.Current == Weapon.Branch ? _branchSprite : null,
+                _weapon.IsArmed && _weapon.Current.MaxDurability > 0 ? (float)_weapon.Durability / _weapon.Current.MaxDurability : -1f);
+            float hud = HeartHud.Height;
+            if (_branchInReach && _branch != null && _branch.Available)
+            {
+                InteractPrompt.Draw(Camera.main, _branch.transform.position, "F - 나뭇가지 장착");
+            }
+
+            // 디렉터 요청(2026-12-10): 좌측 안내·수치 글자는 지웠다. 쓰러졌을 때 R 안내만 남긴다.
             if (_playerHealth.IsDead)
             {
-                GUI.Label(new Rect(18f, 50f, 280f, 24f), "DOWN - press R");
+                GUI.Label(new Rect(18f, hud, 280f, 24f), "DOWN - press R");
             }
 
             if (_breakMessage > 0f)

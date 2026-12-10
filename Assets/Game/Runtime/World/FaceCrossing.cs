@@ -28,6 +28,37 @@ namespace CUBE.World
         /// <summary>카메라 방위각(도)에 더할 값. 걷던 방향이 화면에서 같은 쪽을 가리키게 한다.</summary>
         public float HeadingDelta { get; }
 
+        /// <summary>플레이어 중심이 실제 면 경계에 닿았는지 판정한다. 넓은 선행 로딩 띠는 전환 판정에 쓰지 않는다.</summary>
+        public static bool IsAtBoundary(FaceFrame from, Int3 direction, float u, float v, float width, float tolerance)
+        {
+            if (from == null)
+            {
+                throw new ArgumentNullException(nameof(from));
+            }
+
+            if (Math.Abs(direction.X) + Math.Abs(direction.Y) + Math.Abs(direction.Z) != 1 || Dot(direction, from.Up) != 0)
+            {
+                throw new ArgumentException($"{direction} 은 {from.Up} 면에서 넘어갈 수 있는 방향이 아니다.", nameof(direction));
+            }
+
+            if (width <= 0f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(width));
+            }
+
+            if (tolerance < 0f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(tolerance));
+            }
+
+            float distance = Dot(direction, from.Right) > 0
+                ? width - u
+                : Dot(direction, from.Right) < 0
+                    ? u
+                    : Dot(direction, from.Forward) > 0 ? width - v : v;
+            return distance <= tolerance;
+        }
+
         /// <summary>
         /// <paramref name="from"/> 면의 (u, v) 에서 월드 방향 <paramref name="direction"/> 의 모서리를 넘는 계획을 만든다.
         /// </summary>

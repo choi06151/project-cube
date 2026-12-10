@@ -73,12 +73,7 @@ namespace CUBE.WorldSelect
     /// </summary>
     public sealed class WorldSelectHud
     {
-        // PROVISIONAL(확정 아님): 상세 화면 가장자리를 어둡게 하는 비네팅. 디렉터 요청 2026-12-09(레퍼런스의 어두운 둘레).
-        private const float VignetteStrength = 0.5f;
-        private const float VignetteStart = 0.55f;
-
         private GUIStyle _style;
-        private Texture2D _vignette;
 
         /// <summary>"Reset world seed (test)" 버튼이 눌렸다.</summary>
         public event Action ResetSeedClicked;
@@ -94,7 +89,7 @@ namespace CUBE.WorldSelect
         {
             if (state.Mode == WorldSelectMode.InSlot)
             {
-                DrawVignette();
+                VignetteOverlay.Request(); // 비네팅은 UI 보다 항상 뒤(GUI.depth)에 그린다.
             }
 
             DrawLabelsAndButtons(state);
@@ -104,35 +99,6 @@ namespace CUBE.WorldSelect
                 GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
                 GUI.color = Color.white;
             }
-        }
-
-        private void DrawVignette()
-        {
-            if (_vignette == null)
-            {
-                const int width = 64;
-                const int height = 36;
-                _vignette = new Texture2D(width, height, TextureFormat.RGBA32, false)
-                {
-                    wrapMode = TextureWrapMode.Clamp,
-                    filterMode = FilterMode.Bilinear,
-                    hideFlags = HideFlags.HideAndDontSave,
-                };
-                for (int y = 0; y < height; y++)
-                {
-                    for (int x = 0; x < width; x++)
-                    {
-                        float dx = ((x + 0.5f) / width * 2f) - 1f;
-                        float dy = ((y + 0.5f) / height * 2f) - 1f;
-                        float t = Mathf.Clamp01((Mathf.Sqrt((dx * dx) + (dy * dy)) - VignetteStart) / (1.35f - VignetteStart));
-                        _vignette.SetPixel(x, y, new Color(0.04f, 0.06f, 0.12f, t * t * (3f - (2f * t)) * VignetteStrength));
-                    }
-                }
-
-                _vignette.Apply(false, true);
-            }
-
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), _vignette, ScaleMode.StretchToFill, true);
         }
 
         // 우측 하단 버튼 영역(IMGUI 좌표, 위가 0). index 0 이 맨 아래, 1 은 그 위.
@@ -166,13 +132,7 @@ namespace CUBE.WorldSelect
 
             if (state.Mode != WorldSelectMode.Overview)
             {
-                string where = state.Mode == WorldSelectMode.InSlot ? "Exploring" : "Zooming";
-                GUI.Label(
-                    new Rect(12, 8, 1200, 120),
-                    $"{where}: entered slot <b>{state.FocusSlotId}</b>   {state.ExplorerLine}   World seed: <b>{state.Seed}</b>\n"
-                    + "WASD/arrows walk   Q/E zoom   Esc: back to cube",
-                    _style);
-
+                // 디렉터 요청(2026-12-10): 슬롯 안 좌측 상단 안내 글자는 지웠다(하트 HUD 로 대체).
                 if (state.Mode == WorldSelectMode.InSlot && GUI.Button(ButtonRect(0), "Back to cube (Esc)"))
                 {
                     BackClicked?.Invoke();

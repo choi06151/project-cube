@@ -68,6 +68,16 @@ namespace CUBE.Tests.EditMode
         }
 
         [Test]
+        public void FaceCrossing_OnlyChangesFaceWithinOneBlockOfTheBoundary()
+        {
+            FaceFrame top = FaceFrame.ForNormal(new Int3(0, 1, 0), Size);
+
+            Assert.That(FaceCrossing.IsAtBoundary(top, new Int3(1, 0, 0), Width - 120f, Width * 0.5f, Width, 1f), Is.False);
+            Assert.That(FaceCrossing.IsAtBoundary(top, new Int3(1, 0, 0), Width - 0.5f, Width * 0.5f, Width, 1f), Is.True);
+            Assert.That(FaceCrossing.IsAtBoundary(top, new Int3(-1, 0, 0), 0.5f, Width * 0.5f, Width, 1f), Is.True);
+        }
+
+        [Test]
         public void DirectionNotPerpendicularToTheFace_Throws()
         {
             Assert.Throws<System.ArgumentException>(() => Plan(new Int3(0, 1, 0), new Int3(0, 1, 0), 10f, 10f));

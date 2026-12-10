@@ -113,7 +113,7 @@ namespace CUBE.Tests.EditMode
             }
         }
 
-        private static int NearestFace(TerrainField field, Int3 cell)
+        internal static int NearestFace(TerrainField field, Int3 cell)
         {
             int last = field.WorldSize - 1;
             int best = int.MaxValue;
@@ -138,32 +138,159 @@ namespace CUBE.Tests.EditMode
         }
 
         [Test]
-        public void Rooms_AreDeepOpenBoxes_ForDungeons()
+        public void Rooms_AreDeepAndOpenAroundTheirCenter_AndNamedByKind()
         {
             foreach (int seed in SampleSeeds)
             {
                 var field = new TerrainField(seed, Slot);
                 IReadOnlyList<CaveRoom> rooms = field.CaveRooms;
-                Assert.That(rooms.Count, Is.InRange(2, 60), $"시드 {seed}: 방 개수");
+                Assert.That(rooms.Count, Is.InRange(6, 400), $"시드 {seed}: 방 개수");
+                var kinds = new HashSet<CaveRoomKind>();
                 foreach (CaveRoom room in rooms)
                 {
-                    Assert.That(room.Max.X - room.Min.X, Is.GreaterThanOrEqualTo(4), $"방 {room.Id} 가로");
-                    Assert.That(room.Max.Y - room.Min.Y, Is.GreaterThanOrEqualTo(4), $"방 {room.Id} 높이");
-                    Assert.That(room.Max.Z - room.Min.Z, Is.GreaterThanOrEqualTo(4), $"방 {room.Id} 세로");
+                    kinds.Add(room.Kind);
                     Assert.That(field.DepthOf(room.Min), Is.GreaterThan(field.MaxRelief + TerrainField.CaveRoofCells), $"방 {room.Id} 가 지면 가까이에 있다");
                     Assert.AreEqual(CaveKind.Room, field.CaveKindAt(room.Center), $"방 {room.Id} 가운데 종류");
-                    for (int z = room.Min.Z; z <= room.Max.Z; z++)
+                    for (int dz = -1; dz <= 1; dz++)
                     {
-                        for (int y = room.Min.Y; y <= room.Max.Y; y++)
+                        for (int dy = -1; dy <= 1; dy++)
                         {
-                            for (int x = room.Min.X; x <= room.Max.X; x++)
+                            for (int dx = -1; dx <= 1; dx++)
                             {
-                                Assert.IsFalse(field.IsSolid(new Int3(x, y, z)), $"방 {room.Id} 안의 ({x},{y},{z}) 가 막혀 있다");
+                                var cell = new Int3(room.Center.X + dx, room.Center.Y + dy, room.Center.Z + dz);
+                                Assert.IsFalse(field.IsSolid(cell), $"방 {room.Id}({room.Kind}) 가운데 근처 {cell} 가 막혀 있다");
                             }
                         }
                     }
                 }
+
+                foreach (CaveRoomKind kind in System.Enum.GetValues(typeof(CaveRoomKind)))
+                {
+                    Assert.IsTrue(kinds.Contains(kind), $"시드 {seed}: {kind} 방이 하나도 없다");
+                }
+
+                for (int colony = 0; colony < field.CaveEntrances.Count; colony++)
+                {
+                    int queens = 0;
+                    foreach (CaveRoom room in rooms)
+                    {
+                        queens += room.ColonyId == colony && room.Kind == CaveRoomKind.Queen ? 1 : 0;
+                    }
+
+                    Assert.AreEqual(1, queens, $"시드 {seed}: 굴 {colony} 의 여왕방 수");
+                }
             }
+        }
+
+        [Test]
+        public void EveryRoomKind_HasASpec_SoNewKindsOnlyNeedATableRow()
+        {
+            foreach (CaveRoomKind kind in System.Enum.GetValues(typeof(CaveRoomKind)))
+            {
+                CaveRoomSpec spec = CaveRoomSpec.For(kind);
+                Assert.AreEqual(kind, spec.Kind);
+                Assert.IsFalse(string.IsNullOrEmpty(spec.Label), $"{kind} 이름");
+                Assert.That(spec.LongRadiusMax, Is.GreaterThanOrEqualTo(spec.LongRadiusMin));
+                Assert.That(spec.ShortRadiusMax, Is.GreaterThanOrEqualTo(spec.ShortRadiusMin));
+                Assert.That(spec.Height, Is.GreaterThanOrEqualTo(4), $"{kind} 높이");
+            }
+        }
+
+        [Test]
+        public void EveryColony_CanBeWalkedFromItsEntranceToItsQueenRoom()
+        {
+            foreach (int seed in SampleSeeds)
+            {
+                var field = new TerrainField(seed, Slot);
+                Assert.That(field.CaveEntrances.Count, Is.GreaterThanOrEqualTo(6), $"시드 {seed}: 개미굴 수");
+                for (int colony = 0; colony < field.CaveEntrances.Count; colony++)
+                {
+                    Int3 entrance = field.CaveEntrances[colony];
+                    CaveRoom queen = default;
+                    foreach (CaveRoom room in field.CaveRooms)
+                    {
+                        if (room.ColonyId == colony && room.Kind == CaveRoomKind.Queen)
+                        {
+                            queen = room;
+                        }
+                    }
+
+                    Assert.IsTrue(CanWalk(field, NearestFace(field, entrance), entrance, queen.Center), $"시드 {seed}: 굴 {colony} 입구 {entrance} 에서 여왕방 {queen.Center} 까지 걸어갈 수 없다");
+                }
+            }
+        }
+
+        // 면 바깥쪽이 위인 중력에서, 오르막 1칸·낙차 3칸 이하로 4방향 이동해 목표 근처에 설 수 있는가.
+        internal static bool CanWalk(TerrainField field, int face, Int3 start, Int3 goal)
+        {
+            int axis = face / 2;
+            bool far = face % 2 == 1;
+            int last = field.WorldSize - 1;
+            int[] ToLocal(Int3 cell)
+            {
+                int[] c = { cell.X, cell.Y, cell.Z };
+                return new[] { c[(axis + 1) % 3], c[(axis + 2) % 3], far ? last - c[axis] : c[axis] };
+            }
+
+            Int3 ToWorld(int u, int v, int d)
+            {
+                int[] c = new int[3];
+                c[axis] = far ? last - d : d;
+                c[(axis + 1) % 3] = u;
+                c[(axis + 2) % 3] = v;
+                return new Int3(c[0], c[1], c[2]);
+            }
+
+            bool Open(int u, int v, int d)
+            {
+                return !field.IsSolid(ToWorld(u, v, d));
+            }
+
+            bool Standing(int u, int v, int d)
+            {
+                return u >= 0 && v >= 0 && u <= last && v <= last && d >= -2 && Open(u, v, d) && Open(u, v, d - 1) && !Open(u, v, d + 1);
+            }
+
+            int[] s = ToLocal(start);
+            // 입구 칸 아래로 내려가며 처음 서 있을 수 있는 칸(입구 경사의 첫 바닥)을 찾는다.
+            for (int extra = 0; extra < 8 && !Standing(s[0], s[1], s[2]); extra++)
+            {
+                s[2]++;
+            }
+
+            int[] g = ToLocal(goal);
+            var seen = new HashSet<(int, int, int)>();
+            var queue = new Queue<(int U, int V, int D)>();
+            if (!Standing(s[0], s[1], s[2]))
+            {
+                return false;
+            }
+
+            seen.Add((s[0], s[1], s[2]));
+            queue.Enqueue((s[0], s[1], s[2]));
+            int[][] steps = { new[] { 1, 0 }, new[] { -1, 0 }, new[] { 0, 1 }, new[] { 0, -1 } };
+            while (queue.Count > 0)
+            {
+                (int u, int v, int d) = queue.Dequeue();
+                if (System.Math.Abs(u - g[0]) <= 1 && System.Math.Abs(v - g[1]) <= 1 && System.Math.Abs(d - g[2]) <= 6)
+                {
+                    return true;
+                }
+
+                foreach (int[] step in steps)
+                {
+                    for (int nd = d - 1; nd <= d + 3; nd++)
+                    {
+                        if (Standing(u + step[0], v + step[1], nd) && seen.Add((u + step[0], v + step[1], nd)))
+                        {
+                            queue.Enqueue((u + step[0], v + step[1], nd));
+                            break;
+                        }
+                    }
+                }
+            }
+
+            return false;
         }
 
         [Test]

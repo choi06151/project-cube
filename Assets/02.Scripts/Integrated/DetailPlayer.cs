@@ -98,9 +98,12 @@ namespace CUBE.Integrated
             if (distance > 0.00001f)
             {
                 int steps = Mathf.CeilToInt(distance / MaxStep);
-                // 화면 기준 이동량을 지금 카메라가 보는 지면 방향(u=+x, v=+z)으로 바꾼다.
-                Vector3 world = (ViewBasis.Right(camera) * delta.x) + (ViewBasis.Up(camera) * delta.y);
-                var direction = new Vector2(world.x, world.z).normalized;
+                // 화면 기준 입력을 현재 면의 접선 좌표(u, v)로 바꾼다. x/z 투영은 윗면에서만 맞다.
+                Vector3 world = (camera.transform.right * delta.x) + (camera.transform.up * delta.y);
+                world = Vector3.ProjectOnPlane(world, explorer.SurfaceNormal).normalized;
+                Vector3 faceRight = Vector3.ProjectOnPlane(ToVector(explorer.FaceRight), explorer.SurfaceNormal).normalized;
+                Vector3 faceForward = Vector3.ProjectOnPlane(ToVector(explorer.FaceForward), explorer.SurfaceNormal).normalized;
+                var direction = new Vector2(Vector3.Dot(world, faceRight), Vector3.Dot(world, faceForward)).normalized;
                 for (int i = 0; i < steps; i++)
                 {
                     explorer.WalkWorld(direction, distance / steps);
@@ -133,6 +136,11 @@ namespace CUBE.Integrated
             }
 
             UnityEngine.Object.Destroy(_root);
+        }
+
+        private static Vector3 ToVector(CUBE.World.Int3 direction)
+        {
+            return new Vector3(direction.X, direction.Y, direction.Z);
         }
     }
 }

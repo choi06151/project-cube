@@ -226,19 +226,21 @@ namespace CUBE.Integrated
 
             if (_branch.Available && DistanceToBranch() <= WeaponSlot.PickUpDistance)
             {
-                Vector3 prompt = _camera.WorldToScreenPoint(_branch.transform.position);
-                var label = new Rect(prompt.x - 40f, Screen.height - prompt.y + 14f, 80f, 22f);
-                DrawBox(label, new Color(0f, 0f, 0f, 0.65f));
-                GUI.Label(new Rect(label.x + 8f, label.y + 1f, 80f, 22f), "F pick up");
+                _branch.SetHighlighted(true);
+                InteractPrompt.Draw(_camera, _branch.transform.position, "F - 나뭇가지 장착");
+            }
+            else
+            {
+                _branch.SetHighlighted(false);
             }
 
             DrawDurability();
-            DrawBox(new Rect(4f, 30f, 760f, PlayerHealth.IsDead ? 48f : 24f), new Color(0f, 0f, 0f, 0.55f));
-            GUI.Label(new Rect(10f, 30f, 740f, 24f),
-                $"Player HP {PlayerHealth.Current}/{PlayerHealth.Max}   hits taken {HitsTaken}   seeds knocked {ShotsDeflected}   weapon {_weapon.Current.Name}{(_weapon.IsArmed ? $" {_weapon.Durability}/{_weapon.Current.MaxDurability}" : string.Empty)}   R reset fight   V 2D/3D");
+            HeartHud.Draw(PlayerHealth.Current, PlayerHealth.Max);
+            float hud = HeartHud.Height;
+            // 디렉터 요청(2026-12-10): 좌측 수치 글자는 지웠다. 쓰러졌을 때 R 안내만 남긴다.
             if (PlayerHealth.IsDead)
             {
-                GUI.Label(new Rect(10f, 52f, 300f, 24f), "DOWN - press R");
+                GUI.Label(new Rect(10f, hud, 300f, 24f), "DOWN - press R");
             }
 
             foreach (EnemyActor enemy in _enemies)
@@ -284,7 +286,7 @@ namespace CUBE.Integrated
             {
                 if (MeleeStrike.InArc(origin, facing, weapon.Range, weapon.HalfAngleDegrees, enemy.Brain.Position, enemy.BodyRadius))
                 {
-                    landed |= enemy.Brain.TakeDamage(weapon.Damage);
+                    landed |= enemy.Brain.TakeDamage(weapon.Damage, origin);
                 }
             }
 

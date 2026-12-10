@@ -12,7 +12,8 @@ namespace CUBE.CombatView
     {
         // PROVISIONAL(확정 아님): 크기·색·자세 값은 시험용이다.
         private const float BodyHeight = 0.8f;
-        private const float DeathSeconds = 0.45f;
+        private const int DeathWidth = 14;
+        private const int DeathHeight = 11;
 
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
@@ -25,6 +26,7 @@ namespace CUBE.CombatView
         private readonly List<Renderer> _tinted = new();
         private readonly List<Color> _tintedColors = new();
         private readonly Transform[] _eyes = new Transform[2];
+        private readonly PixelDisintegration _death = new();
         private MaterialPropertyBlock _block;
         private Transform _pose;
 
@@ -35,6 +37,7 @@ namespace CUBE.CombatView
                 Build();
             }
 
+            _death.Clear();
             _pose.gameObject.SetActive(true);
         }
 
@@ -91,14 +94,19 @@ namespace CUBE.CombatView
                     break;
 
                 case EnemyPhase.Dead:
-                    float gone = Mathf.Clamp01(brain.PhaseTime / DeathSeconds);
-                    scale = new Vector3(1f + gone, Mathf.Max(0.05f, 1f - gone), 1f + gone) * (1f - gone * gone);
-                    eyeOpen = 0.22f;
-                    tint = Color.gray;
-                    tintAmount = 0.6f;
-                    _pose.gameObject.SetActive(gone < 1f);
-                    break;
+                    // 몸은 숨기고 공통 소멸 효과(PixelDisintegration)가 도트 조각으로 대신 보여 준다.
+                    _pose.gameObject.SetActive(false);
+                    RenderDeath(brain);
+                    return;
             }
+
+            if (_death.Active)
+            {
+                _death.Clear();
+            }
+
+            // 피격 스쿼시(공통 HitReaction)를 자세 위에 곱한다. 몸 기준점이 발밑이라 그대로 곱하면 된다.
+            scale = Vector3.Scale(scale, new Vector3(brain.Reaction.ScaleXZ, brain.Reaction.ScaleY, brain.Reaction.ScaleXZ));
 
             if (brain.HitFlashRemaining > 0f)
             {
@@ -120,6 +128,60 @@ namespace CUBE.CombatView
             }
 
             ApplyTint(tint, Mathf.Clamp01(tintAmount));
+        }
+
+        private void RenderDeath(EnemyBrain brain)
+        {
+            Camera camera = Camera.main;
+            if (!_death.Active)
+            {
+                Quaternion view = camera.transform.rotation;
+                Vector3 ground = transform.position;
+                Color[] pixels = DeathBitmap();
+                _death.Begin(
+                    transform, pixels, DeathWidth, DeathHeight, 1, DeathWidth, new Vector2(DeathWidth * 0.5f, 0f),
+                    ground + Vector3.up * brain.Height, view, Vector3.zero, ground.y, GetInstanceID());
+            }
+
+            _death.Render(brain.PhaseTime, camera);
+        }
+
+        // 등 잔디·눈·입이 있는 앞모습을 14×11 도트로 옮긴 것(조각의 색 원본).
+        private Color[] DeathBitmap()
+        {
+            Color body = _bodyMaterial.GetColor(BaseColor);
+            Color grass = _grassMaterial.GetColor(BaseColor);
+            Color grassDark = _grassDarkMaterial.GetColor(BaseColor);
+            Color white = _glintMaterial.GetColor(BaseColor);
+            Color pupil = _eyeMaterial.GetColor(BaseColor);
+            var pixels = new Color[DeathWidth * DeathHeight];
+            for (int y = 0; y < DeathHeight; y++)
+            {
+                for (int x = 0; x < DeathWidth; x++)
+                {
+                    Color color = body;
+                    if (y == DeathHeight - 1)
+                    {
+                        color = (x + y) % 2 == 0 ? grass : grassDark;
+                    }
+                    else if (y == DeathHeight - 2 && x % 3 == 0)
+                    {
+                        color = grass;
+                    }
+                    else if (y >= 6 && y <= 8 && (x == 3 || x == 4 || x == 9 || x == 10))
+                    {
+                        color = y == 8 ? white : (x == 4 || x == 9 ? pupil : white);
+                    }
+                    else if (y == 4 && (x == 6 || x == 7))
+                    {
+                        color = pupil;
+                    }
+
+                    pixels[y * DeathWidth + x] = color;
+                }
+            }
+
+            return pixels;
         }
 
         private void ApplyTint(Color tint, float amount)

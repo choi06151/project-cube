@@ -146,7 +146,10 @@ namespace CUBE.World
             return (uint)cell.X < WorldSize && (uint)cell.Y < WorldSize && (uint)cell.Z < WorldSize;
         }
 
-        /// <summary>모서리·꼭짓점이 둥글어지는 반지름(칸). 슬롯 한 변의 <see cref="EdgeRoundPercent"/>%, 최소 1.</summary>
+        /// <summary>
+        /// 모서리·꼭짓점이 둥글어지는 몸체 반지름(칸) = 최대 지면 깊이 + 보이는 반지름(슬롯 한 변의 <see cref="EdgeRoundPercent"/>%, 최소 1).
+        /// 깊이 r 인 등고면의 반지름이 EdgeRadius - r 이라서, 지면이 깊어도 보이는 곡률이 남도록 깊이만큼 더한다.
+        /// </summary>
         public int EdgeRadius => MaxRelief + Math.Max(1, SlotSize * EdgeRoundPercent / 100);
 
         /// <summary>

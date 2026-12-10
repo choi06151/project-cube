@@ -35,5 +35,15 @@ namespace CUBE.Combat
         public float WanderPauseSeconds { get; set; } = 1.2f;
 
         public float HitFlashSeconds { get; set; } = 0.15f;
+
+        /// <summary>맞았을 때 공격 반대쪽으로 밀리는 거리(m). 0 이면 밀리지 않는다.</summary>
+        public float KnockbackDistance { get; set; } = 0.5f;
+
+        public float KnockbackSeconds { get; set; } = 0.18f;
+
+        /// <summary>맞은 순간 세로로 찌그러지는 정도(0.3 이면 70% 높이). 0 이면 찌그러지지 않는다.</summary>
+        public float SquashAmount { get; set; } = 0.3f;
+
+        public float SquashSeconds { get; set; } = 0.3f;
     }
 }

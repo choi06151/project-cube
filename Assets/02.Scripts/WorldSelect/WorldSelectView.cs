@@ -13,7 +13,7 @@ namespace CUBE.WorldSelect
 
         void ExitSlot();
 
-        /// <summary>모서리를 넘어 다른 면의 탐험으로 바뀐다. 체력·무기는 이어 가고 캐릭터는 새 탐험의 자리에 둔다.</summary>
+        /// <summary>탐험자가 둥근 모서리를 넘어 활성 면을 바꾼다.</summary>
         void ChangeFace(SlotExplorer explorer, Camera camera);
     }
 
@@ -31,8 +31,8 @@ namespace CUBE.WorldSelect
 
         // PROVISIONAL: Q/E 카메라 공전 속도(초당 도).
 
-        // PROVISIONAL: 모서리 넘기 실패/성공 뒤 다시 시도하기까지 쉬는 시간(초). 새 면을 만드는 비용 때문에 연속 시도를 막는다.
-        private const float EdgeRetrySeconds = 1.5f;
+        // PROVISIONAL: 도착한 면에 설 수 없을 때 다시 시도하기까지의 짧은 간격.
+        private const float EdgeRetrySeconds = 0.2f;
 
         // PROVISIONAL(확정 아님): 상세 지면에 도착한 뒤 가까워지는 시간.
         private const float ArrivalSeconds = 0.7f;
@@ -322,7 +322,7 @@ namespace CUBE.WorldSelect
                 _edgeCooldown = Mathf.Max(0f, _edgeCooldown - Time.deltaTime);
                 if (_explorer.TryTakeEdgeRequest(out Int3 edgeDirection) && _edgeCooldown <= 0f)
                 {
-                    CrossEdge(edgeDirection);
+                    ChangeFaceAtBoundary(edgeDirection);
                 }
 
                 _arrival = Mathf.MoveTowards(_arrival, 1f, Time.deltaTime / ArrivalSeconds);
@@ -371,30 +371,18 @@ namespace CUBE.WorldSelect
             }
         }
 
-        // 면 가장자리에서 옆면으로 넘어간다: 새 면의 탐험을 만들어 바꿔 끼운다. 서 있을 곳이 없으면(모서리가 깎인 곳) 그대로 두고 잠시 쉰다.
-        private void CrossEdge(Int3 direction)
+        // 경계에서 같은 탐험자의 활성 면만 바꾼다. 이웃 지형은 진입 전에 미리 그려 둔다.
+        private void ChangeFaceAtBoundary(Int3 direction)
         {
-            FaceCrossing plan = _explorer.PlanCrossing(direction);
-            var next = new SlotExplorer(transform, _terrain, _rig.Placement, default, plan.NewNormal, _playerSheet, plan);
-            if (next.EntryFailed)
+            if (!_explorer.TryChangeFace(direction, out FaceCrossing plan))
             {
-                next.Dispose();
                 _edgeCooldown = EdgeRetrySeconds;
                 return;
             }
 
-            SlotExplorer previous = _explorer;
-            _detailExtension?.ChangeFace(next, Camera.main);
-            previous.Visible = false;
-            previous.Dispose();
-            _explorer = next;
-            _explorer.Visible = true;
-            _focusSlotId = _explorer.StandingSlotId;
+            _detailExtension?.ChangeFace(_explorer, Camera.main);
             _cameraRig.AdjustDetailYaw(plan.HeadingDelta);
-            _cameraRig.ShowDetail(1f, _explorer);
-            _arrival = 1f;
-            _flash = 0f;
-            _edgeCooldown = EdgeRetrySeconds;
+            _edgeCooldown = 0f;
         }
 
         // 큐브를 숨기고 상세 지면을 보인다. 조명은 DioramaTestScene 과 같다.

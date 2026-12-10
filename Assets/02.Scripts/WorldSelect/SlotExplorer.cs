@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CUBE.Player;
 using CUBE.World;
 using UnityEngine;
@@ -9,10 +10,31 @@ namespace CUBE.WorldSelect
 {
     /// <summary>
     /// 확대 화면의 탐험: 클릭한 면의 상세 지면(블록 1개 = 1 단위)을 도트 캐릭터가 걷는다.
-    /// 면 전체가 이어져 있어 걸어서 이웃 슬롯으로 넘어간다. 모서리를 넘는 이동은 아직 없다.
+    /// 모서리 이웃 면도 미리 그려 같은 탐험자 안에서 이어 걷는다.
     /// </summary>
     public sealed class SlotExplorer : IDisposable
     {
+        private sealed class FaceContext : IDisposable
+        {
+            public FaceContext(FaceFrame frame, DetailSurface surface, DetailWorld world, FaceWalker walker)
+            {
+                Frame = frame;
+                Surface = surface;
+                World = world;
+                Walker = walker;
+            }
+
+            public FaceFrame Frame { get; }
+            public DetailSurface Surface { get; }
+            public DetailWorld World { get; }
+            public FaceWalker Walker { get; }
+
+            public void Dispose()
+            {
+                World.Dispose();
+            }
+        }
+
         // PROVISIONAL(확정 아님): 시험용 수치. 화면 반높이는 캐릭터 키의 6배로 두어 주변 지형도 함께 보이게 한다.
         // 디렉터 결정(2026-12-09, 임시): 걷기를 2배로 올려 슬롯 한 변을 약 15초에 건넌다(이전 30초).
         // 캐릭터 크기(블록). 나무·장식과 같은 배율이다.
@@ -50,20 +72,20 @@ namespace CUBE.WorldSelect
 
         private readonly TerrainField _terrain;
         private readonly CubePlacement _placement;
-        private readonly DetailSurface _surface;
-        private readonly DetailWorld _world;
-        private readonly FaceWalker _walker;
-        private readonly FaceFrame _faceFrame;
+        private readonly Transform _parent;
+        private readonly List<FaceContext> _faceContexts = new();
+        private DetailSurface _surface;
+        private DetailWorld _world;
+        private FaceWalker _walker;
+        private FaceFrame _faceFrame;
         private readonly Transform _player;
         private readonly SpriteRenderer _sprite;
         private readonly Material _silhouetteMaterial;
         private readonly SpriteRenderer _silhouette;
 
-        // PROVISIONAL(확정 아님): 모서리를 넘는 시험 수치(블록, 해상도 배율 포함). 모서리 띠 안에서 바깥으로 밀다 막히면 넘기 요청.
-        private const float EdgeBand = 120f;
-        private const float EdgeInset = 0f;
-        // A seam handoff must stay close to its mapped point; a broad search turns a blocked crossing into a teleport.
-        private const int EntrySearchRadius = 2;
+        // PROVISIONAL(확정 아님): 경계에 도달하기 전에 이웃 지면 메시를 준비하는 거리(상세 블록).
+        private const float EdgePreloadBand = 120f;
+        private const float EdgeTransitionTolerance = 1f;
 
         // PROVISIONAL(확정 아님): 낙하 표현. 중력은 블록/초²(해상도 2배라 9.8m/s² = 19.6), 이 낙차(블록)보다 크면 낙하로 그린다.
         private const float Gravity = 19.6f;
@@ -71,6 +93,7 @@ namespace CUBE.WorldSelect
 
         private float _fallSpeed;
         private bool _isFalling;
+        private bool _visible;
         private Int3? _edgeRequest;
         private float _u;
         private float _v;
@@ -84,17 +107,12 @@ namespace CUBE.WorldSelect
 
         /// <param name="slotPosition">클릭한 슬롯의 현재 격자 위치. 그 면의 가운데에서 시작한다.</param>
         /// <param name="faceNormal">클릭한 바깥면의 법선.</param>
-        /// <param name="entry">모서리를 넘어 들어올 때의 시작 자리. 없으면 슬롯 가운데에서 시작한다.</param>
-        public SlotExplorer(Transform parent, TerrainField terrain, CubePlacement placement, Int3 slotPosition, Int3 faceNormal, Texture2D playerSheet = null, FaceCrossing? entry = null)
+        public SlotExplorer(Transform parent, TerrainField terrain, CubePlacement placement, Int3 slotPosition, Int3 faceNormal, Texture2D playerSheet = null)
         {
+            _parent = parent;
             _terrain = terrain;
             _placement = placement;
-            _surface = new DetailSurface(terrain, placement, faceNormal, DetailWorld.Refine);
-            _faceFrame = FaceFrame.ForNormal(faceNormal, terrain.WorldSize);
-            _world = new DetailWorld(parent, _surface, new DetailScatter(terrain.Seed));
-
-            // 상세 지면은 항상 위(+Y)가 위인 공간에 만든다.
-            _walker = new FaceWalker(FaceFrame.ForNormal(new Int3(0, 1, 0), _surface.Width), _world.IsSolid, _surface.MaxHeight, DetailWorld.Refine);
+            SetActiveFace(CreateFaceContext(faceNormal));
 
             _player = new GameObject("Explorer").transform;
             _player.localScale = Vector3.one * HeroScale;
@@ -122,14 +140,7 @@ namespace CUBE.WorldSelect
             _silhouette.color = new Color(1f, 1f, 1f, 0.3f);
             _silhouette.sortingOrder = 1;
 
-            if (entry.HasValue)
-            {
-                EntryFailed = !SpawnAt(entry.Value);
-            }
-            else
-            {
-                Spawn(slotPosition);
-            }
+            Spawn(slotPosition);
 
             Visible = false;
         }
@@ -139,7 +150,12 @@ namespace CUBE.WorldSelect
         {
             set
             {
-                _world.Visible = value;
+                _visible = value;
+                foreach (FaceContext context in _faceContexts)
+                {
+                    context.World.Visible = value && IsCurrentOrAdjacent(context);
+                }
+
                 _player.gameObject.SetActive(value);
             }
         }
@@ -202,8 +218,12 @@ namespace CUBE.WorldSelect
         {
             get
             {
+                // 중심이 면 경계(u = 면 너비)에 닿아도 마지막 열의 슬롯으로 본다.
+                int lastColumn = _surface.Width - 1;
                 Int3 cell = _faceFrame.ToWorldCell(new Int3(
-                    Mathf.FloorToInt(_u) / DetailWorld.Refine, _terrain.WorldSize - 1, Mathf.FloorToInt(_v) / DetailWorld.Refine));
+                    Mathf.Min(Mathf.FloorToInt(_u), lastColumn) / DetailWorld.Refine,
+                    _terrain.WorldSize - 1,
+                    Mathf.Min(Mathf.FloorToInt(_v), lastColumn) / DetailWorld.Refine));
                 int size = _terrain.SlotSize;
                 return _placement.SlotIdAt(new Int3(cell.X / size, cell.Y / size, cell.Z / size));
             }
@@ -301,7 +321,7 @@ namespace CUBE.WorldSelect
             }
 
             UpdateCave(deltaTime);
-            _world.Stream(_u, _v, StreamRadius(ViewHalfHeight), _world.Cave != null ? 48 : 24);
+            StreamNearbyFaces();
             FollowFeet(deltaTime);
             Place();
         }
@@ -362,6 +382,7 @@ namespace CUBE.WorldSelect
 
         private void MoveBy(Vector2 move)
         {
+            PreloadEdges(move);
             float fromU = _u;
             float fromV = _v;
             if (!TryMoveTo(_u + move.x, _v + move.y) && !TryMoveTo(_u + move.x, _v))
@@ -372,15 +393,74 @@ namespace CUBE.WorldSelect
             DetectEdgePush(move, (_u - fromU) * Mathf.Sign(move.x), (_v - fromV) * Mathf.Sign(move.y));
         }
 
-        // 면 가장자리 띠 안에서 바깥으로 밀다가 막히면 그 모서리를 넘겠다는 요청을 남긴다(실제 전환은 화면 쪽이 한다).
-        // 막힘 = 미는 방향으로 나아간 거리가 밀려던 거리의 30% 미만.
+        // 넓은 모서리 띠에서는 이웃 메시만 준비한다. 면 좌표는 중심이 실제 경계에 닿은 뒤에만 바꾼다.
+        private void PreloadEdges(Vector2 move)
+        {
+            float width = _surface.Width;
+            if (move.x < 0f && _u <= EdgePreloadBand)
+            {
+                PreloadFace(Negate(_faceFrame.Right));
+            }
+            else if (move.x > 0f && _u >= width - EdgePreloadBand)
+            {
+                PreloadFace(_faceFrame.Right);
+            }
+
+            if (move.y < 0f && _v <= EdgePreloadBand)
+            {
+                PreloadFace(Negate(_faceFrame.Forward));
+            }
+            else if (move.y > 0f && _v >= width - EdgePreloadBand)
+            {
+                PreloadFace(_faceFrame.Forward);
+            }
+        }
+
+        private void PreloadFace(Int3 direction)
+        {
+            FaceCrossing crossing = PlanCrossing(direction);
+            FaceContext context = FindFaceContext(crossing.NewNormal) ?? CreateFaceContext(crossing.NewNormal);
+            context.World.Visible = _visible;
+            context.World.Stream(crossing.U, crossing.V, StreamRadius(ViewHalfHeight), ArrivalChunkBudget);
+        }
+
+        private void StreamNearbyFaces()
+        {
+            float radius = StreamRadius(ViewHalfHeight);
+            _world.Visible = _visible;
+            _world.Stream(_u, _v, radius, _world.Cave != null ? 48 : 24);
+            foreach (FaceContext context in _faceContexts)
+            {
+                if (context.World == _world)
+                {
+                    continue;
+                }
+
+                bool isAdjacent = IsCurrentOrAdjacent(context);
+                context.World.Visible = _visible && isAdjacent;
+                if (!isAdjacent)
+                {
+                    continue;
+                }
+
+                FaceCrossing crossing = FaceCrossing.Plan(
+                    _faceFrame, context.Frame.Up, _u, _v, _surface.Width, 0f);
+                context.World.Stream(crossing.U, crossing.V, radius, 12);
+            }
+        }
+
+        // 막힘 = 미는 방향으로 나아간 거리가 밀려던 거리의 30% 미만이며, 중심이 경계 1칸 안에 있다.
         private void DetectEdgePush(Vector2 move, float progressU, float progressV)
         {
             float width = _surface.Width;
-            bool pushU = ((move.x < 0f && _u < EdgeBand) || (move.x > 0f && _u > width - EdgeBand))
-                && progressU < Mathf.Abs(move.x) * 0.3f;
-            bool pushV = ((move.y < 0f && _v < EdgeBand) || (move.y > 0f && _v > width - EdgeBand))
-                && progressV < Mathf.Abs(move.y) * 0.3f;
+            Int3 directionU = move.x > 0f ? _faceFrame.Right : Negate(_faceFrame.Right);
+            Int3 directionV = move.y > 0f ? _faceFrame.Forward : Negate(_faceFrame.Forward);
+            bool pushU = move.x != 0f
+                && progressU < Mathf.Abs(move.x) * 0.3f
+                && FaceCrossing.IsAtBoundary(_faceFrame, directionU, _u, _v, width, EdgeTransitionTolerance);
+            bool pushV = move.y != 0f
+                && progressV < Mathf.Abs(move.y) * 0.3f
+                && FaceCrossing.IsAtBoundary(_faceFrame, directionV, _u, _v, width, EdgeTransitionTolerance);
             if (!pushU && !pushV)
             {
                 return;
@@ -388,17 +468,73 @@ namespace CUBE.WorldSelect
 
             if (pushU && (!pushV || Mathf.Abs(move.x) >= Mathf.Abs(move.y)))
             {
-                _edgeRequest = move.x > 0f ? _faceFrame.Right : Negate(_faceFrame.Right);
+                _edgeRequest = directionU;
             }
             else
             {
-                _edgeRequest = move.y > 0f ? _faceFrame.Forward : Negate(_faceFrame.Forward);
+                _edgeRequest = directionV;
             }
         }
 
         private static Int3 Negate(Int3 value)
         {
             return new Int3(-value.X, -value.Y, -value.Z);
+        }
+
+        private FaceContext CreateFaceContext(Int3 normal)
+        {
+            FaceFrame frame = FaceFrame.ForNormal(normal, _terrain.WorldSize);
+            var surface = new DetailSurface(_terrain, _placement, normal, DetailWorld.Refine);
+            var world = new DetailWorld(_parent, surface, new DetailScatter(_terrain.Seed));
+            var walker = new FaceWalker(
+                FaceFrame.ForNormal(new Int3(0, 1, 0), surface.Width),
+                world.IsSolid,
+                surface.MaxHeight,
+                DetailWorld.Refine);
+            var context = new FaceContext(frame, surface, world, walker);
+            _faceContexts.Add(context);
+            context.World.Visible = _visible && IsCurrentOrAdjacent(context);
+            return context;
+        }
+
+        private void SetActiveFace(FaceContext context)
+        {
+            _surface = context.Surface;
+            _world = context.World;
+            _walker = context.Walker;
+            _faceFrame = context.Frame;
+            ApplyFaceVisibility();
+        }
+
+        private FaceContext FindFaceContext(Int3 normal)
+        {
+            foreach (FaceContext context in _faceContexts)
+            {
+                if (context.Frame.Up == normal)
+                {
+                    return context;
+                }
+            }
+
+            return null;
+        }
+
+        private bool IsCurrentOrAdjacent(FaceContext context)
+        {
+            return _faceFrame == null || Dot(context.Frame.Up, _faceFrame.Up) >= 0;
+        }
+
+        private void ApplyFaceVisibility()
+        {
+            foreach (FaceContext context in _faceContexts)
+            {
+                context.World.Visible = _visible && IsCurrentOrAdjacent(context);
+            }
+        }
+
+        private static int Dot(Int3 left, Int3 right)
+        {
+            return (left.X * right.X) + (left.Y * right.Y) + (left.Z * right.Z);
         }
 
         /// <summary>모서리를 넘기려는 밀기가 있었다면 그 월드 방향을 꺼낸다(한 번 꺼내면 비운다).</summary>
@@ -413,15 +549,55 @@ namespace CUBE.WorldSelect
         /// <summary>지금 자리에서 그 방향 모서리를 넘을 때의 새 면·자리·카메라 회전량.</summary>
         public FaceCrossing PlanCrossing(Int3 direction)
         {
-            return FaceCrossing.Plan(_faceFrame, direction, _u, _v, _surface.Width, EdgeInset);
+            return FaceCrossing.Plan(_faceFrame, direction, _u, _v, _surface.Width, 0f);
         }
 
-        /// <summary>모서리를 넘어 들어온 자리에 설 수 없어 만들다 만 탐험이면 true. 버려야 한다.</summary>
-        public bool EntryFailed { get; private set; }
+        /// <summary>같은 탐험자 안에서 둥근 경계의 활성 면 좌표만 이어 간다.</summary>
+        public bool TryChangeFace(Int3 direction, out FaceCrossing crossing)
+        {
+            crossing = PlanCrossing(direction);
+            if (!FaceCrossing.IsAtBoundary(
+                    _faceFrame, direction, _u, _v, _surface.Width, EdgeTransitionTolerance))
+            {
+                return false;
+            }
+
+            FaceContext next = FindFaceContext(crossing.NewNormal) ?? CreateFaceContext(crossing.NewNormal);
+
+            // 모서리 띠에서는 복셀 열 높이가 투영 때문에 급락하므로 단차 판정 대신 양쪽이 공유하는 곡면 지면점에 선다.
+            if (!EdgeHandoff.TryResolve(next.Surface, crossing, out int nextFeet)
+                || next.World.IsTrunk((int)Mathf.Clamp(Mathf.Floor(crossing.U), 0, next.Surface.Width - 1), (int)Mathf.Clamp(Mathf.Floor(crossing.V), 0, next.Surface.Width - 1)))
+            {
+                return false;
+            }
+
+            Vector3 oldFocus = Focus;
+            SurfaceVector3 destination = next.Surface.WorldPosition(crossing.U, nextFeet, crossing.V);
+            SurfaceVector3 normal = next.Surface.SurfaceNormalAt(crossing.U, crossing.V);
+            float offset = (((oldFocus.x / DetailWorld.BlockSize) - destination.X) * normal.X)
+                + (((oldFocus.y / DetailWorld.BlockSize) - destination.Y) * normal.Y)
+                + (((oldFocus.z / DetailWorld.BlockSize) - destination.Z) * normal.Z);
+
+            SetActiveFace(next);
+            _u = crossing.U;
+            _v = crossing.V;
+            _feet = nextFeet;
+            _shownFeet = nextFeet + offset;
+            _fallSpeed = 0f;
+            _isFalling = false;
+            ApplyFaceVisibility();
+            Place();
+            return true;
+        }
 
         public void Dispose()
         {
-            _world.Dispose();
+            foreach (FaceContext context in _faceContexts)
+            {
+                context.Dispose();
+            }
+
+            _faceContexts.Clear();
             UnityEngine.Object.Destroy(_player.gameObject);
             UnityEngine.Object.Destroy(_silhouetteMaterial);
             if (_sheetSprites != null)
@@ -522,27 +698,6 @@ namespace CUBE.WorldSelect
             FinishSpawn();
         }
 
-        // 모서리를 넘어 들어온다: 정확한 자리에 설 수 있으면 거기, 아니면 가까운 열. 못 서면 false.
-        private bool SpawnAt(FaceCrossing entry)
-        {
-            _u = entry.U;
-            _v = entry.V;
-            int column = Mathf.Clamp(Mathf.FloorToInt(entry.U), 0, _surface.Width - 1);
-            int row = Mathf.Clamp(Mathf.FloorToInt(entry.V), 0, _surface.Width - 1);
-            if (_walker.TryStand(_u, _v, _surface.HeightAt(column, row), out int exactFeet)
-                || _walker.TryStandAtFaceBoundary(_u, _v, _surface.HeightAt(column, row), out exactFeet))
-            {
-                _feet = exactFeet;
-            }
-            else if (!FindStandingSpot(column, row, EntrySearchRadius))
-            {
-                return false;
-            }
-
-            FinishSpawn();
-            return true;
-        }
-
         private bool FindStandingSpot(int centerU, int centerV, int maxRadius)
         {
             for (int radius = 0; radius <= maxRadius; radius++)
@@ -641,6 +796,28 @@ namespace CUBE.WorldSelect
         {
             float boundaryU = Mathf.Clamp(u, 0f, _surface.Width);
             float boundaryV = Mathf.Clamp(v, 0f, _surface.Width);
+
+            // 둥근 모서리 띠 안에서 띠 안으로 걷는 동안은 렌더링되는 곡면을 따라 걷는다(열 단차 판정 없음).
+            // 띠 밖에서 들어올 때와 띠를 나갈 때는 아래 평면 판정이 그대로 적용된다.
+            if (_surface.IsInEdgeBand(_u, _v) && _surface.IsInEdgeBand(boundaryU, boundaryV))
+            {
+                int column = Mathf.Min(Mathf.FloorToInt(boundaryU), _surface.Width - 1);
+                int row = Mathf.Min(Mathf.FloorToInt(boundaryV), _surface.Width - 1);
+                int surfaceFeet = _surface.HeightAt(column, row);
+                if (_world.IsTrunk(column, row) || surfaceFeet > _surface.RockHeight)
+                {
+                    return false;
+                }
+
+                _u = boundaryU;
+                _v = boundaryV;
+                _feet = surfaceFeet;
+                _shownFeet = surfaceFeet;
+                _isFalling = false;
+                _fallSpeed = 0f;
+                return true;
+            }
+
             if (!_walker.TryStand(boundaryU, boundaryV, _feet, out int feet)
                 && !_walker.TryStandAtFaceBoundary(boundaryU, boundaryV, _feet, out feet))
             {

@@ -4,7 +4,7 @@
 
 **목표:** 확대 화면에서 모서리를 언덕처럼 걸어 내려가고, 팟 하는 면 교체 없이 인접 면으로 이어서 걷는다.
 
-**구조:** 현재 `CrossEdge`가 면 가장자리에서 별도의 `SlotExplorer`를 만들고 이전 화면을 폐기하므로 순간이동한다. 둥근 깊이 데이터만으로는 확대 화면이 둥글어지지 않는다. 먼저 모서리 양쪽 면을 연속 표면 좌표로 샘플링하고, 같은 표면에서 걷기와 메시를 생성한다. 이어 플레이어와 카메라의 기준 방향을 곡면 법선에 따라 보간하고, 완료된 모서리에서는 `CrossEdge` 경로를 제거한다.
+**구조:** 기존 `CrossEdge`는 넓은 모서리 띠 안에서 막히기만 하면 다른 면용 `SlotExplorer`를 만들고 기존 것을 폐기한다. 좌표를 이어도 이 교체가 남아 있어 사용자가 팟 하는 전환을 본다. 모서리 띠는 이웃 면을 미리 만드는 데만 쓰고, 실제 면 좌표 전환은 경계에 닿았을 때 같은 `SlotExplorer` 안에서 한다. 현재 면과 인접 면의 상세 메시를 동시에 띄워 동일한 `RoundedSurface` 좌표를 공유하며, 플레이어와 카메라는 그 법선을 따라간다.
 
 **기술:** Unity C#, URP 메시, 기존 `TerrainField`·`DetailSurface`·`FaceWalker`·`SlotExplorer`·`WorldSelectCamera`.
 
@@ -40,35 +40,53 @@
 - [x] 면 좌표를 둥근 큐브 표면 좌표로 바꾸는 샘플러 구현.
 - [x] FAIL→PASS를 확인: dotnet 235/235, `production/evidence/20261209-173432-logic-rounded-surface-green`.
 
-### Task 2: 연결된 표면 지면 메시와 걷기
+### Task 2: 경계에서만 면 좌표를 넘기는 보행 판정
 
-**파일:** 수정 `DetailSurface.cs`, `DetailWorld.cs`, `FaceWalker.cs`, `SlotExplorer.cs`; 필요하면 새 `RoundedSurfaceView.cs`와 해당 메타.
+**파일:** 수정 `FaceCrossing.cs`, `SlotExplorer.cs`, `FaceCrossingTests.cs`, `tools/required-tests.txt`.
 
 **인터페이스:** 렌더·충돌은 같은 `RoundedSurface.Sample` 및 표면 높이 조회를 사용한다. 걷기 위치는 면 하나의 `_u/_v` 대신 면 정규화 위치와 현재 모서리 호 진행도를 가진다.
 
-- [x] 메시·플레이어가 같은 `RoundedSurface` 위치를 사용하도록 연결.
-- [x] 경계의 같은 좌표가 두 면에서 같은 둥근 점을 샘플하도록 로직 검사.
-- [x] 발 반경이 모서리를 걸쳐도 경계까지 걸을 수 있도록 보행 판정 추가.
-- [x] 모서리 좌표 전환이 남은 모서리 거리를 보존하며 큰 위치 검색을 하지 않도록 수정.
-- [ ] Unity 게임 캡처를 열어 2면 전환을 확인하고 문제가 있으면 수정한다.
+- [x] `FaceCrossingTests.FaceCrossing_OnlyChangesFaceWithinOneBlockOfTheBoundary` 추가. 경계 120칸 전은 false, 1칸 이내는 true.
+- [x] 빨강 확인: `production/evidence/20261210-093618-logic-rounded-edge-boundary-red` (정의되지 않은 `IsAtBoundary`, 3 컴파일 오류).
+- [x] `FaceCrossing.IsAtBoundary(FaceFrame, Int3, float, float, float, float)`를 추가하고 `SlotExplorer.DetectEdgePush`가 사용하도록 했다. 120칸 띠는 선행 로딩에만 사용한다.
+- [x] logic PASS 240/240, `production/evidence/20261210-093643-logic-rounded-edge-boundary-green`.
+- [x] 경계에서 같은 좌표를 샘플하는 `RoundedSurfaceTests.FaceCrossing_MapsPlayerToTheSameRoundedEdgePoint` 검사.
+- [x] 발 반경이 모서리에 걸쳐도 경계까지 설 수 있는 `FaceWalker.TryStandAtFaceBoundary` 판정.
 
-### Task 3: 플레이어/카메라 방향 연속화 및 구 경로 제거
+### Task 3: 인접 면 미리 렌더링 및 동일 탐험자 유지
 
-**파일:** 수정 `WorldSelectView.cs`, `WorldSelectCamera.cs`, `SlotExplorer.cs`, `IntegratedCombatController.cs`.
+**파일:** 수정 `SlotExplorer.cs`, `WorldSelectView.cs`, `IntegratedCombatController.cs`.
 
-- [ ] 기존 `TryTakeEdgeRequest`→`CrossEdge` 경로는 남아 있지만 경계에서 같은 표면 좌표로 인계하도록 고쳤다. explorer 생성/교체 제거는 시각 확인 후 다음 구조 단계로 남긴다.
-- [x] 플레이어 위쪽과 카메라 up 축을 표면 법선에 맞춰 프레임 단위로 갱신한다.
-- [ ] 체력·무기·적 배치가 경사 이동 중 유지되는지 통합 장면에서 확인한다.
-- [ ] Unity 화면에서 모서리를 내려가는 동안 좌표, 지형, 카메라가 연속인지 캡처로 확인한다.
+- [x] 현재 면과 이동 방향의 이웃 면을 한 `SlotExplorer`의 `FaceContext`로 보유한다. 120칸 선행 띠에서 생성하고 주변 청크를 미리 만든다.
+- [x] 활성 면과 인접한 면의 상세 지면을 동시에 보인다. 같은 `RoundedSurface` 변환으로 경계 지점이 이어진다.
+- [x] `SlotExplorer.TryChangeFace`가 새 탐험자를 만들지 않고 활성 face context·좌표만 바꾼다. 도착 지면에 설 수 없으면 기존 면에 남는다.
+- [x] `WorldSelectView`에서 explorer 생성·교체·성공 후 1.5초 대기를 제거했다. 전투 확장은 동일 explorer일 때 캐릭터를 재생성하지 않는다.
+- [x] 통합 전투 입력을 현재 면 접선 좌표(u,v)에 투영하도록 수정했다. 이전 x/z 투영은 윗면에서만 맞았다.
+- [ ] 카메라 yaw·표면 법선·플레이어 위치 및 미리 렌더된 이웃 메시가 실제 플레이에서 연속인지 확인한다.
+- [ ] 체력·무기·적 상호작용이 경사 이동 중 유지되는지 통합 장면에서 확인한다.
 
 ### Task 4: 회귀 검사와 문서 갱신
 
-**파일:** `production/state.md`, `tools/required-tests.txt` (핵심 계산 케이스 누락 시).
+**파일:** `production/state.md`, `tools/required-tests.txt`.
 
 - [x] `check-view-compile.ps1` 실행.
-- [x] `verify.ps1 -Batch` 실행, 결과 XML과 exit code 기록. exit=0, 239/239 PASS, `production/evidence/20261209-182139-project/results.xml`.
+- [ ] 이 수정 뒤 `verify.ps1 -Batch` 실행, 결과 XML과 종료 코드를 기록한다.
 - [ ] Unity 콘솔 오류 전후 비교 및 실제 화면 증거 열어 확인.
 - [x] 제한(꼭짓점, 동굴, 아랫면 등)을 미검증으로 명시하고 Notion 현황 갱신: https://app.notion.com/p/431e0826c84c812db9d3f6da5403e456?pvs=204.
 
-**Ruling:** 현 구조의 면별 지형 메시를 유지한다. 정확한 둥근 경계에서 같은 월드 위치로 면 차트를 넘기고 카메라를 보간하면 튀는 위치 변경을 제거하면서 기존 스트리밍·전투 연결을 보존할 수 있다. explorer 자체 교체는 남아 있어 화면에서 잔여 튐이 보이면 단일 explorer + 이웃 면 동시 렌더 구조로 확장한다. 비용: 메쉬 교체나 방향 회전이 화면에서 끊겨 보이면 이 판단을 재검토한다.
+**Ruling (2026-12-10):** `CrossEdge`가 explorer를 바꿔 끼우는 경로를 제거한다. 현재 face와 인접 face를 같은 탐험자 안에서 관리하고, 캐릭터 중심이 경계 1 상세 블록 안에 온 뒤에만 좌표계를 넘긴다. 120 상세 블록은 이웃 지형 선행 로딩에만 사용한다. 꼭짓점의 두 축 동시 교차와 동굴 뒷면은 이 작업의 검증 범위 밖이다.
 
+### Reopened after director feedback (2026-12-10)
+
+- The same-explorer face handoff still does not satisfy the goal: the director reports a pop to another point instead of walking downhill.
+- A temporary boundary-support probe found no standable handoff points on the sampled top-to-east edge using the current face height columns. A rounded-coordinate voxel resampling experiment restored candidates, but broke 27 existing logic tests; that experiment and its temporary test were reverted.
+- A follow-up probe found up to 6 detailed blocks of ground-height difference at otherwise standable handoffs. This can still look like a snap/drop.
+- Reopened requirement: build a curved surface support sampler that preserves the canonical voxel/rotation/mountain/cave contracts, then move over the seam by continuous surface coordinates. Do not mark Tasks 2–4 complete until this passes existing tests and a Unity Play capture visibly shows a walk across the curve.
+- Evidence for the stopped investigation is recorded in `production/state.md` §34. Unity MCP was disconnected (0 instances), so the current Play behavior and console are unverified.
+
+
+### Resolution (2026-12-10)
+
+- Root cause: face voxel column heights are a flat projection of the rounded body and collapse inside the edge band (radius `EdgeRadius`×refine); the rendered mesh already shares `GroundPoint` across faces. Walk rules (max drop 6) judged the projected columns.
+- Fix: inside the band, walk on the rendered surface (feet = column height, offset 0) without step rules; hand off via `EdgeHandoff.TryResolve` onto the same ground point. Details and evidence: `production/state.md` §34 "해결".
+- Remaining: band-entry can be blocked by rock cliffs; vertex, bottom face, Q/E during crossing, combat in band unverified.
