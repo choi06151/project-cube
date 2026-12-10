@@ -135,6 +135,10 @@ namespace CUBE.Art
 
         /// <summary>구도가 바뀐 뒤 잠시 있다가(카메라가 자리를 잡은 뒤) 전경 수관을 다시 건다.</summary>
         /// <summary>전경 수관 크기 배율. 큰 블록 시험(F11)이 카메라를 당긴 만큼 줄인다(기본 1). PROVISIONAL(확정 아님).</summary>
+        // 구름 평면의 두 축(월드). 기본은 +Y 면(x, z).
+        private Vector3 _cloudU = Vector3.right;
+        private Vector3 _cloudV = Vector3.forward;
+
         public float OverhangScale { get; set; } = 1f;
 
         public void RequestOverhang()
@@ -150,6 +154,9 @@ namespace CUBE.Art
                 return;
             }
 
+            // 구름은 서 있는 큐브 면의 접선 평면에 깔린다(어느 면에서도 같은 모양으로 흐른다).
+            _cloudU = new Vector3(explorer.FaceRight.X, explorer.FaceRight.Y, explorer.FaceRight.Z);
+            _cloudV = new Vector3(explorer.FaceForward.X, explorer.FaceForward.Y, explorer.FaceForward.Z);
             PushGlobals();
             foreach (Transform glow in _glows)
             {
@@ -202,6 +209,8 @@ namespace CUBE.Art
         {
             Shader.SetGlobalVector("_GtCloudParams", new Vector4(MeadowCandidateSpec.CloudScale, MeadowCandidateSpec.CloudSpeed, MeadowCandidateSpec.CloudLow, MeadowCandidateSpec.CloudHigh));
             Shader.SetGlobalVector("_GtCloudDir", new Vector4(0.8f, 0.6f, 0f, 0f));
+            Shader.SetGlobalVector("_GtCloudAxisU", _cloudU);
+            Shader.SetGlobalVector("_GtCloudAxisV", _cloudV);
             Shader.SetGlobalFloat("_GtCloudShade", _active ? MeadowCandidateSpec.CloudShadeShare : 1f);
             int count = _active ? _lights.Count : 0;
             for (int i = 0; i < MaxLights; i++)
@@ -405,10 +414,10 @@ namespace CUBE.Art
         }
 
         // GraytailAtmosphere.hlsl 의 GtCloudMask 와 같다(1 = 햇빛, 0 = 구름 그림자).
-        private static float CloudMask(Vector3 position, float time)
+        private float CloudMask(Vector3 position, float time)
         {
-            float snappedX = Mathf.Floor(position.x * 16f) / 16f;
-            float snappedZ = Mathf.Floor(position.z * 16f) / 16f;
+            float snappedX = Mathf.Floor(Vector3.Dot(position, _cloudU) * 16f) / 16f;
+            float snappedZ = Mathf.Floor(Vector3.Dot(position, _cloudV) * 16f) / 16f;
             float qx = (snappedX * MeadowCandidateSpec.CloudScale) + (0.8f * time * MeadowCandidateSpec.CloudSpeed);
             float qz = (snappedZ * MeadowCandidateSpec.CloudScale) + (0.6f * time * MeadowCandidateSpec.CloudSpeed);
             float n = (ValueNoise(qx, qz) * 0.65f) + (ValueNoise((qx * 2.13f) + 7.3f, (qz * 2.13f) + 7.3f) * 0.35f);

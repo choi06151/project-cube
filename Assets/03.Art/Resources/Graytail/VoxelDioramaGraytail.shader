@@ -60,6 +60,10 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 half _RimStrength;
                 half _PatchStrength;
                 half _LipStrength;
+                // 이 재질이 입히는 큐브 면의 위쪽·오른쪽·앞쪽(월드 방향). 0 이면 +Y 면(위 = y, 평면 = x,z)으로 본다.
+                float4 _GtFaceUp;
+                float4 _GtFaceR;
+                float4 _GtFaceF;
             CBUFFER_END
 
             struct Attributes
@@ -100,14 +104,26 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 half3 albedo = tex.rgb * _BaseColor.rgb;
 
                 float3 N = normalize(input.normalWS);
-                bool isTop = N.y > 0.5;
+                float3 faceUp = float3(0, 1, 0);
+                float3 faceR = float3(1, 0, 0);
+                float3 faceF = float3(0, 0, 1);
+                if (dot(_GtFaceUp.xyz, _GtFaceUp.xyz) > 0.1)
+                {
+                    faceUp = _GtFaceUp.xyz;
+                    faceR = _GtFaceR.xyz;
+                    faceF = _GtFaceF.xyz;
+                }
+
+                bool isTop = dot(N, faceUp) > 0.5;
                 bool hasInfo = input.info.x > -0.5;
                 float3 pos = input.positionWS;
+                // 면 평면 좌표(블록 격자·패치·구름 모양은 이 좌표로 그린다). +Y 면에서는 (x, z) 와 같다.
+                float2 plane = float2(dot(pos, faceR), dot(pos, faceF));
 
                 // 평지 내부: 월드 좌표의 큰 패치(도트 칸 단위로 끊긴 3단)로 색을 살짝 옮긴다. 체스판처럼 반복되지 않는다.
                 if (isTop && _PatchStrength > 0.001)
                 {
-                    float2 snapped = floor(pos.xz * 16.0) / 16.0;
+                    float2 snapped = floor(plane * 16.0) / 16.0;
                     float n = GtValueNoise(snapped * 0.085) * 0.7 + GtValueNoise(snapped * 0.31 + 3.7) * 0.3;
                     float level = floor(saturate(n) * 3.0) / 2.0;
                     half3 cool = half3(0.94, 0.98, 0.93);
@@ -118,8 +134,8 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 // 큰 블록 시험: 윗면은 월드 블록 칸(_VoxelStep)마다, 옆면은 면 UV 칸마다 어두운 경계선과 칸별 밝기 차이를 넣어 큐브로 읽히게 한다.
                 if (_GtBlockGrid > 0.5)
                 {
-                    float2 g = isTop ? frac(pos.xz / max(0.05, _VoxelStep)) : input.faceUv;
-                    float2 cellId = isTop ? floor(pos.xz / max(0.05, _VoxelStep)) : floor(input.faceUv * 1.0) + floor(pos.xz / max(0.05, _VoxelStep)) + floor(pos.y / max(0.05, _VoxelStep));
+                    float2 g = isTop ? frac(plane / max(0.05, _VoxelStep)) : input.faceUv;
+                    float2 cellId = isTop ? floor(plane / max(0.05, _VoxelStep)) : floor(input.faceUv * 1.0) + floor(plane / max(0.05, _VoxelStep)) + floor(dot(pos, faceUp) / max(0.05, _VoxelStep));
                     float edge = min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y));
                     float edgeLine = 1.0 - smoothstep(0.0, 0.07, edge);
                     float jitter = 0.94 + GtHash21(cellId * 1.37) * 0.12;
@@ -156,7 +172,7 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                         int higher = (int)round(input.info.x - 100.0);
                         int lower = (int)round(input.info.y);
                         float cellSize = max(0.05, _VoxelStep);
-                        float2 cell = frac(pos.xz / cellSize);
+                        float2 cell = frac(plane / cellSize);
                         // 높은 이웃(벽) 쪽 가장자리: 벽 밑 접촉 AO가 바닥으로 번진다.
                         float ao = 0.0;
                         if ((higher & 1) != 0) ao = max(ao, 1.0 - smoothstep(0.0, 1.0, 1.0 - cell.x));
@@ -166,7 +182,7 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                         shade *= 1.0 - ao * ao * _SideBottomAO * 0.85;
 
                         // 낮은 이웃(낭떠러지) 쪽 가장자리: 윗모서리의 어두운 한 줄 + 들쭉날쭉한 풀 처마 도트.
-                        float2 texel = floor(pos.xz * 16.0);
+                        float2 texel = floor(plane * 16.0);
                         float jag = GtHash21(texel * 0.37);
                         float lip = 0.0;
                         float edgeWidth = 0.125 + jag * 0.2;
@@ -178,7 +194,7 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                     }
                 }
 
-                float heightT = saturate((pos.y - _BaseHeight) / 6.0);
+                float heightT = saturate((dot(pos, faceUp) - _BaseHeight) / 6.0);
                 half3 heightTint = lerp(half3(0.98, 0.99, 1.01), half3(1.0 + _HeightLift, 1.0 + _HeightLift * 0.75, 1.0 + _HeightLift * 0.3), heightT);
 
                 half3 color = albedo * lightColor * shade * heightTint;

@@ -93,6 +93,12 @@ namespace CUBE.WorldSelect
         /// </summary>
         public bool Graytail { get; set; }
 
+        /// <summary>
+        /// 시안 재질·소품·빌보드를 입힐 군계. 기본은 초원이며 시안 v3 는 서 있는 군계로 바꾼다(그 군계의 열에만 적용, 이웃 군계 열은 기존 모습).
+        /// PROVISIONAL(확정 아님).
+        /// </summary>
+        public BiomeKind LookBiome { get; set; } = BiomeKind.Grass;
+
         /// <summary>구역 안 초원 열의 높이를 두툼한 단으로 묶는 규칙(<see cref="Graytail"/>). null 이면 원본 높이.</summary>
         public TerraceHeights Terrace { get; set; }
 

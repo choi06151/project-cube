@@ -806,3 +806,9 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - **디렉터 결정 대기**: v3 채택 여부와 방향(단 높이·전경 수관·구름 대비·그늘 밝기), 후처리를 시안 전용 블릿으로 둘지 URP 렌더러 후처리 데이터로 올릴지, 전체 월드 적용 범위.
 - **Notion**: 비공개 초안 https://app.notion.com/p/432e0826c84c815289bff58222afe9e9 (공유·이동 안 함).
 - **다음 명령**: Unity 에서 시드 12345 초원 진입 → F6 로 "초원 시안 v3" → F7 구도 D/E, F10 캐릭터 비교.
+
+
+## 49. 군계별 시안 v3 확장 (2026-12-10)
+- 9개 군계 팔레트(`GraytailBiomeLook`)·면 방향 셰이더·면별 태양 적용. 증거·미검증: `production/evidence/20261210-biomes-v3/README.md`.
+- 검증: verify -Batch 352/352 PASS(`production/evidence/20261210-235515-project`), 뷰 컴파일 PASS, 콘솔 0/0.
+- 미검증: 호수·버섯 재캡처·비-12345 초원·군계별 F11. Notion 미반영. 커밋 전(푸시는 요청 시).

@@ -64,12 +64,6 @@ namespace CUBE.Art
         private Texture2D _meadowLeaf;
         private Texture2D _explorerSheet;
         private Texture2D _explorerSheetV3;
-        private Texture2D _gtGrass;
-        private Texture2D _gtGrassSide;
-        private Texture2D _gtDirt;
-        private Texture2D _gtStone;
-        private Texture2D _gtBark;
-        private Texture2D _gtLeaf;
         private Shader _gtShader;
         private Shader _gtPostShader;
         private Material _gtPostMat;
@@ -110,6 +104,13 @@ namespace CUBE.Art
         private const float EntityScanSeconds = 0.4f;
         private readonly Dictionary<Transform, Vector3> _dotScaled = new();
         private float _dotScaleActive;
+        // 시안 v3 가 입힌 군계(서 있는 슬롯의 군계). 군계가 바뀌면 재질·빌보드·빛·하늘을 그 군계 색으로 다시 입힌다.
+        private BiomeKind _lookBiome = BiomeKind.Grass;
+        private readonly Dictionary<BiomeKind, Texture2D[]> _gtTextureSets = new();
+        private Color _sunSetColor;
+        private float _sunSetIntensity;
+        private bool _sunSetByUs;
+        private Quaternion _savedSunRotation;
         // 큰 블록 시험(F11): 시안 v3 위에서만 적용된다. 시험 전용이라 규칙에는 쓰이지 않는다.
         private bool _bigBlock;
         private bool _bigBlockApplied;
@@ -134,6 +135,8 @@ namespace CUBE.Art
         private void OnEnable()
         {
             RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
+            // 전역 셰이더 값은 플레이 종료 뒤에도 남으므로 큰 블록 격자를 꺼진 상태로 초기화한다.
+            Shader.SetGlobalFloat("_GtBlockGrid", 0f);
         }
 
         private void OnDisable()
@@ -193,7 +196,8 @@ namespace CUBE.Art
                     ApplyToExplorer(explorer);
                     ApplyLook(true);
                 }
-                else if (_appliedExplorer != explorer || _lastMode != WorldSelectMode.InSlot)
+                else if (_appliedExplorer != explorer || _lastMode != WorldSelectMode.InSlot
+                    || (_preset == PreviewPreset.MeadowV3 && explorer.StandingBiome != _lookBiome))
                 {
                     ApplyToExplorer(explorer);
                     ApplyLook(true);
@@ -202,6 +206,13 @@ namespace CUBE.Art
                 if (_pixelPassActive)
                 {
                     EnsureHeroSpritesOnOverlayLayer();
+                }
+
+                if (_preset == PreviewPreset.MeadowV3 && _sun != null && _sunSetByUs)
+                {
+                    // 햇빛은 서 있는 큐브 면의 "위"에서 비스듬히 온다(+Y 면의 기본 각도를 그 면으로 돌린다). 옆·아래 면도 같은 분위기로 비춘다.
+                    var faceUp = new Vector3(explorer.FaceNormal.X, explorer.FaceNormal.Y, explorer.FaceNormal.Z);
+                    _sun.transform.rotation = Quaternion.FromToRotation(Vector3.up, faceUp) * Quaternion.Euler(50f, -30f, 0f);
                 }
 
                 ApplyBigBlock(explorer, _bigBlock && _preset == PreviewPreset.MeadowV3);
@@ -510,8 +521,11 @@ namespace CUBE.Art
             }
             else if (_preset == PreviewPreset.MeadowV3 && _gtShader != null && _gtShader.isSupported)
             {
-                explorer.SetComparisonOverride(BuildMeadowV3Override(explorer, maxCoord, baseHeight));
-                _v3Rig.PlaceLanterns(explorer, MeadowCandidateSpec.Lanterns);
+                // 고도 틴트 기준: 서 있는 면의 위쪽 축 높이(+Y 면에서는 월드 y).
+                float faceBase = Vector3.Dot(explorer.Focus, new Vector3(explorer.FaceNormal.X, explorer.FaceNormal.Y, explorer.FaceNormal.Z));
+                GrasslandComparisonOverride v3 = BuildMeadowV3Override(explorer, maxCoord, faceBase);
+                explorer.SetComparisonOverride(v3);
+                _v3Rig.PlaceLanterns(explorer, v3.Lanterns);
             }
             else if (_preset == PreviewPreset.Meadow && _pastelShader != null)
             {
@@ -622,37 +636,72 @@ namespace CUBE.Art
 
         private GrasslandComparisonOverride BuildMeadowV3Override(SlotExplorer explorer, int maxCoord, float baseHeight)
         {
-            _gtGrass ??= GraytailMeadowTextures.Grass();
-            _gtGrassSide ??= GraytailMeadowTextures.GrassSide();
-            _gtDirt ??= GraytailMeadowTextures.Dirt();
-            _gtStone ??= GraytailMeadowTextures.Stone();
-            _gtBark ??= GraytailMeadowTextures.Bark();
-            _gtLeaf ??= GraytailMeadowTextures.Leaf();
+            BiomeKind biome = explorer.StandingBiome;
+            _lookBiome = biome;
+            GraytailBiomeLook look = GraytailBiomeLook.For(biome);
+            MeadowBillboardSprites.Look = biome;
+            if (!_gtTextureSets.TryGetValue(biome, out Texture2D[] set) || set == null || set[0] == null)
+            {
+                set = new[]
+                {
+                    GraytailMeadowTextures.Grass(look),
+                    GraytailMeadowTextures.GrassSide(look),
+                    GraytailMeadowTextures.Dirt(look),
+                    GraytailMeadowTextures.Stone(look),
+                    GraytailMeadowTextures.Bark(look),
+                    GraytailMeadowTextures.Leaf(look),
+                };
+                _gtTextureSets[biome] = set;
+            }
+
             _v3Rig ??= new MeadowV3Rig(transform, _worldView.transform);
 
             GrasslandComparisonOverride o = BuildMeadowOverride(explorer, maxCoord, baseHeight);
-            o.GrassTexture = _gtGrass;
-            o.GrassSideTexture = _gtGrassSide;
-            o.DirtTexture = _gtDirt;
-            o.StoneTexture = _gtStone;
-            o.BarkTexture = _gtBark;
-            o.LeafTexture = _gtLeaf;
+            o.GrassTexture = set[0];
+            o.GrassSideTexture = set[1];
+            o.DirtTexture = set[2];
+            o.StoneTexture = set[3];
+            o.BarkTexture = set[4];
+            o.LeafTexture = set[5];
             o.CustomShader = _gtShader;
             o.Graytail = true;
+            o.LookBiome = biome;
             o.PatchStrength = 0.55f;
             o.LipStrength = 0.85f;
-            o.HighlightTint = MeadowCandidateSpec.V3HighlightTint;
-            o.ShadowTint = MeadowCandidateSpec.V3ShadeTint;
-            o.Lanterns = MeadowCandidateSpec.Lanterns;
+            o.HighlightTint = look.Highlight;
+            o.ShadowTint = look.Shade;
             o.BillboardMaterial = _v3Rig.BillboardMaterial;
             o.ShadowDecalMaterial = _v3Rig.DecalMaterial;
-            bool fixedZone = _worldView.Run != null && _worldView.Run.Seed == MeadowCandidateSpec.Seed;
+
+            // 시드 12345 의 초원 +Y 면 비교 구역만 기존 고정 구역·테라스·랜턴을 쓴다. 그 밖의 모든 군계·면은 면 전체에 같은 룩을 입힌다.
+            bool fixedZone = _worldView.Run != null && _worldView.Run.Seed == MeadowCandidateSpec.Seed
+                && biome == BiomeKind.Grass && explorer.FaceNormal.Equals(new CUBE.World.Int3(0, 1, 0));
             if (fixedZone)
             {
+                o.Lanterns = MeadowCandidateSpec.Lanterns;
                 // 지형 높이 데이터는 그대로 두고, 읽는 높이만 두꺼운 단으로 양자화한다(통로 한 곳은 1블록 계단).
                 int baseBlocks = explorer.SurfaceHeightAt(MeadowCandidateSpec.HeroU, MeadowCandidateSpec.HeroV);
                 var ramp = new TerraceRamp(MeadowCandidateSpec.RampMinU, MeadowCandidateSpec.RampMaxU, MeadowCandidateSpec.RampMinV, MeadowCandidateSpec.RampMaxV, true, true, baseBlocks, baseBlocks + MeadowCandidateSpec.RampRawRise);
                 o.Terrace = new TerraceHeights(baseBlocks, MeadowCandidateSpec.TerraceStepBlocks, new[] { ramp });
+            }
+            else
+            {
+                o.MinU = 0;
+                o.MaxU = maxCoord;
+                o.MinV = 0;
+                o.MaxV = maxCoord;
+                o.FaceNormal = null;
+                int heroU = Mathf.FloorToInt(explorer.FaceFraction.x * explorer.SurfaceWidth);
+                int heroV = Mathf.FloorToInt(explorer.FaceFraction.y * explorer.SurfaceWidth);
+                o.ClearU = heroU;
+                o.ClearV = heroV;
+                // 서 있는 자리 둘레에 랜턴 둘(국소 광원): 시작 지점 정리 반경 밖.
+                int clear = MeadowCandidateSpec.ClearRadius;
+                o.Lanterns = new[]
+                {
+                    new Vector2Int(Mathf.Clamp(heroU + clear + 8, 0, maxCoord), Mathf.Clamp(heroV + 6, 0, maxCoord)),
+                    new Vector2Int(Mathf.Clamp(heroU - clear - 10, 0, maxCoord), Mathf.Clamp(heroV + clear + 4, 0, maxCoord)),
+                };
             }
 
             return o;
@@ -750,12 +799,17 @@ namespace CUBE.Art
             {
                 _savedSunColor = _sun.color;
                 _savedSunIntensity = _sun.intensity;
+                _savedSunRotation = _sun.transform.rotation;
                 _sunSaved = true;
             }
 
             bool v3Sun = _preset == PreviewPreset.MeadowV3;
-            _sun.color = v3Sun ? MeadowCandidateSpec.V3SunColor : MeadowCandidateSpec.SunColor;
-            _sun.intensity = v3Sun ? MeadowCandidateSpec.V3SunIntensity : MeadowCandidateSpec.SunIntensity;
+            GraytailBiomeLook look = GraytailBiomeLook.For(_lookBiome);
+            _sun.color = v3Sun ? look.Sun : MeadowCandidateSpec.SunColor;
+            _sun.intensity = v3Sun ? look.SunIntensity : MeadowCandidateSpec.SunIntensity;
+            _sunSetColor = _sun.color;
+            _sunSetIntensity = _sun.intensity;
+            _sunSetByUs = true;
         }
 
         // 다른 곳이 이미 바꿨으면(예: 큐브 화면 조명 복원) 그 값을 덮어쓰지 않는다.
@@ -767,16 +821,22 @@ namespace CUBE.Art
                 return;
             }
 
-            if (_sun.color == MeadowCandidateSpec.SunColor || _sun.color == MeadowCandidateSpec.V3SunColor)
+            if (_sunSetByUs && _sun.color == _sunSetColor)
             {
                 _sun.color = _savedSunColor;
             }
 
-            if (Mathf.Approximately(_sun.intensity, MeadowCandidateSpec.SunIntensity) || Mathf.Approximately(_sun.intensity, MeadowCandidateSpec.V3SunIntensity))
+            if (_sunSetByUs && Mathf.Approximately(_sun.intensity, _sunSetIntensity))
             {
                 _sun.intensity = _savedSunIntensity;
             }
 
+            if (_sunSetByUs)
+            {
+                _sun.transform.rotation = _savedSunRotation;
+            }
+
+            _sunSetByUs = false;
             _sunSaved = false;
         }
 
@@ -829,7 +889,7 @@ namespace CUBE.Art
 
                 if (isV3)
                 {
-                    cam.backgroundColor = MeadowCandidateSpec.V3Sky;
+                    cam.backgroundColor = GraytailBiomeLook.For(_lookBiome).Sky;
                     if (_gtPostMat == null && _gtPostShader != null && _gtPostShader.isSupported)
                     {
                         _gtPostMat = new Material(_gtPostShader) { name = "Graytail_ScreenPost" };
@@ -858,7 +918,7 @@ namespace CUBE.Art
                 {
                     if (isV3)
                     {
-                        cam.backgroundColor = MeadowCandidateSpec.V3Sky;
+                        cam.backgroundColor = GraytailBiomeLook.For(_lookBiome).Sky;
                     }
                     else if (active)
                     {

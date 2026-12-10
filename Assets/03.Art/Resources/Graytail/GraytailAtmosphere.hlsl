@@ -7,6 +7,9 @@
 float4 _GtCloudParams;
 // 구름이 흘러가는 방향(월드 x, z)
 float4 _GtCloudDir;
+// 구름이 깔리는 평면의 두 축(월드 방향). 서 있는 큐브 면의 접선 두 방향이라 어느 면에서도 같은 구름이 평평하게 흐른다.
+float4 _GtCloudAxisU;
+float4 _GtCloudAxisV;
 // 구름 그림자 안의 햇빛 비율(0 = 완전한 그늘)
 float _GtCloudShade;
 // 국소 광원(월드 위치 xyz, 반경 w)과 색(rgb = 색 x 세기)
@@ -36,7 +39,13 @@ float GtValueNoise(float2 p)
 // 1 = 햇빛이 꽂히는 곳, 0 = 구름 그림자. 도트 한 칸(월드 1/16) 단위로 끊어 경계도 픽셀로 읽히게 한다.
 float GtCloudMask(float3 positionWS)
 {
-    float2 snapped = floor(positionWS.xz * 16.0) / 16.0;
+    float2 plane = positionWS.xz;
+    if (dot(_GtCloudAxisU.xyz, _GtCloudAxisU.xyz) > 0.1)
+    {
+        plane = float2(dot(positionWS, _GtCloudAxisU.xyz), dot(positionWS, _GtCloudAxisV.xyz));
+    }
+
+    float2 snapped = floor(plane * 16.0) / 16.0;
     float2 q = snapped * _GtCloudParams.x + _GtCloudDir.xy * (_Time.y * _GtCloudParams.y);
     float n = GtValueNoise(q) * 0.65 + GtValueNoise(q * 2.13 + 7.3) * 0.35;
     return smoothstep(_GtCloudParams.z, _GtCloudParams.w, n);

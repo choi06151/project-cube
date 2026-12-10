@@ -28,7 +28,7 @@ namespace CUBE.WorldSelect
             return _comparisonOverride != null
                 && _comparisonOverride.Meadow
                 && _comparisonOverride.ContainsOnFace(_surface.FaceNormal, u, v)
-                && IsGrassBiome(source);
+                && IsLookBiome(source);
         }
 
         private void ConfigureMeadowMaterials(GrasslandComparisonOverride comparison, Shader shader, Color[] tierTints, Color[] dirtTints)

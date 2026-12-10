@@ -77,7 +77,7 @@ namespace CUBE.WorldSelect
                     return raw;
                 }
 
-                if (!IsGrassBiome(_surface.SourceColumn(u, v)) || _surface.IsWaterAt(u, v) || _surface.IsShoreAt(u, v)
+                if (!IsLookBiome(_surface.SourceColumn(u, v)) || _surface.IsWaterAt(u, v) || _surface.IsShoreAt(u, v)
                     || _surface.MouthDistanceSquared(u, v) <= TerraceMouthKeepOutSquared)
                 {
                     return raw;
@@ -89,6 +89,17 @@ namespace CUBE.WorldSelect
 
         private void ConfigureGraytailMaterials(GrasslandComparisonOverride comparison)
         {
+            // 이 면의 위·오른쪽·앞쪽(월드). 셰이더가 윗면 판정·블록 격자·구름 평면을 면 기준으로 그린다.
+            var faceUp = (Vector4)FaceVector(_faceFrame.Up);
+            var faceRight = (Vector4)FaceVector(_faceFrame.Right);
+            var faceForward = (Vector4)FaceVector(_faceFrame.Forward);
+            for (int i = CompGrass; i < TotalPaletteCount; i++)
+            {
+                _materials[i].SetVector("_GtFaceUp", faceUp);
+                _materials[i].SetVector("_GtFaceR", faceRight);
+                _materials[i].SetVector("_GtFaceF", faceForward);
+            }
+
             for (int i = 0; i < 3; i++)
             {
                 foreach (int index in new[] { CompGrass + i, CompTreeShadow + i })
@@ -140,11 +151,19 @@ namespace CUBE.WorldSelect
             return new Vector2(100f + higher, lower);
         }
 
-        private static int WorldBit(Vector3 direction)
+        // 월드 방향을 이 면의 접선 두 축(오른쪽·앞쪽) 비트로 바꾼다. 셰이더의 _GtFaceR/_GtFaceF 와 같은 축이라 어느 큐브 면에서도 맞는다.
+        private int WorldBit(Vector3 direction)
         {
-            return Mathf.Abs(direction.x) >= Mathf.Abs(direction.z)
-                ? (direction.x > 0f ? 1 : 2)
-                : (direction.z > 0f ? 4 : 8);
+            float r = Vector3.Dot(direction, FaceVector(_faceFrame.Right));
+            float f = Vector3.Dot(direction, FaceVector(_faceFrame.Forward));
+            return Mathf.Abs(r) >= Mathf.Abs(f)
+                ? (r > 0f ? 1 : 2)
+                : (f > 0f ? 4 : 8);
+        }
+
+        private static Vector3 FaceVector(Int3 axis)
+        {
+            return new Vector3(axis.X, axis.Y, axis.Z);
         }
 
         // 근처(반경 블록) 안에 height 보다 CliffKeepOut 이상 낮거나 높은 열이 있는가.

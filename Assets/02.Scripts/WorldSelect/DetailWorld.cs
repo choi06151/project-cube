@@ -852,6 +852,13 @@ namespace CUBE.WorldSelect
             return SlotBiomeAt(source) == BiomeKind.Grass;
         }
 
+        // 시안 재질을 입히는 군계의 열인가(기본 초원, 시안 v3 는 서 있는 군계).
+        private bool IsLookBiome(Int3 source)
+        {
+            BiomeKind look = _comparisonOverride != null ? _comparisonOverride.LookBiome : BiomeKind.Grass;
+            return SlotBiomeAt(source) == look;
+        }
+
         private int SurfaceColorFor(Int3 source, Biome scatterBiome, bool inShadow)
         {
             if (_biomes == null)
@@ -1088,7 +1095,7 @@ namespace CUBE.WorldSelect
 
             bool useComparison = _comparisonOverride != null
                 && _comparisonOverride.ContainsOnFace(_surface.FaceNormal, u, v)
-                && IsGrassBiome(source)
+                && IsLookBiome(source)
                 && !clipped
                 && !snowy
                 && !rocky
@@ -1307,7 +1314,7 @@ namespace CUBE.WorldSelect
 
             // 아래 치수는 장식 단위. (u, v) 열 모서리 기준 위치와 크기에 PropScale 을 곱한다.
             // 비교 구역 밖·다른 군계에는 크기 배율이 새지 않게 한다(구역과 초원 군계 안에서만 적용).
-            float propSize = _comparisonOverride != null && _comparisonOverride.ContainsOnFace(_surface.FaceNormal, u, v) && IsGrassBiome(source)
+            float propSize = _comparisonOverride != null && _comparisonOverride.ContainsOnFace(_surface.FaceNormal, u, v) && IsLookBiome(source)
                 ? _comparisonOverride.PropSizeFactor
                 : 1f;
             void Box(float du, float up, float dv, Vector3 boxSize, int color) =>

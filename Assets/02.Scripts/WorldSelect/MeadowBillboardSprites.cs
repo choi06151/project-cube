@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using CUBE.World;
 using UnityEngine;
 
 namespace CUBE.WorldSelect
@@ -12,39 +14,50 @@ namespace CUBE.WorldSelect
         /// <summary>월드 1당 도트 수(지형 텍스처 16텍셀/월드 1과 같다).</summary>
         public const float PixelsPerUnit = 16f;
 
-        private static readonly Color LeafDark = Rgb(0.21f, 0.30f, 0.20f);
-        private static readonly Color LeafMid = Rgb(0.30f, 0.41f, 0.25f);
-        private static readonly Color LeafLight = Rgb(0.42f, 0.52f, 0.29f);
-        private static readonly Color LeafOutline = Rgb(0.11f, 0.17f, 0.13f);
-
-        private static Sprite[] _leafClusters;
-        private static Sprite[] _tufts;
-        private static Sprite[] _flowers;
-        private static Sprite[] _bushes;
+        private static readonly Dictionary<BiomeKind, Sprite[]> LeafCache = new();
+        private static readonly Dictionary<BiomeKind, Sprite[]> TuftCache = new();
+        private static readonly Dictionary<BiomeKind, Sprite[]> FlowerCache = new();
+        private static readonly Dictionary<BiomeKind, Sprite[]> BushCache = new();
         private static Sprite _shadowBlob;
 
+        // 빌보드를 만들 때 쓰는 군계 색. 시안 v3 가 서 있는 군계에 맞춰 바꾼다. 기본은 초원(원본 색).
+        private static BiomeKind _look = BiomeKind.Grass;
+
+        /// <summary>지금 빌보드 색을 정하는 군계. 바꾸면 이후 만드는 스프라이트부터 그 군계 색이다.</summary>
+        public static BiomeKind Look
+        {
+            get => _look;
+            set => _look = value;
+        }
+
         /// <summary>수관 잎 층 스프라이트(3종). 피벗 가운데.</summary>
-        public static Sprite[] LeafClusters => Alive(_leafClusters) ? _leafClusters : (_leafClusters = BuildLeafClusters());
+        public static Sprite[] LeafClusters => Cached(LeafCache, BuildLeafClusters);
 
         /// <summary>풀 포기(3종). 피벗 아래 가운데.</summary>
-        public static Sprite[] Tufts => Alive(_tufts) ? _tufts : (_tufts = BuildTufts());
+        public static Sprite[] Tufts => Cached(TuftCache, BuildTufts);
 
         /// <summary>들꽃 다발(4색). 피벗 아래 가운데.</summary>
-        public static Sprite[] Flowers => Alive(_flowers) ? _flowers : (_flowers = BuildFlowers());
+        public static Sprite[] Flowers => Cached(FlowerCache, BuildFlowers);
 
         /// <summary>절벽 모서리·바위 곁 수풀(2종). 피벗 아래 가운데.</summary>
-        public static Sprite[] Bushes => Alive(_bushes) ? _bushes : (_bushes = BuildBushes());
+        public static Sprite[] Bushes => Cached(BushCache, BuildBushes);
 
         /// <summary>부드럽고 진한 접지 그림자(바닥에 눕혀 쓴다). 피벗 가운데.</summary>
         public static Sprite ShadowBlob => _shadowBlob != null ? _shadowBlob : (_shadowBlob = BuildShadowBlob());
 
         // 플레이 모드를 끝내면 Unity 가 스프라이트를 파괴하지만 정적 캐시(도메인 리로드 끔)는 남는다: 살아 있는지 확인한다.
-        private static bool Alive(Sprite[] cache)
+        private static Sprite[] Cached(Dictionary<BiomeKind, Sprite[]> cache, System.Func<GraytailBiomeLook, Sprite[]> build)
         {
-            return cache != null && cache.Length > 0 && cache[0] != null;
+            if (!cache.TryGetValue(_look, out Sprite[] sprites) || sprites == null || sprites.Length == 0 || sprites[0] == null)
+            {
+                sprites = build(GraytailBiomeLook.For(_look));
+                cache[_look] = sprites;
+            }
+
+            return sprites;
         }
 
-        private static Sprite[] BuildLeafClusters()
+        private static Sprite[] BuildLeafClusters(GraytailBiomeLook look)
         {
             var result = new Sprite[3];
             for (int i = 0; i < result.Length; i++)
@@ -61,14 +74,14 @@ namespace CUBE.WorldSelect
                 }
 
                 canvas.Roughen(random, 0.22f);
-                canvas.ShadeLeaves(random, LeafDark, LeafMid, LeafLight, LeafOutline);
+                canvas.ShadeLeaves(random, look.BbDark, look.BbMid, look.BbLight, look.BbOutline);
                 result[i] = canvas.ToSprite(new Vector2(0.5f, 0.5f));
             }
 
             return result;
         }
 
-        private static Sprite[] BuildTufts()
+        private static Sprite[] BuildTufts(GraytailBiomeLook look)
         {
             var result = new Sprite[3];
             for (int i = 0; i < result.Length; i++)
@@ -92,19 +105,16 @@ namespace CUBE.WorldSelect
                     }
                 }
 
-                canvas.ShadeBlades(random, LeafDark, LeafMid, LeafLight, LeafOutline);
+                canvas.ShadeBlades(random, look.BbDark, look.BbMid, look.BbLight, look.BbOutline);
                 result[i] = canvas.ToSprite(new Vector2(0.5f, 0f));
             }
 
             return result;
         }
 
-        private static Sprite[] BuildFlowers()
+        private static Sprite[] BuildFlowers(GraytailBiomeLook look)
         {
-            Color[] petals =
-            {
-                Rgb(0.78f, 0.55f, 0.60f), Rgb(0.88f, 0.84f, 0.66f), Rgb(0.62f, 0.58f, 0.78f), Rgb(0.86f, 0.70f, 0.40f),
-            };
+            Color[] petals = look.Petals;
             var result = new Sprite[petals.Length];
             for (int i = 0; i < result.Length; i++)
             {
@@ -128,14 +138,14 @@ namespace CUBE.WorldSelect
                     canvas.Set(x, top - 1, 2);
                 }
 
-                canvas.ShadeFlowers(LeafDark, LeafMid, petals[i], Rgb(0.90f, 0.78f, 0.45f), LeafOutline);
+                canvas.ShadeFlowers(look.BbDark, look.BbMid, petals[i], Rgb(0.90f, 0.78f, 0.45f), look.BbOutline);
                 result[i] = canvas.ToSprite(new Vector2(0.5f, 0f));
             }
 
             return result;
         }
 
-        private static Sprite[] BuildBushes()
+        private static Sprite[] BuildBushes(GraytailBiomeLook look)
         {
             var result = new Sprite[2];
             for (int i = 0; i < result.Length; i++)
@@ -148,7 +158,7 @@ namespace CUBE.WorldSelect
                 }
 
                 canvas.Roughen(random, 0.2f);
-                canvas.ShadeLeaves(random, LeafDark, LeafMid, LeafLight, LeafOutline);
+                canvas.ShadeLeaves(random, look.BbDark, look.BbMid, look.BbLight, look.BbOutline);
                 result[i] = canvas.ToSprite(new Vector2(0.5f, 0.1f));
             }
 
