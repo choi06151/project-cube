@@ -1,9 +1,36 @@
-﻿# 작업 상태 / 인계 (새 세션은 여기서 재개)
+# 프로젝트 상태 / 인계
 
-갱신: 2026-12-09 · 둥근 모서리 지형 기반을 작업 중. 과거 결정/검증 기록은 아래 기능별 절에 남긴다.
-코드 구조는 `docs/architecture.md`, 규칙은 `AGENTS.md`·`docs/PRD-prototype.md`, 디렉터 결정은 `docs/harness/director-notes.md`.
+## 현재 요약 (2026-12-10)
+
+- 2026-12-10 디렉터가 Graytail을 인게임 화면의 대표 레퍼런스로 채택했다. [PRD의 인게임 아트 방향](../docs/PRD-prototype.md)을 기준으로 초원 슬롯을 다듬는다. 다음 시각 비교에서는 §44의 같은 장소에서 토끼 키 대비 지형 한 칸과 턱의 크기, 이동 공간, 빛의 분위기를 먼저 본다. §44에 기록된 후보별 채택은 별도 결정 사항이다.
+- 초원 첫 비교는 현재 구도를 유지하고 더 먼 거리도 시험한다. [디렉터 제공 화면](art/reference/graytail-camera.png)의 캐릭터 대비 큐브·지형지물·배경 크기와 픽셀 표현을 먼저 충실히 맞춘 뒤 CUBE에 맞춰 수정한다. 큐브 한 변의 첫 비교값은 플레이어 몸의 약 2/3다.
+- §44의 초원 시안 작업에 기록된 Unity EditMode 결과는 PASS, 종료 0, total=334 passed=334 failed=0 skipped=0 inconclusive=0이다. 증거는 `production/evidence/20261210-174043-project/results.xml`에 있다.
+- 승인된 비용은 없음. 게임 기준은 `docs/PRD-prototype.md`, 작업 규칙은 `AGENTS.md`를 따른다.
+- 인계 시 이 요약을 갱신하고 기능별 증거는 아래 이력에 남긴다.
+
+## 작업 이력
+
+각 항목의 진행 상태·대기 사항·다음 명령은 기록 당시 기준이다. 기능을 재개할 때는 같은 기능의 후속 결정까지 확인한다.
 
 ## 1. 지금 되는 것
+
+- 프로토타입 완성 후 픽셀 캐릭터·무기·누적 아이템의 아트 방향을 `docs/design/프로토타입-이후-픽셀-아트.md`에 기록했다. 디렉터 제공 참고 원본 4장은 `production/art/reference/post-prototype-pixel/`에 보관했다. 다음 검토는 눈삽 토끼의 지형 대비와 실제 슬롯에서의 가지·돌·메아리돌 가독성이다. 새 게임 에셋 제작과 Unity 시각 검증은 이후 단계다.
+
+- 주무기 도감 `docs/design/주무기-도감.md`에 돌·나뭇가지 포함 전 군계 공용 9종과 군계별 18종을 정리했다. 맨손은 별도 시작 상태다. 다음 검토는 돌 투척과 가지 마모의 슬롯 전환 비교다. 문서 작업으로 신규 무기·드롭과 실제 전투는 미검증이다.
+
+- HUD 표시 규칙 확정: 일반 적·중간보스는 피격 뒤 잠시 머리 위 HP 표시, 최종 보스는 전투 내내 상단 중앙에 표시. `docs/design/탐험-전투-HUD.md`에 반영했다. `docs/design/던전-종류와-구성.md`에 지하 공간 6종과 개미굴 상세 구성을 기획했다. 다음 검토는 개미굴 방 식별과 귀로 확인이다. 문서 작업이며 런타임 적용·플레이 검증은 하지 않았다.
+
+- 탐험·전투 UI 배치를 `docs/design/탐험-전투-HUD.md`에 기록했다. 플레이어 HP·누적 아이템·장착 슬롯과 내구도·미니맵은 적용 상태다. 미니맵 아래 군계·날씨, 상단 중앙 코어 보스 HP, 일반 적·중간보스 머리 위 HP는 후속 적용 항목이다. 이번 변경은 문서이며 Unity 화면은 재검증하지 않았다.
+
+- `docs/design/날씨-군계-상호작용.md`에 공통 날씨 4종 × 후보 군계 9곳의 기능, 현지 지형물·적·아이템·경계 상호작용을 기획했다. 다음 검토는 사막 강우의 잠행 변화와 초원 수레길 젖음 비교다. 기능·수치 채택과 실제 플레이 검증 전이다.
+
+- 배치 확정 뒤 경계 외관 후보를 `docs/design/군계-경계-접면-기획.md`에 기록했다. 서로 다른 군계 36쌍과 같은 군계·절벽·굴·다중 접점 사례를 포함한다. 다음 검토는 초원×호수의 평지·절벽 비교다. 구현과 플레이 검증은 미실행이다.
+
+- 군계별 지형 외관 기획 후보 9종을 `docs/design/군계별-지형-외관-도감.md`에 기록했다. 군계마다 완만형·험준형, 재질, 동굴·노출 단면, 날씨, 탐험 컷 프롬프트를 정리했다. 다음 아트 검토는 같은 초원 고원의 큐브·탐험·회전 단면 비교다. 실제 이미지 생성과 Unity 화면 검증은 미실행이다.
+
+- 최종 코어 보스 기획 후보 ‘여섯잎 심장’을 `docs/design/최종-코어보스-도감.md`에 기록했다. 인접 6면을 반대 면 세 쌍으로 묶는 합성 시안, 군계별 9개 공격과 모션, 배치 교환 사례를 포함한다. PRD 확정 전이다. 다음 검토는 화산→호수 순서 교환과 초원 단일 배치의 예고 가독성이다. 실제 클립·플레이는 미검증이다.
+
+- 군계별 선택 중간보스 기획 후보 9종과 공격 패턴 27개를 `docs/design/군계별-중간보스-도감.md`에 기록했다. 다음 검토는 초원 보스의 거리별 예고·반격 창 확인이다. 실제 애니메이션과 플레이는 미검증이다.
 
 - 일반 적 27종의 애니메이션 생성용 모션을 `docs/design/군계별-적-도감.md`에 추가했다. 종마다 대기·이동·예고·고유 행동·회수 동작, 공통 피격·비틀거림·처치 후보를 기록했다. 다음 확인은 실제 클립에서 예고와 효과 발동 시점이 구분되는지 보는 것이다. 영상 생성과 플레이 검증은 미실행이다.
 
@@ -578,3 +605,159 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - 검증: check-view-compile PASS · `verify.ps1 -Batch` exit 0, 301/301 (`production/evidence/20261210-134020-project`) · 시각: `production/evidence/20261210-enemies/` 03-grass·05-forest·06-snow 캡처를 열어 확인(참새·들소 돌진 피격·원숭이·사슴벌레·토끼·올빼미 보임).
 - 미검증: B 키 입력 자체(MCP simulate_key 가 게임에 전달되지 않아 `eval` 로 같은 메서드를 호출함), 마지막 위치 조정(3번째 자리 (-1,0,0)×5) 후 재캡처 안 함, 족제비·담비·사냥개 화면 확인 못 함, 피격·사망 연출 직접 확인 안 함.
 - 콘솔: `WorldSelectView.cs:165` NullReferenceException 1건(`_startLightData` null, 이번에 안 건드린 파일). 이번 변경이 만든 오류는 아님(도메인 리로드 시점 추정, 미확인).
+
+## 32. 굴 입구 표시 (디렉터 지적 2026-12-10: "동굴 입구가 전혀 안 보인다")
+- 원인: 입구는 데이터상 있었으나(시드별 9개, 면마다 1개 이상) 큐브 겉에서 눈에 띄는 표시가 없고 경사 구멍이 화소보다 작았다.
+- 수정: `CubeTerrainRenderer` 가 입구 반경 8칸은 어두운 구멍색, 16칸까지는 주황 테두리로 칠한다(`MouthDarkRadius`·`MouthRingRadius`, PROVISIONAL). 큐브 전체 화면 전용.
+- 검증: 뷰 컴파일 PASS, 콘솔 오류 0, 캡처 `production/evidence/20261210-cave-entrance/03-cube-marked-big.png` 를 열어 입구 5개 확인.
+- 미검증: 확대 화면(`DetailWorld`)의 입구 표시, 실제로 입구로 걸어 들어가기, `verify.ps1 -Batch`(뷰 코드라 테스트 대상 밖). 색·크기는 디렉터 취향 확인 필요.
+- **후속(확대 화면)**: `DetailWorld` 윗면 색에도 같은 표시를 넣었다. 입구까지 면과 나란한 거리 3칸 이내 어두운 보라, 6칸 이내 주황(`MouthDarkRadius`·`MouthRingRadius`, PROVISIONAL). 거리는 `DetailSurface.MouthDistanceSquared`(새 메서드, 입구는 깊어서 법선 방향 차이를 무시) 가 계산한다.
+  검증: 뷰 컴파일 PASS, Unity 플레이에서 -x 면 입구 15칸 옆에 세워 캡처 `production/evidence/20261210-cave-entrance/07-detail-mouth.png` 를 열어 구멍+테두리 확인. 미검증: `verify.ps1 -Batch`(새 메서드 계산 테스트 없음), 다른 면·회전 배치에서의 위치 일치, 입구로 걸어 들어가기.
+- **후속2 (디렉터 지적 2026-12-10: "입구로 못 들어간다, 안쪽을 마인크래프트처럼 입체로")**:
+  - 진단: 로직상 걸어 들어가진다. 시드 12345·슬롯 88 입구 10개 중 9개는 입구 옆에서 지붕 아래 칸(`IsCovered`)에 닿는다(깊이 16~68블록). 1개(e9)는 작은 섬에 갇혀 있다. 라이브 시드에서 입구 옆 (283,371)→지붕 아래 (306,371)까지 23걸음. 즉 "못 들어간다"의 큰 원인은 **그림**이었다: 확대 화면이 맨 위 지면을 동굴 무시 높이(`HeightAt`)로 평평하게 그려 입구가 칠한 면처럼 보였다.
+  - 수정 1: `DetailSurface.IsSolid` 가 맨 위 큐브 칸 안이 파여 있으면(`CoarseSolid` 빈칸) 다시 샘플링한 지면이라도 비운다(입구 경사 첫 칸이 메워지던 것). 수정 2: `DetailWorld.ChunkVoxels` 가 입구 둘레 14칸 안 열은 지면 아래 12칸을 실제 복셀로 읽어 구덩이·경사 벽을 그린다(`_carved`·`_pit`·`LowestOpenAt`). 파인 열은 어두운 굴 색. 입구 칠은 주황 테두리만 남기고 어두운 칠은 뺐다(큐브 화면은 그대로).
+  - 캡처: `production/evidence/20261210-cave-entrance/11-pit.png`(경사 바닥이 파여 보임), `12-pit-dark.png`·`13-pit-close.png`(언덕 비탈 입구는 구멍 입구면이 카메라 반대쪽이라 주황 테두리만 보임), `14-just-inside.png`·`10-inside-cave-real.png`(안쪽).
+  - **안쪽은 아직 입체적이지 않다**: 지하 화면은 `CaveMap` 높이 지도(통로 바닥 + 뒷벽 3·앞벽 1)라 계단식 평면에 가깝고, `10-inside-cave-real.png` 에 하늘이 비치는 구멍이, `14-just-inside.png` 에 캐릭터가 안 보이고 전체가 어두운 면으로 보인다. 마인크래프트식(실제 복셀 벽·천장, 플레이어 위 지붕만 걷어냄, 횃불·빛)은 `CaveMap` 을 대체하는 큰 작업이라 디렉터 확인 후 진행.
+  - 검증: 뷰 컴파일 PASS. `verify.ps1 -Batch` 는 안 돌렸다(`DetailSurface.IsSolid` 변경이 `DetailSurfaceTests` 등 기존 테스트에 영향 줄 수 있음: 다음에 반드시 실행).
+
+- **후속3 (디렉터 결정 2026-12-10: "머리 위 지붕만 걷어내고 횃불 임시로, 목표는 마크 배경")** — 굴 속을 실제 복셀로 교체 (시각 작업)
+  - 구현: `CaveMap` 높이 지도 그리기를 없애고 실제 복셀 벽·천장·바닥을 그린다. 새 순수 로직 `Assets/Game/Runtime/World/CaveCutaway.cs`(`ClipAt`: 플레이어 둘레 반경 6칸 머리 위 + 카메라 쪽 시선 통로만 걷어냄), `DetailWorld`(`ChunkVoxels` 재작성, 열마다 그릴 높이 `clip`·실제 복셀 비트, 횃불 `TryAddTorch`·점광원 6개 `UpdateUnderground`·지하 주변광/햇빛 낮춤), `SlotExplorer`(카메라 방위각으로 걷어내기 갱신), `DetailSurface`(`MouthDistanceSquared`, `IsSolid` 맨 위 층 수정).
+  - 구멍(배경이 비침) 원인: `DetailSurface.WorldPosition` 이 칸 높이를 **그 열의 지면 높이** 기준으로 놓아(`height - HeightAt(열)`), 비탈에서는 이웃 열의 같은 높이 칸이 1~2블록씩 어긋나 굴 벽·바닥 사이가 벌어졌다. 수정: 걷어내기가 켜진 동안 `DetailWorld.ToPosition` 이 모든 열을 공통 기준 높이(`_gridReference`, 걷어내기 시작 때 발 높이)로 놓는다. 굴 밖 지면도 같은 격자라 지상 곡면 보정이 꺼진다(굴 속에서만).
+  - 캡처(열어서 확인): 구멍 진단 `22-holes-now.png`(녹색 배경, 구멍 다수) → 수정 후 `27-shared-grid.png`(녹색 배경에도 가는 틈 몇 줄만 남음), 최종 `28-cave-final.png`(횃불 3개 불빛, 캐릭터 보임, 복셀 벽·계단 바닥). 모두 `production/evidence/20261210-cave-entrance/`.
+  - 검증: check-view-compile PASS · `verify-logic.ps1` 309/309 (`production/evidence/20261210-150841-logic-cave-cutaway`) · `verify.ps1 -Batch` exit 0, 309/309 (`production/evidence/20261210-150937-project`) · 콘솔 오류 0(groundTruth). 새 FAIL 없음.
+  - PROVISIONAL(확정 아님): `CaveCutaway` 상수(둘레 6칸·벽 4칸·통로 반경 3.5칸), `MouthPitRadius=14`, 횃불 간격 `TorchSpacing=48`·불빛 6개·세기 5·범위 26, 지하 주변광·햇빛 0.35배, 팔레트(굴 바닥·벽 회색, 단면색), 횃불 모양. 횃불은 임시.
+  - 미검증/남은 문제: ① 녹색 배경에서 벽·바닥이 만나는 곳에 가는 틈 몇 줄 남음(일반 화면에서는 거의 안 보임), 벽에 흰 실선이 보임 ② 실제 키 입력으로 입구에서 걸어 들어가는 것은 못 봄(`WalkWorld` 로 걸어 옮긴 뒤 캡처) ③ 카메라 회전(Q/E)·다른 면·회전 배치에서의 걷어내기와 입구 표시 ④ 걷어내기가 움직일 때(CutawayStep=3) 구획 다시 만들기 비용·프레임 미측정 ⑤ 상자 보임은 아직 `CaveMap.CaveFloorAt` ⑥ `CaveCutaway` 계산 테스트 없음 ⑦ 굴을 나올 때 지상 곡면으로 되돌아가는 전환 화면 미확인 ⑧ Notion 현황 페이지는 만들지 않음(이번 세션 Notion 도구 미사용, 기능 마무리 때 작성).
+
+## 미니맵 번호 제거 (2026-12-10)
+- 디렉터 요청: 미니맵에 슬롯 번호 불필요. `MinimapView.cs` 에서 윗면 칸의 번호 라벨과 머리글의 "slot N" 을 뺐다(머리글은 "Top face" 처럼 면 이름만). 걷는 슬롯은 노란 칸 + 빨간 점으로 구분.
+- 검증: check-view-compile PASS, Play 캡처 `production/evidence/20261210-minimap/06-minimap.png` 를 열어 번호 없음 확인(시각 작업, 새 규칙 없음). `verify.ps1 -Batch` 는 이 변경 후 다시 돌리지 않음(직전 301/301).
+
+
+## 41. 3군계 전체 플레이 루프 프로토타입 (Step 1~5 완료, 2026-12-10)
+- 설계서: `docs/superpowers/plans/2026-12-10-3biome-prototype-architecture.md`.
+- 병렬 픽셀 에셋 협업(Orca 워크스페이스): `2d 무기 제작`에서 주무기 15종(`Assets/03.Art/Resources/Weapons/W001~W015.png`) 및 누적 아이템 160종(`Assets/03.Art/Resources/Items/*.png`) 배치, `이펙트 적용`에서 중간보스 3종·최종 코어 보스·코어 입구(`Assets/03.Art/Resources/Bosses/{scarecrow_king,loom_spider,frost_whale,core_heart,core_gate}.png`) 및 군계 상자 3종(`Assets/03.Art/Resources/Chest/chest_{grass,forest,snow}.png`) 배치 완료.
+- **Step 1 (선행 정비 & 3군계 지형)**: `DetailSurface` 열 단위 지연 캐시(전수 스캔 병목 제거, 결과 100% 동일), `BiomeKind`/`BiomeMap`(26슬롯 초원9·숲9·설원8, 슬롯과 함께 회전, 코어 인접 6면 조회), `WeatherKind`/`WeatherMap`(27 월드 셀 고정 날씨 4종), `BiomePalette` + `CubeTerrainRenderer`/`DetailWorld`/`SlotExplorer` 3군계 색·조회 연동.
+- **Step 2 (배치 확정 · 큐브 날씨 · HUD)**: `RunPhase`/`GameRun` 전이(`Arranging→Exploring→CoreBoss→Victory/Defeat`), `WorldSelectView`/`WorldSelectHud` 배치 확정(`Enter`/버튼) → 시작 빛 슬롯 자동 진입, `WeatherView`(비·바람·번개 큐브 연출 + 노출/낙뢰 이벤트), `MinimapView` 군계색 및 미니맵 바로 아래 `군계 · 날씨` 표기.
+- **Step 3 (주무기 15종 · 3군계 적/상자 · 머리 위 HP 바)**: `WeaponCatalog`(도감 공용 9 + 초원 2 + 숲 2 + 설원 2 + 맨손), `WeaponSlot`(적중 마모·일회 투척·무마모 회수 및 교체 보호), `PlayerProjectile`/`PlayerProjectileView`, `EnemyStatus`/`EnemyBrain` 상태이상, `ThreeBiomeCatalogData`(160종), `ChestPlanner` 군계 태그, `BiomeEnemyField`(3군계 적 9종 자동 스폰), `WorldPickupField`(주무기 스폰/교체 드롭), `OverheadHealthBarHud`(피격 후 3초 표시).
+- **Step 4 (기본 스탯 4종 · 누적 아이템 효과)**: `PlayerStats` + `ItemEffectEngine`(대표 10종 실제 발동: 001 고무 심장, 002 깨진 어금니, 003 산양의 마디뼈, 021 화살고슴 밤송이, 025 잠긴 턱관절, 035 황금 누에, 040 바느질 게, 106 건초 베개, G001 관통 영수증, G031 장거리 만보기 + 076 바람개비 방패·020 종이 풍차 연계), `DetailPlayer` 보호막/젖음 큐브 인디케이터.
+- **Step 5 (중간보스 3종 · 코어 입구 · 최종 보스 · 판 종료 루프)**: `MinibossBrain`/`MinibossEncounterView`(초원 허수왕·숲 재봉거미·설원 엄니고래 선택 제단 + 군계 아이템 확정 보상), `CoreEntrancePlan`(지하 숨은 코어 입구), `CoreBossEncounter`/`CoreBossArenaView`(여섯잎 심장 — 코어 인접 6면 군계 패턴 합성, 1순환 단독 → 2순환 쌍 응답, 전용 사각 큐브 방 + 상단 중앙 `BossHud`), `RunResultHud`(승리/패배 → `Enter`/버튼으로 새 게임 복귀). 빠른 확인용 단축키: `F8` 코어 보스전 즉시 진입, `F9` 새 게임.
+- **검증 (모두 PASS, 종료 코드 0)**:
+  - TDD 빨강→초록 증거 쌍:
+    - Step 1: `production/evidence/20261210-153229-logic-step1-red` → `20261210-153452-logic-step1-green2` (317/317)
+    - Step 2: `production/evidence/20261210-153557-logic-step2-red` → `20261210-153656-logic-step2-green` (318/318)
+    - Step 3: `production/evidence/20261210-153753-logic-step3-red` → `20261210-154037-logic-step3-green2` (324/324)
+    - Step 4: `production/evidence/20261210-154157-logic-step4-red` → `20261210-154224-logic-step4-green` (325/325)
+    - Step 5: `production/evidence/20261210-154347-logic-step5-red` → `20261210-154529-logic-step5-green` (328/328)
+  - 최종 로직 dotnet 검증: `tools\verify-logic.ps1 -Label 3biome-final` PASS, exit 0, `total=328 passed=328 failed=0` (`production/evidence/20261210-154736-logic-3biome-final`).
+  - 뷰 컴파일: `tools\check-view-compile.ps1` PASS, `errors=0`, exit 0.
+  - Unity 배치 테스트: `tools\verify.ps1 -Batch` PASS, exit 0, `total=328 passed=328 failed=0 skipped=0 inconclusive=0`, `unityExit=0` (`production/evidence/20261210-154809-project/results.xml`). `tools/required-tests.txt` 에 핵심 13건 추가 완료.
+- **임시값(PROVISIONAL, PRD 미반영)**: 3군계 배정 9/9/8, 날씨 분포 11/6/5/4, 낙뢰 주기 4.5s·예고 1.2s·반경 1.35m, 주무기 15종 피해·내구·사거리·속도, 적 슬롯당 2마리·활성화 28m, 머리 위 HP 바 3.0s, 아이템 10종 발동 수치, 중간보스 HP 18~20, 코어 보스 HP 36·전장 반변 8m·심장 노출 2.0s/3.0s.
+- **미검증 항목**: Unity 에디터 Play 화면 캡처 및 콘솔 오류 전후 비교(이 세션에 Unity MCP 도구 미노출), 신규 `.cs` 파일의 `.meta` 생성(Unity 에디터 포커스 시 자동 생성). 재검증 방법: Unity에서 `Assets/01.Scenes/IntegratedCombatScene.unity` Play → 큐브 3군계 색 확인 → 층 회전 → `Enter`(배치 확정) → 탐험·날씨·`군계·날씨` HUD·주무기 줍기/투척·상자·중간보스 제단·코어 입구(또는 `F8`)·최종 보스전·승리/패배 → 새 게임 복귀 확인 및 콘솔 오류 확인.
+- **Notion 미반영**: 이 세션에 Notion MCP 도구가 노출되지 않아 페이지 갱신을 건너뜀.
+
+
+## 42. 전체 9군계 확장 + 시그니처 건물 9종 + 지하 던전/동굴 탐험 구조 (2026-12-10)
+- **9군계 확장**: `BiomeKind`/`BiomeMap`(초원·숲·설원·빙판·화산·호수·사막·수정 지대·버섯 숲 9군계를 26슬롯에 2~3슬롯씩 균형 배정), `BiomePalette`/`CubeTerrainRenderer`/`DetailWorld`/`MinimapView` 9군계 색 구분.
+- **전체 콘텐츠 풀 연동**:
+  - 주무기 27종 + 맨손(`WeaponCatalog`: 공용 9 + 9군계×2, `W001~W027` + `Assets/03.Art/Resources/Weapons/` 27 PNG)
+  - 누적 아이템 280종(`ThreeBiomeCatalogData`: 9군계×20 + 공용 100 + `Assets/03.Art/Resources/Items/` 280 PNG)
+  - 일반 적 27종(`BiomeEnemySpec.Rosters` 9군계×3 + `Assets/03.Art/Resources/Enemies/` 27 PNG)
+  - 선택 중간보스 9종(`MinibossKind`/`MinibossBrain` + `Assets/03.Art/Resources/Bosses/` 9종 + `core_heart`/`core_gate` = 11 PNG)
+  - 최종 코어 보스 '여섯잎 심장' 9군계 판 패턴 전부 구현(`CoreBossEncounter`: 이삭 빗살·매듭 뿌리·숨구멍·썰매날·두 갈래 홈·조개 아가미·접힌 차양·쌍종·겹갓)
+  - 군계별 보물상자 9종(`Assets/03.Art/Resources/Chest/chest_<biome>.png`)
+- **시그니처 건물 9종**: `SignatureBuildingPlan`(군계당 1채, 원본 칸 좌표 → 슬롯과 함께 이동) + `CubeTerrainRenderer` 큐브 뷰 실루엣 마커 + `SignatureBuildingView`(풍차 마을·수관 다리집·이글루 숙영지·유빙 나루·현무암 제련소·말뚝 어촌·대상 우물역·공명 종탑·포자 건조장 다중 큐브 건축물 및 접근 시 지명 표시).
+- **지하 동굴·던전 탐험 구조**: `CaveRoomThemePlan`(던전 6종: 뿌리 동굴·개미굴·폐광·기록의 유적·지하 공동묘지·코어 전실 + 개미굴 4방: 식량 창고·육아방·쓰레기 방·여왕방) + `CaveExplorationView`(이어진 지하 방 바닥에 테마별 큐브 단서 프롭 스트리밍 배치 및 방 진입 시 공간 이름 표시).
+- **검증 (모두 PASS, 종료 코드 0)**:
+  - TDD 빨강→초록: `production/evidence/20261210-155627-logic-9biome-red` → `20261210-155856-logic-9biome-green` (332/332)
+  - 최종 로직 dotnet 검증: `tools\verify-logic.ps1 -Label 9biome-final` PASS, exit 0, `total=332 passed=332 failed=0` (`production/evidence/20261210-160058-logic-9biome-final`).
+  - 뷰 컴파일: `tools\check-view-compile.ps1` PASS, `errors=0`, exit 0.
+  - Unity EditMode 배치: `tools\verify.ps1 -Batch` PASS, exit 0, `total=332 passed=332 failed=0 skipped=0 inconclusive=0`, `unityExit=0` (`production/evidence/20261210-160130-project/results.xml`). `tools/required-tests.txt` 에 9군계 핵심 4건 추가(총 119건).
+- **미검증**: Unity 에디터 Play 화면 캡처 및 콘솔 오류 비교(Unity MCP 도구 미노출), Notion 현황 갱신(Notion MCP 미노출). 재검증: `Assets/01.Scenes/IntegratedCombatScene.unity` Play → 9군계 큐브 색·시그니처 건물 실루엣 확인 → `Enter` 탐험 진입 → 지상 시그니처 건물·날씨·주무기·상자·적·중간보스·지하 개미굴/던전 방 프롭·코어 입구(`F` 또는 `F8`)·최종 보스전·승리/패배 → 새 게임 확인.
+
+
+## 43. 플레이 피드백 4건 반영 (동굴 반투명 · 적 스폰 수정 · 마우스 숨김/상시 조준/인디케이터 · HUD 스탯/설명, 2026-12-10)
+1. **동굴 진입 시 지붕 반투명화** (`Assets/02.Scripts/WorldSelect/DetailWorld.cs`):
+   - 동굴에 들어갈 때 위 지형을 잘라 없애지 않고, `RoofGhost`(URP/Lit Transparent, `alpha=0.24f`, PROVISIONAL) 머티리얼로 실제 표면 높이(`realTop - 1`)를 반투명 유지하면서 내부 동굴 바닥/벽을 함께 표시한다.
+2. **적 미배치 버그 진단 및 수정** (`SlotExplorer.cs`, `BiomeEnemyField.cs`, `MinibossEncounterView.cs`):
+   - 원인: `TryGroundAt`이 하늘 꼭대기 높이(`WorldSize - 1`)를 `TryLocate`에 넘겨 적/중간보스 제단이 공중 또는 실패 처리되었고, 슬롯당 2마리·28m 범위로 스폰 밀도도 너무 낮았다.
+   - 수정: `SlotExplorer.TrySurfaceGroundPoint(fineU, fineV, out Vector3 ground)`로 실제 표면 높이를 직접 조회하도록 변경, `EnemiesPerSlot=4`, `SpawnDistance=42f`, `DespawnDistance=54f`로 확대하고, 면 진입 시 플레이어 주변에 현재 군계 적 2마리를 확정 배치하도록 추가.
+3. **마우스 커서 유지 + 상시 마우스 방향 바라보기 + 발 아래 방향 인디케이터** (`PlayerMotion.cs`, `DetailPlayer.cs`, `IntegratedCombatController.cs`, `docs/PRD-prototype.md` §1 반영):
+   - 디렉터 추가 결정(2026-12-10): OS 마우스 커서는 숨기지 않고 원래대로 표시 유지.
+   - `ReadInput`이 매 프레임 마우스 레이캐스트로 지면 평면 조준 벡터를 계산해 `PlayerMotion.Locomote`에 전달 → 걷기 방향은 WASD 그대로 유지하면서 캐릭터는 항상 마우스 방향을 바라보고, 공격/투척도 조준 방향으로 정확히 나간다.
+   - `DetailPlayer` 발 아래에 큐브 2개로 만든 방향 화살표 인디케이터(`AimIndicator`) 유지.
+4. **HUD 스탯 및 아이템/무기 설명 표시** (`WeaponCatalog.cs`, `ThreeBiomeCatalogData.cs`, `EquipSlotHud.cs`, `ItemStackHud.cs`, `InteractPrompt.cs`, `IntegratedCombatController.cs`):
+   - 좌하단 주무기 슬롯 오른편에 플레이어 스탯(`체력`, `보호막`, `공격력`, `이속`, `공속`) 표시.
+   - 좌측 누적 아이템 각 아이콘 오른편에 `이름 — 설명` 항상 표시(커서 숨김 상태에서도 바로 읽을 수 있음).
+   - 줍기 전 주무기·보물상자 상호작용 안내와 상자 개봉 시에도 2줄 설명 표시(`InteractPrompt` 다중 줄 자동 높이).
+- **검증 (모두 PASS, 종료 코드 0)**:
+  - TDD 빨강→초록(계산 부분: 상시 조준 + 27무기/280아이템 설명):
+    - RED: `production/evidence/20261210-161521-logic-feedback-red`
+    - GREEN: `production/evidence/20261210-161902-logic-feedback-green` (`total=334 passed=334 failed=0`)
+  - 뷰 컴파일: `tools\check-view-compile.ps1` PASS, `errors=0`, exit 0.
+  - Unity EditMode 배치: `tools\verify.ps1 -Batch` PASS, exit 0, `total=334 passed=334 failed=0 skipped=0 inconclusive=0`, `unityExit=0` (`production/evidence/20261210-161940-project/results.xml`). `tools/required-tests.txt` 에 2건 추가(총 121건).
+- **임시값(PROVISIONAL)**: 동굴 지붕 반투명 알파 `0.24f`, 슬롯당 적 `4`마리·스폰 `42m`·해제 `54m`·진입 시 주변 확정 2마리, 발 아래 인디케이터 크기/색, 누적 아이템 설명 폭 `230px`.
+- **미검증**: Unity 에디터 Play 시각 캡처 및 콘솔 오류 전후 비교(이 세션에 Unity MCP 미노출), Notion 현황 갱신(Notion MCP 미노출). 재검증: `Assets/01.Scenes/IntegratedCombatScene.unity` Play → 탐험 진입 시 마우스 커서 숨김·발 아래 인디케이터 회전·WASD 이동과 독립된 시선 확인 → 주변 군계 적 스폰 확인 → 주무기/상자 앞 설명·좌하단 스탯·좌측 아이템 설명 확인 → 동굴 진입 시 위 지형 반투명 유지 확인.
+
+
+## 44. 초원 한 구간 파스텔 픽셀·복셀 배경 시안 비교 (후보, 2026-12-10)
+- **목적**: 대표 스타일 채택 전 후보로, 기존 KUBIKOS 텍스처(`Planes/Grass.png`, `Planes/Soil_D.png`, `Planes/Rocks_D.png`)를 활용해 초원 한 구간에서 ① 현재 모습 ② 파스텔 재질 적용 ③ 같은 재질 + 더 촘촘한 지형 단차를 동일 조건으로 비교.
+- **고정 조건**: 시드 `12345`, 초원 슬롯 `24`(윗면 `(0, 1, 0)`), 좌표 `u=148.5, v=644.5, h=778`, 카메라 위치 `(-137.92, 202.94, 110.08)` · 회전 `(30, 45, 0)` · `FOV 30°` · `1280×720`, `ApplyDetailLook()` 조명, 동일 소품·기존 캐릭터(`SlotExplorer`) 위치 고정.
+- **구현(비교 구간 한정, 기본 탐험·다른 군계·전체 월드 해상도·KUBIKOS 원본 불변)**:
+  - `Assets/03.Art/Editor/GrasslandPastelComparisonBuilder.cs`: KUBIKOS 원본 텍스처에서 `32×32` Point 무압축 파스텔 픽셀 복사본(`Grassland_Pastel_{Grass,Dirt,Stone}.png`)과 URP/Lit 머티리얼 복사본을 `Assets/03.Art/Generated/GrasslandPastelComparison/`에 생성.
+  - `Assets/02.Scripts/WorldSelect/GrasslandComparisonOverride.cs` · `DetailWorld.cs`: 선택적 `SetComparisonOverride` 및 월드 좌표 연속 UV(단차 세분화 전후 픽셀 크기 동일 유지)와 비교 구간(`u=80..230, v=570..720`) 전용 `2×2` 폭·반칸 높이(`0.25` 월드 단위) 단차 세분화 추가(기본 탐험에서는 `null`로 비활성).
+- **시각 증거(3장 모두 열어 확인)**: `production/evidence/20261210-grassland-pastel-comparison/`
+  - `01-current.png` (현재 모습 기준)
+  - `02-pastel.png` (파스텔 KUBIKOS 재질 적용 — 연두 풀 윗면·따뜻한 황토 흙 옆면·네모난 색 얼룩 및 명암 대비 확인)
+  - `03-pastel-steps.png` (동일 재질·동일 픽셀 크기 + 경사/절벽 턱 반칸 단차 세분화 — 능선 실루엣과 턱의 폭·높이 변화 확인)
+  - `04-voxel-shader.png` (3번 상태 + 복셀 전용 URP 셰이더 `Assets/03.Art/Generated/GrasslandPastelComparison/VoxelDiorama.shader` 적용 — 파스텔 쿨 섀도, 흙 옆면 상단 풀 처마 접촉 음영/하단 접촉 AO, X/Z 축 명암 분리, 고도별 따뜻한 밝기 리프트, 평지 격자 노이즈 제거 확인)
+  - `05-voxel-fullscreen.png` (4번 상태 + 풀스크린 복셀·픽셀화 포스트 셰이더 `Assets/03.Art/Generated/GrasslandPastelComparison/VoxelScreenPost.shader` 적용 — `3×3` 화면 픽셀 격자 양자화(`426×240`), 픽셀 단위 복셀 경계 윤곽선·상단 햇빛 림, 4×4 Bayer 디더링·20단 파스텔 색 양자화. 3D 배경·소품과 2D 도트 캐릭터가 한 톤의 픽셀-복셀 화풍으로 통일됨을 확인)
+  - 배경 전용 분리 패스(배경만 풀스크린 복셀·픽셀화 + 2D 캐릭터는 원본 `1280×720` 도트 선명도로 위에 합성, 캐릭터 발밑 그림자 유지) 픽셀 크기 3종 비교:
+    - `06-bg-pixel-2x.png` (`_PixelBlock=2.0`, 배경 `640×360` — 미세 단차와 캐릭터 도트 밀도가 가장 자연스럽게 맞물림)
+    - `07-bg-pixel-3x.png` (`_PixelBlock=3.0`, 배경 `426×240` — 복셀·픽셀 감성이 뚜렷하면서 캐릭터가 깔끔히 분리됨)
+    - `08-bg-pixel-4x.png` (`_PixelBlock=4.0`, 배경 `320×180` — 레트로 감성은 강하나 촘촘한 우측 경사 단차가 뭉개지기 시작)
+  - 세련되고 차분한 3D 미니어처 디오라마 방향(배경 전용 틸트시프트·블룸·필르믹 파스텔 후처리 + 원본 선명도 2D 캐릭터):
+    - `09-refined-calm-diorama.png` (`Grassland_Calm_{Grass,Dirt,Stone}.png` 128×128 Bilinear 세이지·비스크 클레이 텍스처 + `VoxelDioramaCalm.shader` 반구광·높은 파스텔 그림자·벨벳 프레넬·원거리 대기 원근 + `CalmDioramaPost.shader` 은은한 미니어처 틸트시프트·소프트 블룸·채도 정돈)
+  - 실시간 체험 장착(`IntegratedCombatScene.unity`에 `DioramaPreviewController` 부착, `Assets/03.Art/Resources/CalmDiorama/` 에셋 배치, 초원 슬롯 한정 적용 + 탐험 중 `F6` 실시간 전환):
+    - `10-live-calm-equipped.png` (차분한 3D 디오라마 9번 Play Mode 자동 장착 확인, 콘솔 오류 0)
+    - `11-live-pixel2x-equipped.png` (배경 전용 풀스크린 픽셀화 `2x`·`3x` 분리 패스 + 원본 선명도 2D 캐릭터 URP Overlay 카메라 스택 실시간 장착 확인, `F6` 순환: `픽셀 배경 2x(6번) → 픽셀 배경 3x(7번) → 차분한 3D 디오라마(9번) → 기본 원본`, 콘솔 오류 0)
+- **검증**:
+  - `tools\check-view-compile.ps1`: PASS, `errors=0`, exit 0.
+  - `tools\verify.ps1 -Batch`: PASS, exit 0, `total=334 passed=334 failed=0 skipped=0 inconclusive=0`, `unityExit=0` (`production/evidence/20261210-174043-project/results.xml`).
+  - Unity 콘솔(`unity cmd "console status"`): `compilationFailed=false`, `consoleErrors=0`, `consoleWarnings=0`.
+- **임시값(PROVISIONAL, PRD 미반영)**: 텍스처 해상도 `32×32` Point, 4단 연두/황토/웜그레이 램프, `TileWorldSize=5.0f`, `2×2` 부열 · 반칸 높이(`0.25` 월드 단위) 양자화, `VoxelDiorama.shader` 섀도 틴트 `(0.60, 0.67, 0.85)` · 처마 AO `0.26` · 하단 AO `0.14` · 고도 리프트 `0.10`, `VoxelScreenPost.shader` `_PixelBlock=3.0` · `_ColorSteps=20` · `_DitherStrength=0.35` · `_OutlineStrength=0.32`.
+- **미검증 / 대기**: 대표 스타일 채택 여부(게임 디렉터 결정 대기), 반칸 단차 지형에서의 실제 보행·충돌(시각 비교 후보라 미구현), Notion 현황 페이지 미반영(이 세션에 Notion MCP 미노출). 다음: 디렉터 시안 선택 후 채택된 방향을 기준으로 정식 지형·군계 적용 범위 결정.
+
+
+## 45. 전체 슬롯 3배 확장(표면적 9배) 및 군계별 지형·식생 생성 (디렉터 확정 2026-12-10)
+- **작업 1 — 전체 슬롯 크기 3배 확장 (`SlotScale`, `TerrainField`, `CaveNetwork`, `WorldSelectView`, `IntegratedWorldView`, `DetailWorld`, `SlotExplorer`, `CubeTerrainRenderer`)**:
+  - 단일 기준 `Assets/Game/Runtime/World/SlotScale.cs` 신설: `BaselineSlotCells=132` → `DefaultSlotCells=396`(선형 3배, 표면적 9배, 월드 한 변 `1188`), `DetailRefine=2`, `BlockSize=0.5` 유지.
+  - 캐릭터 크기·블록 체감 크기·기본 이동 속도 유지: `SlotExplorer` 보행 속도를 `_surface.SlotWidth / 15`에서 상수 `SlotScale.ExplorerWalkBlocksPerSecond = 17.6` 상세 블록/초(`8.8` 월드 단위/초)로 고정. `DetailPlayer`(`PlayerMotion.WalkSpeed = 9.5` 상세 블록/초, `RunSpeed = 14.0`)는 그대로 유지.
+  - 평탄 기준 경로 경계 간 거리·횡단 시간 전후 비교:
+    - 슬롯 한 변: `132m (264 상세 블록)` → **`396m (792 상세 블록)`** (표면적 `17,424m²` → **`156,816m²`**, 정확히 9배)
+    - `SlotExplorer` 기준(17.6 블록/초): `15.00초` → **`45.00초`** (3배)
+    - `DetailPlayer` 보행 기준(9.5 블록/초): `27.79초` → **`83.37초`** (달리기 14.0: `18.86초` → **`56.57초`**)
+  - 실제 플레이 경로(시드 `12345`, 윗면 `+Y` 초원 슬롯 24 중앙→숲 슬롯 25 경계 `u=394.5→798.2`, `201.8m`): `23.78초`, 높이 변화 14회(`0.069회/m`). 이어서 숲 내부 `110.0m` 횡단(`u=831.3→1051.3`): `13.02초`, 높이 변화 18회(`0.164회/m`, 초원 대비 2.4배), 나무 사이 우회 2회로 통과.
+  - 지형 기복 스케일 고정: `TerrainField._featureScale = Math.Min(slotSize, 132)`로 언덕 높이·폭·`EdgeRadius`·`EverestHeight`·동굴 통로 굵기가 3배로 커지지 않도록 분리.
+  - 성능 최적화: `CaveNetwork` 3개 비트셋을 16×16×16 희소 페이지(`SparseBitGrid`)로 교체(629MB→~8MB), `CubeTerrainRenderer`에 `OverviewSampleStride(396)=6`(슬롯당 66표본) 적용.
+- **작업 2 — 넓어진 슬롯에 맞춘 군계별 지형 생성 (`TerrainField`, `DetailSurface`, `DetailScatter`, `DetailWorld`, `CubeTerrainRenderer`, `BiomePalette`)**:
+  - `TerrainField(seed, slotSize, BiomeMap)` 추가(기존 `biomes=null` 호출 호환 유지). 슬롯 경계 띠에서 군계 고도를 3축 보간해 최초 배치 경계 연속성(인공 절벽 없음)과 층 회전·복원·시드 결정성 유지.
+  - **초원(`Grass`)**: 넓은 평탄 구간(55%+ 무변화, 20칸+ 연속 평지) + 간헐적인 낮은 언덕(높이 3~6칸).
+  - **호수(`Lake`)**: 시드·슬롯별 중심·크기·2옥타브 윤곽 왜곡을 가진 이어진 평탄 수면(`LakeWaterElevation=-2`, 얕은 연옥색·깊은 청회색) + 모래/자갈 물가 띠(`IsShoreAt`) + 풀색 마른 기슭.
+  - **숲(`Forest`)**: 시드별 기복 강도 변화(`0.42..1.30`) + 잦은 완만한 언덕 + `DetailScatter.TreeAt(source, BiomeKind.Forest)` 밀집 나무 군락(`TreeGrid = 3*PropScale = 12` 상세 블록, 줄기 간 최소 2m 통로) + 간헐적 공터(`IsForestClearing`, ~22%).
+  - **그 밖의 군계**(`docs/design/군계별-지형-외관-도감.md` 근거): 설원(둥근 눈 언덕), 빙판(넓은 평탄 얼음판 단차), 화산(강한 능선·깊은 홈·현무암 단구), 사막(바람 방향 비대칭 사구), 수정 지대(넓은 돌바닥+광맥 능선), 버섯 숲(완만한 다단 선반).
+- **성능 전후 비교 (동일 조건: Unity 6000.3.22f1 Editor, 시드 `12345`, 윗면 `(0,1,0)` 중앙 슬롯 진입 후 `dt=1/60` 60프레임 보행)**:
+  - 변경 전(`SlotCells=132`): `TerrainField=0.5ms`, `Plan(동굴 포함)=309.2ms`, `CubeBuild(27슬롯)=11,805.7ms`, `EnterSlot=1,247.9ms`, 보행 60f `avg=3.77ms / p95=12.89ms / max=21.33ms`
+  - 변경 후(`SlotCells=396`): `TerrainField=6.5ms`, `Plan(동굴 포함)=524.4ms`, `CubeBuild(27슬롯)=3,302.9ms`(3.57배 단축), `EnterSlot=1,185.5ms`, 보행 60f `avg=2.66ms / p95=8.90ms / max=11.44ms`
+- **검증 (모두 PASS, 종료 코드 0)**:
+  - 작업 1 TDD: RED `production/evidence/20261210-175553-logic-task1-red` → GREEN `production/evidence/20261210-175719-logic-task1-green2` (339/339)
+  - 작업 2 TDD: RED `production/evidence/20261210-175955-logic-task2-red` → GREEN `production/evidence/20261210-180126-logic-task2-green` (343/343)
+  - 뷰 컴파일: `tools\check-view-compile.ps1` PASS (`errors=0`, exit 0).
+  - Unity EditMode 배치: `tools\verify.ps1 -Batch` PASS, exit 0, `total=343 passed=343 failed=0 skipped=0 inconclusive=0`, `unityExit=0` (`production/evidence/20261210-181025-project/results.xml`). `tools/required-tests.txt`에 7건 추가(총 128건).
+  - Unity 콘솔(`unity cmd "console status"`): 작업 전후 `compilationFailed=false`, `consoleErrors=0`, `consoleWarnings=0`.
+  - 시각 증거(모두 열어 확인): `production/evidence/20261210-slot3x-biomes/`
+    - 지형 미리보기(3시드): `topdown-seed12345.png`, `topdown-seed1.png`, `topdown-seed777.png`
+    - Unity Play 캡처: `01-overview-cube.png`(전체 큐브), `02-grass-plains.png`(초원 평지), `03-grass-to-forest-seam.png`(초원→숲 경계 횡단), `04-forest-interior.png`(숲 나무 군락), `05-lake-shoreline.png`(호수 수면+물가 기슭)
+- **임시값(PROVISIONAL, PRD 미반영)**: `TargetOverviewCellsPerSlot=66`, `LakeWaterElevation=-2`, 초원 언덕 문턱 `39500`·높이 `5.2`, 숲 기복 배율 `0.42..1.30`, 숲 공터 주기 `36`·문턱 `340`(~22%), 나무 군락 주기 `16`·확률 `84%/36%`, `TreeGrid=12` 상세 블록, 호수 수면/물가 팔레트 색, 나머지 6군계 노이즈 주기·진폭.
+- **디렉터 결정 대기(기획 미정 항목)**: ① 호수 수심별 이동 제한·수영/익사 규칙 ② 서로 다른 군계 경계면의 특수 반응 규칙(예: 설원×화산 증기, 빙판×호수 등) ③ 빙판 미끄러짐·화산 용암 피해 등 군계별 물리/환경 규칙.
+- **미검증 항목**: 사람 손의 WASD 직접 조작감, 둥근 모서리를 넘어 옆면으로 이동한 뒤 층 회전 재탐험, `IntegratedWorldView` 씬 직접 Play, 빌드 실행.
+- **Notion 미반영**: 이 세션에 Notion 커넥터/MCP 도구가 노출되지 않아 페이지 작성·갱신을 건너뜀.
