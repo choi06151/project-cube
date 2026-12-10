@@ -133,7 +133,8 @@ namespace CUBE.Integrated
         {
             var actor = new GameObject($"Chest {entry.Spot.Id}").AddComponent<ChestActor>();
             actor.transform.SetParent(_parent, false);
-            actor.Configure(_sheet);
+            Texture2D biomeSheet = Resources.Load<Texture2D>($"Chest/chest_{entry.Spot.BiomeId}");
+            actor.Configure(biomeSheet != null ? biomeSheet : _sheet);
             actor.Place(entry.Ground, _opener.IsOpened(entry.Spot.Id));
             entry.Actor = actor;
         }

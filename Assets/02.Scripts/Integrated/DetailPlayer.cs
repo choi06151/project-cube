@@ -29,6 +29,12 @@ namespace CUBE.Integrated
         private readonly Sprite[] _sprites;
         private readonly SpriteRenderer _renderer;
         private readonly GameObject _root;
+        private readonly GameObject _aimIndicator;
+        private readonly Material _aimShaftMaterial;
+        private readonly Material _aimTipMaterial;
+        private Vector3 _aimDirection = Vector3.forward;
+        private GameObject _shieldRing;
+        private GameObject _wetDrop;
 
         public DetailPlayer(Transform parent, Texture2D sheet)
         {
@@ -50,6 +56,32 @@ namespace CUBE.Integrated
 
             _renderer = new GameObject("Sprite").AddComponent<SpriteRenderer>();
             _renderer.transform.SetParent(_root.transform, false);
+
+            // PROVISIONAL(확정 아님): 플레이어 발 아래 조준 방향 표시 인디케이터(큐브 2개로 만든 화살표).
+            _aimIndicator = new GameObject("AimIndicator");
+            _aimIndicator.transform.SetParent(_root.transform, false);
+            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard");
+            _aimShaftMaterial = new Material(unlit);
+            _aimShaftMaterial.SetColor("_BaseColor", new Color(1.0f, 0.95f, 0.55f, 0.9f));
+            _aimTipMaterial = new Material(unlit);
+            _aimTipMaterial.SetColor("_BaseColor", new Color(1.0f, 0.62f, 0.18f, 0.95f));
+
+            GameObject shaft = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            shaft.name = "AimShaft";
+            UnityEngine.Object.Destroy(shaft.GetComponent<Collider>());
+            shaft.transform.SetParent(_aimIndicator.transform, false);
+            shaft.transform.localPosition = new Vector3(0f, 0f, 0.48f);
+            shaft.transform.localScale = new Vector3(0.14f, 0.04f, 0.44f);
+            shaft.GetComponent<Renderer>().sharedMaterial = _aimShaftMaterial;
+
+            GameObject tip = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            tip.name = "AimTip";
+            UnityEngine.Object.Destroy(tip.GetComponent<Collider>());
+            tip.transform.SetParent(_aimIndicator.transform, false);
+            tip.transform.localPosition = new Vector3(0f, 0f, 0.78f);
+            tip.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+            tip.transform.localScale = new Vector3(0.24f, 0.045f, 0.24f);
+            tip.GetComponent<Renderer>().sharedMaterial = _aimTipMaterial;
         }
 
         /// <summary>이동·공격·대시 상태.</summary>
@@ -63,6 +95,9 @@ namespace CUBE.Integrated
 
         /// <summary>입력을 읽을 수 있는가(쓰러지면 false).</summary>
         public bool Enabled { get; set; } = true;
+
+        /// <summary>기본 스탯·아이템에 의한 이동 속도 배율.</summary>
+        public float MoveSpeedMultiplier { get; set; } = 1f;
 
         public bool Visible
         {
@@ -104,7 +139,7 @@ namespace CUBE.Integrated
             _hasYaw = true;
 
             _motion.Tick(Enabled ? input : default, deltaTime);
-            var delta = new Vector2(_motion.DeltaX, _motion.DeltaY);
+            var delta = new Vector2(_motion.DeltaX, _motion.DeltaY) * MoveSpeedMultiplier;
             float distance = delta.magnitude;
             if (distance > 0.00001f)
             {
@@ -129,6 +164,81 @@ namespace CUBE.Integrated
             Render(camera);
         }
 
+        /// <summary>평평한 전용 코어 보스방에서의 이동·렌더.</summary>
+        public void TickFlatArena(PlayerInput input, float deltaTime, Camera camera, Func<Vector3, Vector3> clampPosition)
+        {
+            _motion.Tick(Enabled ? input : default, deltaTime);
+            var delta = new Vector2(_motion.DeltaX, _motion.DeltaY) * MoveSpeedMultiplier;
+            if (delta.sqrMagnitude > 0.00001f)
+            {
+                Vector3 right = ViewBasis.Right(camera);
+                Vector3 up = ViewBasis.Up(camera);
+                Vector3 next = Position + (right * delta.x) + (up * delta.y);
+                Position = clampPosition != null ? clampPosition(next) : next;
+            }
+
+            _up = Vector3.up;
+            Render(camera);
+        }
+
+        /// <summary>보호막·젖음 큐브 시각 표시를 갱신한다.</summary>
+        public void SetStatusIndicators(bool hasShield, bool isWet)
+        {
+            if (hasShield && _shieldRing == null)
+            {
+                _shieldRing = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                _shieldRing.name = "PlayerShieldRing";
+                UnityEngine.Object.Destroy(_shieldRing.GetComponent<Collider>());
+                _shieldRing.transform.SetParent(_root.transform, false);
+                _shieldRing.transform.localScale = new Vector3(1.1f, 0.08f, 1.1f);
+                Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard");
+                var mat = new Material(shader);
+                mat.SetColor("_BaseColor", new Color(1.0f, 0.88f, 0.25f, 0.75f));
+                _shieldRing.GetComponent<Renderer>().sharedMaterial = mat;
+            }
+
+            if (_shieldRing != null)
+            {
+                _shieldRing.SetActive(hasShield);
+                if (hasShield)
+                {
+                    _shieldRing.transform.position = Position + (_up * 0.65f);
+                    _shieldRing.transform.Rotate(0f, 90f * Time.deltaTime, 0f, Space.Self);
+                }
+            }
+
+            if (isWet && _wetDrop == null)
+            {
+                _wetDrop = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                _wetDrop.name = "PlayerWetDrop";
+                UnityEngine.Object.Destroy(_wetDrop.GetComponent<Collider>());
+                _wetDrop.transform.SetParent(_root.transform, false);
+                _wetDrop.transform.localScale = new Vector3(0.20f, 0.28f, 0.20f);
+                Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard");
+                var mat = new Material(shader);
+                mat.SetColor("_BaseColor", new Color(0.28f, 0.72f, 1.0f, 1f));
+                _wetDrop.GetComponent<Renderer>().sharedMaterial = mat;
+            }
+
+            if (_wetDrop != null)
+            {
+                _wetDrop.SetActive(isWet);
+                if (isWet)
+                {
+                    _wetDrop.transform.position = Position + (_up * 1.35f) + (Vector3.right * 0.35f);
+                }
+            }
+        }
+
+        /// <summary>플레이어가 바라보는 월드 조준 방향을 갱신한다(발 아래 인디케이터 회전용).</summary>
+        public void SetAimDirection(Vector3 worldAimDirection)
+        {
+            if (worldAimDirection.sqrMagnitude > 0.0001f)
+            {
+                _aimDirection = worldAimDirection.normalized;
+            }
+        }
+
         /// <summary>현재 위치·동작을 스프라이트에 반영한다.</summary>
         public void Render(Camera camera)
         {
@@ -140,6 +250,21 @@ namespace CUBE.Integrated
             // 점프는 서 있는 면의 바깥쪽(법선)으로 뛴다. 월드 위쪽으로 뛰면 옆면에서는 옆으로 뛴다.
             _renderer.transform.position = Position + _up * _motion.JumpOffset + (view * (Vector3.back * DepthLift));
             _renderer.sortingOrder = GroundSorting.Order(Position, camera);
+
+            if (_aimIndicator != null)
+            {
+                Vector3 flatAim = Vector3.ProjectOnPlane(_aimDirection, _up);
+                if (flatAim.sqrMagnitude < 0.0001f)
+                {
+                    flatAim = Vector3.ProjectOnPlane(camera.transform.forward, _up);
+                }
+
+                if (flatAim.sqrMagnitude > 0.0001f)
+                {
+                    _aimIndicator.transform.position = Position + (_up * 0.08f);
+                    _aimIndicator.transform.rotation = Quaternion.LookRotation(flatAim.normalized, _up);
+                }
+            }
         }
 
         public void Dispose()
@@ -147,6 +272,16 @@ namespace CUBE.Integrated
             foreach (Sprite sprite in _sprites)
             {
                 UnityEngine.Object.Destroy(sprite);
+            }
+
+            if (_aimShaftMaterial != null)
+            {
+                UnityEngine.Object.Destroy(_aimShaftMaterial);
+            }
+
+            if (_aimTipMaterial != null)
+            {
+                UnityEngine.Object.Destroy(_aimTipMaterial);
             }
 
             UnityEngine.Object.Destroy(_root);

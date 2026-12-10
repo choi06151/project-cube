@@ -25,9 +25,8 @@ namespace CUBE.WorldSelect
     /// </summary>
     public sealed class WorldSelectView : MonoBehaviour
     {
-        // PROVISIONAL(확정 아님): 큐브 화면(개요 층)의 슬롯 한 변 칸 수. 탐험 크기는 DetailSurface 가 정한다.
-        // PROVISIONAL: 통합 씬과 같은 값(88 → 132).
-        private const int SlotCells = 132;
+        // 디렉터 확정(2026-12-10): 모든 슬롯 탐험 거리 3배 확장(132 → 396). 단일 기준은 SlotScale.DefaultSlotCells.
+        private const int SlotCells = SlotScale.DefaultSlotCells;
 
         // PROVISIONAL: Q/E 카메라 공전 속도(초당 도).
 
@@ -64,7 +63,35 @@ namespace CUBE.WorldSelect
         private LayerOutlineView _layerOutline;
         private CubeTerrainRenderer _terrainRenderer;
         private TerrainField _terrain;
+        private BiomeMap _biomes;
+        private WeatherMap _weather;
+        private SignatureBuildingPlan _buildings;
+        private WeatherView _weatherView;
         private StartLight _startLightData;
+
+        /// <summary>현재 런 상태(배치·탐험·보스전·종료).</summary>
+        public GameRun Run => _run;
+
+        /// <summary>현재 월드의 9군계 배정.</summary>
+        public BiomeMap Biomes => _biomes;
+
+        /// <summary>현재 월드의 고정 날씨 배정.</summary>
+        public WeatherMap Weather => _weather;
+
+        /// <summary>현재 월드의 9군계 시그니처 건물 배치 계획.</summary>
+        public SignatureBuildingPlan Buildings => _buildings;
+
+        /// <summary>탐험 중 큐브 날씨 연출 및 노출·낙뢰 이벤트.</summary>
+        public WeatherView WeatherFx => _weatherView;
+
+        /// <summary>보스방처럼 외부 모듈이 카메라와 탐험자 표시를 직접 제어할 때 true.</summary>
+        public bool ExternalArenaActive { get; set; }
+
+        /// <summary>현재 월드 선택/탐험 단계.</summary>
+        public WorldSelectMode Mode => _mode;
+
+        /// <summary>탐험 중 활성화된 슬롯 탐험자(개요 화면에서는 null).</summary>
+        public SlotExplorer ActiveExplorer => _explorer;
 
         private Axis _selectedAxis = Axis.Y;
         private int _selectedLayer = 2;
@@ -101,6 +128,8 @@ namespace CUBE.WorldSelect
             _clouds = new CloudShellView(transform);
             _space = new SpaceBackdropView(transform);
             _layerOutline = new LayerOutlineView(camera, transform, _rig.Slots, _terrainRenderer);
+            _weatherView = new WeatherView(transform);
+            _weatherView.SetVisible(false);
 
             _drag = new CubeDragController(camera, transform, _rig);
             _drag.Clicked += EnterSlot;
@@ -110,6 +139,7 @@ namespace CUBE.WorldSelect
             _hud.ResetSeedClicked += ResetWorldSeed;
             _hud.NewGameClicked += NewGame;
             _hud.BackClicked += ExitSlot;
+            _hud.ConfirmClicked += ConfirmPlacement;
 
             BuildTerrain();
             ResetPlacement();
@@ -133,6 +163,7 @@ namespace CUBE.WorldSelect
             _clouds?.Dispose();
             _space?.Dispose();
             _layerOutline?.Dispose();
+            _weatherView?.Dispose();
         }
 
         // PROVISIONAL(확정 아님): 큐브가 우주에 떠 있는 느낌의 느린 부유. 높이 진폭(월드 단위, 슬롯 한 변 = 1)·주기(초)·옆 흔들림 비율.
@@ -213,7 +244,7 @@ namespace CUBE.WorldSelect
             }
 
             _hud.Draw(CreateHudState());
-            if (_mode == WorldSelectMode.InSlot && _explorer != null && _cameraRig != null)
+            if (_mode == WorldSelectMode.InSlot && _explorer != null && _cameraRig != null && !ExternalArenaActive)
             {
                 _minimap.Draw(_explorer, _cameraRig.DetailYaw);
             }
@@ -225,6 +256,16 @@ namespace CUBE.WorldSelect
                 ? string.Empty
                 : $"Standing on slot <b>{_explorer.StandingSlotId}</b> at {_explorer.PositionInSlot} of {_explorer.SlotWidth} blocks";
             CubePlacement placement = _rig.Placement;
+            string startSummary = string.Empty;
+            string coreSummary = string.Empty;
+            if (placement != null && _biomes != null && _weather != null)
+            {
+                int startSlot = _startLightData.SlotIdUnder(placement);
+                startSummary = $"{BiomeMap.DisplayName(_biomes.OfSlot(startSlot))} · {WeatherMap.DisplayName(_weather.AtWorldCell(_startLightData.Cell))}";
+                BiomeKind[] coreNeighbors = _biomes.CoreAdjacentBiomes(placement);
+                coreSummary = $"+X:{BiomeMap.DisplayName(coreNeighbors[0])} -X:{BiomeMap.DisplayName(coreNeighbors[1])} +Z:{BiomeMap.DisplayName(coreNeighbors[2])} -Z:{BiomeMap.DisplayName(coreNeighbors[3])} +Y:{BiomeMap.DisplayName(coreNeighbors[4])} -Y:{BiomeMap.DisplayName(coreNeighbors[5])}";
+            }
+
             return new WorldSelectHudState(
                 _mode,
                 _run.Seed,
@@ -238,7 +279,9 @@ namespace CUBE.WorldSelect
                 _startLightData.SlotIdUnder(placement),
                 _run.CanResetSeed,
                 !_rig.IsAnimating && _drag.CurrentPhase == CubeDragController.Phase.None,
-                _flash);
+                _flash,
+                startSummary,
+                coreSummary);
         }
 
         private void FitCamera()
@@ -276,7 +319,7 @@ namespace CUBE.WorldSelect
             // 슬롯에 들어가는 순간 탐험이 시작되어 시드 초기화가 잠긴다.
             _run.BeginExploration();
             _focusSlotId = slotId;
-            _explorer = new SlotExplorer(transform, _terrain, _rig.Placement, position, normal, _playerSheet);
+            _explorer = new SlotExplorer(transform, _terrain, _rig.Placement, position, normal, _playerSheet, _biomes, _weather);
             _startLightView.SetActive(false);
             _clouds.SetActive(false);
             _mode = WorldSelectMode.ZoomingIn;
@@ -311,14 +354,25 @@ namespace CUBE.WorldSelect
         {
             if (_mode == WorldSelectMode.InSlot)
             {
-                if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+                if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !ExternalArenaActive)
                 {
                     ExitSlot();
                     return;
                 }
 
-                _explorer.Tick(Time.deltaTime, _detailExtension == null ? keyboard : null);
+                if (!ExternalArenaActive)
+                {
+                    _explorer.Tick(Time.deltaTime, _detailExtension == null ? keyboard : null);
+                    _weatherView?.Tick(_explorer, Time.deltaTime);
+                }
+
                 _detailExtension?.TickSlot(_explorer, Camera.main, Time.deltaTime);
+                if (ExternalArenaActive)
+                {
+                    _flash = Mathf.MoveTowards(_flash, 0f, Time.deltaTime * 3f);
+                    return;
+                }
+
                 _edgeCooldown = Mathf.Max(0f, _edgeCooldown - Time.deltaTime);
                 if (_explorer.TryTakeEdgeRequest(out Int3 edgeDirection) && _edgeCooldown <= 0f)
                 {
@@ -395,6 +449,7 @@ namespace CUBE.WorldSelect
             _detailExtension?.EnterSlot(_explorer, Camera.main);
             _cameraRig.ApplyDetailLook();
             _space.SetActive(false);
+            _weatherView?.SetVisible(true);
             _arrival = 0f;
             _flash = 1f;
             _cameraRig.ShowDetail(_arrival, _explorer);
@@ -403,6 +458,8 @@ namespace CUBE.WorldSelect
         private void LeaveDetail()
         {
             _detailExtension?.ExitSlot();
+            ExternalArenaActive = false;
+            _weatherView?.SetVisible(false);
             _explorer.Visible = false;
             _rig.SetVisible(true);
             _cameraRig.RestoreOverviewLook();
@@ -453,6 +510,10 @@ namespace CUBE.WorldSelect
             {
                 NewGame();
             }
+            else if (keyboard.enterKey.wasPressedThisFrame)
+            {
+                ConfirmPlacement();
+            }
             else if (keyboard.spaceKey.wasPressedThisFrame)
             {
                 _rig.SetExploded(!_rig.Exploded);
@@ -477,9 +538,49 @@ namespace CUBE.WorldSelect
         // 현재 시드의 지형을 만든다. 층 회전은 슬롯 Transform 만 바꾸므로 시드가 바뀔 때만 다시 만든다.
         private void BuildTerrain()
         {
-            _terrain = new TerrainField(_run.Seed, SlotCells);
+            _biomes = BiomeMap.ForSeed(_run.Seed);
+            _terrain = new TerrainField(_run.Seed, SlotCells, _biomes);
+            _weather = WeatherMap.ForSeed(_run.Seed);
+            _buildings = SignatureBuildingPlan.ForTerrain(_terrain, _biomes);
             _cameraRig.Protrusion = (float)_terrain.EverestHeight / SlotCells;
-            _terrainRenderer.Build(_terrain);
+            _terrainRenderer.Build(_terrain, _biomes, _buildings);
+        }
+
+        /// <summary>배치를 확정하고 시작 위치 빛 아래의 슬롯으로 자동 진입한다(PRD 확정 흐름).</summary>
+        public void ConfirmPlacement()
+        {
+            if (_mode != WorldSelectMode.Overview || _rig.IsAnimating || _drag.CurrentPhase != CubeDragController.Phase.None)
+            {
+                return;
+            }
+
+            int startSlotId = _startLightData.SlotIdUnder(_rig.Placement);
+            Vector3 faceNormal = StartLightView.FaceOf(_startLightData.Cell);
+            EnterSlot(startSlotId, faceNormal);
+        }
+
+        /// <summary>탐험/보스전/결과 화면 어디서든 새 게임을 시작해 큐브 월드 뷰로 복귀한다.</summary>
+        public void StartNewGame()
+        {
+            if (_mode != WorldSelectMode.Overview)
+            {
+                if (_explorer != null)
+                {
+                    LeaveDetail();
+                    _explorer.Dispose();
+                    _explorer = null;
+                }
+
+                _mode = WorldSelectMode.Overview;
+                _focusSlotId = -1;
+                _flash = 0f;
+                _startLightView.SetActive(true);
+                _clouds.SetActive(true);
+            }
+
+            _run.NewGame(Random.Range(1, int.MaxValue));
+            ApplyNewSeed();
+            FitCamera();
         }
 
         // 테스트 버튼과 R 키가 같이 쓴다. 탐험을 시작한 뒤에는 거부된다(게임 디렉터 결정 2026-12-08).

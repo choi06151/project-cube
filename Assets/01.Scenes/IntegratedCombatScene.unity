@@ -258,6 +258,7 @@ GameObject:
   - component: {fileID: 868364409}
   - component: {fileID: 868364408}
   - component: {fileID: 868364410}
+  - component: {fileID: 868364411}
   m_Layer: 0
   m_Name: WorldSelect
   m_TagString: Untagged
@@ -300,6 +301,43 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &868364410
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 868364407}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b277b94b2d644ea1801fd68853894dcf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CUBE.Integrated.IntegratedCombatController
+  _playerSheet: {fileID: 2800000, guid: c1c4e1a0b5f24d3e9a7b6d2f8e3a1c57, type: 3}
+  _slimeSheet: {fileID: 2800000, guid: 5797c33e293ab594a91eea9b9ca18eb8, type: 3}
+  _slimeFlashSheet: {fileID: 2800000, guid: b9b07d61209c9b440a9f5b5b97d871d6, type: 3}
+  _flowerSheet: {fileID: 2800000, guid: bc70134a90eb78c49a17c682489aec19, type: 3}
+  _flowerFlashSheet: {fileID: 2800000, guid: 8f2bc0c1120108a46ac2b1a459be44e6, type: 3}
+  _shadowTexture: {fileID: 2800000, guid: 5bfbc2a4606d4cd4fb04d6da736696e0, type: 3}
+  _arrowHeadTexture: {fileID: 2800000, guid: 2f7421a861857f64184217bc5fdc709a, type: 3}
+  _arrowShaftTexture: {fileID: 2800000, guid: 38fb3d9b6962f09498bb4e78311cf158, type: 3}
+  _seedTexture: {fileID: 2800000, guid: dca5c325d7e252440b0760fdd3c686d7, type: 3}
+  _branchSprite: {fileID: 21300000, guid: c407321d42974f2fa83574c1ac3153be, type: 3}
+  _branchSwingSheet: {fileID: 2800000, guid: 232da5957b957be458d8c041da50665e, type: 3}
+  _swingArcTexture: {fileID: 2800000, guid: 8533ff576e6baac4cace70bbbf0c95fe, type: 3}
+--- !u!114 &868364411
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 868364407}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c795e58cf84295944ba197d1c293758c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CUBE.Art.DioramaPreviewController
+  _worldView: {fileID: 868364408}
 --- !u!1 &1569881527
 GameObject:
   m_ObjectHideFlags: 0
@@ -397,30 +435,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &868364410
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 868364407}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b277b94b2d644ea1801fd68853894dcf, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::CUBE.Integrated.IntegratedCombatController
-  _playerSheet: {fileID: 2800000, guid: c1c4e1a0b5f24d3e9a7b6d2f8e3a1c57, type: 3}
-  _slimeSheet: {fileID: 2800000, guid: 5797c33e293ab594a91eea9b9ca18eb8, type: 3}
-  _slimeFlashSheet: {fileID: 2800000, guid: b9b07d61209c9b440a9f5b5b97d871d6, type: 3}
-  _flowerSheet: {fileID: 2800000, guid: bc70134a90eb78c49a17c682489aec19, type: 3}
-  _flowerFlashSheet: {fileID: 2800000, guid: 8f2bc0c1120108a46ac2b1a459be44e6, type: 3}
-  _shadowTexture: {fileID: 2800000, guid: 5bfbc2a4606d4cd4fb04d6da736696e0, type: 3}
-  _arrowHeadTexture: {fileID: 2800000, guid: 2f7421a861857f64184217bc5fdc709a, type: 3}
-  _arrowShaftTexture: {fileID: 2800000, guid: 38fb3d9b6962f09498bb4e78311cf158, type: 3}
-  _seedTexture: {fileID: 2800000, guid: dca5c325d7e252440b0760fdd3c686d7, type: 3}
-  _branchSprite: {fileID: 21300000, guid: c407321d42974f2fa83574c1ac3153be, type: 3}
-  _branchSwingSheet: {fileID: 2800000, guid: 232da5957b957be458d8c041da50665e, type: 3}
-  _swingArcTexture: {fileID: 2800000, guid: 8533ff576e6baac4cace70bbbf0c95fe, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

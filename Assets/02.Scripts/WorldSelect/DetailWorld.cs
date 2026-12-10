@@ -16,17 +16,18 @@ namespace CUBE.WorldSelect
         private const int ChunkSize = 16;
 
         /// <summary>상세 지면의 해상도 배율. 블록 한 변이 큐브 칸의 1/Refine 이다(디렉터 요청 2026-12-09: 블록을 더 작게, 화면 스케일은 유지).</summary>
-        public const int Refine = 2;
+        public const int Refine = SlotScale.DetailRefine;
 
         /// <summary>블록 한 변의 월드 길이.</summary>
-        public const float BlockSize = 1f / Refine;
+        public const float BlockSize = SlotScale.BlockSize;
 
         /// <summary>나무·장식·캐릭터의 한 단위가 차지하는 월드 길이(이전 PropScale 2 × 블록 1 = 2). 화면 스케일의 기준이다.</summary>
         public const float PropWorld = 2f;
 
         /// <summary>나무·장식 한 단위가 차지하는 블록 수.</summary>
         public const int PropScale = (int)(PropWorld * Refine);
-        private const int TreeGrid = 6 * PropScale;
+        // PROVISIONAL(확정 아님): 숲 나무 군락 밀집 배치를 위한 격자(12 상세 블록 = 6m, 줄기 2m → 최소 통로 2m 확보).
+        private const int TreeGrid = 3 * PropScale;
         // 충돌용 줄기 높이(블록). 수관은 걷는 데 막지 않는다.
         private const int TrunkHeight = 3;
         // 나무 복셀은 지형 블록과 같은 크기이고, 줄기는 2x2 복셀이다.
@@ -68,6 +69,37 @@ namespace CUBE.WorldSelect
         private const int CutCap = 55;
         // 나무 그림자가 드리운 땅(명도 3단).
         private const int TreeShadow = 56;
+        // 굴 입구 둘레 표시(주황 테두리 3단). 구멍은 실제 복셀로 파여 그려지므로 칠하지 않는다. 입구까지 면과 나란한 거리(월드 칸) 기준. PROVISIONAL(확정 아님).
+        private const int MouthRing = 59;
+        // 횃불 막대·불꽃(불꽃은 스스로 빛난다).
+        private const int TorchWood = 62;
+        private const int TorchFlame = 63;
+        // 9군계 프로토타입 지면·그림자(군계당 3단 = 64~90, 설원·빙판 그림자 3단 = 91~93, 동굴 투명 지붕 = 94, 호수 수면·물가 = 95~97).
+        private const int BiomeSurfaceBase = 64;
+        private const int SnowTreeShadow = BiomeSurfaceBase + (BiomeMap.BiomeCount * 3);
+        private const int RoofGhost = SnowTreeShadow + 3;
+        private const int WaterShallow = RoofGhost + 1;
+        private const int WaterDeep = WaterShallow + 1;
+        private const int ShoreSand = WaterDeep + 1;
+        // 비교용 초원 한 구간 전용 파스텔 KUBIKOS 머티리얼 슬롯(풀 3단, 나무 그림자 3단, 흙 3단, 돌 1단). 기본 탐험에서는 미사용.
+        private const int CompGrass = ShoreSand + 1;
+        private const int CompTreeShadow = CompGrass + 3;
+        private const int CompDirt = CompTreeShadow + 3;
+        private const int CompStone = CompDirt + 3;
+        private const int TotalPaletteCount = CompStone + 1;
+        // PROVISIONAL(확정 아님): 횃불은 굴 벽 면 약 1/TorchSpacing 에 꽂고, 가장 가까운 TorchLightCount 개만 실제로 비춘다(블록 단위).
+        private const int TorchSpacing = 48;
+        private const int TorchLightCount = 6;
+        private const float TorchLightRange = 26f * BlockSize;
+        private const float TorchSearchRange = 70f * BlockSize;
+        private const float TorchLightIntensity = 5f;
+        // PROVISIONAL(확정 아님): 지하에서는 햇빛·주변광을 이만큼으로 줄여 횃불이 보이게 한다.
+        private const float UndergroundSunScale = 0.35f;
+        private static readonly Color UndergroundAmbient = new(0.20f, 0.20f, 0.26f);
+        private static readonly Color TorchColor = new(1f, 0.62f, 0.25f);
+        private const int MouthRingRadius = 6;
+        // 입구 둘레 이 거리(월드 칸) 안의 열은 지면 아래 빈칸까지 실제 복셀로 그려 구덩이·경사가 보이게 한다. PROVISIONAL(확정 아님).
+        private const int MouthPitRadius = 14;
         // PROVISIONAL(확정 아님): 그림자는 나무 밑동에서 화면 앞쪽(카메라 쪽)으로 이만큼 밀리고, 종류별 반지름을 쓴다.
         private const float ShadowShift = 0.8f * Refine;
 
@@ -93,10 +125,12 @@ namespace CUBE.WorldSelect
             new(1.00f, 0.76f, 0.84f), new(0.98f, 0.70f, 0.80f), new(1.00f, 0.82f, 0.88f),
             new(0.92f, 0.36f, 0.38f), new(0.97f, 0.93f, 0.82f),
             new(0.97f, 0.98f, 1.00f), new(0.93f, 0.95f, 0.99f), new(1.00f, 1.00f, 1.00f),
-            new(0.66f, 0.58f, 0.60f), new(0.62f, 0.54f, 0.57f), new(0.70f, 0.62f, 0.63f),
-            new(0.46f, 0.41f, 0.52f), new(0.43f, 0.38f, 0.49f), new(0.49f, 0.44f, 0.55f),
-            new(0.22f, 0.18f, 0.26f),
+            new(0.60f, 0.59f, 0.58f), new(0.56f, 0.55f, 0.54f), new(0.64f, 0.63f, 0.62f),
+            new(0.44f, 0.44f, 0.46f), new(0.41f, 0.41f, 0.43f), new(0.47f, 0.47f, 0.49f),
+            new(0.52f, 0.52f, 0.53f),
             new(0.36f, 0.52f, 0.36f), new(0.33f, 0.49f, 0.34f), new(0.39f, 0.55f, 0.38f),
+            new(1.00f, 0.55f, 0.12f), new(0.96f, 0.50f, 0.10f), new(1.00f, 0.62f, 0.20f),
+            new(0.45f, 0.30f, 0.16f), new(1.00f, 0.78f, 0.30f),
         };
 
         private static readonly Vector3Int[] Sides =
@@ -112,50 +146,191 @@ namespace CUBE.WorldSelect
         private readonly DetailSurface _surface;
         private readonly FaceFrame _faceFrame;
         private readonly Transform _root;
-        private readonly Material[] _materials = new Material[Palette.Length];
+        private readonly Material[] _materials = new Material[TotalPaletteCount];
         private readonly Dictionary<Vector2Int, GameObject> _chunks = new();
         private readonly Dictionary<Vector2Int, int> _signatures = new();
         private readonly List<Vector2Int> _pending = new();
         private readonly Dictionary<Vector2Int, PlacedTree?> _trees = new();
         private readonly DetailScatter _scatter;
+        private readonly BiomeMap _biomes;
+        private readonly int _coarseSlotSize;
         private readonly List<Vector2Int> _stale = new();
-        private readonly MeshBuilder _builder = new(Palette.Length);
+        private readonly MeshBuilder _builder = new(TotalPaletteCount);
         private readonly List<int> _usedColors = new();
+        private readonly Dictionary<Vector2Int, List<Vector3>> _torches = new();
+        private readonly List<Vector3> _torchBuffer = new();
+        private readonly Vector3[] _nearestTorch = new Vector3[TorchLightCount];
+        private readonly float[] _nearestDistance = new float[TorchLightCount];
+        private Light[] _torchLights;
+        private float _torchClock;
+        private Light _sun;
+        private Color _savedAmbient;
+        private float _savedSunIntensity;
+        private bool _dimmed;
 
-        public DetailWorld(Transform parent, DetailSurface surface, DetailScatter scatter)
+        public DetailWorld(Transform parent, DetailSurface surface, DetailScatter scatter, BiomeMap biomes = null)
         {
             _surface = surface;
             _faceFrame = FaceFrame.ForNormal(surface.FaceNormal, surface.Width);
             _scatter = scatter;
+            _biomes = biomes;
+            _coarseSlotSize = Mathf.Max(1, surface.SlotWidth / Refine);
             _root = new GameObject("DetailWorld").transform;
             _root.SetParent(parent, false);
 
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            for (int i = 0; i < Palette.Length; i++)
+            for (int i = 0; i < TotalPaletteCount; i++)
             {
+                Color c;
+                if (i < Palette.Length)
+                {
+                    c = Palette[i];
+                }
+                else if (i < SnowTreeShadow)
+                {
+                    int rel = i - BiomeSurfaceBase;
+                    c = BiomePalette.DetailTier((BiomeKind)(rel / 3), rel % 3);
+                }
+                else if (i < RoofGhost)
+                {
+                    int shade = i - SnowTreeShadow;
+                    c = Color.Lerp(new Color(0.68f, 0.73f, 0.85f), new Color(0.74f, 0.79f, 0.90f), shade * 0.5f);
+                }
+                else if (i == RoofGhost)
+                {
+                    // 디렉터 요청(2026-12-10): 동굴 진입 시 실제 지형을 깎아 없애지 않고 반투명 지붕으로 유지한다. PROVISIONAL.
+                    c = new Color(0.58f, 0.68f, 0.62f, 0.24f);
+                }
+                else if (i == WaterShallow)
+                {
+                    // 호수 얕은 물가(연옥색, PROVISIONAL).
+                    c = new Color(0.44f, 0.82f, 0.84f, 1f);
+                }
+                else if (i == WaterDeep)
+                {
+                    // 호수 깊은 수면(청회색, PROVISIONAL).
+                    c = new Color(0.22f, 0.50f, 0.68f, 1f);
+                }
+                else if (i == ShoreSand)
+                {
+                    // 호수 기슭 자갈·모래(PROVISIONAL).
+                    c = new Color(0.79f, 0.76f, 0.62f, 1f);
+                }
+                else
+                {
+                    // 비교용 초원 시안 슬롯: SetComparisonOverride 호출 시 파스텔 텍스처와 명암 틴트가 설정된다.
+                    c = Color.white;
+                }
+
                 var material = new Material(shader);
-                material.SetColor("_BaseColor", Palette[i]);
+                material.SetColor("_BaseColor", c);
                 material.SetFloat("_Smoothness", 0f);
                 material.SetFloat("_Metallic", 0f);
                 // 양면: 굴 속에서는 걷어낸 지붕 사이로 안쪽(뒷면)이 보이는 곳이 있어, 뒷면을 컬링하면 하늘색 구멍이 난다(캡처로 확인).
                 material.SetFloat("_Cull", 0f);
+                if (i == RoofGhost)
+                {
+                    material.SetFloat("_Surface", 1f);
+                    material.SetFloat("_Blend", 0f);
+                    material.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+                    material.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+                    material.SetInt("_ZWrite", 0);
+                    material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                    material.renderQueue = (int)RenderQueue.Transparent;
+                }
+                else if (i == TorchFlame)
+                {
+                    material.EnableKeyword("_EMISSION");
+                    material.SetColor("_EmissionColor", c * 2.5f);
+                }
+
                 _materials[i] = material;
             }
         }
 
         private CaveMap _cave;
+        private CaveCutaway _cutaway;
         private bool _caveChanged;
+        private GrasslandComparisonOverride _comparisonOverride;
 
-        /// <summary>지하에 있을 때의 높이 지도. null 이면 실제 지형을 그대로 그린다.</summary>
+        /// <summary>비교용 초원 한 구간에 파스텔 재질·촘촘한 단차 시안을 적용한다. null 이면 원래 표시로 복원한다.</summary>
+        public void SetComparisonOverride(GrasslandComparisonOverride comparison)
+        {
+            _comparisonOverride = comparison;
+            if (comparison != null)
+            {
+                Shader targetShader = comparison.CustomShader != null
+                    ? comparison.CustomShader
+                    : Shader.Find("Universal Render Pipeline/Lit");
+                float voxelStep = comparison.FinerSteps ? 0.5f * BlockSize : BlockSize;
+                Color[] tierTints = { new(0.96f, 0.96f, 0.96f), Color.white, new(1.04f, 1.04f, 1.04f) };
+                Color[] shadowTints = { new(0.75f, 0.80f, 0.77f), new(0.78f, 0.83f, 0.80f), new(0.81f, 0.86f, 0.83f) };
+                Color[] dirtTints = { new(0.94f, 0.94f, 0.94f), Color.white, new(1.05f, 1.05f, 1.05f) };
+                for (int i = 0; i < 3; i++)
+                {
+                    ConfigureComparisonMaterial(_materials[CompGrass + i], targetShader, comparison.GrassTexture, tierTints[i], voxelStep, comparison.BaseWorldHeight);
+                    ConfigureComparisonMaterial(_materials[CompTreeShadow + i], targetShader, comparison.GrassTexture, shadowTints[i], voxelStep, comparison.BaseWorldHeight);
+                    ConfigureComparisonMaterial(_materials[CompDirt + i], targetShader, comparison.DirtTexture, dirtTints[i], voxelStep, comparison.BaseWorldHeight);
+                }
+
+                ConfigureComparisonMaterial(_materials[CompStone], targetShader, comparison.StoneTexture, Color.white, voxelStep, comparison.BaseWorldHeight);
+            }
+
+            foreach (Vector2Int key in _chunks.Keys)
+            {
+                _signatures[key] = -1;
+            }
+        }
+
+        private static void ConfigureComparisonMaterial(
+            Material material,
+            Shader shader,
+            Texture2D texture,
+            Color tint,
+            float voxelStep,
+            float baseWorldHeight)
+        {
+            if (shader != null && material.shader != shader)
+            {
+                material.shader = shader;
+            }
+
+            material.SetTexture("_BaseMap", texture);
+            material.SetColor("_BaseColor", tint);
+            material.SetFloat("_Smoothness", 0f);
+            material.SetFloat("_Metallic", 0f);
+            material.SetFloat("_SpecularHighlights", 0f);
+            material.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            material.SetFloat("_VoxelStep", voxelStep);
+            material.SetFloat("_BaseHeight", baseWorldHeight);
+        }
+
+        /// <summary>지하에 있을 때 캐릭터에서 걸어 닿는 통로 지도. 상자 보임 판정에만 쓰고 그리기에는 쓰지 않는다.</summary>
         public CaveMap Cave
         {
             get => _cave;
+            set => _cave = value;
+        }
+
+        /// <summary>지하에서 지붕을 걷어내는 설정. null 이면 실제 지형을 그대로 그린다.</summary>
+        public CaveCutaway Cutaway
+        {
+            get => _cutaway;
             set
             {
-                _caveChanged |= _cave != value;
-                _cave = value;
+                _caveChanged |= _cutaway != value;
+                if (value != null && _cutaway == null)
+                {
+                    _gridReference = value.Feet;
+                }
+
+                _cutaway = value;
             }
         }
+
+        // 지하에서 쓰는 공통 기준 높이. 지상은 칸을 열마다 자기 지면에 붙여(곡면이 이어지게) 그리는데, 굴 속의 실제 복셀은
+        // 이웃 열끼리 같은 높이가 같은 곳에 놓여야 벽·바닥이 맞물린다. 걷어내기가 켜진 동안 모든 열이 이 기준을 함께 쓴다.
+        private int _gridReference;
 
         public bool Visible
         {
@@ -165,6 +340,12 @@ namespace CUBE.WorldSelect
         /// <summary>면 좌표(블록) → 월드 위치. 면의 가운데가 x·z 원점이다.</summary>
         public Vector3 ToPosition(float u, float h, float v)
         {
+            if (_cutaway != null)
+            {
+                // WorldPosition 은 (h - 그 열의 지면 높이)를 법선 방향으로 잰다. 지면 높이를 더해 상쇄하면 (h - 공통 기준)이 된다.
+                h += _surface.HeightAt(Mathf.FloorToInt(u), Mathf.FloorToInt(v)) - _gridReference;
+            }
+
             SurfaceVector3 position = _surface.WorldPosition(u, h, v);
             return new Vector3(position.X * BlockSize, position.Y * BlockSize, position.Z * BlockSize);
         }
@@ -288,11 +469,147 @@ namespace CUBE.WorldSelect
                 DestroyChunk(_chunks[key]);
                 _chunks.Remove(key);
                 _signatures.Remove(key);
+                _torches.Remove(key);
             }
+        }
+
+        /// <summary>
+        /// 지하에 있으면 햇빛·주변광을 줄이고 가까운 횃불 몇 개에 실제 불빛을 건다. 매 프레임 불러도 된다.
+        /// </summary>
+        /// <param name="playerLocal">캐릭터 위치(상세 월드 좌표).</param>
+        public void UpdateUnderground(Vector3 playerLocal, float deltaTime)
+        {
+            bool underground = _cutaway != null;
+            SetUndergroundLighting(underground);
+            if (!underground)
+            {
+                if (_torchLights != null && _torchLights[0].enabled)
+                {
+                    foreach (Light torchLight in _torchLights)
+                    {
+                        torchLight.enabled = false;
+                    }
+                }
+
+                return;
+            }
+
+            _torchClock -= deltaTime;
+            if (_torchClock > 0f)
+            {
+                return;
+            }
+
+            _torchClock = 0.2f;
+            if (_torchLights == null)
+            {
+                _torchLights = new Light[TorchLightCount];
+                for (int i = 0; i < TorchLightCount; i++)
+                {
+                    var holder = new GameObject($"TorchLight {i}");
+                    holder.transform.SetParent(_root, false);
+                    Light torchLight = holder.AddComponent<Light>();
+                    torchLight.type = LightType.Point;
+                    torchLight.color = TorchColor;
+                    torchLight.range = TorchLightRange;
+                    torchLight.intensity = TorchLightIntensity;
+                    torchLight.shadows = LightShadows.None;
+                    torchLight.enabled = false;
+                    _torchLights[i] = torchLight;
+                }
+            }
+
+            int found = 0;
+            float limit = TorchSearchRange * TorchSearchRange;
+            foreach (List<Vector3> list in _torches.Values)
+            {
+                foreach (Vector3 position in list)
+                {
+                    float distance = (position - playerLocal).sqrMagnitude;
+                    if (distance > limit)
+                    {
+                        continue;
+                    }
+
+                    // 가까운 순서로 TorchLightCount 개만 남긴다(작은 배열 삽입 정렬).
+                    int slot = found < TorchLightCount ? found : TorchLightCount - 1;
+                    if (found >= TorchLightCount && distance >= _nearestDistance[slot])
+                    {
+                        continue;
+                    }
+
+                    if (found < TorchLightCount)
+                    {
+                        found++;
+                    }
+
+                    while (slot > 0 && _nearestDistance[slot - 1] > distance)
+                    {
+                        _nearestDistance[slot] = _nearestDistance[slot - 1];
+                        _nearestTorch[slot] = _nearestTorch[slot - 1];
+                        slot--;
+                    }
+
+                    _nearestDistance[slot] = distance;
+                    _nearestTorch[slot] = position;
+                }
+            }
+
+            for (int i = 0; i < TorchLightCount; i++)
+            {
+                _torchLights[i].enabled = i < found;
+                if (i < found)
+                {
+                    _torchLights[i].transform.localPosition = _nearestTorch[i];
+                }
+            }
+        }
+
+        private void SetUndergroundLighting(bool underground)
+        {
+            if (underground == _dimmed)
+            {
+                return;
+            }
+
+            if (underground)
+            {
+                _sun = RenderSettings.sun;
+                if (_sun == null)
+                {
+                    foreach (Light candidate in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                    {
+                        if (candidate.type == LightType.Directional)
+                        {
+                            _sun = candidate;
+                            break;
+                        }
+                    }
+                }
+
+                _savedAmbient = RenderSettings.ambientLight;
+                RenderSettings.ambientLight = UndergroundAmbient;
+                if (_sun != null)
+                {
+                    _savedSunIntensity = _sun.intensity;
+                    _sun.intensity = _savedSunIntensity * UndergroundSunScale;
+                }
+            }
+            else
+            {
+                RenderSettings.ambientLight = _savedAmbient;
+                if (_sun != null)
+                {
+                    _sun.intensity = _savedSunIntensity;
+                }
+            }
+
+            _dimmed = underground;
         }
 
         public void Dispose()
         {
+            SetUndergroundLighting(false);
             foreach (GameObject chunk in _chunks.Values)
             {
                 DestroyChunk(chunk);
@@ -355,26 +672,38 @@ namespace CUBE.WorldSelect
             if (centerU < _surface.Width - (3 * PropScale) && centerV < _surface.Width - (3 * PropScale))
             {
                 int hash = Hash(_surface.SourceColumn(centerU, centerV), 1);
-                int u = centerU + ((((hash >> 8) % 3) - 1) * PropScale);
-                int v = centerV + ((((hash >> 16) % 3) - 1) * PropScale);
+                int jitterStep = Mathf.Max(1, PropScale / 2);
+                int u = centerU + ((((hash >> 8) % 3) - 1) * jitterStep);
+                int v = centerV + ((((hash >> 16) % 3) - 1) * jitterStep);
                 int height = _surface.HeightAt(u, v);
-                bool flat = height > 0 && height <= _surface.RockHeight;
-                for (int du = 0; du < PropScale && flat; du++)
+                bool walkableGround = height > 0 && height <= _surface.RockHeight && !_surface.IsWaterAt(u, v);
+                for (int du = 0; du < PropScale && walkableGround; du++)
                 {
-                    for (int dv = 0; dv < PropScale && flat; dv++)
+                    for (int dv = 0; dv < PropScale && walkableGround; dv++)
                     {
-                        flat = _surface.HeightAt(u + du, v + dv) == height;
+                        walkableGround = Mathf.Abs(_surface.HeightAt(u + du, v + dv) - height) <= PropScale
+                            && !_surface.IsWaterAt(u + du, v + dv);
                     }
                 }
 
-                if (flat)
+                if (walkableGround)
                 {
                     Int3 source = _surface.SourceColumn(u, v);
-                    Biome biome = _scatter.BiomeAt(source);
-                    TreeKind kind = _scatter.TreeAt(source, biome);
+                    Biome scatterBiome = _scatter.BiomeAt(source);
+                    TreeKind kind;
+                    if (_biomes != null)
+                    {
+                        BiomeKind slotBiome = SlotBiomeAt(source);
+                        kind = _scatter.TreeAt(source, slotBiome);
+                    }
+                    else
+                    {
+                        kind = _scatter.TreeAt(source, scatterBiome);
+                    }
+
                     if (kind != TreeKind.None)
                     {
-                        tree = new PlacedTree(new Vector2Int(u, v), kind, biome);
+                        tree = new PlacedTree(new Vector2Int(u, v), kind, scatterBiome);
                     }
                 }
             }
@@ -388,6 +717,8 @@ namespace CUBE.WorldSelect
         {
             MeshBuilder builder = _builder;
             builder.Clear();
+            builder.UvScale = 1f / Mathf.Max(0.25f, _comparisonOverride != null ? _comparisonOverride.TileWorldSize : 4f);
+            _torchBuffer.Clear();
             int firstU = key.x * ChunkSize;
             int firstV = key.y * ChunkSize;
             var voxels = new ChunkVoxels(this, firstU, firstV);
@@ -404,6 +735,15 @@ namespace CUBE.WorldSelect
                         AddTree(builder, u, v);
                     }
                 }
+            }
+
+            if (_torchBuffer.Count > 0)
+            {
+                _torches[key] = new List<Vector3>(_torchBuffer);
+            }
+            else
+            {
+                _torches.Remove(key);
             }
 
             GameObject chunk = existing;
@@ -432,6 +772,46 @@ namespace CUBE.WorldSelect
 
             renderer.sharedMaterials = materials;
             return chunk;
+        }
+
+        private BiomeKind SlotBiomeAt(Int3 source)
+        {
+            if (_biomes == null)
+            {
+                return BiomeKind.Grass;
+            }
+
+            int max = CubePlacement.AxisLength - 1;
+            int sx = Mathf.Clamp(source.X / _coarseSlotSize, 0, max);
+            int sy = Mathf.Clamp(source.Y / _coarseSlotSize, 0, max);
+            int sz = Mathf.Clamp(source.Z / _coarseSlotSize, 0, max);
+            return _biomes.OfSlot(CubePlacement.IdOf(new Int3(sx, sy, sz)));
+        }
+
+        private bool IsGrassBiome(Int3 source)
+        {
+            return SlotBiomeAt(source) == BiomeKind.Grass;
+        }
+
+        private int SurfaceColorFor(Int3 source, Biome scatterBiome, bool inShadow)
+        {
+            if (_biomes == null)
+            {
+                return inShadow ? TreeShadow : GrassOf(scatterBiome);
+            }
+
+            BiomeKind slotBiome = SlotBiomeAt(source);
+            if (slotBiome == BiomeKind.Grass)
+            {
+                return inShadow ? TreeShadow : GrassOf(scatterBiome);
+            }
+
+            if (inShadow)
+            {
+                return slotBiome == BiomeKind.Snow || slotBiome == BiomeKind.Ice ? SnowTreeShadow : TreeShadow;
+            }
+
+            return BiomeSurfaceBase + ((int)slotBiome * 3);
         }
 
         private static int GrassOf(Biome biome)
@@ -471,12 +851,12 @@ namespace CUBE.WorldSelect
         private int HeightShown(int u, int v)
         {
             int height = _surface.HeightAt(u, v);
-            return Cave == null ? height : Cave.DrawHeight(u, v, height);
+            return _cutaway == null ? height : _cutaway.ClipAt(u, v, height);
         }
 
         private int SignatureOf(Vector2Int key)
         {
-            if (Cave == null)
+            if (_cutaway == null)
             {
                 return 0;
             }
@@ -486,11 +866,75 @@ namespace CUBE.WorldSelect
             {
                 for (int v = (key.y * ChunkSize) - 1; v <= (key.y + 1) * ChunkSize; v++)
                 {
-                    signature = unchecked((signature * 31) + (HeightShown(u, v) * 2) + (Cave.FloorAt(u, v).HasValue ? 1 : 0));
+                    signature = unchecked((signature * 31) + HeightShown(u, v));
                 }
             }
 
             return signature & 0x7fffffff;
+        }
+
+        // 비교용 초원 한 구간(3번 시안): 같은 언덕 높이와 큰 형태를 유지하면서 경사·절벽 턱을 2x2 폭·반칸 높이 단차로 쪼갠다.
+        // RoundedSurface 의 연속 지면 높이(ToPosition, normalOffset=0)를 반칸(0.5블록 = 0.25 월드 단위) 격자로 양자화해
+        // 구멍·이중 오프셋 없이 능선과 경사 턱에 촘촘한 계단을 만든다. PROVISIONAL(확정 아님).
+        private void AddFinerComparisonColumn(MeshBuilder builder, int u, int v, int height, int surfaceColor)
+        {
+            MeshBasis basis = BasisAt(u + 0.5f, v + 0.5f);
+            var subSize = new Vector3(0.5f, 0.5f, 0.5f);
+            float stepWorld = 0.5f * BlockSize;
+            int soilHalfDepth = SoilDepth * 2;
+            int baseSu = u * 2;
+            int baseSv = v * 2;
+
+            for (int du = 0; du < 2; du++)
+            {
+                for (int dv = 0; dv < 2; dv++)
+                {
+                    int su = baseSu + du;
+                    int sv = baseSv + dv;
+                    int topStep = SubColumnStepIndex(su, sv, out Vector3 topPoint);
+                    Vector3 topCenter = topPoint - (basis.Up * (stepWorld * 0.5f));
+                    builder.AddFace(topCenter, subSize, Vector3Int.up, surfaceColor + (Mathf.Abs(topStep) % 3), basis);
+
+                    foreach (Vector3Int side in Sides)
+                    {
+                        int nSu = su + side.x;
+                        int nSv = sv + side.z;
+                        int neighborStep = (uint)nSu >= (uint)(_surface.Width * 2) || (uint)nSv >= (uint)(_surface.Width * 2)
+                            ? topStep - (EdgeCliff * 2)
+                            : SubColumnStepIndex(nSu, nSv, out _);
+                        int minStep = Mathf.Max(neighborStep, topStep - (EdgeCliff * 2));
+                        for (int step = topStep - 1; step >= minStep; step--)
+                        {
+                            int depthSteps = topStep - 1 - step;
+                            int color = depthSteps < soilHalfDepth
+                                ? CompDirt + (Mathf.Abs(step / 2) % 3)
+                                : CompStone;
+                            float dropWorld = (topStep - step - 0.5f) * stepWorld;
+                            Vector3 sideCenter = topPoint - (basis.Up * dropWorld);
+                            builder.AddFace(sideCenter, subSize, side, color, basis);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 세밀한 2x2 부열 (su, sv) 의 연속 지면 높이를 반칸(0.5블록 = 0.25 월드 단위) 단차 격자로 양자화한다.
+        private int SubColumnStepIndex(int su, int sv, out Vector3 quantizedTop)
+        {
+            int u = su >> 1;
+            int v = sv >> 1;
+            float fu = u + 0.25f + ((su & 1) * 0.5f);
+            float fv = v + 0.25f + ((sv & 1) * 0.5f);
+            int columnHeight = _surface.HeightAt(u, v);
+            // normalOffset = 0 으로 호출하면 RoundedSurface.GroundPoint(fu, fv) 의 연속 지면 좌표를 그대로 얻는다.
+            Vector3 raw = ToPosition(fu, columnHeight, fv);
+            float stepWorld = 0.5f * BlockSize;
+            MeshBasis basis = BasisAt(fu, fv);
+            float alongUp = Vector3.Dot(raw, basis.Up);
+            int stepIndex = Mathf.RoundToInt(alongUp / stepWorld);
+            float delta = (stepIndex * stepWorld) - alongUp;
+            quantizedTop = raw + (basis.Up * delta);
+            return stepIndex;
         }
 
         // 둥근 모서리 띠의 열: 복셀 열 높이는 투영 때문에 수백 블록씩 달라 그대로 쌓으면 기둥·구멍이 생긴다.
@@ -504,7 +948,11 @@ namespace CUBE.WorldSelect
             int above = height - _surface.Width;
             int everest = _surface.MaxHeight - _surface.Width - 1;
             bool snowy = above > everest * 55 / 100;
-            int surfaceColor = snowy ? Snow : rocky ? Rock : InTreeShadow(u, v) ? TreeShadow : GrassOf(biome);
+            int waterDepth = _surface.WaterDepthAt(u, v);
+            bool isShore = waterDepth == 0 && _surface.IsShoreAt(u, v);
+            int surfaceColor = MouthColorAt(u, v) is int mouth
+                ? mouth
+                : snowy ? Snow : rocky ? Rock : SurfaceColorFor(source, biome, InTreeShadow(u, v));
 
             var drops = new int[Sides.Length];
             int depth = 1;
@@ -523,7 +971,10 @@ namespace CUBE.WorldSelect
                 Vector3 center = ToPosition(u + 0.5f, h + 0.5f, v + 0.5f);
                 if (k == 0)
                 {
-                    builder.AddFace(center, cubeSize, Vector3Int.up, surfaceColor + (height % 3), basis);
+                    int topColor = waterDepth > 0 ? (waterDepth <= 2 ? WaterShallow : WaterDeep)
+                        : isShore ? ShoreSand
+                        : surfaceColor + (height % 3);
+                    builder.AddFace(center, cubeSize, Vector3Int.up, topColor, basis);
                 }
 
                 for (int i = 0; i < Sides.Length; i++)
@@ -570,7 +1021,33 @@ namespace CUBE.WorldSelect
             int above = height - _surface.Width;
             int everest = _surface.MaxHeight - _surface.Width - 1;
             bool snowy = above > everest * 55 / 100;
-            int surfaceColor = snowy ? Snow : rocky ? Rock : InTreeShadow(u, v) ? TreeShadow : GrassOf(biome);
+            int waterDepth = _surface.WaterDepthAt(u, v);
+            bool isShore = waterDepth == 0 && _surface.IsShoreAt(u, v);
+            int surfaceColor = MouthColorAt(u, v) is int mouth
+                ? mouth
+                : snowy ? Snow : rocky ? Rock : SurfaceColorFor(source, biome, InTreeShadow(u, v));
+
+            bool useComparison = _comparisonOverride != null
+                && _comparisonOverride.Contains(u, v)
+                && IsGrassBiome(source)
+                && !clipped
+                && !snowy
+                && !rocky
+                && MouthColorAt(u, v) == null;
+            if (useComparison)
+            {
+                surfaceColor = InTreeShadow(u, v) ? CompTreeShadow : CompGrass;
+                if (_comparisonOverride.FinerSteps)
+                {
+                    AddFinerComparisonColumn(builder, u, v, height, surfaceColor);
+                    if (height >= _surface.GroundFloor && !IsTrunk(u, v))
+                    {
+                        AddDecoration(builder, u, v, height, source, biome);
+                    }
+
+                    return;
+                }
+            }
 
             // 그리는 깊이 아래까지 뚫린 곳은 어두운 바닥으로 막아 하늘이 비치지 않게 한다.
             if (!voxels.IsSolid(u, voxels.Low, v) && voxels.Low < height)
@@ -580,16 +1057,26 @@ namespace CUBE.WorldSelect
 
             // 면이 생길 수 있는 높이만 훑는다: 열 아래는 모두 고체라 이웃 열의 그릴 높이 아래에는 옆면이 없다.
             // 한 칸 더 낮추는 이유: 열 맨 위 고체 칸의 윗면과 이웃의 경계가 걸리지 않게 한다.
-            int first = Mathf.Min(height, height - EdgeCliff);
+            int first = Mathf.Min(Mathf.Min(height, height - EdgeCliff), voxels.LowestOpenAt(u, v));
             foreach (Vector3Int side in Sides)
             {
                 int nextU = u + side.x;
                 int nextV = v + side.z;
                 bool outside = (uint)nextU >= _surface.Width || (uint)nextV >= _surface.Width;
-                first = Mathf.Min(first, outside ? height - EdgeCliff : voxels.TopAt(nextU, nextV));
+                first = Mathf.Min(first, outside ? height - EdgeCliff : Mathf.Min(voxels.TopAt(nextU, nextV), voxels.LowestOpenAt(nextU, nextV)));
             }
 
+            // 실제 복셀을 읽는 열(걷어낸 열·입구 둘레)은 굴 벽이 보이므로 흙 띠는 실제 지면 아래에서 센다.
+            bool readsVoxels = clipped || voxels.LowestOpenAt(u, v) != int.MaxValue;
+            int realTop = _surface.HeightAt(u, v);
             MeshBasis columnBasis = BasisAt(u + 0.5f, v + 0.5f);
+
+            // 디렉터 요청(2026-12-10): 동굴 진입 시 실제 지형을 깎아 없애지 않고, 지붕 윗면을 반투명 재질로 남겨 지형 윤곽을 유지한다.
+            if (clipped && realTop > height)
+            {
+                Vector3 ghostCenter = ToPosition(u + 0.5f, realTop - 0.5f, v + 0.5f);
+                builder.AddFace(ghostCenter, Vector3.one, Vector3Int.up, RoofGhost, columnBasis);
+            }
             for (int h = Mathf.Max(voxels.Low, first - 1); h < voxels.High; h++)
             {
                 if (!voxels.IsSolid(u, h, v))
@@ -607,7 +1094,10 @@ namespace CUBE.WorldSelect
                     // 윗면 명암은 무작위가 아니라 높이 단계로 정한다: 한 칸 오르는 곳마다 색이 바뀌어 디딜 면이 보인다.
                     // 걷어낸 열의 맨 위는 위가 실제로 고체면 단면(CutCap), 빈칸이면 통로 바닥이다.
                     int top = voxels.IsCut(u, h + 1, v) ? CutCap
-                        : h == height - 1 && height >= _surface.GroundFloor && !clipped ? surfaceColor + (height % 3)
+                        : h == height - 1 && height >= _surface.GroundFloor && !clipped
+                            ? (waterDepth > 0 ? (waterDepth <= 2 ? WaterShallow : WaterDeep)
+                                : isShore ? ShoreSand
+                                : surfaceColor + (height % 3))
                         : CaveFloor + (h % 3);
                     builder.AddFace(center, Vector3.one, Vector3Int.up, top, columnBasis);
                 }
@@ -624,12 +1114,11 @@ namespace CUBE.WorldSelect
                     }
 
                     // 옆면은 풀색을 쓰지 않는다: 바로 아래가 흙, 깊게 드러난 곳은 돌이다. 이웃이 걷어낸 칸이면 단면 색이다.
-                    int color = !outside && voxels.IsCut(nextU, h, nextV) ? CutCap
-                        : snowy ? Snow + Shade(u, h, v)
-                        : h < _surface.GroundFloor ? CaveWall + (h % 3)
+                    int color = snowy ? Snow + Shade(u, h, v)
+                        : h < _surface.GroundFloor || (readsVoxels && h < realTop - SoilDepth) ? CaveWall + (h % 3)
                         : rocky ? Rock + Shade(u, h, v)
-                        : height - 1 - h < SoilDepth ? Dirt + (h % 3)
-                        : Stone;
+                        : realTop - 1 - h < SoilDepth ? (useComparison ? CompDirt : Dirt) + (h % 3)
+                        : useComparison ? CompStone : Stone;
                     if (!hasCenter)
                     {
                         center = ToPosition(u + 0.5f, h + 0.5f, v + 0.5f);
@@ -637,13 +1126,17 @@ namespace CUBE.WorldSelect
                     }
 
                     builder.AddFace(center, Vector3.one, side, color, columnBasis);
+                    if (readsVoxels && h < realTop - (3 * Refine))
+                    {
+                        TryAddTorch(builder, voxels, u, h, v, side, columnBasis);
+                    }
                 }
             }
 
             // 곡면 보정 벽은 걷어낸 열에도 필요하다: 멀리 둥근 면에서는 높이가 다른 이웃 사이에 실틈이 생겨 하늘이 비친다(마젠타 배경 캡처로 확인).
-            AddMissingWalls(builder, voxels, u, v, height, rocky, snowy, clipped);
+            AddMissingWalls(builder, voxels, u, v, height, rocky, snowy, clipped, useComparison);
 
-            if (clipped || rocky || height < _surface.GroundFloor || IsTrunk(u, v))
+            if (clipped || rocky || height < _surface.GroundFloor || IsTrunk(u, v) || _surface.IsWaterAt(u, v))
             {
                 return;
             }
@@ -651,9 +1144,34 @@ namespace CUBE.WorldSelect
             AddDecoration(builder, u, v, height, source, biome);
         }
 
+        // 굴 벽 칸 (u, h, v) 의 옆면이 바닥에서 두 칸 위이고 앞이 트여 있으면, 일부에 횃불을 꽂는다. 고르는 기준은 복셀 모양과 해시뿐이라 지붕을 걷어내도 같은 자리다.
+        private void TryAddTorch(MeshBuilder builder, ChunkVoxels voxels, int u, int h, int v, Vector3Int side, MeshBasis basis)
+        {
+            int nextU = u + side.x;
+            int nextV = v + side.z;
+            if (h < 2 || !voxels.IsSolid(nextU, h - 2, nextV)
+                || voxels.IsSolid(nextU, h - 1, nextV) || voxels.IsSolid(nextU, h, nextV) || voxels.IsSolid(nextU, h + 1, nextV))
+            {
+                return;
+            }
+
+            if (Hash(new Int3(u, h, v), 11 + (side.x * 2) + side.z) % TorchSpacing != 0)
+            {
+                return;
+            }
+
+            // 벽 면에서 바깥으로 반 칸 나온 자리. 면 좌표의 (u, v) 한 칸이 한 블록이다.
+            float faceU = u + 0.5f + (side.x * 0.62f);
+            float faceV = v + 0.5f + (side.z * 0.62f);
+            builder.AddBox(ToPosition(faceU, h + 0.7f, faceV), new Vector3(0.26f, 1.4f, 0.26f), TorchWood, basis);
+            Vector3 flame = ToPosition(faceU, h + 1.6f, faceV);
+            builder.AddBox(flame, new Vector3(0.44f, 0.5f, 0.44f), TorchFlame, basis);
+            _torchBuffer.Add(ToPosition(faceU + (side.x * 0.3f), h + 1.9f, faceV + (side.z * 0.3f)));
+        }
+
         // 윗면은 곡면 지면(연속 높이)에 놓이지만 복셀 열 높이는 정수라, 이웃보다 지면이 더 높은데 복셀 높이 차가 작으면 사이가 뚫린다.
         // 곡면 높이 차(GroundDrop)가 그려진 벽보다 크면 모자란 만큼 윗쪽 큐브의 옆면을 더 그린다.
-        private void AddMissingWalls(MeshBuilder builder, ChunkVoxels voxels, int u, int v, int height, bool rocky, bool snowy, bool clipped)
+        private void AddMissingWalls(MeshBuilder builder, ChunkVoxels voxels, int u, int v, int height, bool rocky, bool snowy, bool clipped, bool useComparison = false)
         {
             MeshBasis basis = default;
             bool basisReady = false;
@@ -686,8 +1204,8 @@ namespace CUBE.WorldSelect
                     int color = clipped ? CaveWall + (h % 3)
                         : snowy ? Snow + Shade(u, h, v)
                         : rocky ? Rock + Shade(u, h, v)
-                        : k < SoilDepth ? Dirt + (h % 3)
-                        : Stone;
+                        : k < SoilDepth ? (useComparison ? CompDirt : Dirt) + (h % 3)
+                        : useComparison ? CompStone : Stone;
                     builder.AddFace(ToPosition(u + 0.5f, h + 0.5f, v + 0.5f), Vector3.one, side, color, basis);
                 }
             }
@@ -813,6 +1331,12 @@ namespace CUBE.WorldSelect
             }
         }
 
+        // 굴 입구 가까운 열이면 구멍/테두리 색 번호(윗면 3단 중 첫째), 아니면 null.
+        private int? MouthColorAt(int u, int v)
+        {
+            return _surface.MouthDistanceSquared(u, v) <= MouthRingRadius * MouthRingRadius ? MouthRing : null;
+        }
+
         // 나무 그림자가 이 열에 걸리는가. 이웃 칸의 나무까지 본다(수관이 칸 경계를 넘는다).
         private bool InTreeShadow(int u, int v)
         {
@@ -872,44 +1396,50 @@ namespace CUBE.WorldSelect
         }
 
         // 구획 하나와 둘레 한 칸의 고체 여부. 아래(Low 밑)는 고체, 위(High 이상)는 빈칸으로 본다.
-        // 지하 화면에서는 열마다 "그릴 높이(top)"가 실제 지면보다 낮다. 실제 복셀(_real)은 자르기 전 값이고,
-        // IsSolid 는 자른 뒤(h < top) 값이라 잘려 나간 칸(IsCut)은 빈칸으로 보이지만 단면 색으로 구분된다.
+        // 지하 화면에서는 열마다 "그릴 높이(top)"가 실제 지면보다 낮다. 걷어낸 열과 입구 둘레 열은 top 아래를 실제 복셀로 읽어
+        // 굴의 벽·천장·바닥이 그대로 보인다. 나머지 열은 top 아래를 모두 고체로 본다(빠르다).
         private sealed class ChunkVoxels
         {
             private const int Side = ChunkSize + 2;
-            // PROVISIONAL(확정 아님): 자른 높이에서 이만큼 아래까지 실제 고체를 찾는다. 못 찾으면 자른 높이를 그대로 쓴다.
-            private const int SnapDepth = 16 * Refine;
 
+            private readonly DetailSurface _surface;
             private readonly int[] _real = new int[Side * Side];
             private readonly int[] _clip = new int[Side * Side];
             private readonly int[] _top = new int[Side * Side];
+            // 실제 복셀을 읽는 열, 그 열의 가장 낮은 빈칸 높이, 열마다 Low 부터 top 까지의 고체 여부.
+            private readonly bool[] _dense = new bool[Side * Side];
+            private readonly int[] _lowestOpen = new int[Side * Side];
+            private readonly bool[] _bits;
+            private readonly int _range;
             private readonly int _firstU;
             private readonly int _firstV;
 
             public ChunkVoxels(DetailWorld world, int firstU, int firstV)
             {
-                DetailSurface surface = world._surface;
+                _surface = world._surface;
                 _firstU = firstU - 1;
                 _firstV = firstV - 1;
                 int lowest = int.MaxValue;
                 int highest = 0;
+                bool anyDense = false;
                 for (int u = 0; u < Side; u++)
                 {
                     for (int v = 0; v < Side; v++)
                     {
                         int column = (u * Side) + v;
-                        int real = surface.HeightAt(_firstU + u, _firstV + v);
+                        int real = _surface.HeightAt(_firstU + u, _firstV + v);
                         int clip = world.HeightShown(_firstU + u, _firstV + v);
                         _real[column] = real;
                         _clip[column] = clip;
-                        // 굴 속에서는 자른 높이 바로 아래의 실제 고체 위에 윗면을 놓는다. 자른 높이가 빈 공간 안이면 그 아래 바닥이 보인다.
-                        // 열 아래는 전부 고체로 본다(더 깊은 빈칸까지 파면 통로 둘레에서 면이 빠져 하늘이 비친다: 캡처 확인).
-                        int top = clip < real ? SnapToSolid(surface, _firstU + u, _firstV + v, clip) : clip;
-                        _top[column] = top;
-                        highest = Mathf.Max(highest, top);
-                        if (top > 0)
+                        _top[column] = clip;
+                        _lowestOpen[column] = int.MaxValue;
+                        _dense[column] = clip > 0
+                            && (clip < real || _surface.MouthDistanceSquared(_firstU + u, _firstV + v) <= MouthPitRadius * MouthPitRadius);
+                        anyDense |= _dense[column];
+                        highest = Mathf.Max(highest, clip);
+                        if (clip > 0)
                         {
-                            lowest = Mathf.Min(lowest, top);
+                            lowest = Mathf.Min(lowest, clip);
                         }
                     }
                 }
@@ -917,20 +1447,34 @@ namespace CUBE.WorldSelect
                 // 맨 위 열의 바로 위 칸까지 실제 값을 담아야 윗면이 단면인지 열린 바닥인지 알 수 있다.
                 High = highest + 1;
                 Low = Mathf.Max(0, Mathf.Min(lowest, highest) - DrawDepth);
-            }
-
-            private static int SnapToSolid(DetailSurface surface, int u, int v, int clip)
-            {
-                int floor = Mathf.Max(0, clip - SnapDepth);
-                for (int h = clip - 1; h >= floor; h--)
+                _range = Mathf.Max(1, High - Low);
+                _bits = anyDense ? new bool[Side * Side * _range] : null;
+                if (!anyDense)
                 {
-                    if (surface.IsSolid(new Int3(u, h, v)))
-                    {
-                        return h + 1;
-                    }
+                    return;
                 }
 
-                return clip;
+                for (int u = 0; u < Side; u++)
+                {
+                    for (int v = 0; v < Side; v++)
+                    {
+                        int column = (u * Side) + v;
+                        if (!_dense[column])
+                        {
+                            continue;
+                        }
+
+                        for (int h = Low; h < _top[column]; h++)
+                        {
+                            bool solid = _surface.IsSolid(new Int3(_firstU + u, h, _firstV + v));
+                            _bits[(column * _range) + (h - Low)] = solid;
+                            if (!solid && h < _lowestOpen[column])
+                            {
+                                _lowestOpen[column] = h;
+                            }
+                        }
+                    }
+                }
             }
 
             public int Low { get; }
@@ -955,7 +1499,19 @@ namespace CUBE.WorldSelect
                     return false;
                 }
 
-                return h < _top[((u - _firstU) * Side) + (v - _firstV)];
+                int column = ((u - _firstU) * Side) + (v - _firstV);
+                if (h >= _top[column])
+                {
+                    return false;
+                }
+
+                return !_dense[column] || _bits[(column * _range) + (h - Low)];
+            }
+
+            /// <summary>열 (u, v) 의 top 아래에서 가장 낮은 빈칸 높이(실제 복셀을 읽지 않거나 빈칸이 없으면 <see cref="int.MaxValue"/>).</summary>
+            public int LowestOpenAt(int u, int v)
+            {
+                return _lowestOpen[((u - _firstU) * Side) + (v - _firstV)];
             }
 
             /// <summary>실제로는 고체인데 지붕을 걷어내느라 그리지 않는 칸인가.</summary>
@@ -967,7 +1523,7 @@ namespace CUBE.WorldSelect
                 }
 
                 int column = ((u - _firstU) * Side) + (v - _firstV);
-                return h >= _clip[column] && h < _real[column];
+                return h >= _clip[column] && h < _real[column] && _surface.IsSolid(new Int3(u, h, v));
             }
         }
 
@@ -975,7 +1531,10 @@ namespace CUBE.WorldSelect
         {
             private readonly List<Vector3> _vertices = new();
             private readonly List<Vector3> _normals = new();
+            private readonly List<Vector2> _uvs = new();
             private readonly List<int>[] _triangles;
+
+            public float UvScale { get; set; } = 0.25f;
 
             public MeshBuilder(int colorCount)
             {
@@ -987,6 +1546,7 @@ namespace CUBE.WorldSelect
             {
                 _vertices.Clear();
                 _normals.Clear();
+                _uvs.Clear();
                 foreach (List<int> triangles in _triangles)
                 {
                     triangles?.Clear();
@@ -1030,10 +1590,24 @@ namespace CUBE.WorldSelect
                 Vector3 halfOther = other * (otherSize * 0.5f);
 
                 int start = _vertices.Count;
-                _vertices.Add(center - halfSide - halfOther);
-                _vertices.Add(center + halfSide - halfOther);
-                _vertices.Add(center + halfSide + halfOther);
-                _vertices.Add(center - halfSide + halfOther);
+                Vector3 v0 = center - halfSide - halfOther;
+                Vector3 v1 = center + halfSide - halfOther;
+                Vector3 v2 = center + halfSide + halfOther;
+                Vector3 v3 = center - halfSide + halfOther;
+                _vertices.Add(v0);
+                _vertices.Add(v1);
+                _vertices.Add(v2);
+                _vertices.Add(v3);
+
+                // 월드 좌표 기준 연속 UV: 단차를 반으로 쪼개도 표면 픽셀 크기와 색 얼룩 배치가 동일하게 유지된다.
+                Vector3 uAxis = direction.y != 0 ? side : other;
+                Vector3 vAxis = direction.y != 0 ? other : side;
+                float scale = UvScale;
+                _uvs.Add(new Vector2(Vector3.Dot(v0, uAxis) * scale, Vector3.Dot(v0, vAxis) * scale));
+                _uvs.Add(new Vector2(Vector3.Dot(v1, uAxis) * scale, Vector3.Dot(v1, vAxis) * scale));
+                _uvs.Add(new Vector2(Vector3.Dot(v2, uAxis) * scale, Vector3.Dot(v2, vAxis) * scale));
+                _uvs.Add(new Vector2(Vector3.Dot(v3, uAxis) * scale, Vector3.Dot(v3, vAxis) * scale));
+
                 for (int i = 0; i < 4; i++)
                 {
                     _normals.Add(normal);
@@ -1054,6 +1628,7 @@ namespace CUBE.WorldSelect
                 mesh.Clear();
                 mesh.SetVertices(_vertices);
                 mesh.SetNormals(_normals);
+                mesh.SetUVs(0, _uvs);
                 usedColors.Clear();
                 for (int i = 0; i < _triangles.Length; i++)
                 {
@@ -1083,7 +1658,7 @@ namespace CUBE.WorldSelect
             }
 
             private Vector3 Right { get; }
-            private Vector3 Up { get; }
+            public Vector3 Up { get; }
             private Vector3 Forward { get; }
 
             public Vector3 Transform(Vector3 local)

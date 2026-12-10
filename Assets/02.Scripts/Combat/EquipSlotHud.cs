@@ -23,11 +23,14 @@ namespace CUBE.CombatView
         private static readonly Color BarFull = new(0.45f, 0.9f, 0.55f, 1f);
         private static readonly Color BarLow = new(0.95f, 0.35f, 0.3f, 1f);
 
+        private static GUIStyle _labelStyle;
+        private static GUIStyle _statsStyle;
+
         /// <summary>
         /// 슬롯을 그린다. <paramref name="icon"/> 이 null 이면 빈 홈이다. <paramref name="durability"/> 는 0~1(막대),
-        /// 음수면 막대를 그리지 않는다(닳지 않는 장비).
+        /// 음수면 막대를 그리지 않는다(닳지 않는 장비). <paramref name="statsText"/> 가 있으면 슬롯 오른편에 플레이어 스탯을 함께 표시한다.
         /// </summary>
-        public static void Draw(Sprite icon, float durability)
+        public static void Draw(Sprite icon, float durability, string weaponLabel = null, string statsText = null)
         {
             float scale = Mathf.Clamp(Mathf.Round(Screen.height / 720f), 1f, 3f);
             float size = SlotSize * scale;
@@ -67,6 +70,42 @@ namespace CUBE.CombatView
                 Fill(back, BarBack);
                 float fraction = Mathf.Clamp01(durability);
                 Fill(new Rect(back.x, back.y, back.width * fraction, back.height), fraction > 0.34f ? BarFull : BarLow);
+            }
+
+            if (!string.IsNullOrEmpty(weaponLabel))
+            {
+                if (_labelStyle == null)
+                {
+                    _labelStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerLeft, fontSize = 13, fontStyle = FontStyle.Bold };
+                    _labelStyle.normal.textColor = new Color(0.95f, 0.97f, 1f, 1f);
+                }
+
+                GUI.Label(new Rect(outer.x, outer.y - 22f, 200f, 20f), weaponLabel, _labelStyle);
+            }
+
+            if (!string.IsNullOrEmpty(statsText))
+            {
+                if (_statsStyle == null)
+                {
+                    _statsStyle = new GUIStyle(GUI.skin.label)
+                    {
+                        alignment = TextAnchor.MiddleLeft,
+                        fontStyle = FontStyle.Normal,
+                        wordWrap = false,
+                    };
+                    _statsStyle.normal.textColor = new Color(0.94f, 0.96f, 1f, 1f);
+                }
+
+                _statsStyle.fontSize = Mathf.RoundToInt(12f * scale);
+                var content = new GUIContent(statsText);
+                Vector2 textSize = _statsStyle.CalcSize(content);
+                float padX = 10f * scale;
+                float boxWidth = Mathf.Max(190f * scale, textSize.x + padX * 2f);
+                float boxHeight = Mathf.Max(outer.height, textSize.y + 10f * scale);
+                var statsRect = new Rect(outer.xMax + 10f * scale, outer.yMax - boxHeight, boxWidth, boxHeight);
+                Fill(statsRect, RecessColor);
+                Fill(new Rect(statsRect.x, statsRect.y, statsRect.width, 2f * scale), FrameColor);
+                GUI.Label(new Rect(statsRect.x + padX, statsRect.y, statsRect.width - padX * 2f, statsRect.height), content, _statsStyle);
             }
         }
 

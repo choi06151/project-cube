@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using CUBE.Combat;
 using CUBE.CombatView;
+using CUBE.Loot;
 using CUBE.Player;
+using CUBE.World;
 using CUBE.WorldSelect;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -9,29 +11,19 @@ using PlayerInput = CUBE.Player.PlayerInput;
 
 namespace CUBE.Integrated
 {
-    /// <summary>상세 지면 안에서 기존 플레이어·무기·평원 적 전투를 실행한다.</summary>
+    /// <summary>
+    /// 3군계 전체 플레이 루프 진행자.
+    /// 탐험 적(<see cref="BiomeEnemyField"/>), 주무기 픽업(<see cref="WorldPickupField"/>), 보물상자(<see cref="ChestField"/>),
+    /// 누적 아이템 효과(<see cref="ItemEffectEngine"/>), 선택 중간보스(<see cref="MinibossEncounterView"/>),
+    /// 지하 코어 입구·최종 보스('여섯잎 심장', <see cref="CoreBossArenaView"/>)를 한 흐름으로 조합한다.
+    /// </summary>
     public sealed class IntegratedCombatController : MonoBehaviour, ISlotDetailExtension
     {
-        // PROVISIONAL(확정 아님): 시험 전투의 체력·평지 크기·배치.
-        private const int PlayerMaxHealth = 5;
+        // PROVISIONAL(확정 아님): 기본 체력·전투 판정 프레임·반지름.
+        private const int PlayerMaxHealth = PlayerStats.DefaultMaxHealth;
         private const int StrikeFrame = 2;
         private const int DeflectLastFrame = 3;
         private const float PlayerRadius = 0.35f;
-        // PROVISIONAL: offsets match the standalone combat test scene.
-        private static readonly Vector3 PlayerStartOffset = Vector3.zero;
-        private static readonly Vector3 SlimeStartOffset = new Vector3(1f, 0f, -1f).normalized * 5.3f;
-        private static readonly Vector3 FlowerStartOffset = new Vector3(-1f, 0f, 1f).normalized * 7.2f;
-        // PROVISIONAL(확정 아님): 군계 적 시험 전장의 세 자리. 어느 군계 슬롯에 어떤 적이 나오는지는 아직 정해지지 않았다.
-        private static readonly Vector3[] RosterOffsets =
-        {
-            new Vector3(1f, 0f, -1f).normalized * 5.3f,
-            new Vector3(-1f, 0f, 1f).normalized * 6.5f,
-            new Vector3(-1f, 0f, 0f).normalized * 5f,
-        };
-
-        private static readonly string[] RosterNames = { "기존(슬라임·씨앗꽃)", "초원", "숲", "설원" };
-        private static readonly Vector3 BranchStartOffset = new Vector3(-1f, 0f, -1f).normalized * 2f;
-        private const float ArenaHalfExtent = 6f;
         private const int FlatSpotSize = 12;
         private const int PlayerId = 1;
 
@@ -50,35 +42,45 @@ namespace CUBE.Integrated
 
         private readonly MeleeStrike _strike = new();
         private readonly WeaponSlot _weapon = new();
-        private readonly List<EnemyActor> _enemies = new();
-        private readonly List<ProjectileView> _shots = new();
+        private readonly List<ProjectileView> _enemyShots = new();
         private readonly List<ProjectileView> _knockedShots = new();
+        private readonly List<PlayerProjectileView> _playerShots = new();
 
+        private readonly BiomeEnemyField _enemyField = new();
+        private readonly WorldPickupField _pickupField = new();
+        private readonly ChestField _chests = new();
+        private readonly MinibossEncounterView _miniboss = new();
+        private readonly CoreBossArenaView _coreArena = new();
+        private readonly SignatureBuildingView _signatureBuildings = new();
+        private readonly CaveExplorationView _caveExploration = new();
+
+        private WorldSelectView _worldView;
         private SlotExplorer _explorer;
         private DetailPlayer _player;
         private PlayerWeaponView _weaponView;
-        private WeaponPickup _branch;
-        private bool _branchInReach;
-        private int _rosterIndex;
-        private float _rosterMessage;
-        // 상자: 배치 계획은 월드 시드마다 한 번 만들고(ChestPlanner), 보이는 상자는 ChestField 가 현재 면 기준으로 관리한다.
-        private readonly ChestField _chests = new();
-        private IReadOnlyList<CUBE.Loot.ChestSpot> _plan;
+        private ItemEffectEngine _itemEffects;
+        private IReadOnlyList<ChestSpot> _chestPlan;
+        private IReadOnlyList<WeaponSpawnSpot> _weaponPlan;
+        private CoreEntrancePlan _coreEntrancePlan;
+        private SignatureBuildingPlan _buildingPlan;
+        private CaveRoomThemePlan _caveThemePlan;
         private Texture2D _chestSheet;
-        private CUBE.Loot.ChestOpener _opener;
-        private int _openerSeed;
+        private ChestOpener _opener;
+        private int _runSeed;
         private ChestActor _revealChest;
         private string _revealName = string.Empty;
+        private float _bannerTimer;
+        private string _bannerText = string.Empty;
+        private float _playerWetRemaining;
 
-        /// <summary>모은 아이템 목록. 아이템을 먹는 코드가 <c>Items.Add(id)</c> 로 넣으면 좌측 누적 줄에 나타난다.</summary>
+        /// <summary>이번 판에 모은 누적 아이템 목록.</summary>
         public CUBE.Inventory.CollectedItems Items { get; } = new();
-        private Vector3 _arenaCenter;
+
         private Health _playerHealth;
         private float _playerFlash;
         private float _breakMessage;
         private bool _wasSwinging;
-        private int _hitsTaken;
-        private int _shotsDeflected;
+        private Vector3 _worldAimDirection = Vector3.forward;
 
         /// <summary>에디터 씬 생성기가 통합 장면의 시각 에셋을 연결한다.</summary>
         public void ConfigureAssets(
@@ -111,22 +113,124 @@ namespace CUBE.Integrated
 
         public void EnterSlot(SlotExplorer explorer, Camera camera)
         {
-            Enter(explorer, false);
+            Enter(explorer, keepState: false);
         }
 
-        /// <summary>모서리를 넘어 새 면으로 간다: 체력·무기·캐릭터 자리는 그대로, 적과 가지는 새 자리 둘레에 다시 놓는다.</summary>
         public void ChangeFace(SlotExplorer explorer, Camera camera)
         {
-            // 경계 이동은 기존 SlotExplorer의 좌표계만 바뀐다. 전투 캐릭터를 다시 만들면 경계에서 팝 한다.
             if (_explorer != explorer)
             {
-                Enter(explorer, _playerHealth != null);
+                Enter(explorer, keepState: _playerHealth != null);
+                return;
+            }
+
+            RefreshFaceContent(explorer, placeStarters: false);
+        }
+
+        public void TickSlot(SlotExplorer explorer, Camera camera, float deltaTime)
+        {
+            if (_player == null || _playerHealth == null)
+            {
+                return;
+            }
+
+            Keyboard keyboard = Keyboard.current;
+            GameRun run = _worldView != null ? _worldView.Run : null;
+            if (run != null && (run.Phase == RunPhase.Victory || run.Phase == RunPhase.Defeat))
+            {
+                if (keyboard != null && keyboard.enterKey.wasPressedThisFrame)
+                {
+                    TriggerNewGame();
+                }
+
+                return;
+            }
+
+            // 개발·디렉터 빠른 확인용: F8 로 최종 코어 보스전 즉시 진입, F9 로 새 게임.
+            if (keyboard != null && keyboard.f8Key.wasPressedThisFrame && !_coreArena.IsInBossArena)
+            {
+                StartCoreBossBattle();
+                return;
+            }
+
+            if (keyboard != null && keyboard.f9Key.wasPressedThisFrame)
+            {
+                TriggerNewGame();
+                return;
+            }
+
+            _bannerTimer = Mathf.Max(0f, _bannerTimer - deltaTime);
+            _breakMessage = Mathf.Max(0f, _breakMessage - deltaTime);
+            _playerFlash = Mathf.Max(0f, _playerFlash - deltaTime);
+
+            Vector3 surfaceNormal = _coreArena.IsInBossArena ? Vector3.up : explorer.SurfaceNormal;
+            PlayerInput input = ReadInput(keyboard, Mouse.current, _player.Position, surfaceNormal, camera, out Vector3 worldAimDir);
+            if (worldAimDir.sqrMagnitude > 0.0001f)
+            {
+                _worldAimDirection = worldAimDir;
+                _player.SetAimDirection(_worldAimDirection);
+            }
+
+            bool isMoving = Mathf.Abs(input.MoveX) > 0.01f || Mathf.Abs(input.MoveY) > 0.01f;
+            bool isWind = !_coreArena.IsInBossArena && explorer.StandingWeather == WeatherKind.WindStorm && !explorer.IsUnderRoof;
+            _itemEffects.TickMovement(deltaTime, isMoving, isWind);
+            _player.MoveSpeedMultiplier = _itemEffects.CurrentStats.MoveSpeed;
+
+            if (_coreArena.IsInBossArena)
+            {
+                TickCoreBossMode(input, keyboard, camera, deltaTime);
             }
             else
             {
-                // 같은 탐험자가 새 면으로 옮겨 갔다: 상자 자리를 새 면 좌표로 다시 옮긴다.
-                _chests.Enter(explorer, transform, _chestSheet, _plan, _opener);
+                TickExplorationMode(explorer, input, keyboard, camera, deltaTime);
             }
+
+            bool isWet = _playerWetRemaining > 0f;
+            _player.SetStatusIndicators(_itemEffects.ShieldLayers > 0, isWet);
+            _player.Body.color = _playerHealth.IsDead ? Color.gray
+                : _playerFlash > 0f ? new Color(1f, 0.35f, 0.35f)
+                : Color.white;
+            _weaponView.Render(_player.Motion, _player.Body, camera, _weapon.IsArmed && _weapon.Current.Id == "W002");
+        }
+
+        public void ExitSlot()
+        {
+            if (_worldView != null && _worldView.WeatherFx != null)
+            {
+                _worldView.WeatherFx.LightningStruck -= OnLightningStruck;
+            }
+
+            if (_worldView != null)
+            {
+                _worldView.ExternalArenaActive = false;
+            }
+
+            ClearEnemyShots(_enemyShots);
+            ClearEnemyShots(_knockedShots);
+            ClearPlayerShots();
+            _enemyField.ClearFace();
+            _pickupField.ClearFace();
+            _chests.Clear();
+            _miniboss.ClearFace();
+            _coreArena.ClearGates();
+            _coreArena.EndArena();
+            _signatureBuildings.ClearFace();
+            _caveExploration.ClearFace();
+            _revealChest = null;
+
+            if (_player != null)
+            {
+                _player.Dispose();
+                _player = null;
+            }
+
+            if (_explorer != null)
+            {
+                _explorer.SetDefaultSpriteVisible(true);
+                _explorer = null;
+            }
+
+            _weaponView = null;
         }
 
         private void Enter(SlotExplorer explorer, bool keepState)
@@ -136,19 +240,40 @@ namespace CUBE.Integrated
                 ExitSlot();
             }
 
+            _worldView = GetComponent<WorldSelectView>();
             _explorer = explorer;
-            _arenaCenter = keepState
+            _enemyField.ConfigureTextures(_shadowTexture, _arrowHeadTexture, _arrowShaftTexture, _seedTexture);
+            _itemEffects ??= new ItemEffectEngine(Items);
+
+            bool isNewSeedRun = _opener == null || _runSeed != explorer.Seed || !keepState;
+            if (isNewSeedRun)
+            {
+                _runSeed = explorer.Seed;
+                Items.Clear();
+                _itemEffects.ResetRun();
+                _enemyField.ResetRun();
+                _pickupField.ResetRun();
+                _miniboss.ResetRun();
+                _weapon.Clear();
+                _playerHealth = new Health(PlayerMaxHealth);
+                _playerWetRemaining = 0f;
+
+                _opener = new ChestOpener(ThreeBiomeCatalogData.Catalog, _runSeed, Items);
+                _chestPlan = ChestPlanner.Plan(explorer.Terrain, explorer.Biomes);
+                _weaponPlan = WeaponSpawnPlanner.Plan(explorer.Terrain, explorer.Biomes);
+                _coreEntrancePlan = CoreEntrancePlan.ForTerrain(explorer.Terrain);
+                _buildingPlan = _worldView != null && _worldView.Buildings != null
+                    ? _worldView.Buildings
+                    : SignatureBuildingPlan.ForTerrain(explorer.Terrain, explorer.Biomes);
+                _caveThemePlan = CaveRoomThemePlan.ForTerrain(explorer.Terrain, _coreEntrancePlan);
+            }
+
+            Vector3 startSpot = keepState
                 ? explorer.Focus
                 : explorer.TryFindFlatSpot(FlatSpotSize, 48, out Vector3 flatSpot) ? flatSpot : explorer.Focus;
-
-            if (!keepState)
+            if (!keepState && !explorer.TrySetPosition(startSpot))
             {
-                Vector3 playerStart = _arenaCenter + PlayerStartOffset;
-                if (!explorer.TrySetPosition(playerStart))
-                {
-                    playerStart = _arenaCenter;
-                    explorer.TrySetPosition(playerStart);
-                }
+                explorer.TrySetPosition(explorer.Focus);
             }
 
             explorer.SetDefaultSpriteVisible(false);
@@ -156,288 +281,248 @@ namespace CUBE.Integrated
             _player.Reset(explorer.Focus);
             _weaponView = _player.Body.transform.parent.gameObject.AddComponent<PlayerWeaponView>();
             _weaponView.Configure(_branchSwingSheet, _swingArcTexture, _playerSheet);
-            _branch = new GameObject("BranchPickup").AddComponent<WeaponPickup>();
-            _branch.transform.SetParent(transform, false);
-            _branch.Configure(_branchSprite);
-            _branch.transform.position = _arenaCenter + BranchStartOffset;
 
-            CreateRoster();
-            ResetCombat(keepState);
-            // 상자는 전투 준비가 끝난 뒤에 놓는다: 여기서 오류가 나도 체력·플레이어가 이미 있어 매 프레임 예외가 쏟아지지 않는다.
-            SetUpChests(explorer);
+            if (_worldView != null && _worldView.WeatherFx != null)
+            {
+                _worldView.WeatherFx.LightningStruck += OnLightningStruck;
+            }
+
+            _chestSheet = Resources.Load<Texture2D>("Chest/chest_grass") ?? Resources.Load<Texture2D>("Chest/grass");
+            RefreshFaceContent(explorer, placeStarters: isNewSeedRun);
         }
 
-        public void TickSlot(SlotExplorer explorer, Camera camera, float deltaTime)
+        private void RefreshFaceContent(SlotExplorer explorer, bool placeStarters)
         {
-            if (_player == null)
+            _enemyField.EnterFace(explorer, transform);
+            _pickupField.EnterFace(explorer, transform, _weaponPlan, _branchSprite, explorer.Focus, placeStarters);
+            if (_chestSheet != null && _chestPlan != null && _opener != null)
             {
-                return;
+                _chests.Enter(explorer, transform, _chestSheet, _chestPlan, _opener);
             }
 
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.rKey.wasPressedThisFrame)
-            {
-                ResetCombat();
-                return;
-            }
+            _miniboss.EnterFace(explorer, transform);
+            _coreArena.EnterFace(explorer, transform, _coreEntrancePlan);
+            _signatureBuildings.EnterFace(explorer, transform, _buildingPlan);
+            _caveExploration.EnterFace(explorer, transform, _caveThemePlan);
+        }
 
-            if (keyboard != null && keyboard.bKey.wasPressedThisFrame)
-            {
-                CycleRoster();
-                ResetCombat(true);
-            }
-
-            _rosterMessage = Mathf.Max(0f, _rosterMessage - deltaTime);
-            PlayerInput input = ReadInput(keyboard, Mouse.current, _player.Position);
+        private void TickExplorationMode(SlotExplorer explorer, PlayerInput input, Keyboard keyboard, Camera camera, float deltaTime)
+        {
             _player.Tick(input, deltaTime, explorer, camera);
-            Vector3 position = _player.Position;
-            var playerPosition = new CombatVector(position.x, position.z);
-
-            if (keyboard != null && keyboard.fKey.wasPressedThisFrame)
+            int rawFall = _player.TakeFallDamage();
+            if (rawFall > 0)
             {
-                TryPickUp();
+                int fallDamage = _itemEffects.AdjustFallDamage(rawFall);
+                if (fallDamage > 0)
+                {
+                    ApplyDirectDamage(fallDamage);
+                }
+            }
+
+            bool rainExposed = _worldView != null && _worldView.WeatherFx != null && _worldView.WeatherFx.IsExposedToRain;
+            if (rainExposed)
+            {
+                _playerWetRemaining = 3.0f;
+            }
+            else
+            {
+                _playerWetRemaining = Mathf.Max(0f, _playerWetRemaining - deltaTime);
+            }
+
+            Vector3 pos = _player.Position;
+            var playerPos2D = new CombatVector(pos.x, pos.z);
+
+            if (keyboard != null && keyboard.fKey.wasPressedThisFrame && !_playerHealth.IsDead)
+            {
+                HandleInteractKey();
+            }
+
+            _pickupField.Tick(pos, _playerHealth.IsDead);
+            _chests.Tick(deltaTime, camera, pos, _playerHealth.IsDead);
+            _enemyField.Tick(deltaTime, pos, rainExposed);
+            _miniboss.Tick(deltaTime, camera, pos, _playerHealth.IsDead, () => DamagePlayerFromAttacker(1, -1, default));
+            _coreArena.TickGates(pos, camera, _playerHealth.IsDead);
+            _signatureBuildings.Tick(pos, deltaTime);
+            _caveExploration.Tick(pos);
+
+            HandlePlayerAttack(camera, pos, playerPos2D);
+            UpdatePlayerProjectiles(deltaTime, pos, playerPos2D, inBossArena: false);
+            UpdateEnemyShots(deltaTime, playerPos2D, camera);
+            TickFieldEnemies(deltaTime, playerPos2D, camera);
+        }
+
+        private void TickCoreBossMode(PlayerInput input, Keyboard keyboard, Camera camera, float deltaTime)
+        {
+            _player.TickFlatArena(input, deltaTime, camera, _coreArena.ClampPlayerToArena);
+            Vector3 pos = _player.Position;
+            var playerPos2D = new CombatVector(pos.x, pos.z);
+
+            _coreArena.TickArena(deltaTime, camera, pos, _playerHealth.IsDead, () => DamagePlayerFromAttacker(1, -1, default));
+            HandlePlayerAttack(camera, pos, playerPos2D);
+            UpdatePlayerProjectiles(deltaTime, pos, playerPos2D, inBossArena: true);
+
+            if (_coreArena.Encounter != null && _coreArena.Encounter.IsDefeated && _worldView != null)
+            {
+                _worldView.Run.TryCompleteVictory();
+            }
+        }
+
+        private void HandleInteractKey()
+        {
+            if (_coreArena.ReachableGate != null)
+            {
+                StartCoreBossBattle();
+                return;
+            }
+
+            if (_miniboss.ReachableAltar != null && _miniboss.TrySummonReachable())
+            {
+                ShowBanner($"{_miniboss.ActiveEncounter.Brain.DisplayName} 출현!");
+                return;
+            }
+
+            if (_pickupField.Reachable != null)
+            {
+                WorldPickupField.PickupEntry entry = _pickupField.Reachable;
+                Vector3 delta = entry.Ground - _player.Position;
+                delta.y = 0f;
+                if (_weapon.TryPickUp(entry.Weapon, delta.magnitude, entry.Durability, out Weapon dropped, out int droppedDurability))
+                {
+                    _pickupField.MarkTaken(entry);
+                    if (dropped != null)
+                    {
+                        _pickupField.DropWeapon(dropped, droppedDurability, _player.Position);
+                    }
+
+                    ShowBanner($"{entry.Weapon.DisplayName} 장착");
+                    return;
+                }
+            }
+
+            if (_chests.Reachable != null)
+            {
                 TryOpenChest();
             }
+        }
 
-            _chests.Tick(deltaTime, camera, _player.Position, _playerHealth.IsDead);
+        private void StartCoreBossBattle()
+        {
+            if (_worldView == null || _explorer == null)
+            {
+                return;
+            }
 
-            bool swinging = _player.Motion.Action == PlayerAction.Attack;
+            if (!_worldView.Run.TryEnterCoreBoss())
+            {
+                return;
+            }
+
+            BiomeKind[] sixFaces = _explorer.Biomes != null
+                ? _explorer.Biomes.CoreAdjacentBiomes(_explorer.Placement)
+                : new[] { BiomeKind.Grass, BiomeKind.Forest, BiomeKind.Snow, BiomeKind.Grass, BiomeKind.Forest, BiomeKind.Snow };
+
+            _worldView.ExternalArenaActive = true;
+            _explorer.Visible = false;
+            _worldView.WeatherFx?.SetVisible(false);
+            ClearEnemyShots(_enemyShots);
+            ClearEnemyShots(_knockedShots);
+            ClearPlayerShots();
+
+            _coreArena.BeginCoreBoss(sixFaces, _runSeed, transform);
+            _player.Reset(_coreArena.ArenaPlayerStart);
+            ShowBanner("최종 코어 보스 — 여섯잎 심장!");
+        }
+
+        private void HandlePlayerAttack(Camera camera, Vector3 pos, CombatVector playerPos2D)
+        {
+            PlayerMotion motion = _player.Motion;
+            bool swinging = !_playerHealth.IsDead && motion.Action == PlayerAction.Attack;
             if (swinging && !_wasSwinging)
             {
                 _weapon.BeginSwing();
             }
 
-            _branchInReach = !_playerHealth.IsDead && _branch.Available && BranchDistance() <= WeaponSlot.PickUpDistance;
-            _branch.SetHighlighted(_branchInReach);
             _wasSwinging = swinging;
-            _breakMessage = Mathf.Max(0f, _breakMessage - deltaTime);
-            ResolvePlayerStrike();
-            UpdateShots(deltaTime, playerPosition);
-
-            foreach (EnemyActor enemy in _enemies)
-            {
-                enemy.Brain.Tick(deltaTime, _playerHealth.IsDead ? null : playerPosition);
-                enemy.Brain.Confine(new CombatVector(_arenaCenter.x, _arenaCenter.z), ArenaHalfExtent);
-                if (enemy.Brain.TryTakeShot(out Projectile shot))
-                {
-                    _shots.Add(new ProjectileView(shot, enemy.ShotTexture, enemy.ShotShadowTexture, camera, _arenaCenter.y));
-                }
-
-                if (!_playerHealth.IsDead && enemy.Brain.TryHit(PlayerId, playerPosition, PlayerRadius))
-                {
-                    DamagePlayer();
-                }
-
-                enemy.Present(deltaTime);
-            }
-
-            _playerFlash = Mathf.Max(0f, _playerFlash - deltaTime);
-            _player.Body.color = _playerHealth.IsDead ? Color.gray
-                : _playerFlash > 0f ? new Color(1f, 0.35f, 0.35f)
-                : Color.white;
-            _weaponView.Render(_player.Motion, _player.Body, camera, _weapon.IsArmed);
-        }
-
-        public void ExitSlot()
-        {
-            if (_explorer == null)
-            {
-                return;
-            }
-
-            ClearShots(_shots);
-            ClearShots(_knockedShots);
-            foreach (EnemyActor enemy in _enemies)
-            {
-                Destroy(enemy.gameObject);
-            }
-
-            _enemies.Clear();
-            if (_branch != null)
-            {
-                Destroy(_branch.gameObject);
-            }
-
-            _chests.Clear();
-            _revealChest = null;
-
-            if (_player != null)
-            {
-                _player.Dispose();
-            }
-
-            _explorer.SetDefaultSpriteVisible(true);
-            _explorer = null;
-            _player = null;
-            _branch = null;
-            _weaponView = null;
-        }
-
-        // ── 시험 전장의 적 묶음: B 로 기존 → 초원 → 숲 → 설원 순으로 바꾼다. ──
-        private void CreateRoster()
-        {
-            if (_rosterIndex == 0)
-            {
-                CreateEnemy<SlimeActor>("PlainsSlime", _arenaCenter + SlimeStartOffset, _slimeSheet, _slimeFlashSheet, false, false);
-                CreateEnemy<FlowerActor>("PlainsSeedFlower", _arenaCenter + FlowerStartOffset, _flowerSheet, _flowerFlashSheet, true, true);
-                return;
-            }
-
-            BiomeEnemySpec[] roster = BiomeEnemySpec.Rosters[_rosterIndex - 1];
-            for (int i = 0; i < roster.Length; i++)
-            {
-                CreateBiomeEnemy(roster[i], _arenaCenter + RosterOffsets[i]);
-            }
-        }
-
-        private void CycleRoster()
-        {
-            foreach (EnemyActor enemy in _enemies)
-            {
-                Destroy(enemy.gameObject);
-            }
-
-            _enemies.Clear();
-            _rosterIndex = (_rosterIndex + 1) % (BiomeEnemySpec.Rosters.Length + 1);
-            _rosterMessage = 2.5f;
-            CreateRoster();
-        }
-
-        private void CreateBiomeEnemy(BiomeEnemySpec spec, Vector3 position)
-        {
-            Texture2D sheet = Resources.Load<Texture2D>($"Enemies/{spec.Slug}");
-            if (sheet == null)
-            {
-                return;
-            }
-
-            var root = new GameObject(spec.Slug);
-            root.transform.SetParent(transform, false);
-            root.transform.position = position;
-            var appearanceObject = new GameObject("Look2D");
-            appearanceObject.transform.SetParent(root.transform, false);
-            BiomeEnemyAppearance appearance = appearanceObject.AddComponent<BiomeEnemyAppearance>();
-            appearance.Configure(sheet, _shadowTexture, _arrowHeadTexture, _arrowShaftTexture);
-            BiomeEnemyActor enemy = root.AddComponent<BiomeEnemyActor>();
-            enemy.Apply(spec);
-            enemy.Configure(appearance, spec.Ranged ? _seedTexture : null, spec.Ranged ? _shadowTexture : null);
-            _enemies.Add(enemy);
-        }
-
-        private void CreateEnemy<T>(string name, Vector3 position, Texture2D sheet, Texture2D flashSheet, bool walks, bool ranged)
-            where T : EnemyActor
-        {
-            var root = new GameObject(name);
-            root.transform.SetParent(transform, false);
-            root.transform.position = position;
-            var appearanceObject = new GameObject("Look2D");
-            appearanceObject.transform.SetParent(root.transform, false);
-            SpriteSheetAppearance appearance = appearanceObject.AddComponent<SpriteSheetAppearance>();
-            appearance.Configure(sheet, flashSheet, _shadowTexture, _arrowHeadTexture, _arrowShaftTexture, walks);
-            EnemyActor enemy = root.AddComponent<T>();
-            enemy.Configure(appearance, ranged ? _seedTexture : null, ranged ? _shadowTexture : null);
-            _enemies.Add(enemy);
-        }
-
-        private void ResetCombat(bool keepPlayerState = false)
-        {
-            if (_player == null)
-            {
-                return;
-            }
-
-            ClearShots(_shots);
-            ClearShots(_knockedShots);
-            _wasSwinging = false;
-            _playerFlash = 0f;
-            _breakMessage = 0f;
-            if (!keepPlayerState)
-            {
-                _hitsTaken = 0;
-                _shotsDeflected = 0;
-                _weapon.Clear();
-                _weaponView.Clear();
-                _explorer.TrySetPosition(_arenaCenter + PlayerStartOffset);
-                _playerHealth = new Health(PlayerMaxHealth);
-            }
-
-            _branch.transform.position = _arenaCenter + BranchStartOffset;
-            _branch.Place();
-            _player.Reset(_explorer.Focus);
-            foreach (EnemyActor enemy in _enemies)
-            {
-                enemy.Respawn();
-            }
-        }
-
-        private static PlayerInput ReadInput(Keyboard keyboard, Mouse mouse, Vector3 playerPosition)
-        {
-            var input = new PlayerInput();
-            if (keyboard != null)
-            {
-                input.MoveX = (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f);
-                input.MoveY = (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f);
-                input.Run = keyboard.shiftKey.isPressed;
-                input.Jump = keyboard.spaceKey.wasPressedThisFrame;
-            }
-
-            if (mouse == null)
-            {
-                return input;
-            }
-
-            input.Attack = mouse.leftButton.wasPressedThisFrame;
-            input.Dash = mouse.rightButton.wasPressedThisFrame;
-            if (input.Attack)
-            {
-                Ray ray = Camera.main.ScreenPointToRay(mouse.position.ReadValue());
-                var ground = new Plane(Vector3.up, playerPosition);
-                if (ground.Raycast(ray, out float distance))
-                {
-                    Vector3 toCursor = ray.GetPoint(distance) - playerPosition;
-                    input.AimX = Vector3.Dot(toCursor, ViewBasis.Right(Camera.main));
-                    input.AimY = Vector3.Dot(toCursor, ViewBasis.Up(Camera.main));
-                }
-            }
-
-            return input;
-        }
-
-        // 화면 기준 방향을 지금 카메라가 보는 지면 방향으로 바꾼다(카메라가 돌아도 몸이 향한 쪽이 맞게).
-        private static CombatVector FacingDirection(PlayerFacing facing)
-        {
-            Vector3 r = ViewBasis.Right(Camera.main);
-            Vector3 u = ViewBasis.Up(Camera.main);
-            var right = new CombatVector(r.x, r.z);
-            var up = new CombatVector(u.x, u.z);
-            return facing switch
-            {
-                PlayerFacing.East => right,
-                PlayerFacing.West => right * -1f,
-                PlayerFacing.North => up,
-                _ => up * -1f,
-            };
-        }
-
-        private void ResolvePlayerStrike()
-        {
-            PlayerMotion motion = _player.Motion;
-            bool swinging = !_playerHealth.IsDead && motion.Action == PlayerAction.Attack;
             if (!_strike.Update(swinging, motion.Frame, StrikeFrame))
             {
                 return;
             }
 
-            Vector3 position = _player.Position;
-            var origin = new CombatVector(position.x, position.z);
-            CombatVector facing = FacingDirection(motion.Facing);
-            Weapon weapon = _weapon.Current;
-            bool landed = false;
-            foreach (EnemyActor enemy in _enemies)
+            CombatVector facing = AimOrFacingDirection(motion.Facing, camera);
+            Weapon current = _weapon.Current;
+            if (current.AttackKind == WeaponAttackKind.Throw)
             {
-                if (MeleeStrike.InArc(origin, facing, weapon.Range, weapon.HalfAngleDegrees, enemy.Brain.Position, enemy.BodyRadius))
+                if (_weapon.TryConsumeThrow(out Weapon thrown, out int gen))
                 {
-                    landed |= enemy.Brain.TakeDamage(weapon.Damage, origin);
+                    int dmg = thrown.Damage + _itemEffects.CurrentStats.AttackPower;
+                    int innatePierce = thrown.EffectKind == WeaponEffectKind.Pierce ? 2 : 0;
+                    var proj = new PlayerProjectile(
+                        thrown,
+                        playerPos2D,
+                        facing,
+                        dmg,
+                        _itemEffects.ExtraThrowBounces(),
+                        _itemEffects.ExtraThrowPierces() + innatePierce,
+                        gen);
+                    _playerShots.Add(new PlayerProjectileView(proj, transform, pos.y));
+                }
+
+                return;
+            }
+
+            ResolveMeleeAttack(current, pos, playerPos2D, facing);
+        }
+
+        private void ResolveMeleeAttack(Weapon weapon, Vector3 worldOrigin, CombatVector origin, CombatVector facing)
+        {
+            bool landed = false;
+            int baseDamage = weapon.Damage + _itemEffects.CurrentStats.AttackPower;
+
+            if (_coreArena.IsInBossArena)
+            {
+                Vector3 strikePoint = worldOrigin + new Vector3(facing.X, 0f, facing.Z) * (weapon.Range * 0.7f);
+                if (_coreArena.TryDamageHeart(strikePoint, weapon.Range * 0.6f, baseDamage))
+                {
+                    landed = true;
+                }
+            }
+            else
+            {
+                foreach (BiomeEnemyField.SpawnEntry entry in _enemyField.Entries)
+                {
+                    if (entry.Actor == null || entry.Actor.Brain.Health.IsDead)
+                    {
+                        continue;
+                    }
+
+                    if (!MeleeStrike.InArc(origin, facing, weapon.Range, weapon.HalfAngleDegrees, entry.Actor.Brain.Position, entry.Actor.BodyRadius))
+                    {
+                        continue;
+                    }
+
+                    bool wasStaggered = entry.Actor.Brain.Status.IsStaggered;
+                    int enemyId = entry.Id.GetHashCode();
+                    MeleeItemBonus bonus = _itemEffects.EvaluateMeleeHit(wasStaggered, enemyId);
+                    if (entry.Actor.Brain.TakeDamage(baseDamage + bonus.ExtraDamage, origin))
+                    {
+                        landed = true;
+                        ApplyMeleeEffectsToEnemy(weapon, bonus, entry.Actor.Brain, origin, facing);
+                        _enemyField.NotifyDamaged(entry);
+                        if (bonus.HealAmount > 0)
+                        {
+                            _playerHealth.TryHeal(bonus.HealAmount);
+                        }
+                    }
+                }
+
+                CombatVector strikeCenter = origin + (facing * (weapon.Range * 0.7f));
+                if (_miniboss.TryDamageActive(strikeCenter, weapon.Range * 0.65f, baseDamage, out BiomeKind defeatedBiome))
+                {
+                    landed = true;
+                    if (_miniboss.ActiveEncounter == null)
+                    {
+                        GrantMinibossReward(defeatedBiome);
+                    }
                 }
             }
 
@@ -448,7 +533,215 @@ namespace CUBE.Integrated
             }
         }
 
-        private void UpdateShots(float deltaTime, CombatVector playerPosition)
+        private static void ApplyMeleeEffectsToEnemy(Weapon weapon, MeleeItemBonus bonus, EnemyBrain brain, CombatVector origin, CombatVector facing)
+        {
+            CombatVector away = (brain.Position - origin).Normalized;
+            if (away.Length < 0.01f)
+            {
+                away = facing;
+            }
+
+            if (weapon.EffectKind == WeaponEffectKind.Knockback)
+            {
+                brain.ApplyPush(away * weapon.EffectStrength);
+            }
+            else if (weapon.EffectKind == WeaponEffectKind.SidePush)
+            {
+                var side = new CombatVector(-facing.Z, facing.X);
+                brain.ApplyPush(side * weapon.EffectStrength);
+            }
+            else if (weapon.EffectKind == WeaponEffectKind.Pull)
+            {
+                brain.ApplyPush(away * (-weapon.EffectStrength));
+            }
+            else if (weapon.EffectKind == WeaponEffectKind.Stagger || weapon.EffectKind == WeaponEffectKind.RippleStagger)
+            {
+                brain.Status.ApplyStagger(weapon.EffectStrength);
+            }
+            else if (weapon.EffectKind == WeaponEffectKind.Root)
+            {
+                brain.Status.ApplyRoot(weapon.EffectStrength);
+            }
+            else if (weapon.EffectKind == WeaponEffectKind.RippleSlow)
+            {
+                brain.Status.ApplySlow(weapon.EffectStrength);
+            }
+
+            if (bonus.ExtraKnockback > 0f)
+            {
+                brain.ApplyPush(away * bonus.ExtraKnockback);
+            }
+
+            if (bonus.RootSeconds > 0f)
+            {
+                brain.Status.ApplyRoot(bonus.RootSeconds);
+            }
+        }
+
+        private void UpdatePlayerProjectiles(float deltaTime, Vector3 ownerWorld, CombatVector owner2D, bool inBossArena)
+        {
+            CombatVector wind = default;
+            if (!inBossArena && _itemEffects.UsesWindCurve() && _worldView != null && _worldView.WeatherFx != null)
+            {
+                Vector3 w = _worldView.WeatherFx.CurrentWindDirection;
+                wind = new CombatVector(w.x, w.z) * 2.5f;
+            }
+
+            for (int i = _playerShots.Count - 1; i >= 0; i--)
+            {
+                PlayerProjectileView view = _playerShots[i];
+                PlayerProjectile proj = view.Projectile;
+                proj.Tick(deltaTime, owner2D, wind);
+                view.Sync(ownerWorld, deltaTime);
+
+                if (proj.Alive)
+                {
+                    if (inBossArena)
+                    {
+                        Vector3 hitWorld = new(proj.Position.X, ownerWorld.y, proj.Position.Z);
+                        if (_coreArena.TryDamageHeart(hitWorld, proj.Radius + 0.4f, proj.Damage))
+                        {
+                            proj.TryRegisterTargetHit(9999);
+                        }
+                    }
+                    else
+                    {
+                        ResolveProjectileFieldHits(proj, ownerWorld.y);
+                    }
+                }
+
+                if (!proj.Alive)
+                {
+                    if (proj.ReturnedToOwner)
+                    {
+                        _weapon.CompleteReturn(proj.ThrowGeneration);
+                    }
+
+                    if (!proj.IsShard && (proj.Weapon.EffectKind == WeaponEffectKind.WetSplash))
+                    {
+                        ApplyWetSplash(proj.Position, proj.Weapon.EffectRadius, proj.Weapon.EffectStrength);
+                    }
+
+                    if (!proj.IsShard && (proj.Weapon.EffectKind == WeaponEffectKind.RicochetShards || proj.Weapon.EffectKind == WeaponEffectKind.Shards || _itemEffects.ThrowImpactShardCount() > 0))
+                    {
+                        SpawnShards(proj.Weapon, proj.Position, ownerWorld.y);
+                    }
+
+                    view.Destroy();
+                    _playerShots.RemoveAt(i);
+                }
+            }
+        }
+
+        private void ResolveProjectileFieldHits(PlayerProjectile proj, float groundY)
+        {
+            foreach (BiomeEnemyField.SpawnEntry entry in _enemyField.Entries)
+            {
+                if (entry.Actor == null || entry.Actor.Brain.Health.IsDead)
+                {
+                    continue;
+                }
+
+                float dist = (entry.Actor.Brain.Position - proj.Position).Length;
+                if (dist > entry.Actor.BodyRadius + proj.Radius)
+                {
+                    continue;
+                }
+
+                if (!proj.TryRegisterTargetHit(entry.Id.GetHashCode()))
+                {
+                    continue;
+                }
+
+                if (entry.Actor.Brain.TakeDamage(proj.Damage, proj.Position))
+                {
+                    if (proj.Weapon.EffectKind == WeaponEffectKind.Slow)
+                    {
+                        entry.Actor.Brain.Status.ApplySlow(proj.Weapon.EffectStrength);
+                    }
+                    else if (proj.Weapon.EffectKind == WeaponEffectKind.WetSplash)
+                    {
+                        entry.Actor.Brain.Status.ApplyWet(proj.Weapon.EffectStrength);
+                    }
+                    else if (proj.Weapon.EffectKind == WeaponEffectKind.Root)
+                    {
+                        entry.Actor.Brain.Status.ApplyRoot(proj.Weapon.EffectStrength);
+                    }
+
+                    _enemyField.NotifyDamaged(entry);
+                }
+
+                if (!proj.Alive)
+                {
+                    return;
+                }
+            }
+
+            if (_miniboss.TryDamageActive(proj.Position, proj.Radius + 0.3f, proj.Damage, out BiomeKind defeatedBiome))
+            {
+                proj.TryRegisterTargetHit(8888);
+                if (_miniboss.ActiveEncounter == null)
+                {
+                    GrantMinibossReward(defeatedBiome);
+                }
+            }
+        }
+
+        private void ApplyWetSplash(CombatVector center, float radius, float duration)
+        {
+            foreach (BiomeEnemyField.SpawnEntry entry in _enemyField.Entries)
+            {
+                if (entry.Actor != null && !entry.Actor.Brain.Health.IsDead && (entry.Actor.Brain.Position - center).Length <= radius)
+                {
+                    entry.Actor.Brain.Status.ApplyWet(duration);
+                }
+            }
+        }
+
+        private void SpawnShards(Weapon sourceWeapon, CombatVector origin, float groundY)
+        {
+            for (int k = 0; k < 3; k++)
+            {
+                float rad = k * (Mathf.PI * 2f / 3f);
+                var shard = new PlayerProjectile(
+                    sourceWeapon,
+                    origin,
+                    new CombatVector(Mathf.Cos(rad), Mathf.Sin(rad)),
+                    damage: 1,
+                    isShard: true,
+                    overrideRange: 2.8f,
+                    overrideSpeed: 9f);
+                _playerShots.Add(new PlayerProjectileView(shard, transform, groundY));
+            }
+        }
+
+        private void TickFieldEnemies(float deltaTime, CombatVector playerPos, Camera camera)
+        {
+            foreach (BiomeEnemyField.SpawnEntry entry in _enemyField.Entries)
+            {
+                if (entry.Actor == null)
+                {
+                    continue;
+                }
+
+                EnemyActor enemy = entry.Actor;
+                enemy.Brain.Tick(deltaTime, _playerHealth.IsDead ? null : playerPos);
+                enemy.Brain.Confine(new CombatVector(entry.Ground.x, entry.Ground.z), BiomeEnemyField.DefaultConfineRadius);
+                if (enemy.Brain.TryTakeShot(out Projectile shot))
+                {
+                    _enemyShots.Add(new ProjectileView(shot, enemy.ShotTexture, enemy.ShotShadowTexture, camera, entry.Ground.y));
+                }
+
+                if (!_playerHealth.IsDead && enemy.Brain.TryHit(PlayerId, playerPos, PlayerRadius))
+                {
+                    DamagePlayerFromAttacker(1, entry.Id.GetHashCode(), enemy.Brain.Position - playerPos);
+                }
+
+                enemy.Present(deltaTime);
+            }
+        }
+
+        private void UpdateEnemyShots(float deltaTime, CombatVector playerPosition, Camera camera)
         {
             for (int i = _knockedShots.Count - 1; i >= 0; i--)
             {
@@ -462,15 +755,15 @@ namespace CUBE.Integrated
             PlayerMotion motion = _player.Motion;
             bool deflecting = !_playerHealth.IsDead && motion.Action == PlayerAction.Attack
                 && motion.Frame >= StrikeFrame && motion.Frame <= DeflectLastFrame;
-            CombatVector facing = FacingDirection(motion.Facing);
+            CombatVector facing = AimOrFacingDirection(motion.Facing, camera);
             Weapon weapon = _weapon.Current;
-            for (int i = _shots.Count - 1; i >= 0; i--)
+            for (int i = _enemyShots.Count - 1; i >= 0; i--)
             {
-                ProjectileView shot = _shots[i];
+                ProjectileView shot = _enemyShots[i];
                 shot.Projectile.Tick(deltaTime);
-                if (deflecting && shot.Projectile.TryDeflect(playerPosition, facing, weapon.Range, weapon.HalfAngleDegrees))
+                if (deflecting && weapon.AttackKind == WeaponAttackKind.Melee
+                    && shot.Projectile.TryDeflect(playerPosition, facing, weapon.Range, weapon.HalfAngleDegrees))
                 {
-                    _shotsDeflected++;
                     if (_weapon.RegisterHit())
                     {
                         _breakMessage = 1.2f;
@@ -479,19 +772,19 @@ namespace CUBE.Integrated
 
                     shot.Knock(facing);
                     _knockedShots.Add(shot);
-                    _shots.RemoveAt(i);
+                    _enemyShots.RemoveAt(i);
                     continue;
                 }
 
                 if (!_playerHealth.IsDead && shot.Projectile.TryHit(playerPosition, PlayerRadius))
                 {
-                    DamagePlayer();
+                    DamagePlayerFromAttacker(1, -1, default);
                 }
 
                 if (shot.Projectile.Expired)
                 {
                     shot.Destroy();
-                    _shots.RemoveAt(i);
+                    _enemyShots.RemoveAt(i);
                 }
                 else
                 {
@@ -500,53 +793,43 @@ namespace CUBE.Integrated
             }
         }
 
-        private float BranchDistance()
+        private void OnLightningStruck(Vector3 strikePos, float radius)
         {
-            Vector3 delta = _branch.transform.position - _player.Position;
-            delta.y = 0f;
-            return delta.magnitude;
-        }
-
-        private void TryPickUp()
-        {
-            if (!_playerHealth.IsDead && _branch.Available
-                && _weapon.TryPickUp(Weapon.Branch, BranchDistance(), out _))
-            {
-                _branch.Take();
-            }
-        }
-
-        // ── 보물상자: 자리는 ChestPlanner(지상 + 던전 방), 열기 결과는 ChestOpener 가 확정하고, 화면은 ChestActor 가 보여 준다. ──
-        private void SetUpChests(SlotExplorer explorer)
-        {
-            _chestSheet = Resources.Load<Texture2D>($"Chest/{TestLootData.BiomeId}");
-            if (_chestSheet == null)
+            if (_player == null || _playerHealth == null || _coreArena.IsInBossArena)
             {
                 return;
             }
 
-            // 월드 시드가 바뀌면(새 게임) 배치 계획·열림 기록·추첨을 새로 시작한다. 보유 목록은 Items 를 그대로 쓴다.
-            if (_opener == null || _openerSeed != explorer.Seed || _plan == null)
+            Vector3 pDiff = _player.Position - strikePos;
+            pDiff.y = 0f;
+            if (!_playerHealth.IsDead && pDiff.magnitude <= radius)
             {
-                _openerSeed = explorer.Seed;
-                _opener = new CUBE.Loot.ChestOpener(TestLootData.Catalog, _openerSeed, Items);
-                _plan = CUBE.Loot.ChestPlanner.Plan(explorer.Terrain);
+                ApplyDirectDamage(1);
             }
 
-            _chests.Enter(explorer, transform, _chestSheet, _plan, _opener);
+            var strike2D = new CombatVector(strikePos.x, strikePos.z);
+            foreach (BiomeEnemyField.SpawnEntry entry in _enemyField.Entries)
+            {
+                if (entry.Actor != null && !entry.Actor.Brain.Health.IsDead && (entry.Actor.Brain.Position - strike2D).Length <= radius + entry.Actor.BodyRadius)
+                {
+                    if (entry.Actor.Brain.TakeDamage(2, strike2D))
+                    {
+                        _enemyField.NotifyDamaged(entry);
+                    }
+                }
+            }
         }
 
         private void TryOpenChest()
         {
             ChestField.Entry entry = _chests.Reachable;
-            if (entry == null)
+            if (entry == null || _opener == null)
             {
                 return;
             }
 
-            // PROVISIONAL(확정 아님): 상자 그림·아이템 목록이 초원뿐이라 군계 구분 없이 초원 목록에서 뽑는다.
-            CUBE.Loot.ChestOpenResult result = _opener.Open(entry.Spot.Id, TestLootData.BiomeId);
-            if (result.Status == CUBE.Loot.ChestOpenStatus.AlreadyOpened)
+            ChestOpenResult result = _opener.Open(entry.Spot.Id, entry.Spot.BiomeId);
+            if (result.Status == ChestOpenStatus.AlreadyOpened)
             {
                 return;
             }
@@ -559,33 +842,177 @@ namespace CUBE.Integrated
                 return;
             }
 
-            _revealName = $"{TestLootData.NameOf(result.Item.Id)} 획득!";
+            _revealName = $"{ThreeBiomeCatalogData.NameOf(result.Item.Id)} 획득!\n{ThreeBiomeCatalogData.DescriptionOf(result.Item.Id)}";
             entry.Actor.BeginOpen(Resources.Load<Texture2D>($"Items/{result.Item.Id}"));
         }
 
-        private void DamagePlayer()
+        private void GrantMinibossReward(BiomeKind biome)
         {
-            if (!_playerHealth.TryDamage(1))
+            if (_opener == null)
             {
                 return;
             }
 
-            _hitsTaken++;
+            string biomeId = BiomeMap.IdOf(biome);
+            ChestOpenResult reward = _opener.Open($"miniboss-reward-{biomeId}", biomeId);
+            string itemName = reward.Item != null ? ThreeBiomeCatalogData.NameOf(reward.Item.Id) : "보상 없음";
+            ShowBanner($"중간보스 처치! {itemName} 획득");
+        }
+
+        private void DamagePlayerFromAttacker(int amount, int attackerId, CombatVector toAttacker)
+        {
+            DamageMitigationResult mitigation = _itemEffects.BeforePlayerDamaged(amount, attackerId, toAttacker);
+            if (mitigation.AbsorbedByShield)
+            {
+                ShowBanner("보호막으로 피해 흡수!");
+                return;
+            }
+
+            if (mitigation.SpawnRetaliationShard && mitigation.RetaliationDirection.Length > 0.01f)
+            {
+                var shard = new PlayerProjectile(
+                    WeaponCatalog.ById("W001"),
+                    new CombatVector(_player.Position.x, _player.Position.z),
+                    mitigation.RetaliationDirection,
+                    damage: 1,
+                    isShard: true,
+                    overrideRange: 3.5f,
+                    overrideSpeed: 10f);
+                _playerShots.Add(new PlayerProjectileView(shard, transform, _player.Position.y));
+            }
+
+            ApplyDirectDamage(mitigation.FinalDamage);
+        }
+
+        private void ApplyDirectDamage(int amount)
+        {
+            if (!_playerHealth.TryDamage(amount))
+            {
+                return;
+            }
+
             _playerFlash = 0.25f;
             if (_playerHealth.IsDead)
             {
                 _player.Enabled = false;
+                _worldView?.Run.TryCompleteDefeat();
             }
         }
 
-        private static void ClearShots(List<ProjectileView> shots)
+        private void ShowBanner(string text)
         {
-            foreach (ProjectileView shot in shots)
+            _bannerText = text;
+            _bannerTimer = 2.4f;
+        }
+
+        private void TriggerNewGame()
+        {
+            _worldView?.StartNewGame();
+        }
+
+        private static PlayerInput ReadInput(
+            Keyboard keyboard,
+            Mouse mouse,
+            Vector3 playerPosition,
+            Vector3 surfaceNormal,
+            Camera camera,
+            out Vector3 worldAimDirection)
+        {
+            worldAimDirection = Vector3.zero;
+            var input = new PlayerInput();
+            if (keyboard != null)
             {
-                shot.Destroy();
+                input.MoveX = (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f);
+                input.MoveY = (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f);
+                input.Run = keyboard.shiftKey.isPressed;
+                input.Jump = keyboard.spaceKey.wasPressedThisFrame;
+            }
+
+            if (mouse == null || camera == null)
+            {
+                return input;
+            }
+
+            input.Attack = mouse.leftButton.wasPressedThisFrame;
+            input.Dash = mouse.rightButton.wasPressedThisFrame;
+
+            // 공격 여부와 관계없이 매 프레임 마우스 월드 좌표를 계산해 플레이어가 항상 마우스 쪽을 바라보게 한다.
+            Ray ray = camera.ScreenPointToRay(mouse.position.ReadValue());
+            Vector3 normal = surfaceNormal.sqrMagnitude > 0.001f ? surfaceNormal.normalized : Vector3.up;
+            var ground = new Plane(normal, playerPosition);
+            if (ground.Raycast(ray, out float distance))
+            {
+                Vector3 toCursor = ray.GetPoint(distance) - playerPosition;
+                Vector3 flat = Vector3.ProjectOnPlane(toCursor, normal);
+                if (flat.sqrMagnitude > 0.0001f)
+                {
+                    worldAimDirection = flat.normalized;
+                    input.AimX = Vector3.Dot(flat, ViewBasis.Right(camera));
+                    input.AimY = Vector3.Dot(flat, ViewBasis.Up(camera));
+                }
+            }
+
+            return input;
+        }
+
+        private CombatVector AimOrFacingDirection(PlayerFacing facing, Camera camera)
+        {
+            var aim2D = new CombatVector(_worldAimDirection.x, _worldAimDirection.z);
+            if (aim2D.Length > 0.01f)
+            {
+                return aim2D.Normalized;
+            }
+
+            return FacingDirection(facing, camera);
+        }
+
+        private static string BiomeDisplayNameFromId(string biomeId)
+        {
+            for (int i = 0; i < BiomeMap.BiomeCount; i++)
+            {
+                var kind = (BiomeKind)i;
+                if (BiomeMap.IdOf(kind) == biomeId)
+                {
+                    return BiomeMap.DisplayName(kind);
+                }
+            }
+
+            return biomeId;
+        }
+
+        private static CombatVector FacingDirection(PlayerFacing facing, Camera camera)
+        {
+            Vector3 r = ViewBasis.Right(camera);
+            Vector3 u = ViewBasis.Up(camera);
+            var right = new CombatVector(r.x, r.z);
+            var up = new CombatVector(u.x, u.z);
+            return facing switch
+            {
+                PlayerFacing.East => right,
+                PlayerFacing.West => right * -1f,
+                PlayerFacing.North => up,
+                _ => up * -1f,
+            };
+        }
+
+        private static void ClearEnemyShots(List<ProjectileView> shots)
+        {
+            for (int i = 0; i < shots.Count; i++)
+            {
+                shots[i].Destroy();
             }
 
             shots.Clear();
+        }
+
+        private void ClearPlayerShots()
+        {
+            for (int i = 0; i < _playerShots.Count; i++)
+            {
+                _playerShots[i].Destroy();
+            }
+
+            _playerShots.Clear();
         }
 
         private void OnGUI()
@@ -595,41 +1022,94 @@ namespace CUBE.Integrated
                 return;
             }
 
+            Camera cam = Camera.main;
             HeartHud.Draw(_playerHealth.Current, _playerHealth.Max);
             ItemStackHud.Draw(Items);
+            PlayerStats stats = _itemEffects != null ? _itemEffects.CurrentStats : PlayerStats.Default;
+            int totalAttack = _weapon.Current.Damage + stats.AttackPower;
+            string shieldPart = _itemEffects != null && _itemEffects.ShieldLayers > 0
+                ? $"  보호막 {_itemEffects.ShieldLayers}"
+                : string.Empty;
+            string statsText = $"체력 {_playerHealth.Current}/{_playerHealth.Max}{shieldPart}\n공격력 {totalAttack}  이속 {stats.MoveSpeed:0.00}x  공속 {stats.AttackSpeed:0.00}x";
+
             EquipSlotHud.Draw(
-                _weapon.IsArmed && _weapon.Current == Weapon.Branch ? _branchSprite : null,
-                _weapon.IsArmed && _weapon.Current.MaxDurability > 0 ? (float)_weapon.Durability / _weapon.Current.MaxDurability : -1f);
-            float hud = HeartHud.Height;
-            if (_branchInReach && _branch != null && _branch.Available)
+                _weapon.IsArmed ? WeaponVisualCatalog.IconOf(_weapon.Current, _branchSprite) : null,
+                _weapon.DurabilityFraction,
+                _weapon.IsArmed ? _weapon.Current.DisplayName : "맨손",
+                statsText);
+
+            if (_coreArena.IsInBossArena)
             {
-                InteractPrompt.Draw(Camera.main, _branch.transform.position, "F - 나뭇가지 장착");
+                _coreArena.DrawHud();
+            }
+            else
+            {
+                _enemyField.DrawHealthBars(cam);
+                _miniboss.DrawHud(cam);
+
+                if (_coreArena.ReachableGate != null)
+                {
+                    InteractPrompt.Draw(cam, _coreArena.ReachableGate.Ground + Vector3.up * 0.8f, "F - 코어 진입 (최종 보스전)");
+                }
+                else if (_miniboss.ReachableAltar != null)
+                {
+                    InteractPrompt.Draw(cam, _miniboss.ReachableAltar.Ground + Vector3.up * 0.8f, $"F - {_miniboss.ReachableAltar.Brain.DisplayName} 소환");
+                }
+                else if (_pickupField.Reachable != null)
+                {
+                    Weapon reachableWeapon = _pickupField.Reachable.Weapon;
+                    string weaponPrompt = $"F - {reachableWeapon.DisplayName} 장착\n{WeaponCatalog.DescriptionOf(reachableWeapon)}";
+                    InteractPrompt.Draw(cam, _pickupField.Reachable.Ground, weaponPrompt);
+                }
+                else if (_chests.Reachable != null)
+                {
+                    string biomeName = BiomeDisplayNameFromId(_chests.Reachable.Spot.BiomeId);
+                    string chestPrompt = $"F - 보물상자 열기\n[{biomeName} 전용 · 공용 누적 아이템 1종 획득]";
+                    InteractPrompt.Draw(cam, _chests.Reachable.Actor.GroundPosition + Vector3.up * 0.4f, chestPrompt);
+                }
+
+                if (_revealChest != null && _revealChest.RevealRemaining > 0f && _revealName.Length > 0)
+                {
+                    InteractPrompt.Draw(cam, _revealChest.IconWorldPosition, _revealName);
+                }
+
+                string locationTag = !string.IsNullOrEmpty(_caveExploration.CurrentRoomLabel)
+                    ? _caveExploration.CurrentRoomLabel
+                    : _signatureBuildings.NearbyBuildingName;
+                if (!string.IsNullOrEmpty(locationTag))
+                {
+                    GUI.Label(new Rect((Screen.width * 0.5f) - 120f, 18f, 240f, 26f), $"<b>{locationTag}</b>");
+                }
             }
 
-            if (_rosterMessage > 0f && _player != null)
+            if (_bannerTimer > 0f && _player != null && !string.IsNullOrEmpty(_bannerText))
             {
-                InteractPrompt.Draw(Camera.main, _player.Position + Vector3.up * 2.2f, $"B - 적 묶음: {RosterNames[_rosterIndex]}");
-            }
-
-            if (_chests.Reachable != null)
-            {
-                InteractPrompt.Draw(Camera.main, _chests.Reachable.Actor.GroundPosition + Vector3.up * 0.4f, "F - 보물상자 열기");
-            }
-
-            if (_revealChest != null && _revealChest.RevealRemaining > 0f && _revealName.Length > 0)
-            {
-                InteractPrompt.Draw(Camera.main, _revealChest.IconWorldPosition, _revealName);
-            }
-
-            // 디렉터 요청(2026-12-10): 좌측 안내·수치 글자는 지웠다. 쓰러졌을 때 R 안내만 남긴다.
-            if (_playerHealth.IsDead)
-            {
-                GUI.Label(new Rect(18f, hud, 280f, 24f), "DOWN - press R");
+                InteractPrompt.Draw(cam, _player.Position + Vector3.up * 2.0f, _bannerText);
             }
 
             if (_breakMessage > 0f)
             {
-                GUI.Label(new Rect(Screen.width * 0.5f - 50f, Screen.height * 0.68f, 220f, 30f), "Branch broke!");
+                GUI.Label(new Rect(Screen.width * 0.5f - 70f, Screen.height * 0.68f, 220f, 30f), "무기가 부러졌습니다!");
+            }
+
+            GameRun run = _worldView != null ? _worldView.Run : null;
+            if (run != null && (run.Phase == RunPhase.Victory || run.Phase == RunPhase.Defeat))
+            {
+                string coreText = string.Empty;
+                if (_explorer != null && _explorer.Biomes != null)
+                {
+                    BiomeKind[] adj = _explorer.Biomes.CoreAdjacentBiomes(_explorer.Placement);
+                    coreText = $"{BiomeMap.DisplayName(adj[0])}/{BiomeMap.DisplayName(adj[1])}/{BiomeMap.DisplayName(adj[2])}/{BiomeMap.DisplayName(adj[3])}/{BiomeMap.DisplayName(adj[4])}/{BiomeMap.DisplayName(adj[5])}";
+                }
+
+                RunResultHud.Draw(
+                    run.Phase == RunPhase.Victory,
+                    _runSeed,
+                    Items.Count,
+                    _enemyField.DefeatedCount,
+                    _miniboss.DefeatedCount,
+                    coreText,
+                    TriggerNewGame);
             }
         }
     }

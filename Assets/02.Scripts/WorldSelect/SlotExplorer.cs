@@ -42,7 +42,8 @@ namespace CUBE.WorldSelect
         public const float ExplorationScale = 0.8f;
 
         private const float HeroScale = DetailWorld.PropWorld * ExplorationScale;
-        private const float SlotCrossSeconds = 15f;
+        // 디렉터 확정(2026-12-10): 슬롯이 3배 넓어져도 이동 속도는 유지한다(17.6 상세 블록/초 = 8.8 월드 단위/초, 396칸 기준 평탄 45초).
+        private const float WalkBlocksPerSecond = SlotScale.ExplorerWalkBlocksPerSecond;
 
         /// <summary>PROVISIONAL: 확대 화면 카메라 피치(도). 30도 = 레퍼런스의 아이소메트릭 쿼터뷰(45도는 거의 탑다운으로 보인다).</summary>
         public const float DetailPitch = 30f;
@@ -62,6 +63,9 @@ namespace CUBE.WorldSelect
         // PROVISIONAL(확정 아님): 지하 지도가 따라가는 가로 거리와, 다시 만드는 이동 거리(블록).
         private const int CaveMapRadius = 48 * DetailWorld.Refine;
         private const int CaveMapStep = 3 * DetailWorld.Refine;
+        // 지붕을 걷어낸 모양을 다시 만드는 이동 거리(블록). PROVISIONAL(확정 아님).
+        private const float CutawayStep = 3f;
+        private const float DefaultCutawayYaw = 45f;
         // PROVISIONAL(확정 아님): 도착 때 한 번에 만드는 구획 수.
         private const int ArrivalChunkBudget = 120;
 
@@ -76,7 +80,10 @@ namespace CUBE.WorldSelect
         private readonly TerrainField _terrain;
         private readonly CubePlacement _placement;
         private readonly Transform _parent;
+        private readonly BiomeMap _biomes;
+        private readonly WeatherMap _weather;
         private readonly List<FaceContext> _faceContexts = new();
+        private GrasslandComparisonOverride _comparisonOverride;
         private DetailSurface _surface;
         private DetailWorld _world;
         private FaceWalker _walker;
@@ -106,17 +113,28 @@ namespace CUBE.WorldSelect
         private float _shownFeet;
         private float _openSkySeconds;
         private Int3 _caveOrigin;
+        private CaveCutaway _cutaway;
         private float _walkClock;
         private readonly Sprite[] _sheetSprites;
         private PlayerFacing _facing = PlayerFacing.South;
 
         /// <param name="slotPosition">클릭한 슬롯의 현재 격자 위치. 그 면의 가운데에서 시작한다.</param>
         /// <param name="faceNormal">클릭한 바깥면의 법선.</param>
-        public SlotExplorer(Transform parent, TerrainField terrain, CubePlacement placement, Int3 slotPosition, Int3 faceNormal, Texture2D playerSheet = null)
+        public SlotExplorer(
+            Transform parent,
+            TerrainField terrain,
+            CubePlacement placement,
+            Int3 slotPosition,
+            Int3 faceNormal,
+            Texture2D playerSheet = null,
+            BiomeMap biomes = null,
+            WeatherMap weather = null)
         {
             _parent = parent;
             _terrain = terrain;
             _placement = placement;
+            _biomes = biomes;
+            _weather = weather;
             SetActiveFace(CreateFaceContext(faceNormal));
 
             _player = new GameObject("Explorer").transform;
@@ -245,6 +263,43 @@ namespace CUBE.WorldSelect
         /// <summary>월드 지형(상자 같은 배치 계획을 시드에서 만들 때 쓴다).</summary>
         public TerrainField Terrain => _terrain;
 
+        /// <summary>현재 배치.</summary>
+        public CubePlacement Placement => _placement;
+
+        /// <summary>3군계 배정 정보.</summary>
+        public BiomeMap Biomes => _biomes;
+
+        /// <summary>월드 좌표 고정 날씨 정보.</summary>
+        public WeatherMap Weather => _weather;
+
+        /// <summary>캐릭터가 지금 서 있는 월드 격자 위치(0..2).</summary>
+        public Int3 StandingWorldGridCell
+        {
+            get
+            {
+                int lastColumn = _surface.Width - 1;
+                Int3 cell = _faceFrame.ToWorldCell(new Int3(
+                    Mathf.Min(Mathf.FloorToInt(_u), lastColumn) / DetailWorld.Refine,
+                    _terrain.WorldSize - 1,
+                    Mathf.Min(Mathf.FloorToInt(_v), lastColumn) / DetailWorld.Refine));
+                int size = _terrain.SlotSize;
+                int max = CubePlacement.AxisLength - 1;
+                return new Int3(
+                    Mathf.Clamp(cell.X / size, 0, max),
+                    Mathf.Clamp(cell.Y / size, 0, max),
+                    Mathf.Clamp(cell.Z / size, 0, max));
+            }
+        }
+
+        /// <summary>현재 서 있는 슬롯의 군계.</summary>
+        public BiomeKind StandingBiome => _biomes != null ? _biomes.OfSlot(StandingSlotId) : BiomeKind.Grass;
+
+        /// <summary>현재 서 있는 월드 좌표의 고정 날씨.</summary>
+        public WeatherKind StandingWeather => _weather != null ? _weather.AtWorldCell(StandingWorldGridCell) : WeatherKind.Clear;
+
+        /// <summary>현재 발 위에 고체 지붕(동굴)이 있는가.</summary>
+        public bool IsUnderRoof => _surface.IsCovered(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v));
+
         /// <summary>
         /// 원본 지형 칸(슬롯과 함께 움직이는 기준)이 지금 보는 면 위 어디인지 구한다. 세밀한 열 (u, v)와 발 높이, 그리고 그 칸이 면의 맨 위 지면인지(onTop)를 돌려준다.
         /// </summary>
@@ -291,6 +346,22 @@ namespace CUBE.WorldSelect
         public Vector3 GroundPoint(int fineU, int feet, int fineV)
         {
             return _world.ToPosition(fineU + 0.5f, feet, fineV + 0.5f);
+        }
+
+        /// <summary>면 위 세밀한 열 (u, v) 의 실제 지상 표면 월드 좌표를 반환한다(적·제단 지상 배치용).</summary>
+        public bool TrySurfaceGroundPoint(int fineU, int fineV, out Vector3 ground)
+        {
+            int u = Mathf.Clamp(fineU, 0, _surface.Width - 1);
+            int v = Mathf.Clamp(fineV, 0, _surface.Width - 1);
+            int top = _surface.HeightAt(u, v);
+            if (top <= 0)
+            {
+                ground = Focus;
+                return false;
+            }
+
+            ground = _world.ToPosition(u + 0.5f, top, v + 0.5f);
+            return true;
         }
 
         /// <summary>면 한 변의 슬롯 수.</summary>
@@ -388,6 +459,7 @@ namespace CUBE.WorldSelect
             }
 
             UpdateCave(deltaTime);
+            _world.UpdateUnderground(Focus, deltaTime);
             StreamNearbyFaces();
             FollowFeet(deltaTime);
             Place();
@@ -497,7 +569,7 @@ namespace CUBE.WorldSelect
         {
             float radius = StreamRadius(ViewHalfHeight);
             _world.Visible = _visible;
-            _world.Stream(_u, _v, radius, _world.Cave != null ? 48 : 24, StreamMilliseconds);
+            _world.Stream(_u, _v, radius, _world.Cutaway != null ? 48 : 24, StreamMilliseconds);
             foreach (FaceContext context in _faceContexts)
             {
                 if (context.World == _world)
@@ -550,11 +622,33 @@ namespace CUBE.WorldSelect
             return new Int3(-value.X, -value.Y, -value.Z);
         }
 
+        /// <summary>현재 활성 면 한 변의 상세 블록 수.</summary>
+        public int SurfaceWidth => _surface != null ? _surface.Width : 0;
+
+        /// <summary>실시간 시안 체험용 지형 재질·단차 오버라이드를 모든 면에 적용한다(null 이면 기본으로 복원).</summary>
+        public void SetComparisonOverride(GrasslandComparisonOverride comparison)
+        {
+            _comparisonOverride = comparison;
+            foreach (FaceContext context in _faceContexts)
+            {
+                context.World.SetComparisonOverride(comparison);
+            }
+
+            if (_world != null)
+            {
+                _world.Stream(_u, _v, StreamRadius(ViewHalfHeight), ArrivalChunkBudget, 0f);
+            }
+        }
+
         private FaceContext CreateFaceContext(Int3 normal)
         {
             FaceFrame frame = FaceFrame.ForNormal(normal, _terrain.WorldSize);
             var surface = new DetailSurface(_terrain, _placement, normal, DetailWorld.Refine);
-            var world = new DetailWorld(_parent, surface, new DetailScatter(_terrain.Seed));
+            var world = new DetailWorld(_parent, surface, new DetailScatter(_terrain.Seed), _biomes);
+            if (_comparisonOverride != null)
+            {
+                world.SetComparisonOverride(_comparisonOverride);
+            }
             var walker = new FaceWalker(
                 FaceFrame.ForNormal(new Int3(0, 1, 0), surface.Width),
                 world.IsSolid,
@@ -828,6 +922,13 @@ namespace CUBE.WorldSelect
                     _world.Cave = new CaveMap(_walker, _surface.IsCovered, here, CaveMapRadius);
                 }
 
+                var cutaway = new CaveCutaway(_u, _v, _feet, CameraYawDegrees(), DetailPitch, DetailWorld.Refine);
+                if (cutaway.DiffersFrom(_cutaway, CutawayStep))
+                {
+                    _cutaway = cutaway;
+                    _world.Cutaway = cutaway;
+                }
+
                 return;
             }
 
@@ -835,7 +936,31 @@ namespace CUBE.WorldSelect
             if (_openSkySeconds >= UncoverHoldSeconds)
             {
                 _world.Cave = null;
+                _world.Cutaway = null;
+                _cutaway = null;
             }
+        }
+
+        // 카메라가 보는 방향을 면 좌표 (u, v) 기준 방위각으로 구한다(45 = +u,+v 쪽).
+        private float CameraYawDegrees()
+        {
+            Camera camera = Camera.main;
+            if (camera == null)
+            {
+                return DefaultCutawayYaw;
+            }
+
+            Vector3 up = SurfaceNormal;
+            Vector3 forward = Vector3.ProjectOnPlane(_parent.InverseTransformDirection(camera.transform.forward), up);
+            if (forward.sqrMagnitude < 0.0001f)
+            {
+                return DefaultCutawayYaw;
+            }
+
+            Vector3 right = Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), up).normalized;
+            Vector3 front = Vector3.ProjectOnPlane(ToVector(_faceFrame.Forward), up).normalized;
+            forward.Normalize();
+            return Mathf.Atan2(Vector3.Dot(forward, right), Vector3.Dot(forward, front)) * Mathf.Rad2Deg;
         }
 
         private void ReadInput(float deltaTime, Keyboard keyboard)
@@ -860,7 +985,7 @@ namespace CUBE.WorldSelect
                 _silhouette.flipX = _sprite.flipX;
             }
 
-            Walk(new Vector2(horizontal, vertical), _surface.SlotWidth / SlotCrossSeconds * deltaTime);
+            Walk(new Vector2(horizontal, vertical), WalkBlocksPerSecond * deltaTime);
         }
 
         private bool TryMoveTo(float u, float v)

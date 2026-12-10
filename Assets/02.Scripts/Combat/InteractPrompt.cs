@@ -46,10 +46,12 @@ namespace CUBE.CombatView
             }
 
             var content = new GUIContent(text);
-            float width = _style.CalcSize(content).x + PaddingX * 2f;
-            var box = new Rect(screen.x + OffsetRight, Screen.height - screen.y - Height * 0.5f, width, Height);
+            Vector2 size = _style.CalcSize(content);
+            float width = size.x + PaddingX * 2f;
+            float height = Mathf.Max(Height, size.y + 10f);
+            var box = new Rect(screen.x + OffsetRight, Screen.height - screen.y - height * 0.5f, width, height);
             GUI.DrawTexture(box, _background);
-            GUI.Label(new Rect(box.x + PaddingX, box.y, width, Height), content, _style);
+            GUI.Label(new Rect(box.x + PaddingX, box.y, width, height), content, _style);
         }
     }
 }

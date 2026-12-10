@@ -73,23 +73,20 @@ namespace CUBE.WorldSelect
             GL.End();
             GL.PopMatrix();
 
-            // 슬롯 번호는 지금 걷는 면(위)에만 적는다.
-            for (int i = 0; i < CubePlacement.AxisLength; i++)
-            {
-                for (int j = 0; j < CubePlacement.AxisLength; j++)
-                {
-                    Vector3 local = new(i + 0.5f - Half, Half, j + 0.5f - Half);
-                    Vector2 at = Project(local, center, inverseView);
-                    GUI.Label(new Rect(at.x - 16f, at.y - 9f, 32f, 18f), explorer.SlotIdAtFace(i, j).ToString(), _label);
-                }
-            }
-
+            // 디렉터 요청 2026-12-10: 슬롯 번호는 적지 않는다. 걷는 슬롯은 노란 칸과 빨간 점으로 알 수 있다.
             Vector2 fraction = explorer.FaceFraction;
             Vector2 dot = Project(new Vector3((fraction.x * CubePlacement.AxisLength) - Half, Half, (fraction.y * CubePlacement.AxisLength) - Half), center, inverseView);
             Fill(new Rect(dot.x - 5f, dot.y - 5f, 10f, 10f), Color.white);
             Fill(new Rect(dot.x - 4f, dot.y - 4f, 8f, 8f), DotColor);
 
-            GUI.Label(new Rect(panel.x, panel.y + 4f, panel.width, 18f), $"<b>{FaceName(explorer.FaceNormal)}</b> face · slot {standing}", _label);
+            GUI.Label(new Rect(panel.x, panel.y + 4f, panel.width, 18f), $"<b>{FaceName(explorer.FaceNormal)}</b> face", _label);
+
+            // docs/design/탐험-전투-HUD.md: 미니맵 바로 아래에 "군계 · 날씨" 문구 표시.
+            var infoBar = new Rect(panel.x, panel.yMax + 6f, panel.width, 28f);
+            Fill(infoBar, PanelColor);
+            string biomeName = BiomeMap.DisplayName(explorer.StandingBiome);
+            string weatherName = WeatherMap.DisplayName(explorer.StandingWeather);
+            GUI.Label(infoBar, $"<b>{biomeName} · {weatherName}</b>", _label);
         }
 
         // 면 좌표계(u = x, 높이 = y, v = z, 큐브 중심이 원점, 한 변 3)에서 normal 쪽 바깥면을 3×3 칸으로 칠한다.
@@ -106,7 +103,11 @@ namespace CUBE.WorldSelect
                 {
                     Vector3 cellCenter = faceCenter + (axisA * (i + 0.5f - Half)) + (axisB * (j + 0.5f - Half));
                     int slotId = explorer.SlotIdAtGrid(ToGrid(explorer, cellCenter - (normal * 0.1f)));
-                    Color color = slotId == standing ? StandingColor : SlotTint(slotId);
+                    Color color = slotId == standing
+                        ? StandingColor
+                        : explorer.Biomes != null
+                            ? BiomePalette.MinimapColor(explorer.Biomes.OfSlot(slotId), slotId)
+                            : SlotTint(slotId);
                     GL.Color(new Color(color.r * shade, color.g * shade, color.b * shade, 1f));
                     float h = 0.5f * CellShrink;
                     Vertex(cellCenter - (axisA * h) - (axisB * h), center, inverseView);

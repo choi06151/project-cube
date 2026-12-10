@@ -14,9 +14,8 @@ namespace CUBE.Integrated
     /// </summary>
     public sealed class IntegratedWorldView : MonoBehaviour
     {
-        // PROVISIONAL(확정 아님): WorldSelectView 와 같은 시험값.
-        // PROVISIONAL: 슬롯 한 변 칸 수. 디렉터 요청(2026-12-09): 평지가 넓어 보이도록 언덕 빈도 대신 맵 크기를 키운다(88 → 132).
-        private const int SlotCells = 132;
+        // 디렉터 확정(2026-12-10): 모든 슬롯 탐험 거리 3배 확장(132 → 396). 단일 기준은 SlotScale.DefaultSlotCells.
+        private const int SlotCells = SlotScale.DefaultSlotCells;
 
         // PROVISIONAL: Q/E 카메라 공전 속도(초당 도).
         private const float ArrivalSeconds = 0.7f;
@@ -418,9 +417,10 @@ namespace CUBE.Integrated
         // 현재 시드의 지형을 만든다. 층 회전은 슬롯 Transform 만 바꾸므로 시드가 바뀔 때만 다시 만든다.
         private void BuildTerrain()
         {
-            _terrain = new TerrainField(_run.Seed, SlotCells);
+            BiomeMap biomes = BiomeMap.ForSeed(_run.Seed);
+            _terrain = new TerrainField(_run.Seed, SlotCells, biomes);
             _cameraRig.Protrusion = (float)_terrain.EverestHeight / SlotCells;
-            _terrainRenderer.Build(_terrain);
+            _terrainRenderer.Build(_terrain, biomes);
         }
 
         // 테스트 버튼과 R 키가 같이 쓴다. 탐험을 시작한 뒤에는 거부된다(게임 디렉터 결정 2026-12-08).

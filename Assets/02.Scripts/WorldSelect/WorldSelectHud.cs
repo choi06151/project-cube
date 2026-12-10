@@ -20,7 +20,9 @@ namespace CUBE.WorldSelect
             int slotUnderLight,
             bool canResetSeed,
             bool canInteract,
-            float flash)
+            float flash,
+            string startSummary = "",
+            string coreSummary = "")
         {
             Mode = mode;
             Seed = seed;
@@ -35,6 +37,8 @@ namespace CUBE.WorldSelect
             CanResetSeed = canResetSeed;
             CanInteract = canInteract;
             Flash = flash;
+            StartSummary = startSummary ?? string.Empty;
+            CoreSummary = coreSummary ?? string.Empty;
         }
 
         public WorldSelectMode Mode { get; }
@@ -65,6 +69,12 @@ namespace CUBE.WorldSelect
 
         /// <summary>큐브 ↔ 상세 지면을 바꾸는 순간을 덮는 흰색 페이드(0~1).</summary>
         public float Flash { get; }
+
+        /// <summary>시작 빛 아래 슬롯의 군계·날씨 요약.</summary>
+        public string StartSummary { get; }
+
+        /// <summary>코어 인접 6면의 군계 요약.</summary>
+        public string CoreSummary { get; }
     }
 
     /// <summary>
@@ -83,6 +93,9 @@ namespace CUBE.WorldSelect
 
         /// <summary>"Back to cube (Esc)" 버튼이 눌렸다.</summary>
         public event Action BackClicked;
+
+        /// <summary>"배치 확정 · 탐험 시작 (Enter)" 버튼이 눌렸다.</summary>
+        public event Action ConfirmClicked;
 
         /// <summary>OnGUI 안에서 부른다.</summary>
         public void Draw(in WorldSelectHudState state)
@@ -114,7 +127,7 @@ namespace CUBE.WorldSelect
 
         public static bool IsOverButton(Vector2 imguiPosition)
         {
-            return ButtonRect(0).Contains(imguiPosition) || ButtonRect(1).Contains(imguiPosition);
+            return ButtonRect(0).Contains(imguiPosition) || ButtonRect(1).Contains(imguiPosition) || ButtonRect(2).Contains(imguiPosition);
         }
 
         private void DrawLabelsAndButtons(in WorldSelectHudState state)
@@ -142,11 +155,13 @@ namespace CUBE.WorldSelect
             }
 
             string placement = state.PlacementRestored ? "<color=#6be08f>same as initial</color>" : "<color=#ffb066>changed</color>";
+            string extra = string.IsNullOrEmpty(state.StartSummary)
+                ? string.Empty
+                : $"\n시작 위치: <b>{state.StartSummary}</b>   코어 6면: {state.CoreSummary}";
             GUI.Label(
-                new Rect(12, 8, 900, 120),
-                $"World select check (T2/T3)   World seed: <b>{state.Seed}</b>\nAxis: <b>{state.SelectedAxis}</b>   Layer: <b>{state.SelectedLayer + 1}</b>   Moves: {state.MoveCount}   Placement: {placement}\n"
-                + $"Start light cell: {state.StartLightCell} (fixed in world)   Slot under light: <b>{state.SlotUnderLight}</b> (initial: {CubePlacement.IdOf(state.StartLightCell)})\n"
-                + "Mouse: click a cube to zoom in, drag a face to rotate   Keys: X/Y/Z axis, 1/2/3 layer, Q/E rotate, R reset seed (before exploring only), N new game, Space explode",
+                new Rect(12, 8, 960, 140),
+                $"Project CUBE (9군계 프로토타입)   World seed: <b>{state.Seed}</b>\nAxis: <b>{state.SelectedAxis}</b>   Layer: <b>{state.SelectedLayer + 1}</b>   Moves: {state.MoveCount}   Placement: {placement}{extra}\n"
+                + "드래그: 층 회전   Enter / 배치 확정: 시작 위치로 탐험 시작   X/Y/Z 축, 1/2/3 층, Q/E 회전, N 새 게임, Space 벌려 보기",
                 _style);
 
             // 테스트 버튼(우측 하단): 탐험 시작 전에만 시드를 초기화할 수 있다. 탐험 중에는 잠긴다.
@@ -163,6 +178,11 @@ namespace CUBE.WorldSelect
             if (GUI.Button(ButtonRect(1), "New game (test)"))
             {
                 NewGameClicked?.Invoke();
+            }
+
+            if (GUI.Button(ButtonRect(2), "배치 확정 · 탐험 시작 (Enter)"))
+            {
+                ConfirmClicked?.Invoke();
             }
 
             GUI.enabled = wasEnabled;
