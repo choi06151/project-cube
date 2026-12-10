@@ -20,6 +20,7 @@ namespace CUBE.Art
             PixelBg3x,
             CalmDiorama,
             Original,
+            Graytail,
         }
 
         private const string ResourceRoot = "CalmDiorama/";
@@ -42,6 +43,12 @@ namespace CUBE.Art
         private Texture2D _pastelStone;
         private Shader _pastelShader;
         private Shader _pixelPostShader;
+        private Texture2D _graytailGrass;
+        private Texture2D _graytailDirt;
+        private Texture2D _graytailStone;
+
+        // PROVISIONAL(확정 아님): Graytail 시안의 바닥 소품 크기 배율(기존 대비).
+        private const float GraytailPropSize = 0.5f;
 
         private Volume _volume;
         private VolumeProfile _calmProfile;
@@ -64,6 +71,18 @@ namespace CUBE.Art
         private readonly List<int> _heroOriginalLayers = new();
 
         private GUIStyle _pillStyle;
+
+        // PROVISIONAL(확정 아님): Graytail 시안에서 적·바닥 무기의 도트 크기를 주인공(배율 0.8)과 같은 격자에 맞춘다.
+        private const float GraytailEntityDotScale = SlotExplorer.ExplorationScale;
+        private const float EntityScanSeconds = 0.4f;
+        private readonly Dictionary<Transform, Vector3> _dotScaled = new();
+        // 적 몸을 줄일 때 바닥 공격 예고 화살표는 실제 사거리를 그려야 하므로 줄이지 않고 루트로 옮긴다.
+        private readonly List<KeyValuePair<Transform, Transform>> _detachedArrows = new();
+        // 바닥 무기(드롭)가 먼 카메라에서도 읽히도록 발밑에 까는 고리. PROVISIONAL(확정 아님): 색·크기.
+        private readonly List<GameObject> _itemMarkers = new();
+        private Sprite _markerSprite;
+        private const float ItemMarkerDiameter = 1.5f;
+        private float _nextEntityScan;
 
         private void Awake()
         {
@@ -116,7 +135,7 @@ namespace CUBE.Art
                 Keyboard keyboard = Keyboard.current;
                 if (keyboard != null && keyboard.f6Key.wasPressedThisFrame)
                 {
-                    _preset = (PreviewPreset)(((int)_preset + 1) % 4);
+                    _preset = (PreviewPreset)(((int)_preset + 1) % 5);
                     ApplyToExplorer(explorer);
                     ApplyLook(true);
                 }
@@ -130,14 +149,127 @@ namespace CUBE.Art
                 {
                     EnsureHeroSpritesOnOverlayLayer();
                 }
+
+                SyncEntityDots(_preset == PreviewPreset.Graytail);
             }
             else if (_lastMode == WorldSelectMode.InSlot)
             {
+                SyncEntityDots(false);
                 _appliedExplorer = null;
                 ApplyLook(false);
             }
 
             _lastMode = mode;
+        }
+
+        private void SyncEntityDots(bool on)
+        {
+            if (!on)
+            {
+                foreach (KeyValuePair<Transform, Vector3> entry in _dotScaled)
+                {
+                    if (entry.Key != null)
+                    {
+                        entry.Key.localScale = entry.Value;
+                    }
+                }
+
+                _dotScaled.Clear();
+                foreach (KeyValuePair<Transform, Transform> arrow in _detachedArrows)
+                {
+                    if (arrow.Key != null && arrow.Value != null)
+                    {
+                        arrow.Key.SetParent(arrow.Value, true);
+                    }
+                }
+
+                _detachedArrows.Clear();
+                foreach (GameObject marker in _itemMarkers)
+                {
+                    if (marker != null)
+                    {
+                        Destroy(marker);
+                    }
+                }
+
+                _itemMarkers.Clear();
+                return;
+            }
+
+            if (Time.unscaledTime < _nextEntityScan)
+            {
+                return;
+            }
+
+            _nextEntityScan = Time.unscaledTime + EntityScanSeconds;
+            foreach (SpriteRenderer sprite in FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None))
+            {
+                Transform parent = sprite.transform.parent;
+                if (parent == null)
+                {
+                    continue;
+                }
+
+                Transform target = parent.name == "Look2D" ? parent
+                    : parent.name.StartsWith("Weapon_") ? parent
+                    : null;
+                if (target != null && !_dotScaled.ContainsKey(target))
+                {
+                    _dotScaled[target] = target.localScale;
+                    target.localScale = target.localScale * GraytailEntityDotScale;
+                    if (target.name.StartsWith("Weapon_"))
+                    {
+                        AddItemMarker(target);
+                    }
+
+                    if (target.name == "Look2D" && target.parent != null)
+                    {
+                        foreach (Transform child in target.GetComponentsInChildren<Transform>(true))
+                        {
+                            if (child.name == "ArrowShaft" || child.name == "ArrowHead")
+                            {
+                                _detachedArrows.Add(new KeyValuePair<Transform, Transform>(child, child.parent));
+                                child.SetParent(target.parent, true);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private void AddItemMarker(Transform item)
+        {
+            if (_markerSprite == null)
+            {
+                const int Size = 32;
+                var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, name = "ItemMarker" };
+                var pixels = new Color[Size * Size];
+                for (int y = 0; y < Size; y++)
+                {
+                    for (int x = 0; x < Size; x++)
+                    {
+                        float dx = x - ((Size - 1) * 0.5f);
+                        float dy = y - ((Size - 1) * 0.5f);
+                        float r = Mathf.Sqrt((dx * dx) + (dy * dy));
+                        bool ring = r > 13f && r <= 15.5f;
+                        pixels[(y * Size) + x] = ring ? new Color(1f, 0.96f, 0.62f, 0.95f) : Color.clear;
+                    }
+                }
+
+                texture.SetPixels(pixels);
+                texture.Apply(false, true);
+                _markerSprite = Sprite.Create(texture, new Rect(0, 0, Size, Size), new Vector2(0.5f, 0.5f), Size / ItemMarkerDiameter, 0, SpriteMeshType.FullRect);
+            }
+
+            var marker = new GameObject("GraytailItemMarker");
+            marker.transform.SetParent(item, false);
+            // 부모(드롭 뿌리)가 0.8배라 월드 지름이 ItemMarkerDiameter 가 되도록 보정하지 않고 그대로 둔다(시험값).
+            marker.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+            marker.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            SpriteRenderer renderer = marker.AddComponent<SpriteRenderer>();
+            renderer.sprite = _markerSprite;
+            renderer.sortingOrder = -1;
+            _itemMarkers.Add(marker);
         }
 
         private void LateUpdate()
@@ -206,6 +338,7 @@ namespace CUBE.Art
                 PreviewPreset.PixelBg2x => "[F6] 시안: 픽셀 배경 2x (6번)",
                 PreviewPreset.PixelBg3x => "[F6] 시안: 픽셀 배경 3x (7번)",
                 PreviewPreset.CalmDiorama => "[F6] 시안: 차분한 3D 디오라마 (9번)",
+                PreviewPreset.Graytail => "[F6] 시안: Graytail 비율",
                 _ => "[F6] 시안: 기본 원본",
             };
 
@@ -258,6 +391,28 @@ namespace CUBE.Art
                     BaseWorldHeight = baseHeight,
                 });
             }
+            else if (_preset == PreviewPreset.Graytail && _pastelShader != null)
+            {
+                _graytailGrass ??= GraytailCubeTextures.Grass();
+                _graytailDirt ??= GraytailCubeTextures.Dirt();
+                _graytailStone ??= GraytailCubeTextures.Stone();
+                explorer.SetComparisonOverride(new GrasslandComparisonOverride
+                {
+                    MinU = 0,
+                    MaxU = maxCoord,
+                    MinV = 0,
+                    MaxV = maxCoord,
+                    GrassTexture = _graytailGrass,
+                    DirtTexture = _graytailDirt,
+                    StoneTexture = _graytailStone,
+                    // 한 타일 = 큐브 한 변 = 월드 1.0(주인공 몸의 약 2/3). PROVISIONAL(확정 아님).
+                    TileWorldSize = 1.0f,
+                    FinerSteps = false,
+                    CustomShader = _pastelShader,
+                    BaseWorldHeight = baseHeight,
+                    PropSizeFactor = GraytailPropSize,
+                });
+            }
             else if ((_preset == PreviewPreset.PixelBg2x || _preset == PreviewPreset.PixelBg3x)
                 && _pastelGrass != null && _pastelShader != null)
             {
@@ -291,7 +446,7 @@ namespace CUBE.Art
             }
 
             bool isPixel = active && (_preset == PreviewPreset.PixelBg2x || _preset == PreviewPreset.PixelBg3x);
-            bool isCalm = active && _preset == PreviewPreset.CalmDiorama;
+            bool isCalm = active && (_preset == PreviewPreset.CalmDiorama || _preset == PreviewPreset.Graytail);
 
             if (isPixel)
             {

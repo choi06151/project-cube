@@ -39,6 +39,12 @@ namespace CUBE.WorldSelect
         /// <summary>선택적 복셀 전용 셰이더. null 이면 기본 URP/Lit 을 유지한다.</summary>
         public Shader CustomShader { get; set; }
 
+        /// <summary>
+        /// 바닥 소품(꽃·풀·돌·바위·덤불·통나무)의 크기 배율. 1 = 기존 크기.
+        /// PROVISIONAL(확정 아님): Graytail 시안에서 큐브 한 변(몸의 약 2/3) 기준으로 소품을 줄이는 시험값.
+        /// </summary>
+        public float PropSizeFactor { get; set; } = 1f;
+
         /// <summary>고도 틴트 기준 월드 Y 높이.</summary>
         public float BaseWorldHeight { get; set; } = 191f;
 

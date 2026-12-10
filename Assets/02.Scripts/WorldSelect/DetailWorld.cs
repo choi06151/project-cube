@@ -1227,8 +1227,9 @@ namespace CUBE.WorldSelect
             float offsetV = 0.2f + ((hash >> 11) % 100 * 0.006f);
 
             // 아래 치수는 장식 단위. (u, v) 열 모서리 기준 위치와 크기에 PropScale 을 곱한다.
+            float propSize = _comparisonOverride != null ? _comparisonOverride.PropSizeFactor : 1f;
             void Box(float du, float up, float dv, Vector3 boxSize, int color) =>
-                builder.AddBox(ToPosition(u + (du * PropScale), height + (up * PropScale), v + (dv * PropScale)), boxSize * PropScale, color, BasisAt(u + (du * PropScale), v + (dv * PropScale)));
+                builder.AddBox(ToPosition(u + (du * PropScale), height + (up * PropScale * propSize), v + (dv * PropScale)), boxSize * (PropScale * propSize), color, BasisAt(u + (du * PropScale), v + (dv * PropScale)));
 
             int pick = (hash >> 7) % FlowerCount;
             switch (kind)
