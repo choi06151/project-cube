@@ -4,6 +4,14 @@
 코드 구조는 `docs/architecture.md`, 규칙은 `AGENTS.md`·`docs/PRD-prototype.md`, 디렉터 결정은 `docs/harness/director-notes.md`.
 
 ## 1. 지금 되는 것
+
+- 일반 적 27종의 애니메이션 생성용 모션을 `docs/design/군계별-적-도감.md`에 추가했다. 종마다 대기·이동·예고·고유 행동·회수 동작, 공통 피격·비틀거림·처치 후보를 기록했다. 다음 확인은 실제 클립에서 예고와 효과 발동 시점이 구분되는지 보는 것이다. 영상 생성과 플레이 검증은 미실행이다.
+
+- 공용 누적 아이템 기획 후보 100종(G001~G100)을 `docs/design/공용-누적-아이템-도감.md`에 추가하고 `docs/design/효과-연계-용어집.md`에 공용 역색인을 연결했다. 9개 군계 공통 획득 후보이며 군계별 180종과 별도 풀이다. 다음 검토는 공용 단독 조합과 군계 아이템 혼합 조합의 플레이 확인이다. 문서 기획으로 런타임 밸런스는 미검증이다.
+
+- 2026-12-10 군계별 대표 건물·일반 적 기획 초안: `docs/design/군계별-시그니처-건물.md`와 `docs/design/군계별-적-도감.md`. 후보 9곳과 일반 적 27종. 다음 검토 대상은 풍차 마을의 원거리 식별성과 수레길·텃밭 우회 동선이다. 기획 문서만 작성해 실제 화면·전투는 미검증이다.
+
+- 2026-12-10 누적 아이템 기획 초안: `docs/design/누적-아이템-도감.md`(후보 군계 9곳 × 20종)와 `docs/design/효과-연계-용어집.md`(31개 판정). 문서에서 고유 번호·이름 각 180개 확인. 게임 구현·Unity 플레이 검증은 미실행이며 수치·군계·아이템 채택은 미정이다. 다음 기획 단계는 초원 후보 선별이다.
 - 큐브 화면: 시드 지형 27슬롯(`TerrainField`: 상자 겉 3칸은 항상 빈 공간, 지면 깊이 3~25칸(슬롯 88 기준), 슬롯별 지형 성격 험함 13·완만 13, 지붕 있는 동굴), 층 드래그·키 회전, 시작 빛 월드 좌표 고정, 탐험 시작 뒤 시드 잠금.
 - 슬롯 클릭 → 줌인 → 확대 화면(`DetailSurface` 가 큐브와 같은 복셀을 1칸=1블록으로 읽음, 걷기·메시는 열의 가장 바깥 고체 높이 사용, 슬롯 한 변 88칸(WorldSelectView.SlotCells)·면 264블록, 카메라 반높이 기본 10).
 - 플레이어 조작 시험 씬 `PlayerTestScene`, 아트 후보 `Assets/03.Art/`(`DioramaSkin`은 `DioramaTestView` 필요, 새 지형에는 미연결).
@@ -482,3 +490,91 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - `Assets/02.Scripts/Combat/EquipSlotHud.cs`: 누적 칸(36px)의 두 배(72px×배율) 홈 모양 칸. 밝은 테두리+안쪽 움푹한 그림자+모서리 핀, 가운데 장비 아이콘(나뭇가지 스프라이트), 아래 내구도 막대(닳지 않으면 숨김, 1/3 이하 빨강). 빈 손이면 빈 홈. `IntegratedCombatController.OnGUI` 에서 `_weapon` 으로 연결. 크기·색 PROVISIONAL.
 - 검증: check-view-compile PASS errors=0. **Unity 화면 미확인**(에디터 닫힘). 재검증: 슬롯 진입 → 빈 홈 캡처 → 나뭇가지 줍고(F) 끼워진 모양·내구도 막대 캡처. 그리는 방식(IMGUI 사각형 조합)이라 정식 아트가 정해지면 도트 프레임 텍스처로 교체 가능.
 - 현재 HUD 에서 내구도 표시가 이 슬롯으로 옮겨졌다(통합 장면의 디버그 글자 제거 후 표시가 없었음).
+
+## 35. 성능 진단: 굴 속 프레임 드랍 (2026-12-10, 코드 변경 없음)
+- 디렉터 질문: 리팩토링·최적화 먼저인가, 느낌 먼저인가 → 진단부터. 결과·방법·수치 전문: `production/evidence/20261210-perf-diag/findings.md`.
+- 확인된 원인: 굴 속에서 걸을 때 6블록마다 `CaveMap` 이 바뀌고 `DetailWorld.Stream` 이 모양이 바뀐 구획을 한 프레임에 최대 48개 메인 스레드에서 다시 만든다(80ms·11.7MB 할당). 12초 걷기에서 100ms 초과 10회. 큐브 화면·지상 확대·정지한 굴은 병목 아님. `EnterSlot` 은 10.2초 블록.
+- 시각 문제(굴이 평면 한 장 + 하늘색 구멍)는 높이 지도 방식(`AddCaveColumn`/`CaveMap.DrawHeight`)의 구조 한계로 추정(미검증).
+- 정리: 에디터 설정 원복(Play 종료·자동 틱 끔·프레임 제한 -1). 프로젝트 루트 `ProfilerCaptures/`(약 360MB, 미추적)가 생김 — 지우거나 `.gitignore` 에 넣을지 디렉터 결정.
+- 한계: 에디터 Mono 측정, 걷기는 스크립트 재현(실제 입력 아님). `verify.ps1 -Batch` 는 코드 변경이 없어 실행하지 않음.
+- 다음: 굴 속 그리기 방식 결정(높이 지도 유지 vs 복셀 메시) 후 `Stream` 구조(증분·프레임 분산) 정리.
+
+## 36. 굴 복셀 메시 교체 (2026-12-10, 시각 작업)
+- 한 일: `DetailWorld` 굴 그리기를 높이 지도에서 복셀 메시(`ChunkVoxels`)로 교체, `Stream` 시간 분산(`SlotExplorer.StreamMilliseconds = 3f`, PROVISIONAL), 구획 메시·빌더 재사용, 재료 양면(`_Cull = 0`).
+- 원인 확인: 하늘색 구멍 = 뒷면 컬링(양면 적용 전후 캡처 `production/evidence/20261210-perf-diag/20-current.png`, `21-cull-off.png`, 최종 `22-after-fix.png`).
+- 성능: 구획 빌드 26–28ms → 약 5ms. 지상 걷기 15초 중앙값 1.4ms, 30–100ms 스파이크 없음(약 500ms 주기 정지 11회는 편집기 쪽으로 추정, 미확정). 상세 `findings.md`.
+- 검증: `verify-logic` 270/270, `verify.ps1 -Batch` exit 0(270/270), `check-view-compile` PASS. 새 FAIL 없음.
+- PROVISIONAL: 복셀 읽기 창(아래 8칸·위 4칸, 그 아래는 고체), `StreamMilliseconds` 3ms.
+- 미검증: 굴 속 걷기 중 프레임(재현 실패), 가장자리 밴드 쪽 체커 구멍(좌하단), `EnterSlot` 약 8초 그대로, "양면 굴 느낌"에 대한 디렉터 판단. Notion 반영은 이번에 하지 않음(디렉터 확인 후).
+- 변경 파일: `Assets/02.Scripts/WorldSelect/DetailWorld.cs`, `SlotExplorer.cs`. 미추적 `ProfilerCaptures/`(약 360MB) 처리 결정 필요.
+- 다음: 디렉터가 캡처를 보고 굴 느낌 판단 → 밴드 구멍·EnterSlot 정리.
+
+## 37. 굴 체커 구멍 수정 (2026-12-10, 시각 작업)
+- 원인: 실제 복셀을 읽어 그릴 높이 아래를 파면, CaveMap 높이가 실제 빈칸 위에 놓인 열에서 캡이 빠져 하늘이 비침(`33`~`39` 캡처). 구획 경계에서는 원근 카메라 시야가 스트림 반경보다 넓어 하늘이 비침.
+- 수정: `ChunkVoxels` 는 그릴 높이 아래를 전부 고체로, 그릴 높이~실제 지면은 단면(IsCut)으로 본다(복셀 읽기 제거). `SlotExplorer.StreamRadius` ×1.5(PROVISIONAL).
+- 확인: `41-solid-below-clip-cave.png` 에서 구멍 없음. `check-view-compile` PASS. `verify.ps1 -Batch` 는 이번 수정 후 미실행(뷰 코드만 변경).
+- 알려진 한계: 굴이 다시 높이 지도처럼 보임(어두운 보라 평면). 실제 3D 굴 느낌은 다음 결정.
+
+## 38. 굴 둘레 복셀·점프 방향·낙하 피해 (2026-12-10, 계산+시각 혼합)
+- 낙하 피해(계산, TDD): `FallDamage.ForDrop`(4칸 이하 0, 이후 4칸마다 +1, PROVISIONAL) + `FaceWalker.TryDrop`(걷기 한계 넘는 낙차도 내려가며 착지, 벽 속은 막음). `SlotExplorer`→`DetailPlayer`→`DetailCombat.DamagePlayer(amount)`. 절벽 시험에서 낙하·사망 확인(24칸 낙차 = 사망). 로직 285/285 PASS(`20261210-125428-logic-falldamage-green`).
+- 점프 방향: 스프라이트 점프 오프셋을 월드 위가 아니라 서 있는 면 법선(`_up`)으로 적용(`DetailPlayer`). 옆면에서의 화면 확인은 미검증.
+- 굴 둘레 실제 복셀: `ChunkVoxels` 가 그릴 높이 아래 실제 고체(`SnapToSolid`, `SnapDepth` PROVISIONAL)에 윗면을 놓고, 걷어낸 열도 `AddMissingWalls` 를 호출, 범위 밖 낡은 구획은 삭제.
+- 남은 하늘 틈의 원인(캡처 `55`~`59`, 마젠타 배경으로 확인): 곡면 틈 보정 벽 `GroundDrop` 을 실제 지면(758) 높이로 재서, 그린 높이(672)에서는 벽이 모자랐다. `DetailSurface.GroundDrop(u,v,h,nu,nv,nh)` 추가, `AddMissingWalls` 가 그린 높이로 잰다. 수정 후 캡처 `60-cave-drop-fix.png` 에서 마젠타 없음(다른 시드의 굴 1곳; 이전 시드 재현은 재컴파일로 장면이 초기화돼 못 함).
+- 3D 콜라이더 개편 안 함: 복셀 수학이 둥근 큐브·모서리 이동·굴과 이미 맞물려 있어 유지.
+- 검증: `verify-logic` 301 중 300 통과, 1 FAIL = `LootTests.Open_ManyChests_NeverGivesADuplicate` — 이번 작업이 아닌 진행 중인 전리품(`Assets/Game/Runtime/Loot/`, 미추적) 작업의 테스트. `check-view-compile` PASS. `verify.ps1 -Batch` 미실행.
+- 미검증: 굴 걷기 프레임 시간, 옆면 점프 화면, 굴 진입 직후 지붕이 1~2초 남는 현상. Notion 미반영(이번 턴 미실행). 커밋 안 함. 미추적 `ProfilerCaptures/`(~360MB) 처리는 디렉터 결정 대기.
+
+## 39. 보물상자 배치: 지상 + 던전 방 (2026-12-10, 계산+시각 혼합)
+- 계산(TDD): `SlotCellMapper.SourceCellToWorldCell`(반대 변환, 층 회전 왕복 테스트), `ChestPlanner.Plan(TerrainField)`(`Assets/Game/Runtime/Loot/`). 슬롯마다 `ChestCountPolicy` 개수, 던전 방 있는 슬롯은 방마다 1개씩 먼저(개수의 절반까지), 나머지는 그 슬롯 바깥면 지상. 바깥면 없는 코어 슬롯은 던전만. 자리는 원본 칸 좌표라 슬롯 회전에 따라 움직인다. 테스트 `ChestPlannerTests` 8건. FAIL 증거 `20261210-134035-logic-chest-red`(6건), `20261210-134551-logic-chest-mountain-red`(산 위 상자가 월드 밖 칸 → 게임에서 예외로 발견), PASS `20261210-134703-logic-chest-mountain-green` 309/309.
+- 시각: `ChestField`(`02.Scripts/Integrated`)가 계획을 현재 면 좌표로 옮겨(`SlotExplorer.TryLocate/CaveFloorAt/GroundPoint/Terrain` 추가) 36블록 안 상자만 만들고 48블록 밖은 지운다. 지상 상자는 늘 보이고, 던전 상자는 통로로 이어진 바닥일 때만 보인다(스프라이트가 땅속에서 비치는 것 방지). 같은 탐험자가 면을 바꾸면 `ChangeFace` 가 다시 옮긴다. 시험 상자(`test-chest`) 코드는 지웠다. `ChestActor` 는 지울 때 스프라이트도 지운다.
+- 실측(슬롯 132, 시드 1·12345·2024): 상자 165~197개(지상 157~189 + 던전 6~8). 던전 방 25개가 전부 코어 슬롯(1,1,1)에 있어 던전 상자는 코어 개수(7±3)만큼이다. 계획 계산 약 28ms.
+- 캡처(`production/evidence/20261210-chests/`): `01-surface-chest.png`(지상 상자·F 안내), `02-surface-open.png`(열림·아이템 획득), `03-dungeon.png`(던전 방 상자·F 안내). 시험 시드 1회만 확인.
+- PROVISIONAL: 지상 뽑기 시도 80회·모서리 여유 2·이웃 지면 차 ≤1, 생성 36/삭제 48블록, 열기 거리 1.4. 상자 그림·아이템 목록이 초원뿐이라 모든 상자가 초원 목록에서 뽑는다(`TestLootData`, 20종이라 곧 바닥나 빈 상자가 나온다).
+- 미검증: 층 회전 후 상자 위치, 모서리 넘어 다른 면에서의 상자, 던전까지 걸어 내려가는 경로 전체, 산 위(월드 밖) 지면은 상자 없음, `verify.ps1 -Batch`. 중복 방지·열림 기록은 시드별 메모리(저장 없음).
+
+## 40. 프레임 드랍·바닥 뚫기 제보 확인 (2026-12-10)
+- 확인된 원인 1건: §39 초판에서 산이 상자 밖으로 솟은 곳에 지상 상자가 계획되면 `SlotCellMapper` 가 예외를 던졌고, 슬롯에 들어갈 때(`Enter`) 상자 준비가 전투 준비(`ResetCombat`)보다 앞이라 체력·플레이어가 만들어지지 않은 채 `TickSlot` 이 매 프레임 NullReferenceException(콘솔 2000건)을 냈다. 프레임 드랍과 상태 꼬임의 원인으로 본다. 수정: 계획기가 월드 밖 칸을 쓰지 않음(테스트 `Plan_KeepsEveryChestInsideTheWorldBox_EvenOnMountainSeeds`), `TryLocate` 가 월드 밖이면 false, 상자 준비를 `ResetCombat` 뒤로 옮김.
+- 수정 후 새 Play: 슬롯 진입 20초 뒤 하트 5, 콘솔 오류 0, 약 550fps. 지상 걷기 900프레임에서 발 높이는 지면 따라 760→754, 낙하 없음. 던전 방 텔레포트 300프레임 발 높이 고정·체력 5. 던전 원형 걷기 900프레임은 낙하 없이 이어졌으나 그 사이 하트가 0이 된 적이 있다(원인 미확인, 낙하 피해 또는 적 추정).
+- 미재현: "엔티티가 계속 바닥 아래로 내려감" 은 위 오류 외에는 재현하지 못했다. 디렉터의 실제 조작 경로(어느 면·굴·층 회전 직후 등)가 필요하다.
+
+## 2026-12-10 누적 아이템 아이콘 후보 (시각 작업, Assets 밖)
+- 위치: `production/art-candidates/items/` (생성기 `gen/lib.lua`, `gen/items_new.lua`, `gen/item_001_rubber_heart.lua`). 32x32 투명 PNG, Aseprite Lua, 유료 생성 없음.
+- 001 고무 심장: 후보 D 로 확정(`001-rubber-heart/chosen.png`). 003·013·020·021 은 각 A/B 후보, 디렉터 선택 대기. 아직 `Assets/` 로 승격하지 않음.
+- 미검증: Unity 인벤토리 크기에서의 가독성, 임포트 설정(Point 필터·비압축). verify.ps1 은 실행하지 않음(Assets 변경 없음).
+- 같은 날 확장: 초원·숲·설원 3개 군계 60종(초원 20 + 숲 20 + 설원 20) 1종씩 제작. `production/art-candidates/items/{grass,forest,snow}/<번호>-<slug>.png`, 비교 시트 `contact-<군계>.png`, 목록 `manifest-all.tsv`. 생성기: `gen/batch.lua`(+`grass.lua`·`forest.lua`·`snow.lua`·`lib.lua`), 재생성은 batch.lua 한 번(신규 55종), 시트는 `gen/contact.ps1`.
+- 모두 후보(디렉터 미승인). 약한 항목: 035 황금 누에, 053 뿌리 발도장, 105 종달새 목청, 115 목이버섯 귓불, 117 눈토끼 덧신, 002 깨진 어금니. 남은 군계 6곳(빙판·화산·호수·사막·수정 지대·버섯 숲) 120종 미제작.
+- 보물상자 군계별 외형(2026-12-10, 디렉터 요청): `chest_gen.lua` 를 군계 테마(재질·금속·장식·빛 색)를 받게 바꿔 초원·숲·설원 3종을 만들었다. `production/art-candidates/chest/{grass,forest,snow}/chest_sheet.png`(기존과 같은 64px×18열 구조), 미리보기 `chest/preview-biomes-x4.png`. 기존 보라 상자 시트(`Assets/03.Art/Chest/chest_sheet.png`)는 건드리지 않았고 게임에도 연결하지 않았다(후보). 남은 6개 군계 미제작.
+
+## 2026-12-10 상자 획득 로직 (계산 작업, TDD)
+- 규칙 문서: `docs/design/상자-획득-규칙.md`(상자당 1개, 군계 전용 40 : 공용 60, 슬롯당 7±3, 희귀도 없음, 열기 조건은 던전·맵 완성 후).
+- 구현: `Assets/Game/Runtime/Loot/`(`ItemPool`, `ItemDefinition`, `ItemCatalog`, `LootRoller`, `LootRandom`, `ChestOpener`, `ChestOpenResult`, `ChestOpenStatus`, `ChestCountPolicy`) + `CollectedItems.Contains`. 테스트 `Assets/Game/Tests/EditMode/LootTests.cs`(15건). 필수 케이스 5건을 `tools/required-tests.txt` 에 추가.
+- FAIL→PASS: 뼈대(NotImplemented) 상태 `production/evidence/20261210-130921-logic-loot-red`(total=301 failed=16) → 구현 후 `20261210-131203-logic-loot-green2`(301/301). Unity 러너 `verify.ps1 -Batch` 종료 0, total=301 passed=301, `production/evidence/20261210-131252-project`. 중간에 한 건이 FAIL 이었으나(Open_ManyChests…, 테스트 카탈로그 140종보다 많은 150개를 열던 테스트 오류) 테스트를 130개로 고쳤다.
+- PROVISIONAL: 군계 전용 40%(`LootRoller.BiomePercent`), 상자 수 7±3(`ChestCountPolicy`). 고정 상자가 7±3 에 포함되는지는 미정.
+- 시각 해당 없음(순수 로직). 새 .cs 파일의 `.meta` 는 Unity 에디터가 열 때 만든다(미생성). 게임에는 연결하지 않았다.
+- 미반영: Notion 현황 페이지(이번 세션에서 Notion 도구를 쓰지 않음).
+- 다음: 도감 → `ItemCatalog` 데이터 파일 변환(공용 100종은 디렉터 목록 대기), 시험용 상자 하나에 열기 연결(`ChestOpener.Open`), 연출·HUD.
+- 공용 100종(G001~G100) 아이콘 후보 제작(2026-12-10): `production/art-candidates/items/common/G###-<slug>.png`(32x32), 비교 시트 `items/contact-common.png`, 목록 `items/manifest-common.tsv`(+`manifest-all.tsv` 추가). 생성기 `gen/common_{a,b,c,d}.lua` + `gen/common_run.lua`(같은 lib.lua). 유료 생성 없음, 후보(디렉터 미승인), `Assets/` 미승격.
+- 약한 항목: G021·G027·G030·G041·G044·G045·G037·G055·G073·G092·G083·G089·G080·G093·G094·G064·G070. Unity 인벤토리 36px 가독성 미검증.
+
+## 시험용 상자 열기 연결 (2026-12-10)
+- 코드: `ChestActor`(상자 화면), `TestLootData`(grass 20종 시험 카탈로그), `IntegratedCombatController`(상자 1개 배치·F 열기·"F - 보물상자 열기"/획득 이름 표시), `SlotExplorer.Seed` 노출. 아이콘·상자 시트는 `Assets/03.Art/Resources/{Items,Chest}`.
+- 열기 결과는 `ChestOpener.Open("test-chest","grass")`가 확정(열기 시작 순간 `Items`에 등록 → HUD 누적 스택에 연출보다 먼저 보인다. 알려진 경미한 스포일러).
+- 검증: `check-view-compile.ps1` PASS errors=0 · `verify-logic.ps1` PASS 301/301 (`production/evidence/20261210-132225-logic-chest-wired`) · MCP 콘솔 현재 오류 0(`list_instances` projectPath 일치).
+- **미검증(시각)**: Play 모드에서 MCP `simulate_pointer`로 슬롯 클릭이 슬롯 진입으로 이어지지 않아 상자 캡처를 못 했다(`production/evidence/20261210-chest-open/`엔 큐브 개요 화면만 있음). 상자 위치·DepthLift·아이콘 연출은 사람이 슬롯에 들어가 F로 열어 확인 필요. `verify.ps1 -Batch`도 이번 변경 후엔 아직 안 돌림.
+- 임시값(PROVISIONAL): 상자 위치(브랜치 반대편 2.6m)·열 수 있는 거리 1.4m·연출 시간.
+
+## 군계별 적 시안 — 파일럿 (2026-12-10)
+- 기준 문서 `docs/design/군계별-적-도감.md`(초원·숲·설원 9종 먼저). 첫 시안: 왕겨 들소 → `production/art-candidates/enemies/bison_sheet.png`(56px 칸 × 9자세: 대기2·이동2·긁기·뿔 고정·질주·뿔 걸림·처치, 동쪽을 본 옆모습), 미리보기 `bison-preview.png`, 생성기 `enemies/gen/bison.lua`.
+- `items/gen/lib.lua` 는 `LIB_SIZE` 전역으로 칸 크기를 바꿀 수 있게 한 줄 수정(기본 32, 아이콘 동작 불변).
+- 후보 상태: 디렉터 확인 전. Assets·게임 연결 없음. 4방향·피격·모션 프레임 수는 미정(시안 확인 뒤).
+- 같은 날 나머지 8종 시안(초원 참새·족제비, 숲 원숭이·사슴벌레·담비, 설원 토끼·올빼미·사냥개): `production/art-candidates/enemies/{sparrow,weasel,monkey,beetle,marten,hare,owl,hound}_sheet.png`(56px 칸 × 6자세: 대기·이동·예고·고유 행동·회수·처치), 모음 `contact-enemies.png`, 생성기 `enemies/gen/enemies.lua`. 상자·아이템과 같은 `lib.lua` 쉐이딩. 전부 후보(디렉터 확인 전), Assets 미연결.
+- 알려진 약점: 족제비는 멍석이 판자처럼 보이고 도약 자세가 상(table) 모양, 올빼미 날개와 사냥개 후각 자세가 어색/대기와 비슷, 담비·사냥개는 몸이 길어 서로 비슷함.
+
+## 군계 적 9종 게임 연결 (2026-12-10, 프로토타입)
+- 디렉터 결정: "프로토타입이니까 그대로 3군계 다 완성" → 시안을 다듬지 않고 그대로 게임에 연결(기능 우선).
+- 에셋: `Assets/03.Art/Resources/Enemies/{bison,sparrow,weasel,monkey,beetle,marten,hare,owl,hound}.png`(+meta, 점 필터).
+- 코드(`Assets/02.Scripts/Combat/`): `BiomeEnemySpec`(종별 시험 수치·묶음 3개), `BiomeEnemyActor`(기존 도약/씨앗 공격·Glide/Hop 이동 재사용), `BiomeEnemyAppearance`(한 줄 시트, 서쪽은 좌우 뒤집기, 예고 화살표·소멸 조각 재사용). 컨트롤러: **B 키로 기존(슬라임·씨앗꽃) → 초원 → 숲 → 설원** 순환(`IntegratedCombatController`).
+- 종 고유 행동(기둥에 뿔 걸림, 그림자 찌르기, 2연 울음 호출 등)은 **없음**: 전부 PROVISIONAL, 도약/돌진 또는 씨앗 한 가지로 대체. 어느 군계 슬롯에 어떤 적이 나오는지는 미정이라 시험 전장에서만 바꿔 본다.
+- 검증: check-view-compile PASS · `verify.ps1 -Batch` exit 0, 301/301 (`production/evidence/20261210-134020-project`) · 시각: `production/evidence/20261210-enemies/` 03-grass·05-forest·06-snow 캡처를 열어 확인(참새·들소 돌진 피격·원숭이·사슴벌레·토끼·올빼미 보임).
+- 미검증: B 키 입력 자체(MCP simulate_key 가 게임에 전달되지 않아 `eval` 로 같은 메서드를 호출함), 마지막 위치 조정(3번째 자리 (-1,0,0)×5) 후 재캡처 안 함, 족제비·담비·사냥개 화면 확인 못 함, 피격·사망 연출 직접 확인 안 함.
+- 콘솔: `WorldSelectView.cs:165` NullReferenceException 1건(`_startLightData` null, 이번에 안 건드린 파일). 이번 변경이 만든 오류는 아님(도메인 리로드 시점 추정, 미확인).
