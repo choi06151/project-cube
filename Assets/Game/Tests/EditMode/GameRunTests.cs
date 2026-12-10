@@ -68,5 +68,33 @@ namespace CUBE.Tests.EditMode
             Assert.IsTrue(run.CanResetSeed);
             Assert.IsTrue(run.TryResetSeed(556));
         }
+
+        [Test]
+        public void ConfirmPlacement_LocksSeed_AndTransitionsPhases()
+        {
+            var run = new GameRun(77);
+            Assert.AreEqual(RunPhase.Arranging, run.Phase);
+            Assert.IsFalse(run.TryEnterCoreBoss());
+            Assert.IsFalse(run.TryCompleteVictory());
+            Assert.IsFalse(run.TryCompleteDefeat());
+
+            run.BeginExploration();
+            Assert.AreEqual(RunPhase.Exploring, run.Phase);
+            Assert.IsFalse(run.CanResetSeed);
+            Assert.IsFalse(run.TryCompleteVictory());
+
+            Assert.IsTrue(run.TryEnterCoreBoss());
+            Assert.AreEqual(RunPhase.CoreBoss, run.Phase);
+            Assert.IsTrue(run.TryCompleteVictory());
+            Assert.AreEqual(RunPhase.Victory, run.Phase);
+            Assert.IsFalse(run.TryCompleteDefeat());
+
+            run.NewGame(88);
+            Assert.AreEqual(RunPhase.Arranging, run.Phase);
+            Assert.IsTrue(run.CanResetSeed);
+            run.BeginExploration();
+            Assert.IsTrue(run.TryCompleteDefeat());
+            Assert.AreEqual(RunPhase.Defeat, run.Phase);
+        }
     }
 }
