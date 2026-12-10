@@ -22,8 +22,11 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `CubePlacement`, `SlotPose`, `Orientation`, `SlotCellMapper` | 27슬롯 배치, 층 회전·복원, 월드 칸 ↔ 원본 칸 |
 | `StartLight` | 시드로 정하는 시작 빛 칸(보이는 면만) |
 | `GameRun` | 탐험 시작 뒤 시드 초기화 잠금 |
-| `FaceFrame`, `FaceWalker`, `DetailSurface` | 한 바깥면을 바닥으로 보는 좌표계, 걷기 판정, 확대 화면 지형(큐브와 같은 복셀을 1칸=1블록으로 읽음; 메시·걷기의 복셀 전환은 2차 남음) |
+| `FaceFrame`, `FaceWalker`, `DetailSurface` | 한 바깥면을 바닥으로 보는 좌표계, 걷기 판정, 확대 화면 지형(열 단위 지연 캐시) |
+| `BiomeKind`, `BiomeMap`, `WeatherKind`, `WeatherMap`, `RunPhase`, `CoreEntrancePlan`, `SignatureBuildingPlan`, `CaveRoomThemePlan` | 9군계 배정(슬롯 이동), 월드 고정 날씨 4종, 런 단계, 지하 코어 입구·시그니처 건물 9종·지하 던전 6종 테마 계획 |
 | `Player/*` | 플레이어 동작 상태 계산 |
+| `Combat/Weapon*`, `PlayerProjectile`, `EnemyStatus`, `PlayerStats`, `ItemEffectEngine`, `MinibossBrain`, `CoreBossEncounter`, `BossHazardShape` | 주무기 도감 27종, 투척·도탄·관통·회수, 적 상태이상, 스탯 4종·누적 아이템 효과 10종, 9군계 중간보스, 최종 코어 보스 9군계 판 합성('여섯잎 심장') |
+| `Loot/ThreeBiomeCatalogData`, `WeaponSpawnPlanner`, `ChestPlanner` | 9군계 180종 + 공용 100종(280종) 카탈로그, 군계별 상자·주무기 배치 계획 |
 
 ## CUBE.WorldSelect (화면)
 `WorldSelectView`(MonoBehaviour)는 진행자이고 일은 아래 조각이 나눠 맡는다. 서로 직접 부르지 않고 `WorldSelectView` 를 통해 연결한다.
@@ -37,8 +40,9 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `StartLightView` | 월드 칸에 고정된 시작 빛 표시 |
 | `SeamVeilView` | 슬롯 사이 틈에서 올라오는 빛기둥(슬롯의 자식) |
 | `CloudShellView` | 큐브를 감싸는 이어진 구름, 시작 칸만 뚫림(월드 고정, 셰이더 `Resources/Clouds/CloudShell`) |
-| `CubeTerrainRenderer` | `TerrainField` 를 슬롯별 메시로 그림 |
-| `SlotExplorer`, `DetailWorld` | 확대 화면의 캐릭터 이동·카메라 중심, 상세 지면 복셀 메시(굴 포함)·장식. 지붕 아래에서는 `CaveMap`(Runtime)이 이어진 통로를 따라 정한 높이까지만 그린다 |
+| `CubeTerrainRenderer`, `BiomePalette` | `TerrainField`·`BiomeMap` 을 슬롯별 3군계 색 메시로 그림 |
+| `WeatherView` | 큐브 기반 4종 날씨 연출(비·바람 폭풍·번개 폭풍) 및 노출·낙뢰 이벤트 |
+| `SlotExplorer`, `DetailWorld`, `MinimapView` | 확대 화면의 캐릭터 이동·카메라 중심, 3군계 복셀 메시·굴, 미니맵 군계색 및 `군계 · 날씨` 표기 |
 
 ## 전투 (CUBE.Combat 계산 + CUBE.CombatView 화면)
 | 위치 | 하는 일 |
