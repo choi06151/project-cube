@@ -39,6 +39,20 @@ namespace CUBE.Inventory
             _items.Add(new CollectedItem(id, amount));
         }
 
+        /// <summary><paramref name="id"/> 아이템을 한 개라도 가지고 있는가.</summary>
+        public bool Contains(string id)
+        {
+            foreach (CollectedItem item in _items)
+            {
+                if (item.Id == id)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public void Clear()
         {
             _items.Clear();
