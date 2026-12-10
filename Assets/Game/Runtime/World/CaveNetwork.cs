@@ -79,13 +79,14 @@ namespace CUBE.World
         private readonly int _seed;
         private readonly int _world;
         private readonly int _spacing;
+        private readonly int _featureSpacing;
         private readonly int _topDepth;
         private readonly Func<Int3, int> _reliefAt;
         private readonly Func<Int3, int> _depthOf;
         private readonly double _tubeRadius;
-        private readonly ulong[] _open;
-        private readonly ulong[] _room;
-        private readonly ulong[] _protect;
+        private readonly SparseBitGrid _open;
+        private readonly SparseBitGrid _room;
+        private SparseBitGrid _protect;
         private readonly List<CaveRoom> _rooms = new List<CaveRoom>();
         private readonly List<Int3> _entrances = new List<Int3>();
 
@@ -103,15 +104,16 @@ namespace CUBE.World
             _seed = seed;
             _world = worldSize;
             _spacing = Math.Max(MinSpacing, slotSize / SpacingDivisor);
+            _featureSpacing = Math.Max(MinSpacing, Math.Min(slotSize, SlotScale.BaselineSlotCells) / SpacingDivisor);
             _topDepth = topDepth;
             _reliefAt = reliefAt ?? throw new ArgumentNullException(nameof(reliefAt));
             _depthOf = depthOf ?? throw new ArgumentNullException(nameof(depthOf));
-            _tubeRadius = Math.Max(TubeMinRadius, _spacing * TubeSpacingFactor);
-            long cells = (long)worldSize * worldSize * worldSize;
-            _open = new ulong[(cells + 63) / 64];
-            _room = new ulong[(cells + 63) / 64];
-            _protect = new ulong[(cells + 63) / 64];
+            _tubeRadius = Math.Max(TubeMinRadius, _featureSpacing * TubeSpacingFactor);
+            _open = new SparseBitGrid(worldSize);
+            _room = new SparseBitGrid(worldSize);
+            _protect = new SparseBitGrid(worldSize);
             Build();
+            _protect = null;
         }
 
         /// <summary>방 목록(개미굴 방과 던전 방).</summary>
@@ -172,21 +174,63 @@ namespace CUBE.World
             return x + ((long)_world * (y + ((long)_world * z)));
         }
 
-        private bool GetBit(ulong[] bits, Int3 cell)
+        private bool GetBit(SparseBitGrid bits, Int3 cell)
         {
-            long index = IndexOf(cell.X, cell.Y, cell.Z);
-            return (bits[index >> 6] & (1UL << (int)(index & 63))) != 0;
+            return bits != null && bits.Get(cell.X, cell.Y, cell.Z);
         }
 
-        private void SetBit(ulong[] bits, int x, int y, int z)
+        private void SetBit(SparseBitGrid bits, int x, int y, int z)
         {
-            if ((uint)x >= _world || (uint)y >= _world || (uint)z >= _world)
+            if (bits == null || (uint)x >= _world || (uint)y >= _world || (uint)z >= _world)
             {
                 return;
             }
 
-            long index = IndexOf(x, y, z);
-            bits[index >> 6] |= 1UL << (int)(index & 63);
+            bits.Set(x, y, z);
+        }
+
+        // 16×16×16 블록 단위 희소 비트 격자: 대형 월드(1188³)에서도 파인 동굴 영역만 메모리를 할당한다.
+        private sealed class SparseBitGrid
+        {
+            private const int Shift = 4;
+            private const int Mask = (1 << Shift) - 1;
+            private const int PageWords = (1 << (Shift * 3)) / 64;
+
+            private readonly int _pagesPerAxis;
+            private readonly ulong[][] _pages;
+
+            public SparseBitGrid(int worldSize)
+            {
+                _pagesPerAxis = (worldSize + Mask) >> Shift;
+                _pages = new ulong[_pagesPerAxis * _pagesPerAxis * _pagesPerAxis][];
+            }
+
+            public bool Get(int x, int y, int z)
+            {
+                int pageIndex = (x >> Shift) + (_pagesPerAxis * ((y >> Shift) + (_pagesPerAxis * (z >> Shift))));
+                ulong[] page = _pages[pageIndex];
+                if (page == null)
+                {
+                    return false;
+                }
+
+                int local = (x & Mask) | ((y & Mask) << Shift) | ((z & Mask) << (Shift * 2));
+                return (page[local >> 6] & (1UL << (local & 63))) != 0;
+            }
+
+            public void Set(int x, int y, int z)
+            {
+                int pageIndex = (x >> Shift) + (_pagesPerAxis * ((y >> Shift) + (_pagesPerAxis * (z >> Shift))));
+                ulong[] page = _pages[pageIndex];
+                if (page == null)
+                {
+                    page = new ulong[PageWords];
+                    _pages[pageIndex] = page;
+                }
+
+                int local = (x & Mask) | ((y & Mask) << Shift) | ((z & Mask) << (Shift * 2));
+                page[local >> 6] |= 1UL << (local & 63);
+            }
         }
 
         // 0 ~ NoiseMax. 시드·소금·좌표만 입력이라 결정적이다.
@@ -281,7 +325,7 @@ namespace CUBE.World
                             position[axis] = start + (cell[axis] * _spacing) + (int)(_spacing * jitter);
                         }
 
-                        double radius = Math.Max(_tubeRadius + ChamberOverTube, _spacing * (ChamberLowPercent + (ChamberSpanPercent * Unit(SaltNodeSize, i, j, k))) / 100.0);
+                        double radius = Math.Max(_tubeRadius + ChamberOverTube, _featureSpacing * (ChamberLowPercent + (ChamberSpanPercent * Unit(SaltNodeSize, i, j, k))) / 100.0);
                         radius = Math.Min(radius, reach - 1);
                         int shape = Value(SaltNodeShape, i, j, k);
                         bool isRoom = shape * 100L < (long)DungeonRoomPercent * NoiseMax;

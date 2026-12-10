@@ -22,6 +22,8 @@ namespace CUBE.World
         private readonly int[] _fineHeights;
         private readonly int _refine;
         private readonly int _coarseWidth;
+        private readonly int _coarseMaxHeight;
+        private Int3[] _mouthCells;
 
         /// <param name="terrain">큐브 지형.</param>
         /// <param name="placement">현재 배치.</param>
@@ -44,37 +46,12 @@ namespace CUBE.World
             SlotWidth = terrain.SlotSize * refine;
             _frame = FaceFrame.ForNormal(faceNormal, _coarseWidth);
             _roundedSurface = new RoundedSurface(terrain, placement, refine);
-
-            int coarseMax = terrain.WorldSize + terrain.MaxProtrusion;
+            _coarseMaxHeight = terrain.WorldSize + terrain.MaxProtrusion;
+            // 열 단위 지연 캐시(0 = 미계산, 저장값 = 높이 + 1). EnterSlot 시 전체 396x396 전수 스캔 병목을 제거한다.
             _heights = new int[_coarseWidth * _coarseWidth];
-            for (int u = 0; u < _coarseWidth; u++)
-            {
-                for (int v = 0; v < _coarseWidth; v++)
-                {
-                    int height = 0;
-                    for (int h = coarseMax - 1; h >= 0; h--)
-                    {
-                        if (CoarseSolid(u, h, v))
-                        {
-                            height = h + 1;
-                            break;
-                        }
-                    }
-
-                    _heights[(u * _coarseWidth) + v] = height;
-                }
-            }
-
             if (refine > 1)
             {
                 _fineHeights = new int[Width * Width];
-                for (int u = 0; u < Width; u++)
-                {
-                    for (int v = 0; v < Width; v++)
-                    {
-                        _fineHeights[(u * Width) + v] = FineHeight(u, v);
-                    }
-                }
             }
         }
 
@@ -198,12 +175,19 @@ namespace CUBE.World
 
             int cu = faceCell.X / _refine;
             int cv = faceCell.Z / _refine;
-            int coarseTop = _heights[(cu * _coarseWidth) + cv];
+            int coarseTop = CoarseHeight(cu, cv);
 
             // 가장 바깥 큐브 복셀 높이 이상은 다시 샘플링한 지면 높이로, 그 아래는 큐브의 같은 복셀로 읽는다.
             if (faceCell.Y >= (coarseTop - 1) * _refine)
             {
-                return faceCell.Y < _fineHeights[(faceCell.X * Width) + faceCell.Z];
+                if (faceCell.Y >= FineHeightAt(faceCell.X, faceCell.Z))
+                {
+                    return false;
+                }
+
+                // 입구 경사의 첫 칸들은 맨 위 큐브 칸 안을 판다. 다시 샘플링한 지면이 그 구덩이를 메우면 입구가 막히므로, 실제 복셀이 비면 비운다.
+                int coarseY = faceCell.Y / _refine;
+                return coarseY >= coarseTop || CoarseSolid(cu, coarseY, cv);
             }
 
             return CoarseSolid(cu, faceCell.Y / _refine, cv);
@@ -212,7 +196,7 @@ namespace CUBE.World
         /// <summary>열 (u, v) 에서 가장 바깥 고체의 윗면 높이(블록). 고체가 없으면 0. 면 밖은 가장 가까운 열의 값이다.</summary>
         public int HeightAt(int u, int v)
         {
-            return _refine == 1 ? _heights[(Clamp(u) * Width) + Clamp(v)] : _fineHeights[(Clamp(u) * Width) + Clamp(v)];
+            return _refine == 1 ? CoarseHeight(Clamp(u), Clamp(v)) : FineHeightAt(Clamp(u), Clamp(v));
         }
 
         /// <summary>상세 지면의 면 좌표를 둥근 큐브 중심 원점의 블록 좌표로 바꾼다.</summary>
@@ -242,6 +226,62 @@ namespace CUBE.World
             return SlotCellMapper.WorldCellToSourceCell(_placement, world, _terrain.SlotSize);
         }
 
+        /// <summary>열 (u, v) 의 호수 수심(0 = 마른 땅, 1~2 = 얕은 물가, 3+ = 깊은 수면).</summary>
+        public int WaterDepthAt(int u, int v)
+        {
+            return _terrain.WaterDepthAt(SourceColumn(u, v));
+        }
+
+        /// <summary>열 (u, v) 이 호수의 이어진 수면인가.</summary>
+        public bool IsWaterAt(int u, int v)
+        {
+            return WaterDepthAt(u, v) > 0;
+        }
+
+        /// <summary>열 (u, v) 이 호수 수면 바로 바깥의 물가(기슭) 띠인가.</summary>
+        public bool IsShoreAt(int u, int v)
+        {
+            return _terrain.IsShoreAt(SourceColumn(u, v));
+        }
+
+        /// <summary>
+        /// 열 (u, v) 에서 이 면에 있는 가장 가까운 굴 입구까지 면과 나란한 방향 거리의 제곱(월드 칸). 이 면에 입구가 없으면 <see cref="int.MaxValue"/>.
+        /// 입구는 면에서 깊이 내려간 곳이라, 법선 방향 차이는 무시하고 겉 위치만 비교한다.
+        /// </summary>
+        public int MouthDistanceSquared(int u, int v)
+        {
+            Int3 column = _frame.ToWorldCell(new Int3(Clamp(u) / _refine, _coarseWidth - 1, Clamp(v) / _refine));
+            int best = int.MaxValue;
+            _mouthCells ??= BuildMouthCells();
+            foreach (Int3 world in _mouthCells)
+            {
+                int outer = _faceNormal.X + _faceNormal.Y + _faceNormal.Z > 0 ? _terrain.WorldSize - 1 : 0;
+                int along = _faceNormal.X != 0 ? world.X : _faceNormal.Y != 0 ? world.Y : world.Z;
+                if (Math.Abs(along - outer) > _terrain.MaxRelief + 4)
+                {
+                    continue; // 다른 면의 입구
+                }
+
+                int dx = _faceNormal.X != 0 ? 0 : world.X - column.X;
+                int dy = _faceNormal.Y != 0 ? 0 : world.Y - column.Y;
+                int dz = _faceNormal.Z != 0 ? 0 : world.Z - column.Z;
+                best = Math.Min(best, (dx * dx) + (dy * dy) + (dz * dz));
+            }
+
+            return best;
+        }
+
+        private Int3[] BuildMouthCells()
+        {
+            var cells = new Int3[_terrain.CaveEntrances.Count];
+            for (int i = 0; i < cells.Length; i++)
+            {
+                cells[i] = SlotCellMapper.SourceCellToWorldCell(_placement, _terrain.CaveEntrances[i], _terrain.SlotSize);
+            }
+
+            return cells;
+        }
+
         private bool CoarseSolid(int u, int h, int v)
         {
             if ((uint)u >= _coarseWidth || (uint)h >= _terrain.WorldSize + _terrain.MaxProtrusion || (uint)v >= _coarseWidth)
@@ -256,7 +296,39 @@ namespace CUBE.World
         {
             int cu = u < 0 ? 0 : u >= _coarseWidth ? _coarseWidth - 1 : u;
             int cv = v < 0 ? 0 : v >= _coarseWidth ? _coarseWidth - 1 : v;
-            return _heights[(cu * _coarseWidth) + cv];
+            int index = (cu * _coarseWidth) + cv;
+            int cached = _heights[index];
+            if (cached != 0)
+            {
+                return cached - 1;
+            }
+
+            int height = 0;
+            for (int h = _coarseMaxHeight - 1; h >= 0; h--)
+            {
+                if (CoarseSolid(cu, h, cv))
+                {
+                    height = h + 1;
+                    break;
+                }
+            }
+
+            _heights[index] = height + 1;
+            return height;
+        }
+
+        private int FineHeightAt(int u, int v)
+        {
+            int index = (u * Width) + v;
+            int cached = _fineHeights[index];
+            if (cached != 0)
+            {
+                return cached - 1;
+            }
+
+            int height = FineHeight(u, v);
+            _fineHeights[index] = height + 1;
+            return height;
         }
 
         // 세밀한 열 (fu, fv) 의 지면 높이: 둘레 2x2 큐브 열의 높이 폭이 1 이하면 쌍선형 보간, 아니면 자기 큐브 열의 높이.

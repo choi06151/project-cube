@@ -14,6 +14,9 @@ namespace CUBE.World
         // PROVISIONAL(확정 아님): 시험용 임시값이다.
         public const int MinRelief = 3;
 
+        /// <summary>호수 수면의 기준 고도(평지 0 기준 -2칸 아래). PROVISIONAL(확정 아님).</summary>
+        public const int LakeWaterElevation = -2;
+
         // PROVISIONAL(확정 아님): 몸체 모서리의 둥근 정도(슬롯 한 변에 대한 백분율). 디렉터 요청 2026-12-09(동물의 숲처럼 둥근 모서리, 약 20m).
         private const int EdgeRoundPercent = 15;
 
@@ -74,7 +77,25 @@ namespace CUBE.World
         private const int EverestHeightPercent = 70;
         private const int EverestRadiusPercent = 55;
 
+        // 군계별 지형 생성용 소금·임시 수치(PROVISIONAL: 확정 아님).
+        private const int SaltGrassPatch = 21;
+        private const int SaltGrassMound = 22;
+        private const int SaltForestStyle = 23;
+        private const int SaltForestHillA = 24;
+        private const int SaltForestHillB = 25;
+        private const int SaltLakeCenter = 26;
+        private const int SaltLakeWarpA = 27;
+        private const int SaltLakeWarpB = 28;
+        private const int SaltLakeBank = 29;
+        private const int SaltDesertWind = 30;
+        private const int SaltSnowDrift = 31;
+        private const int SaltIcePlate = 32;
+        private const int SaltCrystalVein = 33;
+        private const int SaltMushroomShelf = 34;
+
         private readonly int _seed;
+        private readonly int _featureScale;
+        private readonly BiomeMap _biomes;
         private readonly Int3 _everestPeak;
         private readonly bool[] _rugged;
         private readonly int[] _faceRise = new int[6 * CubePlacement.AxisLength * CubePlacement.AxisLength];
@@ -93,6 +114,14 @@ namespace CUBE.World
         /// <param name="seed">월드 시드.</param>
         /// <param name="slotSize">슬롯 한 변의 칸 수. 1 이상.</param>
         public TerrainField(int seed, int slotSize)
+            : this(seed, slotSize, null)
+        {
+        }
+
+        /// <param name="seed">월드 시드.</param>
+        /// <param name="slotSize">슬롯 한 변의 칸 수. 1 이상.</param>
+        /// <param name="biomes">군계 배정. null 이면 군계 구분 없는 기본 지형을 생성한다.</param>
+        public TerrainField(int seed, int slotSize, BiomeMap biomes)
         {
             if (slotSize < 1)
             {
@@ -100,17 +129,20 @@ namespace CUBE.World
             }
 
             _seed = seed;
+            _biomes = biomes;
             Seed = seed;
             SlotSize = slotSize;
             WorldSize = slotSize * CubePlacement.AxisLength;
-            int valley = Math.Max(3, slotSize * ValleyDepthPercent / 100);
+            // 슬롯이 기준선(132)보다 넓어져도 언덕·능선·모서리 곡률의 실제 체감 크기는 기준선 스케일을 유지한다.
+            _featureScale = Math.Min(slotSize, SlotScale.BaselineSlotCells);
+            int valley = Math.Max(3, _featureScale * ValleyDepthPercent / 100);
             _baseDepth = MinRelief + valley + 1;
             MaxRelief = _baseDepth + valley;
-            _ridgePeriod = Math.Max(24, slotSize * 2);
-            _massifPeriod = Math.Max(20, slotSize * 5 / 4);
-            _hillPeriod = Math.Max(11, slotSize / 3);
-            _cragPeriod = Math.Max(14, slotSize * 35 / 100);
-            _rampPeriod = Math.Max(12, slotSize * 3 / 10);
+            _ridgePeriod = Math.Max(24, _featureScale * 2);
+            _massifPeriod = Math.Max(20, _featureScale * 5 / 4);
+            _hillPeriod = Math.Max(11, _featureScale / 3);
+            _cragPeriod = Math.Max(14, _featureScale * 35 / 100);
+            _rampPeriod = Math.Max(12, _featureScale * 3 / 10);
             _reliefCache = new int[6 * WorldSize * WorldSize];
             _rugged = ChooseRuggedSlots();
             for (int i = 0; i < _faceRise.Length; i++)
@@ -121,6 +153,9 @@ namespace CUBE.World
             _everestPeak = ChooseEverestPeak();
             _everestReady = true;
         }
+
+        /// <summary>군계 배정(null 이면 군계 미적용).</summary>
+        public BiomeMap Biomes => _biomes;
 
         /// <summary>월드 시드.</summary>
         public int Seed { get; }
@@ -150,7 +185,7 @@ namespace CUBE.World
         /// 모서리·꼭짓점이 둥글어지는 몸체 반지름(칸) = 최대 지면 깊이 + 보이는 반지름(슬롯 한 변의 <see cref="EdgeRoundPercent"/>%, 최소 1).
         /// 깊이 r 인 등고면의 반지름이 EdgeRadius - r 이라서, 지면이 깊어도 보이는 곡률이 남도록 깊이만큼 더한다.
         /// </summary>
-        public int EdgeRadius => MaxRelief + Math.Max(1, SlotSize * EdgeRoundPercent / 100);
+        public int EdgeRadius => MaxRelief + Math.Max(1, _featureScale * EdgeRoundPercent / 100);
 
         /// <summary>
         /// 둥근 상자 바깥 표면까지의 깊이(칸). 가장 바깥 면 칸이 0이고, 면 가운데는 가장 가까운 면까지의 거리와 같다.
@@ -202,18 +237,147 @@ namespace CUBE.World
         }
 
         /// <summary>지면이 상자 겉 위로 이 칸 수보다 높이 솟으면 풀 대신 바위다.</summary>
-        public int RockRise => Math.Max(2, SlotSize * RockRisePercent / 100);
+        public int RockRise => Math.Max(2, _featureScale * RockRisePercent / 100);
 
         private int ComputeRelief(Int3 point)
         {
+            if (_biomes != null && WaterDepthAtSurface(point) > 0)
+            {
+                int waterSurface = _baseDepth - LakeWaterElevation;
+                return _everestReady ? RaiseEverest(point, waterSurface) : waterSurface;
+            }
+
             double elevation = ElevationOf(point);
-            elevation = FlattenArena(point, elevation);
+            if (_biomes == null)
+            {
+                elevation = FlattenArena(point, elevation);
+            }
+
             int surface = _baseDepth - (int)Math.Round(elevation);
-            surface = Math.Max(-(SlotSize * MaxRidgeRisePercent / 100), Math.Min(MaxRelief, surface));
+            surface = Math.Max(-(_featureScale * MaxRidgeRisePercent / 100), Math.Min(MaxRelief, surface));
             return _everestReady ? RaiseEverest(point, surface) : surface;
         }
 
-        // 슬롯 경계를 모르는 큰 형태(능선·골짜기·언덕)에 슬롯의 성격(완만/험함)을 입힌다.
+        /// <summary>원본 칸의 호수 수심(0 = 마른 땅, 1~2 = 얕은 물가, 3+ = 깊은 수면). 군계 미적용 시 항상 0.</summary>
+        public int WaterDepthAt(Int3 cell)
+        {
+            if (_biomes == null)
+            {
+                return 0;
+            }
+
+            Int3 point = Contains(cell) ? ProjectToSurface(cell) : ClampToWorld(cell);
+            return WaterDepthAtSurface(point);
+        }
+
+        /// <summary>원본 칸이 호수의 이어진 수면 위인가.</summary>
+        public bool IsWaterAt(Int3 cell)
+        {
+            return WaterDepthAt(cell) > 0;
+        }
+
+        /// <summary>원본 칸이 호수 수면 바로 바깥의 물가(기슭) 띠인가.</summary>
+        public bool IsShoreAt(Int3 cell)
+        {
+            if (_biomes == null)
+            {
+                return false;
+            }
+
+            Int3 point = Contains(cell) ? ProjectToSurface(cell) : ClampToWorld(cell);
+            double radial = LakeRadialNormalized(point, out bool isLakeSlot);
+            return isLakeSlot && radial >= 1.0 && radial < 1.14;
+        }
+
+        private int WaterDepthAtSurface(Int3 point)
+        {
+            double radial = LakeRadialNormalized(point, out bool isLakeSlot);
+            if (!isLakeSlot || radial >= 1.0)
+            {
+                return 0;
+            }
+
+            return 1 + (int)Math.Floor((1.0 - radial) * 6.0);
+        }
+
+        // 호수 슬롯 안에서 수면 분지까지의 정규화 거리(1 미만 = 수면, 1.0~1.14 = 물가 기슭, 그 밖 = 주변 지형).
+        private double LakeRadialNormalized(Int3 point, out bool isLakeSlot)
+        {
+            isLakeSlot = false;
+            if (_biomes == null)
+            {
+                return 2.0;
+            }
+
+            int sx = Math.Min(point.X / SlotSize, CubePlacement.AxisLength - 1);
+            int sy = Math.Min(point.Y / SlotSize, CubePlacement.AxisLength - 1);
+            int sz = Math.Min(point.Z / SlotSize, CubePlacement.AxisLength - 1);
+            int slotId = CubePlacement.IdOf(new Int3(sx, sy, sz));
+            if (slotId == CubePlacement.CoreSlotId || _biomes.OfSlot(slotId) != BiomeKind.Lake)
+            {
+                return 2.0;
+            }
+
+            int face = SurfaceFaceOf(point);
+            if (face < 0)
+            {
+                return 2.0;
+            }
+
+            isLakeSlot = true;
+            int along = face / 2;
+            int uAxis = along == 0 ? 1 : along == 1 ? 2 : 0;
+            int vAxis = along == 0 ? 2 : along == 1 ? 0 : 1;
+            double localU = (Coordinate(point, uAxis) % SlotSize) / (double)SlotSize;
+            double localV = (Coordinate(point, vAxis) % SlotSize) / (double)SlotSize;
+
+            // 시드와 슬롯별로 호수 중심·크기·타원 비율을 다르게 정한다.
+            double offsetU = (Lattice(SaltLakeCenter, slotId, face, 0) / (double)NoiseMax - 0.5) * 0.24;
+            double offsetV = (Lattice(SaltLakeCenter, slotId, face, 1) / (double)NoiseMax - 0.5) * 0.24;
+            double baseRadius = 0.25 + ((Lattice(SaltLakeCenter, slotId, face, 2) / (double)NoiseMax) * 0.09);
+            double aspect = 0.78 + ((Lattice(SaltLakeCenter, slotId, face, 3) / (double)NoiseMax) * 0.44);
+
+            double du = (localU - (0.5 + offsetU)) / (baseRadius * aspect);
+            double dv = (localV - (0.5 + offsetV)) / (baseRadius / aspect);
+            double dist = Math.Sqrt((du * du) + (dv * dv));
+
+            // 2옥타브 노이즈로 만·곶이 있는 자연스러운 물가 윤곽을 만든다.
+            int warpPeriodA = Math.Max(16, _featureScale * 2 / 3);
+            int warpPeriodB = Math.Max(10, _featureScale / 3);
+            double warp = (Signed(SaltLakeWarpA, warpPeriodA, point) * 0.26)
+                + (Signed(SaltLakeWarpB, warpPeriodB, point) * 0.14);
+            double radial = dist + warp;
+
+            // 슬롯 가장자리(외곽 10%)에서는 수면이 경계를 끊지 않도록 안전하게 바깥으로 밀어낸다.
+            double edgeDist = Math.Min(Math.Min(localU, 1.0 - localU), Math.Min(localV, 1.0 - localV));
+            if (edgeDist < 0.12)
+            {
+                radial += (0.12 - edgeDist) * 10.0;
+            }
+
+            return radial;
+        }
+
+        private int SurfaceFaceOf(Int3 point)
+        {
+            for (int axis = 0; axis < 3; axis++)
+            {
+                int c = Coordinate(point, axis);
+                if (c == 0)
+                {
+                    return axis * 2;
+                }
+
+                if (c == WorldSize - 1)
+                {
+                    return (axis * 2) + 1;
+                }
+            }
+
+            return -1;
+        }
+
+        // 슬롯 경계를 모르는 큰 형태(능선·골짜기·언덕)에 슬롯의 성격(완만/험함)과 군계 특성을 입힌다.
         private double ElevationOf(Int3 point)
         {
             int field = ((Noise(SaltRidge, _ridgePeriod, point) * 2) + Noise(SaltRidgeDetail, _ridgePeriod / 2, point)) / 3;
@@ -221,20 +385,199 @@ namespace CUBE.World
             double valley = Bump(field - NoiseHalf - ValleyOffset, ValleyHalfWidth);
 
             // 능선을 따라 봉우리와 안부가 번갈아 나오게 높이를 바꾼다.
-            double crest = SlotSize * RidgeHeightPercent / 100.0 * (0.75 + (0.6 * Signed(SaltMassif, _massifPeriod, point)));
-            double depth = Math.Max(3, SlotSize * ValleyDepthPercent / 100);
-            double hill = Signed(SaltHill, _hillPeriod, point) * SlotSize * HillPercent / 100.0;
+            double crest = _featureScale * RidgeHeightPercent / 100.0 * (0.75 + (0.6 * Signed(SaltMassif, _massifPeriod, point)));
+            double depth = Math.Max(3, _featureScale * ValleyDepthPercent / 100);
+            double hill = Signed(SaltHill, _hillPeriod, point) * _featureScale * HillPercent / 100.0;
 
             int weight = RuggedWeight(point);
             double rugged = (double)weight / BlendOne;
-            double gentle = (ridge * crest * GentleRidgeScale) - (valley * depth * 0.9) + (hill * 0.5);
-            if (weight == 0)
+
+            if (_biomes == null)
             {
-                return gentle;
+                double gentle = (ridge * crest * GentleRidgeScale) - (valley * depth * 0.9) + (hill * 0.5);
+                if (weight == 0)
+                {
+                    return gentle;
+                }
+
+                double rough = (ridge * crest) - (valley * depth) + hill + (Signed(SaltRugged, _cragPeriod, point) * _featureScale * CragPercent / 100.0);
+                return gentle + ((Terrace(rough, point) - gentle) * rugged);
             }
 
-            double rough = (ridge * crest) - (valley * depth) + hill + (Signed(SaltRugged, _cragPeriod, point) * SlotSize * CragPercent / 100.0);
-            return gentle + ((Terrace(rough, point) - gentle) * rugged);
+            return BlendedBiomeElevation(point, ridge * crest, valley * depth, hill, rugged);
+        }
+
+        // 군계별 고도를 슬롯 경계 띠에서 부드럽게 섞어 최초 배치에 인공 단차가 없도록 한다.
+        private double BlendedBiomeElevation(Int3 point, double ridgeRise, double valleyDrop, double hill, double rugged)
+        {
+            BlendAxis(point.X, out int x0, out int x1, out int wx);
+            BlendAxis(point.Y, out int y0, out int y1, out int wy);
+            BlendAxis(point.Z, out int z0, out int z1, out int wz);
+            if (wx == 0 && wy == 0 && wz == 0)
+            {
+                return SlotBiomeElevation(point, x0, y0, z0, ridgeRise, valleyDrop, hill, rugged);
+            }
+
+            double tx = (double)wx / BlendOne;
+            double ty = (double)wy / BlendOne;
+            double tz = (double)wz / BlendOne;
+
+            double c000 = SlotBiomeElevation(point, x0, y0, z0, ridgeRise, valleyDrop, hill, rugged);
+            double c100 = x1 == x0 ? c000 : SlotBiomeElevation(point, x1, y0, z0, ridgeRise, valleyDrop, hill, rugged);
+            double c010 = y1 == y0 ? c000 : SlotBiomeElevation(point, x0, y1, z0, ridgeRise, valleyDrop, hill, rugged);
+            double c110 = (x1 == x0 && y1 == y0) ? c000 : SlotBiomeElevation(point, x1, y1, z0, ridgeRise, valleyDrop, hill, rugged);
+
+            double near = LerpDouble(LerpDouble(c000, c100, tx), LerpDouble(c010, c110, tx), ty);
+            if (z1 == z0)
+            {
+                return near;
+            }
+
+            double c001 = SlotBiomeElevation(point, x0, y0, z1, ridgeRise, valleyDrop, hill, rugged);
+            double c101 = x1 == x0 ? c001 : SlotBiomeElevation(point, x1, y0, z1, ridgeRise, valleyDrop, hill, rugged);
+            double c011 = y1 == y0 ? c001 : SlotBiomeElevation(point, x0, y1, z1, ridgeRise, valleyDrop, hill, rugged);
+            double c111 = (x1 == x0 && y1 == y0) ? c001 : SlotBiomeElevation(point, x1, y1, z1, ridgeRise, valleyDrop, hill, rugged);
+            double far = LerpDouble(LerpDouble(c001, c101, tx), LerpDouble(c011, c111, tx), ty);
+            return LerpDouble(near, far, tz);
+        }
+
+        private double SlotBiomeElevation(Int3 point, int sx, int sy, int sz, double ridgeRise, double valleyDrop, double hill, double rugged)
+        {
+            int slotId = CubePlacement.IdOf(new Int3(sx, sy, sz));
+            BiomeKind biome = _biomes.OfSlot(slotId);
+            double slotSeedA = Lattice(SaltForestStyle, slotId, 0, 0) / (double)NoiseMax;
+            double slotSeedB = Lattice(SaltForestStyle, slotId, 1, 0) / (double)NoiseMax;
+
+            switch (biome)
+            {
+                case BiomeKind.Grass:
+                {
+                    // 초원·평야: 대체로 잔잔하고 긴 평탄 구간이 이어지며, 가끔 부드러운 낮은 언덕이 솟는다. PROVISIONAL.
+                    int patchPeriod = Math.Max(28, _featureScale * 7 / 10);
+                    int patch = Noise(SaltGrassPatch, patchPeriod, point);
+                    double mound = 0.0;
+                    if (patch > 39500)
+                    {
+                        double t = Math.Min(1.0, (patch - 39500) / 17000.0);
+                        double smooth = t * t * (3.0 - (2.0 * t));
+                        double shape = 0.72 + (0.28 * Signed(SaltGrassMound, Math.Max(18, _featureScale / 3), point));
+                        mound = smooth * 5.2 * shape;
+                    }
+
+                    double gentleRidge = ridgeRise * 0.06;
+                    return mound + gentleRidge;
+                }
+
+                case BiomeKind.Lake:
+                {
+                    // 호수: 이어진 수면과 알아보기 쉬운 물가. 시드에 따라 주변 기슭의 높낮이와 굴곡이 달라진다. PROVISIONAL.
+                    double radial = LakeRadialNormalized(point, out bool isLake);
+                    if (isLake && radial < 1.0)
+                    {
+                        return LakeWaterElevation;
+                    }
+
+                    double bankScale = 0.5 + (slotSeedA * 0.9);
+                    double bankNoise = Signed(SaltLakeBank, Math.Max(16, _featureScale / 3), point);
+                    double outside = Math.Max(0.0, radial - 1.0);
+                    double shoreRise = Math.Min(1.0, outside / 0.35);
+                    double smoothRise = shoreRise * shoreRise * (3.0 - (2.0 * shoreRise));
+                    double baseBank = (LakeWaterElevation + 1.0) + (smoothRise * (2.5 + (bankScale * 3.0) + (bankNoise * 2.5)));
+                    double extra = (ridgeRise * 0.20 * bankScale) - (valleyDrop * 0.10);
+                    return rugged > 0.0 ? baseBank + ((Terrace(baseBank + extra, point) - baseBank) * rugged * 0.55) : baseBank + (extra * 0.5);
+                }
+
+                case BiomeKind.Forest:
+                {
+                    // 숲: 완만한 언덕이 자주 나타나며, 시드/슬롯에 따라 평탄한 숲과 기복이 큰 숲이 모두 나온다. PROVISIONAL.
+                    double undulation = 0.42 + (slotSeedA * 0.88);
+                    double rollA = Signed(SaltForestHillA, Math.Max(16, _featureScale / 3), point) * 5.6 * undulation;
+                    double rollB = Signed(SaltForestHillB, Math.Max(12, _featureScale / 5), point) * 2.4 * undulation;
+                    double gentle = (ridgeRise * 0.24 * undulation) - (valleyDrop * 0.25 * undulation) + rollA + rollB;
+                    if (rugged <= 0.0)
+                    {
+                        return gentle;
+                    }
+
+                    double rough = gentle + (Signed(SaltRugged, _cragPeriod, point) * _featureScale * 0.06 * undulation);
+                    return gentle + ((Terrace(rough, point) - gentle) * rugged * 0.45);
+                }
+
+                case BiomeKind.Snow:
+                {
+                    // 설원: 둥글게 쌓인 눈 언덕과 완만한 바람 주름(외관 도감 기반). PROVISIONAL.
+                    double driftScale = 0.55 + (slotSeedA * 0.70);
+                    double drift = Signed(SaltSnowDrift, Math.Max(22, _featureScale / 2), point) * 6.0 * driftScale;
+                    double gentle = (ridgeRise * 0.36 * driftScale) - (valleyDrop * 0.30) + drift;
+                    return rugged > 0.0 ? gentle + ((Terrace(gentle + (hill * 0.6), point) - gentle) * rugged * 0.5) : gentle;
+                }
+
+                case BiomeKind.Ice:
+                {
+                    // 빙판: 넓적한 얼음판들이 낮은 각도로 겹친 평탄한 단차(외관 도감 기반). PROVISIONAL.
+                    double raw = (Signed(SaltIcePlate, Math.Max(26, _featureScale * 3 / 5), point) * 5.5) + (ridgeRise * 0.16);
+                    double step = 3.0;
+                    double level = Math.Floor(raw / step);
+                    double frac = (raw / step) - level;
+                    double edge = Math.Max(0.0, Math.Min(1.0, (frac - 0.72) / 0.28));
+                    double shelf = (level + edge) * step;
+                    return shelf + ((slotSeedB - 0.5) * 1.5);
+                }
+
+                case BiomeKind.Volcano:
+                {
+                    // 화산: 굵은 용암 주름, 깊은 홈과 각진 현무암 선반(외관 도감 기반). PROVISIONAL.
+                    double intensity = 0.80 + (slotSeedA * 0.50);
+                    double rough = (ridgeRise * 0.95 * intensity) - (valleyDrop * 1.05 * intensity)
+                        + (hill * 1.1)
+                        + (Signed(SaltRugged, _cragPeriod, point) * _featureScale * CragPercent / 100.0 * intensity);
+                    return Terrace(rough, point);
+                }
+
+                case BiomeKind.Desert:
+                {
+                    // 사막: 바람 방향을 따라 엇갈리는 긴 사구(외관 도감 기반). PROVISIONAL.
+                    double angle = slotSeedA * Math.PI;
+                    double cos = Math.Cos(angle);
+                    double sin = Math.Sin(angle);
+                    double along = (point.X * cos) + (point.Z * sin) + (point.Y * 0.35);
+                    double period = 28.0 + (slotSeedB * 14.0);
+                    double phase = (along / period) + (Signed(SaltDesertWind, Math.Max(24, _featureScale / 2), point) * 0.45);
+                    double frac = phase - Math.Floor(phase);
+                    // 긴 바람받이 면(0..0.72)과 짧은 미끄럼면(0.72..1.0)
+                    double dune = frac < 0.72 ? frac / 0.72 : (1.0 - frac) / 0.28;
+                    double height = (dune - 0.45) * (4.8 + (slotSeedB * 2.8));
+                    return height + (ridgeRise * 0.20) - (valleyDrop * 0.15);
+                }
+
+                case BiomeKind.Crystal:
+                {
+                    // 수정 지대: 넓은 돌바닥 사이로 광맥을 따라 솟는 뾰족한 결정 능선(외관 도감 기반). PROVISIONAL.
+                    int vein = Noise(SaltCrystalVein, Math.Max(22, _featureScale * 2 / 5), point);
+                    double spike = Bump(vein - NoiseHalf, 5200) * (7.5 + (slotSeedA * 5.0));
+                    double floor = Signed(SaltHill, _hillPeriod, point) * 1.4;
+                    return floor + spike + (ridgeRise * 0.25);
+                }
+
+                case BiomeKind.Mushroom:
+                {
+                    // 버섯 숲: 넓은 갓처럼 겹치는 완만한 단구 선반과 오목한 바닥(외관 도감 기반). PROVISIONAL.
+                    double raw = (Signed(SaltMushroomShelf, Math.Max(24, _featureScale / 2), point) * 6.5) + (hill * 0.5) + (ridgeRise * 0.22);
+                    double step = 3.5;
+                    double level = Math.Floor(raw / step);
+                    double frac = (raw / step) - level;
+                    double ramp = Math.Max(0.0, Math.Min(1.0, (frac - 0.42) / 0.22));
+                    return (level + ramp) * step;
+                }
+
+                default:
+                    return (ridgeRise * GentleRidgeScale) - (valleyDrop * 0.9) + (hill * 0.5);
+            }
+        }
+
+        private static double LerpDouble(double a, double b, double t)
+        {
+            return a + ((b - a) * t);
         }
 
         // 빈터 안에서는 가운데 높이와 비슷한 기복을 평평하게 누른다. 차이가 큰 능선·골짜기는 남는다.
@@ -247,7 +590,7 @@ namespace CUBE.World
             }
 
             double floor = Math.Round(ElevationOf(center));
-            double limit = SlotSize * ArenaSquashPercent / 100.0;
+            double limit = _featureScale * ArenaSquashPercent / 100.0;
             double difference = elevation - floor;
             double size = Math.Abs(difference);
             double kept = Math.Max(0.0, size - limit);
@@ -259,7 +602,7 @@ namespace CUBE.World
         private double ArenaWeight(Int3 point, out Int3 center)
         {
             center = point;
-            int cell = SlotSize / ArenasPerSlot;
+            int cell = _featureScale / ArenasPerSlot;
             if (cell < 8)
             {
                 return 0.0;
@@ -295,7 +638,7 @@ namespace CUBE.World
         // 평평한 단과 그 사이의 좁은 오르막(절벽). 비탈 구역에서는 원래 경사를 남겨 길이 된다.
         private double Terrace(double elevation, Int3 point)
         {
-            double step = Math.Max(3, SlotSize * TerracePercent / 100);
+            double step = Math.Max(3, _featureScale * TerracePercent / 100);
             double level = Math.Floor(elevation / step);
             double rise = Math.Max(0.0, Math.Min(1.0, ((elevation / step) - level - 0.38) / 0.24));
             double terraced = (level + rise) * step;
@@ -317,7 +660,7 @@ namespace CUBE.World
 
         private int RaiseEverest(Int3 point, int surface)
         {
-            double radius = SlotSize * EverestRadiusPercent / 100.0;
+            double radius = _featureScale * EverestRadiusPercent / 100.0;
             double dx = point.X - _everestPeak.X;
             double dy = point.Y - _everestPeak.Y;
             double dz = point.Z - _everestPeak.Z;
@@ -329,7 +672,7 @@ namespace CUBE.World
 
             // 꼭대기에서 1, 가장자리에서 0. 능선 노이즈는 꼭대기에서 사라져 높이가 정확히 유지된다.
             double t = 1.0 - (distance / radius);
-            double f = (t * Math.Sqrt(t)) + (0.3 * t * (1.0 - t) * Signed(SaltPeakCrag, Math.Max(4, SlotSize / 10), point));
+            double f = (t * Math.Sqrt(t)) + (0.3 * t * (1.0 - t) * Signed(SaltPeakCrag, Math.Max(4, _featureScale / 10), point));
             f = Math.Max(0.0, Math.Min(1.0, f));
             return surface + (int)Math.Round((-EverestHeight - surface) * f);
         }
@@ -438,7 +781,7 @@ namespace CUBE.World
 
         private void BlendAxis(int coordinate, out int lower, out int upper, out int weight)
         {
-            int band = Math.Max(1, SlotSize / BlendDivisor);
+            int band = Math.Max(1, _featureScale / BlendDivisor);
             for (int border = 1; border < CubePlacement.AxisLength; border++)
             {
                 int offset = (2 * coordinate) + 1 - (2 * border * SlotSize);
@@ -583,7 +926,7 @@ namespace CUBE.World
         }
 
         /// <summary>한 슬롯의 최대 산 높이(에베레스트)가 상자 밖으로 솟는 칸 수.</summary>
-        public int EverestHeight => Math.Max(2, SlotSize * EverestHeightPercent / 100);
+        public int EverestHeight => Math.Max(2, _featureScale * EverestHeightPercent / 100);
 
         /// <summary>상자 밖으로 솟은 칸을 확인해야 하는 최대 거리(칸).</summary>
         public int MaxProtrusion => EverestHeight + 1;
@@ -613,14 +956,42 @@ namespace CUBE.World
             if (_faceRise[index] < 0)
             {
                 int rise = 0;
-                for (int u = i * SlotSize; u < (i + 1) * SlotSize; u++)
+                int step = Math.Max(1, SlotSize / SlotScale.BaselineSlotCells);
+                int bestU = i * SlotSize;
+                int bestV = j * SlotSize;
+                for (int u = i * SlotSize; u < (i + 1) * SlotSize; u += step)
                 {
-                    for (int v = j * SlotSize; v < (j + 1) * SlotSize; v++)
+                    for (int v = j * SlotSize; v < (j + 1) * SlotSize; v += step)
                     {
                         Int3 point = FacePoint(face, u, v);
                         if (DepthOf(point) == 0)
                         {
-                            rise = Math.Max(rise, -ReliefAt(point));
+                            int candidate = -ReliefAt(point);
+                            if (candidate > rise)
+                            {
+                                rise = candidate;
+                                bestU = u;
+                                bestV = v;
+                            }
+                        }
+                    }
+                }
+
+                if (step > 1 && rise > 0)
+                {
+                    int minU = Math.Max(i * SlotSize, bestU - step);
+                    int maxU = Math.Min(((i + 1) * SlotSize) - 1, bestU + step);
+                    int minV = Math.Max(j * SlotSize, bestV - step);
+                    int maxV = Math.Min(((j + 1) * SlotSize) - 1, bestV + step);
+                    for (int u = minU; u <= maxU; u++)
+                    {
+                        for (int v = minV; v <= maxV; v++)
+                        {
+                            Int3 point = FacePoint(face, u, v);
+                            if (DepthOf(point) == 0)
+                            {
+                                rise = Math.Max(rise, -ReliefAt(point));
+                            }
                         }
                     }
                 }

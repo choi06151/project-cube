@@ -15,6 +15,8 @@ internal static class Program
         int slot = 16;
         int scale = 8;
         bool cut = false;
+        bool useBiomes = false;
+        bool topDown = false;
         string output = "terrain-preview.png";
         string rotate = string.Empty;
         for (int i = 0; i < args.Length; i++)
@@ -26,6 +28,8 @@ internal static class Program
                 case "--scale": scale = int.Parse(args[++i]); break;
                 case "--out": output = args[++i]; break;
                 case "--cut": cut = true; break;
+                case "--biomes": useBiomes = true; break;
+                case "--top": topDown = true; break;
                 case "--rotate": rotate = args[++i]; break;
                 default:
                     Console.Error.WriteLine($"알 수 없는 옵션: {args[i]}");
@@ -33,12 +37,18 @@ internal static class Program
             }
         }
 
-        var field = new TerrainField(seed, slot);
+        BiomeMap biomes = useBiomes ? BiomeMap.ForSeed(seed) : null;
+        var field = new TerrainField(seed, slot, biomes);
         CubePlacement placement = CubePlacement.CreateInitial();
         foreach (string move in rotate.Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             string[] part = move.Split(',');
             placement = placement.RotateLayer(Enum.Parse<Axis>(part[0]), int.Parse(part[1]), int.Parse(part[2]));
+        }
+
+        if (topDown)
+        {
+            return RenderTopDown(field, biomes, placement, seed, output);
         }
 
         int size = field.WorldSize;
@@ -115,6 +125,92 @@ internal static class Program
 
         File.WriteAllBytes(output, EncodePng(pixels, width, height));
         Console.WriteLine($"seed={seed} slot={slot} cut={cut} rotate=[{rotate}] -> {Path.GetFullPath(output)} ({width}x{height})");
+        return 0;
+    }
+
+    // 윗면(+Y) 탑다운 지형·군계·수면·숲 식생 미리보기(396칸 슬롯 3×3 전체를 594×594로 축소 표시).
+    private static int RenderTopDown(TerrainField field, BiomeMap biomes, CubePlacement placement, int seed, string output)
+    {
+        int size = field.WorldSize;
+        int step = Math.Max(1, size / 594);
+        int img = size / step;
+        var pixels = new byte[img * img * 3];
+        var scatter = new DetailScatter(seed);
+
+        for (int pz = 0; pz < img; pz++)
+        {
+            int z = pz * step;
+            for (int px = 0; px < img; px++)
+            {
+                int x = px * step;
+                var worldCell = new Int3(x, size - 1, z);
+                Int3 source = SlotCellMapper.WorldCellToSourceCell(placement, worldCell, field.SlotSize);
+                int elev = field.ElevationAt(source);
+                int elevX = x + step < size ? field.ElevationAt(SlotCellMapper.WorldCellToSourceCell(placement, new Int3(x + step, size - 1, z), field.SlotSize)) : elev;
+                int elevZ = z + step < size ? field.ElevationAt(SlotCellMapper.WorldCellToSourceCell(placement, new Int3(x, size - 1, z + step), field.SlotSize)) : elev;
+                double shade = Math.Max(0.65, Math.Min(1.25, 0.96 + ((elev - elevX) * 0.08) + ((elev - elevZ) * 0.06) + (elev * 0.012)));
+
+                int sx = Math.Min(source.X / field.SlotSize, 2);
+                int sy = Math.Min(source.Y / field.SlotSize, 2);
+                int sz = Math.Min(source.Z / field.SlotSize, 2);
+                BiomeKind biome = biomes != null ? biomes.OfSlot(CubePlacement.IdOf(new Int3(sx, sy, sz))) : BiomeKind.Grass;
+
+                (double R, double G, double B) col;
+                int water = field.WaterDepthAt(source);
+                if (water > 0)
+                {
+                    col = water <= 2 ? (0.42, 0.80, 0.84) : (0.20, 0.48, 0.66);
+                    shade = 1.0;
+                }
+                else if (field.IsShoreAt(source))
+                {
+                    col = (0.80, 0.76, 0.60);
+                }
+                else
+                {
+                    col = biome switch
+                    {
+                        BiomeKind.Forest => (0.28, 0.56, 0.34),
+                        BiomeKind.Snow => (0.88, 0.92, 0.98),
+                        BiomeKind.Ice => (0.56, 0.85, 0.96),
+                        BiomeKind.Volcano => (0.38, 0.25, 0.24),
+                        BiomeKind.Lake => (0.44, 0.68, 0.52),
+                        BiomeKind.Desert => (0.90, 0.74, 0.50),
+                        BiomeKind.Crystal => (0.68, 0.54, 0.92),
+                        BiomeKind.Mushroom => (0.66, 0.44, 0.66),
+                        _ => (0.56, 0.80, 0.46),
+                    };
+
+                    // 숲 나무 군락·공터 가시화(원본 좌표 격자 6칸마다 나무 점 표시).
+                    if (biome == BiomeKind.Forest && (x % 6) < step && (z % 6) < step && scatter.TreeAt(source, biome) != TreeKind.None)
+                    {
+                        col = (0.14, 0.34, 0.18);
+                        shade = 1.0;
+                    }
+                }
+
+                // 슬롯 경계선 희미하게 표시
+                bool onSeam = (x > 0 && x % field.SlotSize < step) || (z > 0 && z % field.SlotSize < step);
+                if (onSeam)
+                {
+                    col = (col.R * 0.75 + 0.25, col.G * 0.75 + 0.25, col.B * 0.75 + 0.25);
+                }
+
+                int idx = ((pz * img) + px) * 3;
+                pixels[idx] = (byte)Math.Min(255, Math.Max(0, col.R * shade * 255));
+                pixels[idx + 1] = (byte)Math.Min(255, Math.Max(0, col.G * shade * 255));
+                pixels[idx + 2] = (byte)Math.Min(255, Math.Max(0, col.B * shade * 255));
+            }
+        }
+
+        string directory = Path.GetDirectoryName(Path.GetFullPath(output));
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        File.WriteAllBytes(output, EncodePng(pixels, img, img));
+        Console.WriteLine($"topdown seed={seed} slot={field.SlotSize} -> {Path.GetFullPath(output)} ({img}x{img})");
         return 0;
     }
 

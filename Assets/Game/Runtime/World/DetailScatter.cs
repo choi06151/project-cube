@@ -52,6 +52,14 @@ namespace CUBE.World
         private const int SaltTreeKind = 104;
         private const int SaltDecoration = 105;
         private const int SaltCluster = 106;
+        private const int SaltForestClearing = 107;
+        private const int SaltForestGrove = 108;
+
+        // PROVISIONAL(확정 아님): 숲 공터·군락 주기(원본 칸)와 확률(%).
+        private const int ForestClearingPeriod = 36;
+        private const int ForestGrovePeriod = 16;
+        private const int ForestClearingThreshold = 340; // 0..999 중 하위 약 22% 부근이 공터
+        private const int ForestGroveThreshold = 520;    // 상위 군락은 밀집 배치
 
         // PROVISIONAL(확정 아님): 장식 무리. 패치(한 변 ClusterPatch 칸) 중 ClusterPercent% 에만 장식이 3.3배로 몰리고 나머지는 0.3배다.
         private const int ClusterPatch = 7;
@@ -123,6 +131,86 @@ namespace CUBE.World
         public int DecorationChancePermille(Biome biome, Decoration kind)
         {
             return kind == Decoration.None ? 0 : DecorationPermille[(int)biome][(int)kind - 1];
+        }
+
+        /// <summary>숲 군계에서 간헐적인 공터 구역인가(원본 좌표 기반 → 회전 시 함께 이동). PROVISIONAL.</summary>
+        public bool IsForestClearing(Int3 source)
+        {
+            return SmoothNoise1000(source, ForestClearingPeriod, SaltForestClearing) < ForestClearingThreshold;
+        }
+
+        /// <summary>실제 9군계(<see cref="BiomeKind"/>) 기준 나무 배치. 숲은 군락을 이루며 공터를 남기고, 초원은 드물게 배치한다. PROVISIONAL.</summary>
+        public TreeKind TreeAt(Int3 source, BiomeKind slotBiome)
+        {
+            int chance;
+            switch (slotBiome)
+            {
+                case BiomeKind.Forest:
+                    if (IsForestClearing(source))
+                    {
+                        return TreeKind.None;
+                    }
+
+                    bool inGrove = SmoothNoise1000(source, ForestGrovePeriod, SaltForestGrove) >= ForestGroveThreshold;
+                    chance = inGrove ? 84 : 36;
+                    break;
+                case BiomeKind.Grass:
+                    chance = 5;
+                    break;
+                case BiomeKind.Lake:
+                    chance = 7;
+                    break;
+                case BiomeKind.Snow:
+                    chance = 9;
+                    break;
+                default:
+                    return TreeKind.None;
+            }
+
+            if (Hash(source.X, source.Y, source.Z, SaltTree) % 100 >= chance)
+            {
+                return TreeKind.None;
+            }
+
+            int roll = Hash(source.X, source.Y, source.Z, SaltTreeKind) % 100;
+            return slotBiome switch
+            {
+                BiomeKind.Forest => roll < 45 ? TreeKind.Pine : roll < 80 ? TreeKind.Round : TreeKind.Tall,
+                BiomeKind.Snow => TreeKind.Pine,
+                BiomeKind.Lake => roll < 65 ? TreeKind.Round : TreeKind.Pine,
+                _ => roll < 70 ? TreeKind.Round : TreeKind.Tall,
+            };
+        }
+
+        // 0..999 부드러운 3D 값 노이즈(공터·나무 군락 밀도용).
+        private int SmoothNoise1000(Int3 source, int period, int salt)
+        {
+            int gx = FloorDiv(source.X, period);
+            int gy = FloorDiv(source.Y, period);
+            int gz = FloorDiv(source.Z, period);
+            double tx = (source.X - (gx * period)) / (double)period;
+            double ty = (source.Y - (gy * period)) / (double)period;
+            double tz = (source.Z - (gz * period)) / (double)period;
+            double sx = tx * tx * (3.0 - (2.0 * tx));
+            double sy = ty * ty * (3.0 - (2.0 * ty));
+            double sz = tz * tz * (3.0 - (2.0 * tz));
+
+            double c000 = Hash(gx, gy, gz, salt) % 1000;
+            double c100 = Hash(gx + 1, gy, gz, salt) % 1000;
+            double c010 = Hash(gx, gy + 1, gz, salt) % 1000;
+            double c110 = Hash(gx + 1, gy + 1, gz, salt) % 1000;
+            double c001 = Hash(gx, gy, gz + 1, salt) % 1000;
+            double c101 = Hash(gx + 1, gy, gz + 1, salt) % 1000;
+            double c011 = Hash(gx, gy + 1, gz + 1, salt) % 1000;
+            double c111 = Hash(gx + 1, gy + 1, gz + 1, salt) % 1000;
+
+            double x00 = c000 + ((c100 - c000) * sx);
+            double x10 = c010 + ((c110 - c010) * sx);
+            double x01 = c001 + ((c101 - c001) * sx);
+            double x11 = c011 + ((c111 - c011) * sx);
+            double y0 = x00 + ((x10 - x00) * sy);
+            double y1 = x01 + ((x11 - x01) * sy);
+            return (int)Math.Round(y0 + ((y1 - y0) * sz));
         }
 
         /// <summary>나무 자리 후보 열(<paramref name="source"/>)에 서는 나무 종류. 안 서면 None.</summary>
