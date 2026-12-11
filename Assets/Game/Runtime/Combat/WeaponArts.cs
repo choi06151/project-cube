@@ -7,7 +7,7 @@ namespace CUBE.Combat
     /// 주무기 54종의 고유 공격 계산(docs/design/군계별-주무기-개편안.md). 근접은 <c>WeaponArts.Melee.cs</c>, 투척은 <c>WeaponArts.Shots.cs</c>.
     /// 엔진 타입 없이 <see cref="IWeaponField"/> 만 보고, 남긴 구역은 <see cref="Zones"/> 로 화면에 알린다.
     /// </summary>
-    public sealed partial class WeaponArts
+    public sealed partial class WeaponArts : FieldArts
     {
         // PROVISIONAL(확정 아님): 아래 시간·거리·비율은 모두 시험값이다.
         private const float PlantedSeconds = 8f;
@@ -16,23 +16,12 @@ namespace CUBE.Combat
         private const float ThreadGatherHalfGap = 0.5f;
         private const float ShortStaggerSeconds = 0.6f;
 
-        // 한 걸음 사이에 땅이 이만큼 솟으면 벽, 꺼지면 턱이다.
-        private const float WallRise = 0.75f;
-        private const float PushStep = 0.2f;
-
-        private readonly IWeaponField _field;
-        private readonly List<WeaponZone> _zones = new();
-        private readonly List<(float Time, Action Run)> _pending = new();
         private readonly Dictionary<PlayerProjectile, WeaponZone> _followers = new();
-        private float _time;
 
         public WeaponArts(IWeaponField field)
+            : base(field)
         {
-            _field = field ?? throw new ArgumentNullException(nameof(field));
         }
-
-        /// <summary>지금 땅·적에게 남아 있는 것. 화면이 읽어 그린다.</summary>
-        public IReadOnlyList<WeaponZone> Zones => _zones;
 
         /// <summary>무기 자체가 뚫고 지나가는 적 수.</summary>
         public static int InnatePierces(Weapon weapon)
@@ -52,51 +41,6 @@ namespace CUBE.Combat
             return weapon.EffectKind == WeaponEffectKind.MirrorReflect || weapon.EffectKind == WeaponEffectKind.FinSweepThrust;
         }
 
-        /// <summary>남은 시간을 줄이고, 예약된 타격과 구역 효과를 진행한다.</summary>
-        public void Tick(float deltaTime, CombatVector owner)
-        {
-            _time += deltaTime;
-            for (int i = 0; i < _pending.Count; i++)
-            {
-                if (_pending[i].Time > _time)
-                {
-                    continue;
-                }
-
-                Action run = _pending[i].Run;
-                _pending.RemoveAt(i--);
-                run();
-            }
-
-            for (int i = _zones.Count - 1; i >= 0; i--)
-            {
-                WeaponZone zone = _zones[i];
-                zone.Remaining -= deltaTime;
-                if (zone.Remaining <= 0f || !TickZone(zone, owner))
-                {
-                    _zones.Remove(zone);
-                }
-            }
-        }
-
-        /// <summary>그 자리의 적이 플레이어 대신 바라볼 미끼. 없으면 null.</summary>
-        public CombatVector? LureFor(CombatVector position)
-        {
-            CombatVector? best = null;
-            float bestDistance = float.MaxValue;
-            for (int i = 0; i < _zones.Count; i++)
-            {
-                float distance = (_zones[i].Position - position).Length;
-                if (_zones[i].LureRadius > 0f && distance <= _zones[i].LureRadius && distance < bestDistance)
-                {
-                    best = _zones[i].Position;
-                    bestDistance = distance;
-                }
-            }
-
-            return best;
-        }
-
         /// <summary>무기가 손을 떠나 땅에 꽂혀 있는가(다음 공격이 거두기가 된다).</summary>
         public bool IsPlanted(Weapon weapon) => Planted(weapon) != null;
 
@@ -108,11 +52,10 @@ namespace CUBE.Combat
                 && !IsVisualOnly(zone.Kind));
         }
 
-        /// <summary>새 판·장소 이동: 남은 것을 모두 지운다.</summary>
-        public void Clear()
+        /// <inheritdoc/>
+        public override void Clear()
         {
-            _zones.Clear();
-            _pending.Clear();
+            base.Clear();
             _followers.Clear();
         }
 
@@ -122,7 +65,7 @@ namespace CUBE.Combat
         }
 
         // 구역의 매 프레임 효과. false 면 시간이 남아도 사라진다.
-        private bool TickZone(WeaponZone zone, CombatVector owner)
+        protected override bool TickZone(WeaponZone zone, CombatVector owner)
         {
             switch (zone.Kind)
             {
@@ -205,127 +148,11 @@ namespace CUBE.Combat
 
         // ── 공용 도구 ──
 
-        private WeaponZone AddZone(WeaponZoneKind kind, Weapon weapon, CombatVector position, float radius, float duration)
-        {
-            var zone = new WeaponZone(kind, weapon, position, radius, duration);
-            _zones.Add(zone);
-            return zone;
-        }
-
         private WeaponZone Planted(Weapon weapon)
         {
             return _zones.Find(zone => zone.Weapon == weapon
                 && (zone.Kind == WeaponZoneKind.Blizzard || zone.Kind == WeaponZoneKind.Anchor
                     || zone.Kind == WeaponZoneKind.EmberPool || zone.Kind == WeaponZoneKind.Lantern));
-        }
-
-        private WeaponZone Find(WeaponZoneKind kind) => _zones.Find(zone => zone.Kind == kind);
-
-        private void After(float seconds, Action run) => _pending.Add((_time + seconds, run));
-
-        private bool TryFind(int targetId, out WeaponTarget found)
-        {
-            foreach (WeaponTarget target in _field.Targets)
-            {
-                if (target.Id == targetId && !target.Brain.Health.IsDead)
-                {
-                    found = target;
-                    return true;
-                }
-            }
-
-            found = default;
-            return false;
-        }
-
-        private List<WeaponTarget> Where(Predicate<WeaponTarget> match)
-        {
-            var found = new List<WeaponTarget>();
-            foreach (WeaponTarget target in _field.Targets)
-            {
-                if (!target.Brain.Health.IsDead && match(target))
-                {
-                    found.Add(target);
-                }
-            }
-
-            return found;
-        }
-
-        private List<WeaponTarget> Around(CombatVector center, float radius)
-        {
-            return Where(target => (target.Brain.Position - center).Length <= radius + target.Radius);
-        }
-
-        private List<WeaponTarget> Along(CombatVector from, CombatVector to, float halfWidth)
-        {
-            return Where(target => CombatVector.DistanceToSegment(target.Brain.Position, from, to) <= halfWidth + target.Radius);
-        }
-
-        private bool IsWallBetween(CombatVector from, CombatVector to) => _field.HeightAt(to) - _field.HeightAt(from) > WallRise;
-
-        private bool IsLedgeBetween(CombatVector from, CombatVector to) => _field.HeightAt(from) - _field.HeightAt(to) > WallRise;
-
-        // 한 걸음씩 나아가 본다. 벽이나 턱이 사이에 있으면 파문이 건너지 못한다.
-        private bool IsConnected(CombatVector from, CombatVector to)
-        {
-            CombatVector delta = to - from;
-            int steps = 1 + (int)(delta.Length / PushStep);
-            CombatVector previous = from;
-            for (int i = 1; i <= steps; i++)
-            {
-                CombatVector next = from + (delta * (i / (float)steps));
-                if (IsWallBetween(previous, next) || IsLedgeBetween(previous, next))
-                {
-                    return false;
-                }
-
-                previous = next;
-            }
-
-            return true;
-        }
-
-        // 적을 민다. 벽 앞에서 멈췄으면 true.
-        private bool Push(WeaponTarget target, CombatVector offset)
-        {
-            CombatVector start = target.Brain.Position;
-            CombatVector direction = offset.Normalized;
-            int steps = Math.Max(1, (int)Math.Ceiling(offset.Length / PushStep));
-            CombatVector reached = start;
-            bool blocked = false;
-            for (int i = 1; i <= steps; i++)
-            {
-                CombatVector next = start + (offset * (i / (float)steps));
-
-                // 몸 반지름만큼 앞을 봐야 벽 속에 반쯤 파묻히지 않는다.
-                if (IsWallBetween(reached, next + (direction * target.Radius)))
-                {
-                    blocked = true;
-                    break;
-                }
-
-                reached = next;
-            }
-
-            target.Brain.ApplyPush(reached - start);
-            return blocked;
-        }
-
-        private static CombatVector Away(WeaponTarget target, CombatVector origin, CombatVector fallback)
-        {
-            CombatVector away = (target.Brain.Position - origin).Normalized;
-            return away.Length > 0.01f ? away : fallback;
-        }
-
-        private static CombatVector LeftOf(CombatVector direction) => new(-direction.Z, direction.X);
-
-        private static CombatVector Rotate(CombatVector direction, float degrees)
-        {
-            double radians = degrees * Math.PI / 180.0;
-            float cos = (float)Math.Cos(radians);
-            float sin = (float)Math.Sin(radians);
-            return new CombatVector((direction.X * cos) - (direction.Z * sin), (direction.X * sin) + (direction.Z * cos));
         }
 
         // 한 점에서 파편을 낸다. 각도는 정면 기준이고, ignored 는 방금 맞아 다시 맞지 않을 적이다.

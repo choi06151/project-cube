@@ -1,0 +1,6 @@
+
+ranged, pillar between: shots=3 playerHits=0 enemyInsideBlock=0/2348
+ranged, walls off: shots=3 playerHits=3 enemyInsideBlock=875/2980
+walls on while standing there: (8.4,0.0,5.6) blockHeight=0 
+player on 1.5 ledge: playerY=1.5 shots=0 playerHits=2 enemyInsideBlock=0/4814
+normal fight standing at start: shots=0 playerHits=3 enemyInsideBlock=0/13508

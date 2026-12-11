@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CUBE.Combat;
 using CUBE.World;
 using CUBE.WorldSelect;
 using UnityEngine;
@@ -20,6 +21,9 @@ namespace CUBE.Art
         // 시안 v3 탐험 지형과 같은 값(DioramaPreviewController.BuildMeadowV3Override). PROVISIONAL(확정 아님).
         private const float PatchStrength = 0.55f;
 
+        // PROVISIONAL(확정 아님): 블록 윗면 테두리 세기.
+        private const float BlockLipStrength = 0.75f;
+
         private readonly Transform _host;
         private readonly Renderer _floor;
         private readonly MeadowV3Rig _rig;
@@ -27,6 +31,10 @@ namespace CUBE.Art
         private readonly List<UnityEngine.Object> _owned = new();
 
         private Camera _mainCamera;
+        private Material _topMaterial;
+        private Material _sideMaterial;
+        private GameObject _blocks;
+        private float _floorTop;
         private Camera _blitCamera;
         private Transform _blitQuad;
         private Material _quadMaterial;
@@ -70,10 +78,33 @@ namespace CUBE.Art
         }
 
         /// <summary>한 프레임: 스프라이트 조명·접지 그림자와 초점선을 갱신한다.</summary>
-        public void Tick(Camera camera, Vector3 focus)
+        /// <param name="cutout">플레이어를 가리는 벽을 망점으로 비울지.</param>
+        public void Tick(Camera camera, Vector3 focus, bool cutout)
         {
-            _hero.Tick(camera, Vector3.up, cutoutOn: false);
+            _hero.Tick(camera, Vector3.up, cutout);
             _rig.Tick(camera, Vector3.right, Vector3.forward, focus);
+        }
+
+        /// <summary>벽·기둥·턱을 바닥과 같은 초원 재질의 블록으로 만든다. <see cref="Enable"/> 뒤에 부른다.</summary>
+        public void BuildBlocks(ArenaBlocks blocks)
+        {
+            _blocks = new GameObject("ArenaBlocks");
+            _blocks.transform.SetParent(_host, false);
+            _blocks.AddComponent<MeshFilter>().sharedMesh = Own(ArenaBlockMesh.Build(blocks, _floorTop));
+
+            // 윗면과 바닥이 같은 풀이라 위에서 보면 이어져 보인다. 블록 윗면만 낭떠러지 쪽에 어두운 테두리를 둔다.
+            Material top = Own(new Material(_topMaterial));
+            top.SetFloat("_LipStrength", BlockLipStrength);
+            _blocks.AddComponent<MeshRenderer>().sharedMaterials = new[] { top, _sideMaterial };
+        }
+
+        /// <summary>블록을 보이거나 숨긴다.</summary>
+        public void ShowBlocks(bool on)
+        {
+            if (_blocks != null)
+            {
+                _blocks.SetActive(on);
+            }
         }
 
         /// <summary>화면 크기가 바뀌면 텍스처를 다시 만든다. LateUpdate 에서 부른다.</summary>
@@ -127,6 +158,9 @@ namespace CUBE.Art
             top.SetFloat("_PatchStrength", PatchStrength);
             Material side = FloorMaterial(shader, GraytailMeadowTextures.Dirt(look), look, bounds.max.y);
             side.SetTextureScale("_BaseMap", new Vector2(0.5f, 0.5f));
+            _topMaterial = top;
+            _sideMaterial = side;
+            _floorTop = bounds.max.y;
 
             var floor = new GameObject("ArenaGround");
             floor.transform.SetParent(_host, false);

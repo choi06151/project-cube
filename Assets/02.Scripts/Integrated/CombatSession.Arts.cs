@@ -8,8 +8,9 @@ namespace CUBE.Integrated
     /// <summary>
     /// <see cref="CombatSession"/> 과 주무기 고유 공격(<see cref="WeaponArts"/>)의 이음매.
     /// 고유 공격은 여기서 적 목록·땅 높이를 읽고, 피해·아이템 보너스·마모·기록은 모두 이쪽을 거친다.
+    /// 누적 아이템의 반응은 <c>CombatSession.Items.cs</c> 에 있다.
     /// </summary>
-    internal sealed partial class CombatSession : IWeaponField
+    internal sealed partial class CombatSession : IItemField
     {
         private const int ReflectedDamage = 2;
         private const float ReflectedRange = 9f;
@@ -50,6 +51,7 @@ namespace CUBE.Integrated
 
             EnemyBrain brain = target.Brain;
             EnemySnapshot before = Snapshot(entry);
+            var stateBefore = new TargetState(brain);
             MeleeItemBonus bonus = melee ? Effects.EvaluateMeleeHit(brain.Status.IsStaggered, entry.CombatId) : default;
             if (!brain.TakeDamage(damage, from))
             {
@@ -62,7 +64,13 @@ namespace CUBE.Integrated
             if (melee)
             {
                 _feel.Trigger(brain.Health.IsDead ? HitFeelKind.Kill : HitFeelKind.Melee, brain.Position - from);
-                ApplyMeleeItems(entry, bonus, from);
+                ApplyMeleeItems(entry, target, bonus, from);
+                _reactions.MeleeHit(weapon, target, from, stateBefore);
+            }
+
+            if (brain.Health.IsDead)
+            {
+                _reactions.Killed(target, weapon, melee);
             }
 
             return true;
@@ -82,6 +90,7 @@ namespace CUBE.Integrated
             }
 
             _feel.Trigger(HitFeelKind.Melee, facing);
+            _reactions.OtherHit();
             return true;
         }
 
@@ -117,12 +126,12 @@ namespace CUBE.Integrated
             return null;
         }
 
-        private void ApplyMeleeItems(BiomeEnemyField.SpawnEntry entry, MeleeItemBonus bonus, CombatVector from)
+        private void ApplyMeleeItems(BiomeEnemyField.SpawnEntry entry, WeaponTarget target, MeleeItemBonus bonus, CombatVector from)
         {
             EnemyBrain brain = entry.Actor.Brain;
             if (bonus.ExtraKnockback > 0f)
             {
-                brain.ApplyPush((brain.Position - from).Normalized * bonus.ExtraKnockback);
+                _reactions.Knock(target, (brain.Position - from).Normalized * bonus.ExtraKnockback);
             }
 
             if (bonus.RootSeconds > 0f)
@@ -133,7 +142,7 @@ namespace CUBE.Integrated
             int healthBefore = PlayerHealth.Current;
             if (bonus.HealAmount > 0)
             {
-                PlayerHealth.TryHeal(bonus.HealAmount);
+                _reactions.Heal(bonus.HealAmount);
             }
 
             LogMeleeItems(entry, bonus, healthBefore);

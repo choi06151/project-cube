@@ -12,11 +12,12 @@ namespace CUBE.Tests
         public void EveryItemThatChangesTheEngine_IsListed_AndNothingElseIs()
         {
             string baseline = Fingerprint(null);
+            var handled = new HashSet<string>(ItemArts.ItemIds);
             var changing = new List<string>();
             var listed = new List<string>();
             foreach (ItemDefinition item in ThreeBiomeCatalogData.Catalog.All)
             {
-                if (Fingerprint(item.Id) != baseline)
+                if (Fingerprint(item.Id) != baseline || handled.Contains(item.Id))
                 {
                     changing.Add(item.Id);
                 }
@@ -31,13 +32,28 @@ namespace CUBE.Tests
         }
 
         [Test]
-        public void ItemsWhoseValueIsNeverApplied_AreMarkedNotConnected()
+        public void ImplementedItems_HaveACondition_AndOthersStayNotImplemented()
         {
-            Assert.AreEqual(ItemEffectStatus.NotConnected, ItemEffectCatalog.Of("001").Status);
+            Assert.AreEqual(ItemEffectStatus.Implemented, ItemEffectCatalog.Of("001").Status);
             Assert.AreEqual(ItemEffectStatus.Implemented, ItemEffectCatalog.Of("G019").Status);
             Assert.AreEqual(ItemEffectStatus.Implemented, ItemEffectCatalog.Of("025").Status);
-            Assert.AreEqual(ItemEffectStatus.NotImplemented, ItemEffectCatalog.Of("013").Status);
+            Assert.AreEqual(ItemEffectStatus.Implemented, ItemEffectCatalog.Of("013").Status);
+            Assert.AreEqual(ItemEffectStatus.NotImplemented, ItemEffectCatalog.Of("008").Status);
             Assert.IsNotEmpty(ItemEffectCatalog.Of("025").Condition);
+        }
+
+        [Test]
+        public void EveryWorkingItem_HasItsOwnDescription()
+        {
+            string fallback = ThreeBiomeCatalogData.DescriptionOf("008");
+            string shared = fallback.Substring(fallback.IndexOf("누적 효과", System.StringComparison.Ordinal));
+            foreach (ItemDefinition item in ThreeBiomeCatalogData.Catalog.All)
+            {
+                if (ItemEffectCatalog.Of(item.Id).Status == ItemEffectStatus.Implemented)
+                {
+                    StringAssert.DoesNotContain(shared, ThreeBiomeCatalogData.DescriptionOf(item.Id), item.Id);
+                }
+            }
         }
 
         [Test]

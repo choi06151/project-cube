@@ -27,6 +27,7 @@ namespace CUBE.Combat
         {
             Weapon = weapon ?? throw new ArgumentNullException(nameof(weapon));
             Position = origin;
+            Origin = origin;
             Direction = direction.Normalized;
             if (Direction.Length < 0.0001f)
             {
@@ -49,6 +50,9 @@ namespace CUBE.Combat
         }
 
         public Weapon Weapon { get; }
+
+        /// <summary>던진 자리.</summary>
+        public CombatVector Origin { get; }
 
         public CombatVector Position { get; private set; }
 
@@ -221,6 +225,16 @@ namespace CUBE.Combat
 
             Alive = false;
             return true;
+        }
+
+        /// <summary>날아가던 방향을 튼다.</summary>
+        public void Turn(CombatVector direction)
+        {
+            CombatVector turned = direction.Normalized;
+            if (turned.Length > 0.0001f)
+            {
+                Direction = turned;
+            }
         }
 
         /// <summary>외부에서 즉시 소멸시킨다.</summary>

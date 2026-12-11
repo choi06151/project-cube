@@ -21,6 +21,9 @@ namespace CUBE.Combat
         /// <summary>파편·충격파처럼 날아가는 것을 더 내보낸다.</summary>
         void Launch(PlayerProjectile shot);
 
+        /// <summary>밀려나던 적이 벽에 막혔다.</summary>
+        void HitWall(WeaponTarget target);
+
         /// <summary>그 자리 땅 높이(m). 벽·턱 판정은 두 자리의 차이로만 한다.</summary>
         float HeightAt(CombatVector point);
     }

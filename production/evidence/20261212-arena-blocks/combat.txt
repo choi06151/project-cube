@@ -1,0 +1,7 @@
+
+corner bounce: 001=fired 006=fired 017=fired 
+melee into wall: 004=fired 
+cover behind pillar (ranged): shots=3 playerHits=0 enemyInsideBlock=0/2752
+same spot, walls off: shots=0 playerHits=0 enemyInsideBlock=0/2938
+bison x3 vs player behind wall: shots=0 playerHits=0 enemyInsideBlock=0/12294 at(8.2,4.9) at(6.0,7.9) at(4.9,7.9)
+player on ledge: playerY=0 shots=0 playerHits=3 enemyInsideBlock=0/4638

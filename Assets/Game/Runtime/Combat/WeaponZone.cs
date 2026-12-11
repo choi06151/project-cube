@@ -18,7 +18,11 @@ namespace CUBE.Combat
 
         public WeaponZoneKind Kind { get; }
 
+        /// <summary>만든 무기. 누적 아이템이 만들었으면 null.</summary>
         public Weapon Weapon { get; }
+
+        /// <summary>누적 아이템이 만든 구역이면 그 아이템. 무기가 만들었으면 null.</summary>
+        public string ItemId { get; internal set; }
 
         public CombatVector Position { get; internal set; }
 

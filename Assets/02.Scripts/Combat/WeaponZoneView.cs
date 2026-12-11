@@ -6,7 +6,7 @@ using UnityEngine;
 namespace CUBE.CombatView
 {
     /// <summary>
-    /// 주무기가 남긴 것(<see cref="WeaponArts.Zones"/>)을 그린다: 부채꼴·파문·줄기, 꽂아 둔 무기, 미끼·빛·표식.
+    /// 주무기와 누적 아이템이 남긴 것(<see cref="FieldArts.Zones"/>)을 그린다: 부채꼴·파문·줄기, 꽂아 둔 무기, 미끼·빛·표식·웅덩이.
     /// 판정은 하지 않는다. 구역마다 그림 몇 장을 빌려 쓰고 사라지면 돌려받는다.
     /// </summary>
     public sealed class WeaponZoneView
@@ -17,6 +17,9 @@ namespace CUBE.CombatView
         private const float LanternHeight = 1.5f;
         private const float MarkHeight = 1.15f;
         private const float ThreadHeight = 0.5f;
+        private const float IconHeight = 0.4f;
+        private const float DummyHeight = 0.65f;
+        private const float DummyScale = 1.8f;
         private const int SnowflakeCount = 14;
 
         private readonly Transform _parent;
@@ -66,7 +69,7 @@ namespace CUBE.CombatView
 
         private void Draw(WeaponZone zone)
         {
-            Color color = WeaponVisualCatalog.ColorOf(zone.Weapon);
+            Color color = zone.ItemId != null ? ItemZoneArt.ColorOf(zone.ItemId) : WeaponVisualCatalog.ColorOf(zone.Weapon);
             float fade = Mathf.Clamp01(zone.Remaining * 2f);
             float beat = Mathf.Repeat(Time.time * 1.6f, 1f);
             switch (zone.Kind)
@@ -123,7 +126,11 @@ namespace CUBE.CombatView
                     break;
                 case WeaponZoneKind.Decoy:
                     Flat(PixelShapes.Ring(0.25f + (beat * 0.9f), 2), zone.Position, Faded(color, (1f - beat) * fade), 3);
-                    if (zone.Weapon.EffectKind == WeaponEffectKind.PeckingBolt)
+                    if (zone.ItemId != null)
+                    {
+                        Icon(zone, IconHeight, fade);
+                    }
+                    else if (zone.Weapon.EffectKind == WeaponEffectKind.PeckingBolt)
                     {
                         Upright(PixelShapes.Bolt(13, 3), zone.Position, 0.45f + (0.06f * Mathf.Abs(Mathf.Sin(Time.time * 18f))), color, -90f);
                     }
@@ -132,6 +139,32 @@ namespace CUBE.CombatView
                         Standing(zone, 0f, 0.35f);
                     }
 
+                    break;
+                case WeaponZoneKind.Pool:
+                    Flat(PixelShapes.Disc(zone.Radius), zone.Position, Faded(color, 0.75f * fade), 2);
+                    Flat(PixelShapes.Ring(zone.Radius, 2), zone.Position, Faded(color, 0.8f * fade), 3);
+                    break;
+                case WeaponZoneKind.Seed:
+                    Flat(PixelShapes.Ring(zone.Radius, 2), zone.Position, Faded(color, fade), 3);
+                    Icon(zone, IconHeight * 0.6f, fade);
+                    break;
+                case WeaponZoneKind.Orb:
+                    Flat(PixelShapes.Ring(zone.Radius, 2), zone.Position, Faded(color, (0.4f + (0.4f * beat)) * fade), 3);
+                    float lift = IconHeight + (0.06f * Mathf.Sin(Time.time * 4f));
+                    Upright(PixelShapes.Ball(13), zone.Position, lift, Faded(Color.Lerp(color, Color.black, 0.45f), fade), 0f);
+                    Upright(PixelShapes.Ball(11), zone.Position, lift, Faded(color, fade), 0f);
+                    Upright(PixelShapes.Ball(3), zone.Position, lift + 0.06f, Faded(Color.white, fade), 0f);
+                    break;
+                case WeaponZoneKind.Dummy:
+                    Flat(PixelShapes.Ring(0.25f + (beat * 0.9f), 2), zone.Position, Faded(color, (1f - beat) * fade), 3);
+                    Icon(zone, DummyHeight, fade, DummyScale);
+                    break;
+                case WeaponZoneKind.Coin:
+                    Flat(PixelShapes.Ring(zone.Radius, 2), zone.Position, Faded(color, fade), 3);
+                    Icon(zone, IconHeight * 0.6f, fade);
+                    break;
+                case WeaponZoneKind.Tag:
+                    Flat(PixelShapes.Ring(zone.Radius, 2), zone.Position, Faded(color, fade), 3);
                     break;
                 case WeaponZoneKind.Crystal:
                     Flat(PixelShapes.Ring(0.3f, 2), zone.Position, Faded(color, fade), 3);
@@ -234,6 +267,12 @@ namespace CUBE.CombatView
                 ? RotatedWeaponSprites.Get(zone.Weapon, degrees, false)
                 : WeaponVisualCatalog.IconOf(zone.Weapon);
             Upright(sprite, zone.Position, height, Color.white, 0f);
+        }
+
+        private void Icon(WeaponZone zone, float height, float fade, float scale = 1f)
+        {
+            Upright(ItemZoneArt.IconOf(zone.ItemId), zone.Position, height, Faded(Color.white, fade), 0f);
+            _pool[_used - 1].transform.localScale = Vector3.one * scale;
         }
 
         // 화면을 보고 선 그림.

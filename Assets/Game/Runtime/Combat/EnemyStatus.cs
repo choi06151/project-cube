@@ -59,6 +59,18 @@ namespace CUBE.Combat
             }
         }
 
+        /// <summary>비틀거림이 다른 적에게 옮겨 가 이 적은 바로 균형을 되찾는다.</summary>
+        public void ClearStagger()
+        {
+            StaggerRemaining = 0f;
+        }
+
+        /// <summary>묶인 발이 풀린다.</summary>
+        public void ClearRoot()
+        {
+            RootRemaining = 0f;
+        }
+
         public void Tick(float deltaTime)
         {
             if (deltaTime <= 0f)

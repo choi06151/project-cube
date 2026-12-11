@@ -211,7 +211,7 @@ namespace CUBE.Integrated
                 TickExplorationMode(explorer, input, keyboard, camera, deltaTime);
             }
 
-            _combat.PresentPlayer(camera, _playerWetRemaining > 0f);
+            _combat.PresentPlayer(camera);
         }
 
         public void CameraPlaced(Camera camera) => _combat?.ShakeCamera(camera);
@@ -334,6 +334,7 @@ namespace CUBE.Integrated
             WeatherView weather = _worldView != null ? _worldView.WeatherFx : null;
             bool rainExposed = weather != null && weather.IsExposedToRain && !ground.RainBlocked;
             _playerWetRemaining = rainExposed ? 3.0f : Mathf.Max(0f, _playerWetRemaining - deltaTime);
+            _combat.SetWeather(_playerWetRemaining > 0f, rainExposed);
 
             Vector3 position = player.Position;
             if (keyboard != null && keyboard.fKey.wasPressedThisFrame && !_combat.PlayerHealth.IsDead)
@@ -463,6 +464,9 @@ namespace CUBE.Integrated
             // 지붕 아래에서는 면의 높이가 머리 위 산의 높이라 벽 판정에 쓸 수 없다.
             return _explorer == null || _explorer.IsUnderRoof ? level : _explorer.SnapToGround(world).y;
         }
+
+        // 탐험의 적은 평지에만 놓이고 지형 벽을 따로 보지 않는다.
+        CombatVector ICombatSurroundings.StopAtWalls(CombatVector from, CombatVector to, float radius) => to;
 
         private bool StrikeMiniboss(CombatVector point, float radius, int damage)
         {

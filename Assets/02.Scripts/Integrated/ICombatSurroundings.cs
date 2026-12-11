@@ -24,5 +24,8 @@ namespace CUBE.Integrated
         /// <summary>그 자리 땅 높이. 투척물과 밀려난 적이 벽·턱을 알아보는 데 쓴다.</summary>
         /// <param name="level">높이를 알 수 없을 때 쓸 값(플레이어가 선 높이).</param>
         float GroundHeightAt(CombatVector point, float level);
+
+        /// <summary>적이 <paramref name="from"/> 에서 <paramref name="to"/> 로 갈 때 벽에 막혀 멈추는 자리. 막는 것이 없으면 <paramref name="to"/> 다.</summary>
+        CombatVector StopAtWalls(CombatVector from, CombatVector to, float radius);
     }
 }

@@ -95,7 +95,7 @@ namespace CUBE.Combat
                     });
                     break;
                 case WeaponEffectKind.BlizzardBanner:
-                    AddZone(WeaponZoneKind.Blizzard, weapon, origin + (facing * BannerPlantDistance), weapon.EffectRadius, PlantedSeconds)
+                    AddZone(WeaponZoneKind.Blizzard, weapon, StopAtWall(origin, origin + (facing * BannerPlantDistance)), weapon.EffectRadius, PlantedSeconds)
                         .Direction = facing;
                     break;
                 case WeaponEffectKind.WallPin:
@@ -106,7 +106,7 @@ namespace CUBE.Combat
                     After(FinThrustDelay, () => Slash(weapon, origin, facing, damage, FinThrustReach, ThrustHalfAngle));
                     break;
                 case WeaponEffectKind.AnchorWire:
-                    AddZone(WeaponZoneKind.Anchor, weapon, origin + (facing * weapon.Range), WireHalfWidth, PlantedSeconds).End = origin;
+                    AddZone(WeaponZoneKind.Anchor, weapon, StopAtWall(origin, origin + (facing * weapon.Range)), WireHalfWidth, PlantedSeconds).End = origin;
                     break;
                 case WeaponEffectKind.ThrustThenFan:
                     Slash(weapon, origin, facing, damage);
@@ -188,7 +188,7 @@ namespace CUBE.Combat
                     break;
                 case WeaponZoneKind.Anchor:
                     AddZone(WeaponZoneKind.Beam, weapon, spot, WireHalfWidth, 0.25f).End = origin;
-                    bool cut = StrikeAll(weapon, Along(origin, spot, WireHalfWidth), damage, origin);
+                    bool cut = StrikeAll(weapon, Reachable(Along(origin, spot, WireHalfWidth), origin), damage, origin);
                     cut |= _field.StrikeOthers(weapon, origin, toSpot, (spot - origin).Length, damage);
                     WearIf(cut, weapon);
                     LaunchShards(weapon, spot, toSpot, 2.6f, null, 0f, 120f, -120f);
@@ -196,7 +196,7 @@ namespace CUBE.Combat
                 default:
                     // 심장추의 지면 충격과 등대의 물기둥은 꽂힌 자리를 중심으로 둥글게 번진다.
                     AddZone(WeaponZoneKind.Ripple, weapon, spot, weapon.EffectRadius, 0.45f);
-                    List<WeaponTarget> around = Around(spot, weapon.EffectRadius);
+                    List<WeaponTarget> around = Reachable(Around(spot, weapon.EffectRadius), spot);
                     bool shocked = StrikeAll(weapon, around, damage, spot);
                     shocked |= _field.StrikeOthers(weapon, spot, toSpot, weapon.EffectRadius, damage);
                     if (planted.Kind == WeaponZoneKind.Lantern)
@@ -249,8 +249,10 @@ namespace CUBE.Combat
 
         private List<WeaponTarget> InArc(CombatVector origin, CombatVector facing, float innerReach, float reach, float halfAngle)
         {
-            return Where(target => (target.Brain.Position - origin).Length > innerReach
-                && MeleeStrike.InArc(origin, facing, reach, halfAngle, target.Brain.Position, target.Radius));
+            return Reachable(
+                Where(target => (target.Brain.Position - origin).Length > innerReach
+                    && MeleeStrike.InArc(origin, facing, reach, halfAngle, target.Brain.Position, target.Radius)),
+                origin);
         }
 
         // 정면 사거리 안의 적을 가까운 순으로.
@@ -342,7 +344,8 @@ namespace CUBE.Combat
             CombatVector middleStart = (first.Position + start) * 0.5f;
             CombatVector middleEnd = (first.End + end) * 0.5f;
             AddZone(WeaponZoneKind.Beam, weapon, middleStart, 0.2f, 0.35f).End = middleEnd;
-            foreach (WeaponTarget target in Where(target => InQuad(target.Brain.Position, first.Position, first.End, end, start)))
+            List<WeaponTarget> between = Where(target => InQuad(target.Brain.Position, first.Position, first.End, end, start));
+            foreach (WeaponTarget target in Reachable(between, origin))
             {
                 CombatVector position = target.Brain.Position;
                 Push(target, ClosestOnSegment(position, middleStart, middleEnd) - position);
@@ -447,9 +450,9 @@ namespace CUBE.Combat
 
         private void DropHeartweight(Weapon weapon, CombatVector origin, CombatVector facing, int damage)
         {
-            CombatVector spot = origin + (facing * weapon.Range);
+            CombatVector spot = StopAtWall(origin, origin + (facing * weapon.Range));
             AddZone(WeaponZoneKind.EmberPool, weapon, spot, weapon.EffectRadius, PlantedSeconds);
-            WearIf(StrikeAll(weapon, Around(spot, HeartweightDropRadius), damage, origin), weapon);
+            WearIf(StrikeAll(weapon, Reachable(Around(spot, HeartweightDropRadius), origin), damage, origin), weapon);
         }
 
         private void ThrustWater(Weapon weapon, CombatVector origin, CombatVector facing, int damage)
@@ -462,7 +465,7 @@ namespace CUBE.Combat
                 CombatVector from = wet[0].Brain.Position;
                 CombatVector to = from + (facing * weapon.EffectRadius);
                 AddZone(WeaponZoneKind.Beam, weapon, from, JetHalfWidth, 0.3f).End = to;
-                List<WeaponTarget> behind = Along(from, to, JetHalfWidth);
+                List<WeaponTarget> behind = Reachable(Along(from, to, JetHalfWidth), from);
                 behind.RemoveAll(target => Contains(inReach, target));
                 StrikeAll(weapon, behind, Math.Max(1, damage - 1), from, melee: false);
                 behind.ForEach(target => target.Brain.Status.ApplyWet(weapon.EffectStrength));
@@ -474,7 +477,7 @@ namespace CUBE.Combat
         private void SendGroundWave(Weapon weapon, CombatVector origin, CombatVector facing, List<WeaponTarget> struck)
         {
             var wave = new PlayerProjectile(
-                weapon, origin + (facing * WaveStartDistance), facing, damage: 1, extraPierces: 99,
+                weapon, StopAtWall(origin, origin + (facing * WaveStartDistance)), facing, damage: 1, extraPierces: 99,
                 isShard: true, overrideRange: weapon.EffectRadius, overrideSpeed: WaveSpeed)
             {
                 Radius = 0.35f,
@@ -525,7 +528,7 @@ namespace CUBE.Combat
             CombatVector center = hit[0].Brain.Position;
             CombatVector side = LeftOf(facing) * weapon.EffectRadius;
             AddZone(WeaponZoneKind.Beam, weapon, center - side, ResonanceHalfWidth, 0.35f).End = center + side;
-            List<WeaponTarget> reached = Along(center - side, center + side, ResonanceHalfWidth);
+            List<WeaponTarget> reached = Reachable(Along(center - side, center + side, ResonanceHalfWidth), center);
             reached.RemoveAll(target => Contains(hit, target));
             StrikeAll(weapon, reached, Math.Max(1, damage - 1), center, melee: false);
         }

@@ -690,6 +690,44 @@ namespace CUBE.Tests
             }
         }
 
+        // 디렉터 결정 2026-12-12: 근접 공격은 벽 너머에 닿지 않는다.
+        [Test]
+        public void EveryMeleeWeapon_CannotReachThroughAWall()
+        {
+            foreach (Weapon weapon in WeaponCatalog.All)
+            {
+                if (weapon.AttackKind != WeaponAttackKind.Melee)
+                {
+                    continue;
+                }
+
+                float distance = weapon.Range * 0.8f;
+                var field = new FakeField { WallX = distance - 0.95f, WallEndX = distance - 0.45f };
+                WeaponTarget target = field.Add(distance, 0f);
+                field.Swing(weapon.Id, Origin, East);
+                field.Run(1.5f);
+                field.Swing(weapon.Id, Origin, East);
+                field.Run(1.5f);
+                Assert.AreEqual(0, field.HitsOn(target), weapon.Id);
+                Assert.AreEqual(distance, target.Brain.Position.X, 0.001f, $"{weapon.Id} 벽 너머를 밀거나 당기지 않는다");
+            }
+        }
+
+        [Test]
+        public void IsWalledOff_OnlyWhenSomethingBetweenRisesAboveBoth()
+        {
+            var thin = new FakeField { WallX = 1f, WallEndX = 1.5f };
+            Assert.IsTrue(thin.Arts.IsWalledOff(Origin, new CombatVector(2f, 0f)));
+            Assert.IsTrue(thin.Arts.IsWalledOff(new CombatVector(2f, 0f), Origin), "어느 쪽에서 봐도 같다");
+            Assert.IsFalse(thin.Arts.IsWalledOff(Origin, new CombatVector(0.8f, 0f)));
+            Assert.IsFalse(thin.Arts.IsWalledOff(Origin, new CombatVector(1.2f, 0f)), "턱 위에 선 적은 가려진 것이 아니다");
+
+            var low = new FakeField { WallX = 1f, WallEndX = 1.5f, WallHeight = 0.5f };
+            Assert.IsFalse(low.Arts.IsWalledOff(Origin, new CombatVector(2f, 0f)), "한 단은 벽이 아니다");
+            var slope = new FakeField { Slope = 1f };
+            Assert.IsFalse(slope.Arts.IsWalledOff(Origin, new CombatVector(3f, 0f)));
+        }
+
         [Test]
         public void EveryThrownWeapon_DamagesTheFirstEnemy()
         {
@@ -748,6 +786,10 @@ namespace CUBE.Tests
             }
 
             public float WallX { get; set; } = 1000f;
+
+            public float WallEndX { get; set; } = 2000f;
+
+            public float WallHeight { get; set; } = 10f;
 
             public float LedgeX { get; set; } = 1000f;
 
@@ -862,9 +904,13 @@ namespace CUBE.Tests
                 _shots.Add(shot);
             }
 
+            public void HitWall(WeaponTarget target)
+            {
+            }
+
             public float HeightAt(CombatVector point)
             {
-                float ground = point.X >= WallX ? 10f : point.X >= LedgeX ? -2f : Slope * point.X;
+                float ground = point.X >= WallX && point.X < WallEndX ? WallHeight : point.X >= LedgeX ? -2f : Slope * point.X;
                 return BaseHeight + ground;
             }
         }

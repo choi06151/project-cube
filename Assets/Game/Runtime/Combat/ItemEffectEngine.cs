@@ -141,6 +141,18 @@ namespace CUBE.Combat
             }
         }
 
+        /// <summary>보호막이 없으면 한 겹 준다. 실제로 생겼으면 true.</summary>
+        public bool GrantShield()
+        {
+            if (ShieldLayers > 0)
+            {
+                return false;
+            }
+
+            ShieldLayers = 1;
+            return true;
+        }
+
         /// <summary>001 고무 심장: 투척물 추가 도탄 횟수.</summary>
         public int ExtraThrowBounces()
         {

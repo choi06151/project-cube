@@ -42,6 +42,24 @@ namespace CUBE.Combat
         /// <summary>모래시계 언월도가 공중에 남긴 모래 자국.</summary>
         EchoMark,
 
+        /// <summary>아이템: 밟은 적을 적시거나 느리게 하는 바닥(눈물·모래·비구름).</summary>
+        Pool,
+
+        /// <summary>아이템: 적이 밟으면 터지는 씨앗.</summary>
+        Seed,
+
+        /// <summary>아이템: 플레이어가 밟으면 회복하는 구슬.</summary>
+        Orb,
+
+        /// <summary>아이템: 플레이어 크기의 허수아비 미끼.</summary>
+        Dummy,
+
+        /// <summary>아이템: 첫 투척이 맞은 자리의 동전 자국.</summary>
+        Coin,
+
+        /// <summary>아이템: 적에게 묶인 끈.</summary>
+        Tag,
+
         /// <summary>표시 전용: 휘두른 부채꼴.</summary>
         Slash,
 

@@ -325,9 +325,28 @@ namespace CUBE.Integrated
             _flatAir.Reset(_flatHeight);
         }
 
+        /// <summary>평평한 공간에서 넘어갈 수 있는 윗면 높이(월드). 서 있으면 한 단을 걸어 오르고, 떠 있으면 발보다 낮은 곳만 넘는다.</summary>
+        public float FlatReach => Position.y + _flatHeight + (_flatHeight <= 0.0001f ? AirbornePhysics.StepUpHeight : 0f);
+
+        // 바닥이 달라져도 발의 실제 높이는 그대로다. 걸어서 넘는 한 단만 바로 붙는다.
+        private void StandOn(float floor)
+        {
+            float change = floor - Position.y;
+            if (Mathf.Approximately(change, 0f))
+            {
+                return;
+            }
+
+            bool walking = _flatHeight <= 0.0001f && AirbornePhysics.CanAutoStep(Mathf.Abs(change));
+            Position += Vector3.up * change;
+            _flatHeight = walking ? 0f : Mathf.Max(0f, _flatHeight - change);
+            _flatPeak = walking ? 0f : Mathf.Max(0f, _flatPeak - change);
+        }
+
         /// <summary>평평한 공간(코어 보스방·전투 작업장)에서의 이동·렌더.</summary>
+        /// <param name="floorUnder">그 자리에서 딛는 바닥 높이(월드). 생략하면 바닥이 어디나 같은 높이다.</param>
         /// <param name="distanceScale">동작 거리에 곱하는 값. 탐험 지형과 같은 빠르기는 <c>SlotScale.BlockSize</c> 다.</param>
-        public void TickFlatArena(PlayerInput input, float deltaTime, Camera camera, Func<Vector3, Vector3> clampPosition, float distanceScale = 1f)
+        public void TickFlatArena(PlayerInput input, float deltaTime, Camera camera, Func<Vector3, Vector3> clampPosition, float distanceScale = 1f, Func<Vector3, float> floorUnder = null)
         {
             FollowCameraYaw(camera);
             _motion.Tick(Enabled ? input : default, deltaTime);
@@ -347,7 +366,12 @@ namespace CUBE.Integrated
                 Position = clampPosition != null ? clampPosition(pushed) : pushed;
             }
 
-            // 평평한 방: 지형 충돌이 없으므로 같은 수직 물리를 높이 하나로 적분한다(바닥 높이 0).
+            if (floorUnder != null)
+            {
+                StandOn(floorUnder(Position));
+            }
+
+            // 평평한 방: 지형 충돌이 없으므로 같은 수직 물리를 발밑 바닥에서 뜬 높이 하나로 적분한다.
             _flatHeight = Mathf.Max(0f, _flatHeight + _flatAir.Tick(deltaTime, _flatHeight <= 0.0001f, Enabled && input.Jump, false, _flatHeight));
             _flatPeak = Mathf.Max(_flatPeak, _flatHeight);
             if (_flatHeight <= 0.0001f && _flatAir.VerticalSpeed < 0f)

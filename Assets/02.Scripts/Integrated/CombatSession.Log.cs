@@ -124,6 +124,15 @@ namespace CUBE.Integrated
             }
         }
 
+        private void LogBounce(PlayerProjectile projectile)
+        {
+            // 무기 자체 도탄을 다 쓴 다음의 도탄이 아이템 몫이다.
+            if (Effects.ExtraThrowBounces() > 0 && projectile.BouncesUsed > projectile.Weapon.InnateBounces)
+            {
+                LogItem("001", "투척물이 벽에 부딪힘", "한 번 더 튕겨 날아감");
+            }
+        }
+
         private void LogThrow(Weapon thrown, bool isWindStorm)
         {
             if (Logged == null)
