@@ -1,0 +1,380 @@
+[
+ {
+  "slug": "common-W001",
+  "biome": "공용",
+  "name": "돌",
+  "tag": "W001",
+  "mythic": false
+ },
+ {
+  "slug": "common-W002",
+  "biome": "공용",
+  "name": "나뭇가지",
+  "tag": "W002",
+  "mythic": false
+ },
+ {
+  "slug": "common-W003",
+  "biome": "공용",
+  "name": "긴 장대",
+  "tag": "W003",
+  "mythic": false
+ },
+ {
+  "slug": "common-W004",
+  "biome": "공용",
+  "name": "양철 대야",
+  "tag": "W004",
+  "mythic": false
+ },
+ {
+  "slug": "common-W005",
+  "biome": "공용",
+  "name": "헌 작업망치",
+  "tag": "W005",
+  "mythic": false
+ },
+ {
+  "slug": "common-W006",
+  "biome": "공용",
+  "name": "물 남은 단지",
+  "tag": "W006",
+  "mythic": false
+ },
+ {
+  "slug": "common-W007",
+  "biome": "공용",
+  "name": "감긴 줄돌",
+  "tag": "W007",
+  "mythic": false
+ },
+ {
+  "slug": "common-W008",
+  "biome": "공용",
+  "name": "깨진 접시",
+  "tag": "W008",
+  "mythic": false
+ },
+ {
+  "slug": "common-W009",
+  "biome": "공용",
+  "name": "접이 부채",
+  "tag": "W009",
+  "mythic": false
+ },
+ {
+  "slug": "meadow-1-common",
+  "biome": "초원",
+  "name": "보리 도리깨",
+  "tag": "일반",
+  "mythic": false
+ },
+ {
+  "slug": "meadow-2-rare",
+  "biome": "초원",
+  "name": "제비꼬리 투창",
+  "tag": "고급",
+  "mythic": false
+ },
+ {
+  "slug": "meadow-3-epic",
+  "biome": "초원",
+  "name": "풍차 수레날",
+  "tag": "영웅",
+  "mythic": false
+ },
+ {
+  "slug": "meadow-4-legendary",
+  "biome": "초원",
+  "name": "저녁놀 큰낫",
+  "tag": "전설",
+  "mythic": false
+ },
+ {
+  "slug": "meadow-5-mythic",
+  "biome": "초원",
+  "name": "들판을 접는 가위",
+  "tag": "신화",
+  "mythic": true
+ },
+ {
+  "slug": "forest-1-common",
+  "biome": "숲",
+  "name": "옹이 손도끼",
+  "tag": "일반",
+  "mythic": false
+ },
+ {
+  "slug": "forest-2-rare",
+  "biome": "숲",
+  "name": "솔방울 철퇴",
+  "tag": "고급",
+  "mythic": false
+ },
+ {
+  "slug": "forest-3-epic",
+  "biome": "숲",
+  "name": "딱따구리 쇠뇌",
+  "tag": "영웅",
+  "mythic": false
+ },
+ {
+  "slug": "forest-4-legendary",
+  "biome": "숲",
+  "name": "사슴왕의 갈고리",
+  "tag": "전설",
+  "mythic": false
+ },
+ {
+  "slug": "forest-5-mythic",
+  "biome": "숲",
+  "name": "나이테 문장궁",
+  "tag": "신화",
+  "mythic": true
+ },
+ {
+  "slug": "snowfield-1-common",
+  "biome": "설원",
+  "name": "눈삽 방패",
+  "tag": "일반",
+  "mythic": false
+ },
+ {
+  "slug": "snowfield-2-rare",
+  "biome": "설원",
+  "name": "설토끼 갈퀴",
+  "tag": "고급",
+  "mythic": false
+ },
+ {
+  "slug": "snowfield-3-epic",
+  "biome": "설원",
+  "name": "매듭눈 투석구",
+  "tag": "영웅",
+  "mythic": false
+ },
+ {
+  "slug": "snowfield-4-legendary",
+  "biome": "설원",
+  "name": "눈사태의 관종",
+  "tag": "전설",
+  "mythic": false
+ },
+ {
+  "slug": "snowfield-5-mythic",
+  "biome": "설원",
+  "name": "백야의 장송기",
+  "tag": "신화",
+  "mythic": true
+ },
+ {
+  "slug": "ice-1-common",
+  "biome": "빙판",
+  "name": "유빙 송곳",
+  "tag": "일반",
+  "mythic": false
+ },
+ {
+  "slug": "ice-2-rare",
+  "biome": "빙판",
+  "name": "쌍날 썰매",
+  "tag": "고급",
+  "mythic": false
+ },
+ {
+  "slug": "ice-3-epic",
+  "biome": "빙판",
+  "name": "빙벽 당구추",
+  "tag": "영웅",
+  "mythic": false
+ },
+ {
+  "slug": "ice-4-legendary",
+  "biome": "빙판",
+  "name": "거울지느러미 검",
+  "tag": "전설",
+  "mythic": false
+ },
+ {
+  "slug": "ice-5-mythic",
+  "biome": "빙판",
+  "name": "해빙선",
+  "tag": "신화",
+  "mythic": true
+ },
+ {
+  "slug": "volcano-1-common",
+  "biome": "화산",
+  "name": "잿니 손도끼",
+  "tag": "일반",
+  "mythic": false
+ },
+ {
+  "slug": "volcano-2-rare",
+  "biome": "화산",
+  "name": "분화 주먹포",
+  "tag": "고급",
+  "mythic": false
+ },
+ {
+  "slug": "volcano-3-epic",
+  "biome": "화산",
+  "name": "흑요석 부채검",
+  "tag": "영웅",
+  "mythic": false
+ },
+ {
+  "slug": "volcano-4-legendary",
+  "biome": "화산",
+  "name": "용광악",
+  "tag": "전설",
+  "mythic": false
+ },
+ {
+  "slug": "volcano-5-mythic",
+  "biome": "화산",
+  "name": "칼데라의 심장추",
+  "tag": "신화",
+  "mythic": true
+ },
+ {
+  "slug": "lake-1-common",
+  "biome": "호수",
+  "name": "물갈퀴 노창",
+  "tag": "일반",
+  "mythic": false
+ },
+ {
+  "slug": "lake-2-rare",
+  "biome": "호수",
+  "name": "쌍추 그물",
+  "tag": "고급",
+  "mythic": false
+ },
+ {
+  "slug": "lake-3-epic",
+  "biome": "호수",
+  "name": "물총새 부리창",
+  "tag": "영웅",
+  "mythic": false
+ },
+ {
+  "slug": "lake-4-legendary",
+  "biome": "호수",
+  "name": "달그물 작살",
+  "tag": "전설",
+  "mythic": false
+ },
+ {
+  "slug": "lake-5-mythic",
+  "biome": "호수",
+  "name": "거꾸로 뜨는 등대",
+  "tag": "신화",
+  "mythic": true
+ },
+ {
+  "slug": "desert-1-common",
+  "biome": "사막",
+  "name": "사암 절단도",
+  "tag": "일반",
+  "mythic": false
+ },
+ {
+  "slug": "desert-2-rare",
+  "biome": "사막",
+  "name": "전갈꼬리 채찍",
+  "tag": "고급",
+  "mythic": false
+ },
+ {
+  "slug": "desert-3-epic",
+  "biome": "사막",
+  "name": "노래모래 방울",
+  "tag": "영웅",
+  "mythic": false
+ },
+ {
+  "slug": "desert-4-legendary",
+  "biome": "사막",
+  "name": "일식환",
+  "tag": "전설",
+  "mythic": false
+ },
+ {
+  "slug": "desert-5-mythic",
+  "biome": "사막",
+  "name": "모래시계 언월도",
+  "tag": "신화",
+  "mythic": true
+ },
+ {
+  "slug": "crystal-1-common",
+  "biome": "수정 지대",
+  "name": "수정 쐐기",
+  "tag": "일반",
+  "mythic": false
+ },
+ {
+  "slug": "crystal-2-rare",
+  "biome": "수정 지대",
+  "name": "종지기 음차",
+  "tag": "고급",
+  "mythic": false
+ },
+ {
+  "slug": "crystal-3-epic",
+  "biome": "수정 지대",
+  "name": "굴절경 방패",
+  "tag": "영웅",
+  "mythic": false
+ },
+ {
+  "slug": "crystal-4-legendary",
+  "biome": "수정 지대",
+  "name": "공명왕관",
+  "tag": "전설",
+  "mythic": false
+ },
+ {
+  "slug": "crystal-5-mythic",
+  "biome": "수정 지대",
+  "name": "빈별의 삼각금",
+  "tag": "신화",
+  "mythic": true
+ },
+ {
+  "slug": "mushroom-1-common",
+  "biome": "버섯 숲",
+  "name": "주름갓 곤봉",
+  "tag": "일반",
+  "mythic": false
+ },
+ {
+  "slug": "mushroom-2-rare",
+  "biome": "버섯 숲",
+  "name": "등갓 투구슬",
+  "tag": "고급",
+  "mythic": false
+ },
+ {
+  "slug": "mushroom-3-epic",
+  "biome": "버섯 숲",
+  "name": "말불 주머니총",
+  "tag": "영웅",
+  "mythic": false
+ },
+ {
+  "slug": "mushroom-4-legendary",
+  "biome": "버섯 숲",
+  "name": "유령등 우산",
+  "tag": "전설",
+  "mythic": false
+ },
+ {
+  "slug": "mushroom-5-mythic",
+  "biome": "버섯 숲",
+  "name": "균사 직조틀",
+  "tag": "신화",
+  "mythic": true
+ }
+]

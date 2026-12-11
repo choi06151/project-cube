@@ -1,0 +1,528 @@
+{
+ "kind": "sprite-gen-pixel-draw-report",
+ "status": "ok",
+ "out_dir": "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest\\production\\art\\candidates\\weapons-54\\runs\\common-W006",
+ "source": "model",
+ "model": "claude-opus-5-5",
+ "auth_source": "claude-login",
+ "request": {
+  "subject": "Project CUBE의 공용 주무기 ‘물 남은 단지’(W006)를 투명 배경 픽셀 스프라이트 한 점으로 그린다.\n탐험가가 주워 바로 사용할 수 있는 생활 도구의 재질과 쓰임새를 살린다.\n형태와 재질 — 마개가 빠진 배부른 도기 단지, 입구 아래에 남은 물자국.\n그릴 정지 자세 — 배부른 몸통을 살짝 기울여 마개 없는 입구와 그 아래 물자국을 보인다.\n(참고, 그리지 않음) 공격할 때의 움직임 — 일어서며 양손을 위로 떠올려 포물선으로 놓는다. 빈 두 손이 벌어진다. 파손은 단지의 착탄 컷이다.\n공격 움직임은 잡는 곳·힘이 걸리는 곳·움직이는 부위를 정지 자세에서 구별하기 위한 참고다. 지정한 정지 자세 한 컷만 그린다.\n캔버스 중앙에 무기 전체와 여백을 담는다. 등급 외곽선·후광·낙하 그림자·캐릭터·손·글자·UI·공격 궤적은 그리지 않는다.",
+  "size": 32,
+  "kind": "sprite",
+  "frames": [
+   "sprite"
+  ],
+  "walk_cycle": false,
+  "palette": {
+   "name": "free:16",
+   "limit": 16,
+   "colors": []
+  },
+  "candidates": 2,
+  "effort": "high",
+  "answer_format": "chargrid",
+  "batch": false,
+  "max_tokens": 32000,
+  "pick": "vision",
+  "style": "32px 탑다운 액션 게임의 무기 픽셀 스프라이트. 회청색 두건 탐험가(키 약 32px)가 한 손에 쥘 굵기와 도트 밀도. 흙색·풀색 배경 위에서 윤곽이 읽히도록 큰 색면을 먼저 나누고, 재질마다 그림자·중간색·빛 받는 면 2~3단으로 묶는다. 빛은 왼쪽 위에서. 어두운 색조 외곽선(검정 대신 재질의 가장 어두운 색). 곡선은 선명한 픽셀 계단, 안티에일리어싱 최소.",
+  "motion": null,
+  "poses": {},
+  "duration_ms": 150
+ },
+ "chosen": "c1",
+ "files": {
+  "grid": "grid.txt",
+  "palette": "palette.json",
+  "preview": "preview-x8.png",
+  "frames": {
+   "sprite": "frame-sprite.png"
+  }
+ },
+ "pick": {
+  "by": "vision",
+  "call": "pick",
+  "sheet": "pick-sheet.png",
+  "labels": {
+   "A": "c1",
+   "B": "c2"
+  },
+  "best": "c1",
+  "verdict": {
+   "candidates": [
+    {
+     "label": "A",
+     "subject_read": 4,
+     "craft": 4,
+     "consistency": 0,
+     "verdict": "ship",
+     "note": "Tilted bellied pot with open, water-filled mouth and a clear drip trail; clean 3-step shading lit from upper left."
+    },
+    {
+     "label": "B",
+     "subject_read": 3,
+     "craft": 3,
+     "consistency": 0,
+     "verdict": "touch_up",
+     "note": "Pot is upright, not tilted, and the dark vertical streaks under the mouth read as strings rather than water."
+    }
+   ],
+   "best": "A",
+   "any_shippable": true
+  }
+ },
+ "candidates": [
+  {
+   "id": "c1",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c1-gen1"
+   ],
+   "redraws": [],
+   "repairs": [],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [],
+    "G2": {
+     "ok": true,
+     "colors_used": 12,
+     "limit": 16,
+     "palette": "free:16",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 418,
+       "opaque_fraction": 0.4082,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 59.18,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      3,
+      3
+     ],
+     "safe_area": [
+      26,
+      26
+     ],
+     "physical_cap": [
+      32,
+      29
+     ],
+     "safe_box": [
+      3,
+      3,
+      28,
+      28
+     ],
+     "floor_row": 28,
+     "over_cap": [],
+     "past_safe_area": [],
+     "off_floor": {},
+     "frames": {
+      "sprite": {
+       "bbox": [
+        4,
+        3,
+        26,
+        28
+       ],
+       "size": [
+        23,
+        26
+       ],
+       "body_box": [
+        5,
+        4,
+        25,
+        28
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [],
+   "info": [],
+   "files": {
+    "grid": "candidates/c1/grid.txt",
+    "palette": "candidates/c1/palette.json",
+    "preview": "candidates/c1/preview-x8.png",
+    "frames": {
+     "sprite": "candidates/c1/frame-sprite.png"
+    }
+   }
+  },
+  {
+   "id": "c2",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c2-gen1"
+   ],
+   "redraws": [],
+   "repairs": [
+    {
+     "call": "c2-gen1-fix1",
+     "rows_asked": [
+      "sprite 16"
+     ],
+     "rows_answered": [
+      "sprite 16"
+     ],
+     "ignored": [],
+     "rows_still_broken": []
+    }
+   ],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [],
+    "G2": {
+     "ok": true,
+     "colors_used": 11,
+     "limit": 16,
+     "palette": "free:16",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 471,
+       "opaque_fraction": 0.46,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 54.0,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      3,
+      3
+     ],
+     "safe_area": [
+      26,
+      26
+     ],
+     "physical_cap": [
+      32,
+      29
+     ],
+     "safe_box": [
+      3,
+      3,
+      28,
+      28
+     ],
+     "floor_row": 28,
+     "over_cap": [],
+     "past_safe_area": [],
+     "off_floor": {},
+     "frames": {
+      "sprite": {
+       "bbox": [
+        4,
+        3,
+        28,
+        28
+       ],
+       "size": [
+        25,
+        26
+       ],
+       "body_box": [
+        5,
+        3,
+        27,
+        28
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [],
+   "info": [],
+   "files": {
+    "grid": "candidates/c2/grid.txt",
+    "palette": "candidates/c2/palette.json",
+    "preview": "candidates/c2/preview-x8.png",
+    "frames": {
+     "sprite": "candidates/c2/frame-sprite.png"
+    }
+   }
+  }
+ ],
+ "warnings": [],
+ "info": [],
+ "calls": [
+  {
+   "id": "c1-gen1",
+   "purpose": "generate",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChufFnuLAk4w1iBG2qvcu",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1840,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 11308,
+    "output_tokens_details": {
+     "thinking_tokens": 10791
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1840,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 11308,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 1840,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1840
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 10791,
+   "cost_usd": 0.0,
+   "seconds": 108.547,
+   "finished_at": "2026-12-11T08:58:43+00:00"
+  },
+  {
+   "id": "c2-gen1",
+   "purpose": "generate",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChufFnsMAN1XYMHKrTg43",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1837,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 10050,
+    "output_tokens_details": {
+     "thinking_tokens": 9491
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1837,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 10050,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 1837,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1837
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 9491,
+   "cost_usd": 0.0,
+   "seconds": 96.875,
+   "finished_at": "2026-12-11T08:58:31+00:00"
+  },
+  {
+   "id": "c2-gen1-fix1",
+   "purpose": "repair",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChufNwQ1GG6L3rbq5DF2Z",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1513,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 367,
+    "output_tokens_details": {
+     "thinking_tokens": 222
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1513,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 367,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 1513,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1513
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 222,
+   "cost_usd": 0.0,
+   "seconds": 5.766,
+   "finished_at": "2026-12-11T08:58:37+00:00"
+  },
+  {
+   "id": "pick",
+   "purpose": "pick",
+   "candidate": null,
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "low",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChufPo6xp83Mf1bgHBaEF",
+   "batch_id": null,
+   "stop_reason": "tool_use",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1964,
+    "cache_read_input_tokens": 725,
+    "output_tokens": 481,
+    "output_tokens_details": {
+     "thinking_tokens": 61
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1964,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 481,
+      "cache_read_input_tokens": 725,
+      "cache_creation_input_tokens": 1964,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1964
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 61,
+   "cost_usd": 0.0,
+   "seconds": 6.234,
+   "finished_at": "2026-12-11T08:58:49+00:00",
+   "image": "pick-sheet.png"
+  }
+ ],
+ "batches": [],
+ "usage": {
+  "input_tokens": 8,
+  "output_tokens": 22206,
+  "thinking_tokens": 20565,
+  "cache_creation_input_tokens": 7154,
+  "cache_read_input_tokens": 725
+ },
+ "cost_usd": 0.0,
+ "seconds": 114.86
+}

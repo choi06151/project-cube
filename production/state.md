@@ -1,6 +1,6 @@
 # 프로젝트 상태 / 인계
 
-## 현재 요약 (2026-12-10)
+## 현재 요약 (2026-12-11)
 
 - 2026-12-10 디렉터가 Graytail을 인게임 화면의 대표 레퍼런스로 채택했다. [PRD의 인게임 아트 방향](../docs/PRD-prototype.md)을 기준으로 초원 슬롯을 다듬는다. 다음 시각 비교에서는 §44의 같은 장소에서 토끼 키 대비 지형 한 칸과 턱의 크기, 이동 공간, 빛의 분위기를 먼저 본다. §44에 기록된 후보별 채택은 별도 결정 사항이다.
 - 초원 첫 비교는 현재 구도를 유지하고 더 먼 거리도 시험한다. [디렉터 제공 화면](art/reference/graytail-camera.png)의 캐릭터 대비 큐브·지형지물·배경 크기와 픽셀 표현을 먼저 충실히 맞춘 뒤 CUBE에 맞춰 수정한다. 큐브 한 변의 첫 비교값은 플레이어 몸의 약 2/3다.
@@ -32,6 +32,7 @@
 - 2026-12-11 §62: **초원 나무 그늘 가독성 조명 + 환경 VFX(풀 바람·랜턴 날벌레)**. Unity `-Batch` PASS 종료 0 519/519 (`production/evidence/20261211-171032-shade-vfx/results.xml`). 캡처 `production/evidence/20261211-shade-vfx/`.
 - 2026-12-11 §63: **전투 작업장(`CombatWorkshop`) 완료 — 브랜치 `combat-workshop` 을 `main` 에 병합함(2026-12-11).** 탐험과 작업장이 `CombatSession` 을 공유한다. Unity `-Batch` 종료 1, total=513 passed=512 failed=1(실패는 기준 스냅샷에 있던 작업 중 초원 테스트). 상세는 §63.
 - 2026-12-11 §64: **아이템 등장 시 등급 외곽선** 구현(바닥 무기·상자 보상 아이콘·작업장 5등급 견본). Unity `-Batch` PASS 종료 0 562/562 (`production/evidence/20261211-180326-project/results.xml`). 캡처 `production/evidence/20261211-grade-outline/`. 탐험 씬 캡처는 미검증. 상세는 §64.
+- 2026-12-11 §65: **주무기 54종 원화 기획·프롬프트 정리 및 32×32 픽셀 후보 생성 중지(26/54 완료, 28/54 미생성).** `docs/design/주무기-{공격-모션,원화-제작명세,54종-생성-프롬프트}.md` 작성, 신화 조형 예시 `caldera-heartweight` 후보 2종 및 `weapons-54` 프롬프트·스펙 54종 분리 완료. `sprite-gen pixel-draw`(Claude 구독, 비용 0)로 23종 완료 + 후보 통과 후 pick 단계 429로 멈춘 3종(`forest-5-mythic`, `ice-1-common`, `ice-2-rare`) 수동 선택 완료 = 총 26종 후보(`preview-54-status.png` 육안 확인). 나머지 28종은 구독 사용량 한도(Codex 20:21, Claude/서드파티 5시간 한도 22:50경 해제) 도달로 중지. 모두 후보이며 채택은 디렉터 결정. 상세는 §65.
 - 승인된 비용은 없음. 게임 기준은 `docs/PRD-prototype.md`, 작업 규칙은 `AGENTS.md`를 따른다.
 - 인계 시 이 요약을 갱신하고 기능별 증거는 아래 이력에 남긴다.
 
@@ -1078,3 +1079,48 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - 변경 파일: 새 `Assets/Game/Runtime/Loot/{ItemGrade,ItemGradeCatalog,ItemGradeData,WeaponGradeStatus,GradeOutlineMask}.cs`, `Assets/Game/Tests/EditMode/{ItemGradeTests,GradeOutlineMaskTests}.cs`, `Assets/02.Scripts/Combat/{GradePalette,GradeOutlineSprites}.cs`. 수정 `WeaponPickup.cs`, `ChestActor.cs`, `InteractPrompt.cs`(주석), `Integrated/CombatSession.Hud.cs`, `Workshop/CombatWorkshop.cs`, `Workshop/WorkshopPanel.cs`, `docs/architecture.md`, `tools/required-tests.txt`. 새 `.meta`는 Unity가 만들었다.
 - Notion: https://app.notion.com/p/433e0826c84c81f39a26de456c624567 (프로젝트 허브 아래). 커밋·푸시 안 함.
 - 다음 명령: 디렉터의 색·두께 검토 → 탐험 씬 상자·바닥 무기 캡처(미검증 ①②).
+
+## 65. 주무기 54종 원화 기획·프롬프트 및 32×32 픽셀 후보 생성 (2026-12-11, 한도 도달로 중지: 26/54 완료)
+
+기준: `docs/design/주무기-공격-모션.md`, `docs/design/주무기-원화-제작명세.md`, `docs/design/주무기-54종-생성-프롬프트.md`.
+
+- **한 일 요약**:
+  1. **기획·명세 문서 3종 작성**: 공용 9종 + 9군계×5종(총 54종)의 공격 준비·타격·회수 자세(`주무기-공격-모션.md`), 정지 원화 실루엣과 움직이는 구조(`주무기-원화-제작명세.md`), 레퍼런스 첨부 기준을 포함한 개별 복사 프롬프트(`주무기-54종-생성-프롬프트.md`)를 작성했다.
+  2. **신화 조형 예시 후보**: `production/art/candidates/caldera-heartweight/caldera-heartweight-{v2,v3}.png`(칼데라 심장추 시안, `주무기-54종-생성-프롬프트.md` 신화 등급 레퍼런스).
+  3. **54종 생성 입력 분리**: `production/art/candidates/weapons-54/prompts/`(개별 텍스트 54개 + `manifest.json`)와 `specs/`(`sprite-gen pixel-draw` 32×32 스펙 JSON 54개)를 생성했다. 로컬 스킬 `.agents/skills/sprite-gen`(v4.4.0) 환경을 구성했다.
+  4. **32×32 픽셀 스프라이트 후보 26/54종 완료(유료 API 과금 $0)**:
+     - **자동 완료 23종**(`sprite-gen pixel-draw`, `claude-login` 구독, G1~G8 통과 + vision pick 완료):
+       - 공용 9종: `common-W001` ~ `common-W009`
+       - 수정 동굴 5종: `crystal-1-common` ~ `crystal-5-mythic`
+       - 사막 5종: `desert-1-common` ~ `desert-5-mythic`
+       - 숲 4종: `forest-1-common` ~ `forest-4-legendary`
+     - **후보 생성 통과 후 수동 선택 3종**(두 후보 `c1`·`c2` 모두 G1~G6/G8 통과했으나 마지막 vision `pick` 호출에서 Claude 5시간 한도 HTTP 429 도달 → 비교 시트 육안 확인 후 대표 후보를 런 루트로 복사하고 `manual-pick.json`에 사유 기록):
+       - `forest-5-mythic`(`c2` 선택), `ice-1-common`(`c1` 선택), `ice-2-rare`(`c1` 선택)
+     - **현황 시트**: `production/art/candidates/weapons-54/preview-54-status.png`(54칸 전체 중 완료 26칸·대기 28칸 배치, 열어서 육안 확인 완료).
+- **중지 사유 및 미생성 28종 현황**:
+  - ① Codex 구독 한도 도달(20:21 해제 안내)로 디렉터 결정에 따라 Claude 구독(`sprite-gen pixel-draw`)으로 전환해 진행.
+  - ② 18:11경 Claude 구독 5시간 사용량 한도 도달(HTTP 429, 22:50 Asia/Seoul 해제 예정)로 나머지 28종의 `c1`/`c2` 생성이 실패·중단됨.
+  - ③ 에이전트 병렬 직접 그리드 작성(`--grid` 로컬 렌더)으로 우회 시도했으나, 서브에이전트 호출 역시 서드파티 모델 5시간 한도(`RESOURCE_EXHAUSTED` HTTP 429, 약 4시간 6분 후 해제)에 걸려 즉시 중지됨. 이 과정에서 `runs/lake-1-common/agent/pixlib.py`, `runs/volcano-1-common/agent/grid-draft.txt` 미검증 초안 2개만 남았으며 런 루트(`frame-sprite.png`)에는 반영하지 않았다.
+  - **미생성 28종 목록**:
+    - 빙판 3종: `ice-3-epic`, `ice-4-legendary`, `ice-5-mythic`
+    - 호수 5종: `lake-1-common` ~ `lake-5-mythic`
+    - 초원 5종: `meadow-1-common` ~ `meadow-5-mythic`
+    - 버섯 숲 5종: `mushroom-1-common` ~ `mushroom-5-mythic`
+    - 설원 5종: `snowfield-1-common` ~ `snowfield-5-mythic`
+    - 화산 5종: `volcano-1-common` ~ `volcano-5-mythic`
+- **검증 및 미검증 항목**:
+  - 게임 런타임·에디터 C# 코드 및 Unity 에셋(`Assets/`) 변경 없음.
+  - `tools\verify.ps1`(빠른 점검): `project` / `editor-install` / `editor-open` / `tests-discovered`(535케이스) PASS, 종료 코드 2(`-Batch` 미지정).
+  - **미검증**: `tools\verify.ps1 -Batch`(C#·Assets 변경이 없는 문서·후보 아트 작업이라 생략), 미생성 28종 원화, 인게임(`Assets/03.Art/` 반입 및 등급 외곽선·전투 작업장 장착 가독성). 모든 생성물은 **후보**이며 채택·인게임 반입은 디렉터 결정 사항이다.
+  - **Notion 미반영**: 54종 생성이 한도 도달로 중지되어 미완료 상태이며, 현재 세션에 Notion 커넥터 도구가 연결되어 있지 않아 건너뛰었다.
+- **재개 명령(22:50 한도 해제 이후, 나머지 28종 이어서 생성)**:
+  ```powershell
+  # frame-sprite.png 가 없는 28종만 골라 4개씩 생성 (기존 실패한 runs/<slug> 는 덮어쓰거나 --resume 전에 실패 calls 정리 후 실행)
+  Get-ChildItem production\art\candidates\weapons-54\specs\*.json |
+    Where-Object { -not (Test-Path "production\art\candidates\weapons-54\runs\$($_.BaseName)\frame-sprite.png") } |
+    ForEach-Object {
+      $n = $_.BaseName
+      Remove-Item "production\art\candidates\weapons-54\runs\$n" -Recurse -Force -ErrorAction SilentlyContinue
+      .\.agents\skills\sprite-gen\.venv\Scripts\sprite-gen.exe pixel-draw --spec $_.FullName --out-dir "production\art\candidates\weapons-54\runs\$n"
+    }
+  ```

@@ -1,0 +1,49 @@
+PALETTE
+. transparent
+a #3a2414
+b #6b4423
+c #9c6a3a
+d #c99a5e
+e #4a2e10
+f #8a5a1a
+g #c8902a
+h #f0c850
+i #fff0a0
+j #2a5a6a
+k #3f8f9a
+l #7fd0c8
+m #5a3a28
+FRAME sprite
+................................
+................................
+................................
+................................
+..aaaaaaaaaaaaaaaaaaaaaaaaaaaa..
+.alkiidddddddddlkdddddddddddkja.
+.akkcccccbccccckjcccccbcccccjja.
+.ajjbbbbbbbbbbbjjbbbbbbbbbbbjja.
+.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.
+.aca..m.......m........m....aca.
+.aca..m.......m........m....aca.
+.aca..ee......m........m....aca.
+.aca.eige.....m........m....aca.
+.aca.ehfe.....m........ee...aca.
+.aca.ekje.....m.......ehfe..aca.
+.aca.eeee.....ee.....eihgfe.aca.
+.aca..gf.....ehge....ehggfe.aca.
+.aca........eihgfe...ekkkje.aca.
+.aca........ehhgfe...eeeeee.aca.
+.aca........ehggfe.....gf...aca.
+.aca.......ehggggfe.........aca.
+.aca.......ekllkkje.........aca.
+.aca.......eeeeeeee.........aca.
+.aca..........gf............aca.
+.aca........................aca.
+.acaaaaaaaaaaaaaaaaaaaaaaaaaaca.
+.alkcccccccccccccccccccccccckja.
+.akjaaaaaaaaaaaaaaaaaaaaaaaajja.
+.aaa........................aaa.
+................................
+................................
+................................
+END

@@ -1,0 +1,102 @@
+{
+ "id": "c1-gen1",
+ "purpose": "generate",
+ "candidate": "c1",
+ "outcome": "reply",
+ "mode": "subscription",
+ "auth_source": "claude-login",
+ "model": "claude-opus-5-5",
+ "effort": "high",
+ "max_tokens": 32000,
+ "request_id": null,
+ "message_id": "msg_011ChufLuYaMGpUrsx1AgrGj",
+ "batch_id": null,
+ "stop_reason": "end_turn",
+ "stop_details": null,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1850,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 17277,
+  "output_tokens_details": {
+   "thinking_tokens": 16797
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1850,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 17277,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1850,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1850
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "thinking_tokens": 16797,
+ "cost_usd": 0.0,
+ "seconds": 166.39,
+ "finished_at": "2026-12-11T09:00:50+00:00",
+ "body_sha256": "0588e613bb31bb208376ed6761265abb4e6b307bbe298916736afa5b87c4f13d",
+ "prompt": "Draw: Project CUBE의 공용 주무기 ‘깨진 접시’(W008)를 투명 배경 픽셀 스프라이트 한 점으로 그린다.\n탐험가가 주워 바로 사용할 수 있는 생활 도구의 재질과 쓰임새를 살린다.\n형태와 재질 — 반달 한 귀가 떨어져 나간 흰 접시, 테두리의 파란 띠.\n그릴 정지 자세 — 접시 면을 비스듬히 세워 떨어져 나간 반달 조각의 자리와 파란 테를 드러낸다.\n(참고, 그리지 않음) 공격할 때의 움직임 — 팔을 옆으로 풀고 손목을 튕겨 비스듬히 놓는다. 빈손을 낮춘다. 벽에서의 도탄은 투사체가 이어간다.\n공격 움직임은 잡는 곳·힘이 걸리는 곳·움직이는 부위를 정지 자세에서 구별하기 위한 참고다. 지정한 정지 자세 한 컷만 그린다.\n캔버스 중앙에 무기 전체와 여백을 담는다. 등급 외곽선·후광·낙하 그림자·캐릭터·손·글자·UI·공격 궤적은 그리지 않는다.\nCanvas: exactly 32x32 pixels per frame.\nPalette: at most 16 colors plus transparent.\nBackground: transparent.\nSafe area: draw the subject's body about the size of the central 26x26 pixels - rows 4-29 and columns 4-29, counting rows and columns from 1 - inside a 3-pixel margin on every side. That is a target for its average size, not a wall: when a pose or a detail needs the room (a raised weapon, a long blade, an effect, a wide stance), it may reach past the safe area into the margin, up to the canvas edge. Keep the four corner pixels transparent.\nFloor: row 29, the bottom row of the safe area, is the ground: the feet (or the lowest point the subject rests on) stand on row 29.\nStyle: 32px 탑다운 액션 게임의 무기 픽셀 스프라이트. 회청색 두건 탐험가(키 약 32px)가 한 손에 쥘 굵기와 도트 밀도. 흙색·풀색 배경 위에서 윤곽이 읽히도록 큰 색면을 먼저 나누고, 재질마다 그림자·중간색·빛 받는 면 2~3단으로 묶는다. 빛은 왼쪽 위에서. 어두운 색조 외곽선(검정 대신 재질의 가장 어두운 색). 곡선은 선명한 픽셀 계단, 안티에일리어싱 최소.\n\nOutput format: exactly one fenced code block tagged `pixels`, and nothing after it:\n```pixels\nPALETTE\n. transparent\na #RRGGBB\nb #RRGGBB\n...\nFRAME <frame name>\n<32 lines, each exactly 32 characters>\n...\nEND\n```\n- Each palette line is one key character and one #RRGGBB color. Keys are single characters from a-z, A-Z, 0-9; `.` is always transparent and is never redefined.\n- Each frame is exactly 32 lines of exactly 32 characters, every character a palette key, with no spaces.\n- Frames in this order: sprite. Write `FRAME <name>` before each frame and `END` once after the last frame.",
+ "reply": {
+  "text": "```pixels\nPALETTE\n. transparent\na #24345E\nb #34569A\nc #4F7CC8\nd #86AFE8\ne #5E6070\nf #B4BAC8\ng #E2E6EC\nh #FAFBFD\ni #CDBB98\nFRAME sprite\n................................\n................................\n................................\n................................\n............aaaaaee.............\n..........aadddddie.............\n.........addcccccie.............\n........adccffffhie.............\n.......adcffggggghie............\n.......adcfggggggghie...........\n.......adcfghhggggghie..........\n.......adcfghgggggffcbaee.......\n......adcfghgggggfgghcbafe......\n......adcfghggggfggghcbafe......\n......adcfghgggggggghcbafe......\n......adcfgggggggggghcbafe......\n......adcfgggggggggghcbafe......\n......adcfgggggggggghcbafe......\n......adcfgggggggggghcbafe......\n......adcfgggggggggghcbafe......\n......adcfgggggggggghcbafe......\n.......adcggggggggghcbafe.......\n.......adcggggggggghcbafe.......\n.......accggggggggghcbafe.......\n.......abcghgggggghhcbafe.......\n........abcchhhhhhccbafe........\n.........abbccccccbbafe.........\n..........aabbbbbbaaee..........\n............aaaaaaee............\n................................\n................................\n................................\nEND\n```",
+  "thinking": "",
+  "stop_reason": "end_turn",
+  "usage": {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 1850,
+   "cache_read_input_tokens": 0,
+   "output_tokens": 17277,
+   "output_tokens_details": {
+    "thinking_tokens": 16797
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 1850,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 17277,
+     "cache_read_input_tokens": 0,
+     "cache_creation_input_tokens": 1850,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 1850
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "model": "claude-opus-5-5",
+  "message_id": "msg_011ChufLuYaMGpUrsx1AgrGj",
+  "stop_details": null,
+  "request_id": null,
+  "batch_id": null,
+  "mode": "subscription",
+  "seconds": 166.39
+ }
+}
