@@ -35,6 +35,7 @@
 - 2026-12-11 §65: **주무기 54종 32×32 픽셀 후보 54/54 생성 완료(후보, 채택은 디렉터 결정).** 중지됐던 28종을 `sprite-gen pixel-draw --resume`(Claude 구독, 과금 $0)으로 이어서 생성했다. 현황 시트 `production/art/candidates/weapons-54/preview-54-status.png`(열어서 확인). 기획 문서는 `docs/design/주무기-{공격-모션,원화-제작명세,54종-생성-프롬프트}.md`. 인게임 반입·가독성은 미검증. 다음: 디렉터의 후보 검토·채택. 상세는 §65.
 - 2026-12-11 §66: **주무기 54종 원화 채택(디렉터) → 게임 목록 교체, 손에 들기, 고유 공격까지 구현 완료.** Unity `-Batch` PASS 종료 0 total=628 passed=628 failed=0 (`production/evidence/20261211-212919-weapons54/results.xml`). 캡처 `production/evidence/20261211-weapons54-play/`. 수치는 모두 PROVISIONAL. 상세는 §66.
 - 2026-12-11 §67: **바닥 주무기를 화면을 향해 세우고 발밑 그림자 추가 + 큐브 옆면 줍기 수정.** Unity `-Batch` PASS 종료 0 total=628 passed=628 failed=0 (`production/evidence/20261211-221548-weapon-pickup-upright/results.xml`). 캡처 `production/evidence/20261211-weapon-pickup-upright/`. 보기 좋은지는 디렉터 확인 대기. 상세는 §67.
+- 2026-12-11 §68: **플레이어 색감 맞추기(후보, 디렉터 확인 대기).** 플레이어에도 화면 색 보정 적용, 무기·손의 조명 이중 적용 제거, 두건 탐험가 시트 16색 조정. Unity `-Batch` PASS 종료 0 628/628 (`production/evidence/20261211-224302-player-color/results.xml`). 비교 `production/evidence/20261211-player-color/compare-a-b-c.png`. 상세는 §68.
 - 승인된 비용은 없음. 게임 기준은 `docs/PRD-prototype.md`, 작업 규칙은 `AGENTS.md`를 따른다.
 - 인계 시 이 요약을 갱신하고 기능별 증거는 아래 이력에 남긴다.
 
@@ -1179,3 +1180,18 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - 이 워크트리에는 `Library` 가 없어 배치 캐시에서 복사해 에디터를 열었다(Git 제외 대상). 푸시 안 함.
 - Notion: https://app.notion.com/p/433e0826c84c81048114eec334f033d2 (비공개 초안)
 - **다음 명령**: 디렉터가 작업장(`CUBE/Open Combat Workshop`)에서 바닥 무기를 보고 의견 → 다음 후보는 옆면 적·공격 판정 점검.
+
+## 68. 플레이어 색감 맞추기 (2026-12-11, 시각 작업, 후보)
+
+디렉터 의견: 플레이어만 약간 혼탁해 보인다.
+
+- **원인과 수정**
+  1. `GraytailScreenPost` 가 플레이어 픽셀(알파 0 표식)을 색 보정 없이 통과시켜 지형·무기보다 대비가 약했다. 흐림·블룸만 건너뛰고 색 보정·비네트는 똑같이 걸리게 했다(`Grade`).
+  2. `PlayerWeaponView` 가 조명이 이미 곱해진 몸 색을 무기와 손에 복사해 조명이 두 번 걸렸다(그늘에서 무기와 손 주변만 파래짐). 복사를 없앴다.
+  3. `explorer_hood.png` 는 평균 채도 0.23으로 무기 원화(0.47)의 절반이었다. 16색을 바꿨다. 모양·알파는 그대로다. 색 표와 실행법은 `production/art/candidates/explorer-hood/recolor_explorer_hood.py`. 시트를 다시 생성하면 이 스크립트를 한 번 실행한다.
+- **검증**: `verify.ps1 -Batch -Label player-color` 종료 0, 628/628. 플레이 중 콘솔 오류 0.
+- **시각 증거** (`production/evidence/20261211-player-color/`, 열어서 확인): `compare-a-b-c`(위부터 수정 전 / 보정만 / 보정+색 조정 / 같은 상태 그늘 / 탐험 햇빛), `exploration`(숲 윗면).
+- **PROVISIONAL(확정 아님)**: 시트 16색. 후처리 뒤 색을 목표로 정해서 후처리 값을 바꾸면 다시 맞춰야 한다.
+- **미검증**: 숲 외 군계에서의 색, F6 의 다른 시안(`VoxelScreenPost` 는 여전히 플레이어를 보정 없이 통과시킨다). 예전 시험 장면용 `CombatArena` 에서는 피격 색이 무기에는 더 이상 옮지 않는다.
+- Notion 미반영: 디렉터가 색을 확정하면 반영한다. 디렉터 요청으로 커밋·`main` 병합(화면 확인용), 푸시 안 함.
+- **다음 명령**: 디렉터가 `main` 에디터에서 색을 확인 → 확정 또는 조정.
