@@ -24,7 +24,7 @@ namespace CUBE.World
     }
 
     /// <summary>
-    /// 9개 군계마다 시그니처 건물 1채를 시드로 결정 배치한다(docs/design/군계별-시그니처-건물.md).
+    /// 한 판에 쓰이는 군계(6종)마다 시그니처 건물 1채를 시드로 결정 배치한다(docs/design/군계별-시그니처-건물.md).
     /// 큐브 월드 뷰에서는 대표 실루엣으로 보이고, 탐험 뷰에서는 우회·탐험 가능한 구조물로 나타난다.
     /// </summary>
     public sealed class SignatureBuildingPlan
@@ -66,79 +66,49 @@ namespace CUBE.World
                 throw new ArgumentNullException(nameof(biomes));
             }
 
-            var chosen = new List<SignatureBuildingSpot>(BiomeMap.BiomeCount);
+            var chosen = new List<SignatureBuildingSpot>(BiomeMap.BiomesPerRun);
             var placedBiomes = new HashSet<BiomeKind>();
             int size = terrain.SlotSize;
 
-            for (int slotId = 0; slotId < CubePlacement.SlotCount; slotId++)
+            // 슬롯(노출 면) 번호 순으로 훑어 그 판에 쓰이는 군계마다 첫 슬롯의 면 중심에 건물을 둔다.
+            // 건물은 그 슬롯이 속한 작은 큐브(spot.SlotId = 작은 큐브 번호)의 자식이라 층 회전 때 슬롯과 함께 움직인다.
+            for (int faceSlotId = 0; faceSlotId < FaceSlots.Count; faceSlotId++)
             {
-                if (slotId == CubePlacement.CoreSlotId)
-                {
-                    continue;
-                }
-
-                BiomeKind biome = biomes.OfSlot(slotId);
+                BiomeKind biome = biomes.OfFaceSlot(faceSlotId);
                 if (!placedBiomes.Add(biome))
                 {
                     continue;
                 }
 
-                Int3 origin = CubePlacement.OriginalPositionOf(slotId);
-                Int3 surfaceCell = FindSlotSurfaceCenter(terrain, origin, size);
-                chosen.Add(new SignatureBuildingSpot($"sig-{BiomeMap.IdOf(biome)}-{slotId}", biome, slotId, surfaceCell));
+                Int3 cell = FaceSlots.CellOf(faceSlotId);
+                int cellId = CubePlacement.IdOf(cell);
+                Int3 surfaceCell = FindSlotSurfaceCenter(terrain, cell, FaceSlots.FaceOf(faceSlotId), size);
+                chosen.Add(new SignatureBuildingSpot($"sig-{BiomeMap.IdOf(biome)}-{cellId}", biome, cellId, surfaceCell));
             }
 
             return new SignatureBuildingPlan(chosen);
         }
 
-        private static Int3 FindSlotSurfaceCenter(TerrainField terrain, Int3 origin, int size)
+        // 슬롯(작은 큐브 cell 의 face 쪽 노출 면) 중심 열에서 바깥부터 안쪽으로 훑어 첫 표면 칸을 찾는다.
+        private static Int3 FindSlotSurfaceCenter(TerrainField terrain, Int3 cell, int face, int size)
         {
-            int cx = (origin.X * size) + (size / 2);
-            int cy = (origin.Y * size) + (size / 2);
-            int cz = (origin.Z * size) + (size / 2);
+            int cx = (cell.X * size) + (size / 2);
+            int cy = (cell.Y * size) + (size / 2);
+            int cz = (cell.Z * size) + (size / 2);
             int max = terrain.WorldSize - 1;
-
-            // 슬롯의 바깥면 중 하나를 선택해 그 중심 열의 표면 칸을 찾는다.
-            if (origin.Y == 2 || origin.Y == 0)
+            Int3 normal = FaceSlots.Normal(face);
+            int dir = -(normal.X + normal.Y + normal.Z);
+            int axis = face / 2;
+            int start = (face % 2) == 1 ? max : 0;
+            for (int step = 0; step < size; step++)
             {
-                int dir = origin.Y == 2 ? -1 : 1;
-                int startY = origin.Y == 2 ? max : 0;
-                for (int step = 0; step < size; step++)
+                int along = start + (dir * step);
+                int next = along + dir;
+                Int3 here = axis == 0 ? new Int3(along, cy, cz) : axis == 1 ? new Int3(cx, along, cz) : new Int3(cx, cy, along);
+                Int3 below = axis == 0 ? new Int3(next, cy, cz) : axis == 1 ? new Int3(cx, next, cz) : new Int3(cx, cy, next);
+                if (next >= 0 && next <= max && !terrain.IsSolid(here) && terrain.IsSolid(below))
                 {
-                    int y = startY + (dir * step);
-                    int nextY = y + dir;
-                    if (nextY >= 0 && nextY <= max && !terrain.IsSolid(new Int3(cx, y, cz)) && terrain.IsSolid(new Int3(cx, nextY, cz)))
-                    {
-                        return new Int3(cx, y, cz);
-                    }
-                }
-            }
-            else if (origin.X == 2 || origin.X == 0)
-            {
-                int dir = origin.X == 2 ? -1 : 1;
-                int startX = origin.X == 2 ? max : 0;
-                for (int step = 0; step < size; step++)
-                {
-                    int x = startX + (dir * step);
-                    int nextX = x + dir;
-                    if (nextX >= 0 && nextX <= max && !terrain.IsSolid(new Int3(x, cy, cz)) && terrain.IsSolid(new Int3(nextX, cy, cz)))
-                    {
-                        return new Int3(x, cy, cz);
-                    }
-                }
-            }
-            else
-            {
-                int dir = origin.Z == 2 ? -1 : 1;
-                int startZ = origin.Z == 2 ? max : 0;
-                for (int step = 0; step < size; step++)
-                {
-                    int z = startZ + (dir * step);
-                    int nextZ = z + dir;
-                    if (nextZ >= 0 && nextZ <= max && !terrain.IsSolid(new Int3(cx, cy, z)) && terrain.IsSolid(new Int3(cx, cy, nextZ)))
-                    {
-                        return new Int3(cx, cy, z);
-                    }
+                    return here;
                 }
             }
 

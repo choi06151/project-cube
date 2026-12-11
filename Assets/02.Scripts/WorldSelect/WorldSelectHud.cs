@@ -154,7 +154,7 @@ namespace CUBE.WorldSelect
                 return;
             }
 
-            string placement = state.PlacementRestored ? "<color=#6be08f>same as initial</color>" : "<color=#ffb066>changed</color>";
+            string placement = state.PlacementRestored ? "<color=#6be08f>complete (all faces restored)</color>" : "<color=#ffb066>mixed</color>";
             string extra = string.IsNullOrEmpty(state.StartSummary)
                 ? string.Empty
                 : $"\n시작 위치: <b>{state.StartSummary}</b>   코어 6면: {state.CoreSummary}";

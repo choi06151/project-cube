@@ -77,7 +77,7 @@ namespace CUBE.Integrated
             };
             for (int n = 0; n < nearOffsets.Length; n++)
             {
-                string nearId = $"enemy-start-{explorer.StandingSlotId}-{n}";
+                string nearId = $"enemy-start-{explorer.StandingFaceSlotId}-{n}";
                 if (!_defeated.Contains(nearId))
                 {
                     _entries.Add(new SpawnEntry
@@ -95,8 +95,9 @@ namespace CUBE.Integrated
             {
                 for (int sv = 0; sv < explorer.SlotsPerSide; sv++)
                 {
-                    int slotId = explorer.SlotIdAtFace(su, sv);
-                    BiomeKind biome = explorer.Biomes != null ? explorer.Biomes.OfSlot(slotId) : BiomeKind.Grass;
+                    // 슬롯(노출 면) 번호로 군계·적 id·해시를 정한다: 같은 작은 큐브의 다른 면 슬롯과 구분된다.
+                    int slotId = explorer.FaceSlotIdAtFace(su, sv);
+                    BiomeKind biome = explorer.Biomes != null ? explorer.Biomes.OfFaceSlot(slotId) : BiomeKind.Grass;
                     BiomeEnemySpec[] roster = BiomeEnemySpec.Rosters[(int)biome];
                     for (int k = 0; k < EnemiesPerSlot; k++)
                     {

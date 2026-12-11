@@ -77,6 +77,9 @@ namespace CUBE.WorldSelect
         private CubeTerrainRenderer _terrainRenderer;
         private TerrainField _terrain;
         private BiomeMap _biomes;
+        // 시험 옵션: false 면 큐브가 완성 상태(면마다 군계 하나)로 시작한다. 확정 기획의 기본은 섞인 시작(true)이다. PROVISIONAL(확정 아님).
+        [SerializeField] private bool _startScrambled;
+        private RunLayout _layout;
         private WeatherMap _weather;
         private SignatureBuildingPlan _buildings;
         private WeatherView _weatherView;
@@ -263,6 +266,11 @@ namespace CUBE.WorldSelect
             }
         }
 
+        private static Int3 ToInt3(Vector3 v)
+        {
+            return new Int3(Mathf.RoundToInt(v.x), Mathf.RoundToInt(v.y), Mathf.RoundToInt(v.z));
+        }
+
         private WorldSelectHudState CreateHudState()
         {
             string explorerLine = _explorer == null
@@ -273,8 +281,9 @@ namespace CUBE.WorldSelect
             string coreSummary = string.Empty;
             if (placement != null && _biomes != null && _weather != null)
             {
-                int startSlot = _startLightData.SlotIdUnder(placement);
-                startSummary = $"{BiomeMap.DisplayName(_biomes.OfSlot(startSlot))} · {WeatherMap.DisplayName(_weather.AtWorldCell(_startLightData.Cell))}";
+                // 시작 빛이 비추는 슬롯(노출 면)의 군계.
+                int startFace = FaceSlots.FaceOfNormal(ToInt3(StartLightView.FaceOf(_startLightData.Cell)));
+                startSummary = $"{BiomeMap.DisplayName(_biomes.AtWorldFace(placement, _startLightData.Cell, startFace))} · {WeatherMap.DisplayName(_weather.AtWorldCell(_startLightData.Cell))}";
                 BiomeKind[] coreNeighbors = _biomes.CoreAdjacentBiomes(placement);
                 coreSummary = $"+X:{BiomeMap.DisplayName(coreNeighbors[0])} -X:{BiomeMap.DisplayName(coreNeighbors[1])} +Z:{BiomeMap.DisplayName(coreNeighbors[2])} -Z:{BiomeMap.DisplayName(coreNeighbors[3])} +Y:{BiomeMap.DisplayName(coreNeighbors[4])} -Y:{BiomeMap.DisplayName(coreNeighbors[5])}";
             }
@@ -551,7 +560,9 @@ namespace CUBE.WorldSelect
         // 현재 시드의 지형을 만든다. 층 회전은 슬롯 Transform 만 바꾸므로 시드가 바뀔 때만 다시 만든다.
         private void BuildTerrain()
         {
-            _biomes = BiomeMap.ForSeed(_run.Seed);
+            // 한 판의 군계 6종 배정과 섞인 시작 배치를 시드로 한 번에 정한다(같은 시드는 같은 결과).
+            _layout = _startScrambled ? RunLayout.ForSeed(_run.Seed) : RunLayout.CompletedForSeed(_run.Seed);
+            _biomes = _layout.Biomes;
             _terrain = new TerrainField(_run.Seed, SlotCells, _biomes);
             _weather = WeatherMap.ForSeed(_run.Seed);
             _buildings = SignatureBuildingPlan.ForTerrain(_terrain, _biomes);
@@ -632,7 +643,7 @@ namespace CUBE.WorldSelect
             _moveCount = 0;
             _selectedAxis = Axis.Y;
             _selectedLayer = 2;
-            ApplyPlacement(CubePlacement.CreateInitial());
+            ApplyPlacement(_layout != null ? _layout.Start : CubePlacement.CreateInitial());
         }
 
         private void SelectAxis(Axis axis)

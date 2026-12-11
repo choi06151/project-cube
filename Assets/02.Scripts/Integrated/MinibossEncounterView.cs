@@ -65,8 +65,7 @@ namespace CUBE.Integrated
             {
                 for (int sv = 0; sv < explorer.SlotsPerSide; sv++)
                 {
-                    int slotId = explorer.SlotIdAtFace(su, sv);
-                    BiomeKind biome = explorer.Biomes.OfSlot(slotId);
+                    BiomeKind biome = explorer.Biomes.OfFaceSlot(explorer.FaceSlotIdAtFace(su, sv));
                     MinibossKind kind = (MinibossKind)(int)biome;
                     if (_defeated.Contains(kind) || !placedKinds.Add(kind))
                     {

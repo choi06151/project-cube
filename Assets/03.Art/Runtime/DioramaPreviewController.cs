@@ -31,10 +31,13 @@ namespace CUBE.Art
         private const string ResourceRoot = "CalmDiorama/";
         private const int BlitQuadLayer = 30;
         private const int HeroOverlayLayer = 31;
+        // 군계 경계를 넘을 때 하늘·해 색이 따라가는 속도(1/초). PROVISIONAL(확정 아님).
+        private const float AtmosphereBlendRate = 3f;
 
         [SerializeField] private WorldSelectView _worldView;
 
-        private PreviewPreset _preset = PreviewPreset.PixelBg2x;
+        // 모든 군계가 v3 룩을 갖췄으므로 탐험에 들어가면 처음부터 v3 가 적용된다. F6 으로는 다른 시안과 비교만 한다.
+        private PreviewPreset _preset = PreviewPreset.MeadowV3;
         private SlotExplorer _appliedExplorer;
         private WorldSelectMode _lastMode = WorldSelectMode.Overview;
 
@@ -107,6 +110,8 @@ namespace CUBE.Art
         // 시안 v3 가 입힌 군계(서 있는 슬롯의 군계). 군계가 바뀌면 재질·빌보드·빛·하늘을 그 군계 색으로 다시 입힌다.
         private BiomeKind _lookBiome = BiomeKind.Grass;
         private readonly Dictionary<BiomeKind, Texture2D[]> _gtTextureSets = new();
+        // 초원 풀·흙 재질 후보(F8): false = 기존 v3(A), true = 후보 B. 초원 군계의 풀 윗면·풀 옆면·흙 텍스처 세 장만 바뀐다.
+        private bool _meadowMaterialB;
         private Color _sunSetColor;
         private float _sunSetIntensity;
         private bool _sunSetByUs;
@@ -179,6 +184,11 @@ namespace CUBE.Art
                     ApplyCameraShot((MeadowCandidateSpec.CameraShot)(((int)_shot + 1) % MeadowCandidateSpec.CameraShotCount), explorer);
                 }
 
+                if (keyboard != null && keyboard.f8Key.wasPressedThisFrame)
+                {
+                    SetMeadowMaterialCandidate(!_meadowMaterialB);
+                }
+
                 if (keyboard != null && keyboard.f11Key.wasPressedThisFrame)
                 {
                     _bigBlock = !_bigBlock;
@@ -196,11 +206,14 @@ namespace CUBE.Art
                     ApplyToExplorer(explorer);
                     ApplyLook(true);
                 }
-                else if (_appliedExplorer != explorer || _lastMode != WorldSelectMode.InSlot
-                    || (_preset == PreviewPreset.MeadowV3 && explorer.StandingBiome != _lookBiome))
+                else if (_appliedExplorer != explorer || _lastMode != WorldSelectMode.InSlot)
                 {
                     ApplyToExplorer(explorer);
                     ApplyLook(true);
+                }
+                else if (_preset == PreviewPreset.MeadowV3)
+                {
+                    BlendAtmosphere(explorer);
                 }
 
                 if (_pixelPassActive)
@@ -456,12 +469,12 @@ namespace CUBE.Art
                 PreviewPreset.PixelBg3x => "[F6] 시안: 픽셀 배경 3x (7번)",
                 PreviewPreset.CalmDiorama => "[F6] 시안: 차분한 3D 디오라마 (9번)",
                 PreviewPreset.Graytail => "[F6] 시안: Graytail 비율",
-                PreviewPreset.MeadowV3 => $"[F6] 초원 시안 v3 (Graytail 분위기) · [F7] 구도 {ShotLabel(_shot)} · [F10] 탐험가 {(_characterIsCandidate ? "후보" : "기존")} · [F11] 큰 블록 {(_bigBlock ? "켬" : "끔")}",
+                PreviewPreset.MeadowV3 => $"[F6] 초원 시안 v3 (Graytail 분위기) · [F7] 구도 {ShotLabel(_shot)} · [F10] 탐험가 {(_characterIsCandidate ? "후보" : "기존")} · [F8] 풀·흙 재질 A/B · [F11] 큰 블록 {(_bigBlock ? "켬" : "끔")}",
                 PreviewPreset.Meadow => $"[F6] 초원 시안 v2 · [F7] 구도 {ShotLabel(_shot)} · [F10] 탐험가 {(_characterIsCandidate ? "후보" : "기존")}",
                 _ => "[F6] 시안: 기본 원본",
             };
 
-            const float Width = 470f;
+            const float Width = 560f;
             const float Height = 28f;
             GUI.Box(new Rect(Screen.width - Width - 14f, 14f, Width, Height), label, _pillStyle);
         }
@@ -640,29 +653,25 @@ namespace CUBE.Art
             _lookBiome = biome;
             GraytailBiomeLook look = GraytailBiomeLook.For(biome);
             MeadowBillboardSprites.Look = biome;
-            if (!_gtTextureSets.TryGetValue(biome, out Texture2D[] set) || set == null || set[0] == null)
+
+            // 모든 군계의 재질 묶음을 미리 만든다. 지형은 열마다 자기 군계의 묶음을 쓰므로 슬롯 경계를 넘어 이웃이 보여도 같은 룩이다.
+            var biomeLooks = new BiomeLookSet[BiomeMap.BiomeCount];
+            for (int b = 0; b < biomeLooks.Length; b++)
             {
-                set = new[]
-                {
-                    GraytailMeadowTextures.Grass(look),
-                    GraytailMeadowTextures.GrassSide(look),
-                    GraytailMeadowTextures.Dirt(look),
-                    GraytailMeadowTextures.Stone(look),
-                    GraytailMeadowTextures.Bark(look),
-                    GraytailMeadowTextures.Leaf(look),
-                };
-                _gtTextureSets[biome] = set;
+                biomeLooks[b] = BuildBiomeLookSet((BiomeKind)b);
             }
 
             _v3Rig ??= new MeadowV3Rig(transform, _worldView.transform);
 
             GrasslandComparisonOverride o = BuildMeadowOverride(explorer, maxCoord, baseHeight);
-            o.GrassTexture = set[0];
-            o.GrassSideTexture = set[1];
-            o.DirtTexture = set[2];
-            o.StoneTexture = set[3];
-            o.BarkTexture = set[4];
-            o.LeafTexture = set[5];
+            BiomeLookSet standing = biomeLooks[(int)biome];
+            o.GrassTexture = standing.Grass;
+            o.GrassSideTexture = standing.GrassSide;
+            o.DirtTexture = standing.Dirt;
+            o.StoneTexture = standing.Stone;
+            o.BarkTexture = standing.Bark;
+            o.LeafTexture = standing.Leaf;
+            o.BiomeLooks = biomeLooks;
             o.CustomShader = _gtShader;
             o.Graytail = true;
             o.LookBiome = biome;
@@ -705,6 +714,76 @@ namespace CUBE.Art
             }
 
             return o;
+        }
+
+        private BiomeLookSet BuildBiomeLookSet(BiomeKind biome)
+        {
+            GraytailBiomeLook look = GraytailBiomeLook.For(biome);
+            if (!_gtTextureSets.TryGetValue(biome, out Texture2D[] set) || set == null || set[0] == null)
+            {
+                set = new[]
+                {
+                    GraytailMeadowTextures.Grass(look),
+                    GraytailMeadowTextures.GrassSide(look),
+                    GraytailMeadowTextures.Dirt(look),
+                    GraytailMeadowTextures.Stone(look),
+                    GraytailMeadowTextures.Bark(look),
+                    GraytailMeadowTextures.Leaf(look),
+                };
+                _gtTextureSets[biome] = set;
+            }
+
+            return new BiomeLookSet
+            {
+                Grass = set[0],
+                GrassSide = set[1],
+                Dirt = set[2],
+                Stone = set[3],
+                Bark = set[4],
+                Leaf = set[5],
+                HighlightTint = look.Highlight,
+                ShadowTint = look.Shade,
+            };
+        }
+
+        /// <summary>초원 군계의 풀·흙 재질을 A(기존 v3)/B(후보)로 전환한다. 지형·소품·빛·카메라는 그대로다.</summary>
+        public void SetMeadowMaterialCandidate(bool candidateB)
+        {
+            _meadowMaterialB = candidateB;
+            if (_gtTextureSets.TryGetValue(BiomeKind.Grass, out Texture2D[] set) && set != null && set[0] != null)
+            {
+                GraytailMeadowTextures.WriteGrassMaterial(set[0], set[1], set[2], GraytailBiomeLook.For(BiomeKind.Grass), candidateB);
+            }
+        }
+
+        /// <summary>현재 초원 풀·흙 재질이 후보 B 인가.</summary>
+        public bool MeadowMaterialIsCandidate => _meadowMaterialB;
+
+        // 서 있는 군계가 바뀌어도 지형은 다시 만들지 않는다(열마다 군계 재질을 이미 쓴다). 하늘·해만 서서히 새 군계 색으로 옮긴다.
+        private void BlendAtmosphere(SlotExplorer explorer)
+        {
+            BiomeKind biome = explorer.StandingBiome;
+            if (biome != _lookBiome)
+            {
+                _lookBiome = biome;
+                MeadowBillboardSprites.Look = biome;
+            }
+
+            GraytailBiomeLook look = GraytailBiomeLook.For(_lookBiome);
+            float t = 1f - Mathf.Exp(-AtmosphereBlendRate * Time.unscaledDeltaTime);
+            Camera cam = Camera.main;
+            if (cam != null)
+            {
+                cam.backgroundColor = Color.Lerp(cam.backgroundColor, look.Sky, t);
+            }
+
+            if (_sun != null && _sunSetByUs)
+            {
+                _sun.color = Color.Lerp(_sun.color, look.Sun, t);
+                _sun.intensity = Mathf.Lerp(_sun.intensity, look.SunIntensity, t);
+                _sunSetColor = _sun.color;
+                _sunSetIntensity = _sun.intensity;
+            }
         }
 
         private static string ShotLabel(MeadowCandidateSpec.CameraShot shot)

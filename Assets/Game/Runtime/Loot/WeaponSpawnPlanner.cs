@@ -52,14 +52,15 @@ namespace CUBE.Loot
                 }
 
                 Int3 origin = CubePlacement.OriginalPositionOf(id);
-                string biomeId = biomes != null ? BiomeMap.IdOf(biomes.OfSlot(id)) : "grass";
-                List<Weapon> pool = WeaponCatalog.PoolForBiome(biomeId);
                 var random = new LootRandom(terrain.Seed, $"weapon-slot-{id}", 7);
 
                 for (int k = 0; k < WeaponsPerSlot; k++)
                 {
                     if (TryFindSurface(terrain, origin, size, ref random, out Int3 cell))
                     {
+                        // 무기 풀은 놓인 칸이 속한 슬롯(노출 면)의 군계를 따른다.
+                        string biomeId = biomes != null ? BiomeMap.IdOf(terrain.BiomeAt(cell, biomes)) : "grass";
+                        List<Weapon> pool = WeaponCatalog.PoolForBiome(biomeId);
                         Weapon chosen = pool[random.Next(pool.Count)];
                         spots.Add(new WeaponSpawnSpot($"wpn-{id}-{k}", cell, chosen.Id, id));
                     }

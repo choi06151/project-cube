@@ -99,6 +99,27 @@ namespace CUBE.WorldSelect
         /// </summary>
         public BiomeKind LookBiome { get; set; } = BiomeKind.Grass;
 
+        /// <summary>
+        /// 군계 번호(<see cref="BiomeKind"/> 정수값)별 재질 묶음. null 이 아니면 <see cref="Graytail"/> 가 열마다 그 열 군계의 묶음을 써서
+        /// 서 있는 군계가 바뀌어도 슬롯 경계 양쪽이 같은 방식으로 이어진다. 비어 있는 항목은 이 객체의 단일 재질을 쓴다.
+        /// </summary>
+        public BiomeLookSet[] BiomeLooks { get; set; }
+
+        /// <summary>이 설정을 복사하고 재질 여섯 장·틴트만 한 군계 묶음으로 바꾼 설정.</summary>
+        public GrasslandComparisonOverride ForBiome(BiomeLookSet look)
+        {
+            var copy = (GrasslandComparisonOverride)MemberwiseClone();
+            copy.GrassTexture = look.Grass;
+            copy.GrassSideTexture = look.GrassSide;
+            copy.DirtTexture = look.Dirt;
+            copy.StoneTexture = look.Stone;
+            copy.BarkTexture = look.Bark;
+            copy.LeafTexture = look.Leaf;
+            copy.HighlightTint = look.HighlightTint;
+            copy.ShadowTint = look.ShadowTint;
+            return copy;
+        }
+
         /// <summary>구역 안 초원 열의 높이를 두툼한 단으로 묶는 규칙(<see cref="Graytail"/>). null 이면 원본 높이.</summary>
         public TerraceHeights Terrace { get; set; }
 

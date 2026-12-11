@@ -55,6 +55,9 @@ namespace CUBE.Integrated
         private Axis _selectedAxis = Axis.Y;
         private int _selectedLayer = 2;
         private int _moveCount;
+        // 시험 옵션: false 면 큐브가 완성 상태(면마다 군계 하나)로 시작한다. 확정 기획의 기본은 섞인 시작(true)이다. PROVISIONAL(확정 아님).
+        [SerializeField] private bool _startScrambled;
+        private RunLayout _layout;
 
         private WorldSelectMode _mode;
         private float _zoomElapsed;
@@ -417,7 +420,9 @@ namespace CUBE.Integrated
         // 현재 시드의 지형을 만든다. 층 회전은 슬롯 Transform 만 바꾸므로 시드가 바뀔 때만 다시 만든다.
         private void BuildTerrain()
         {
-            BiomeMap biomes = BiomeMap.ForSeed(_run.Seed);
+            // 한 판의 군계 6종 배정과 섞인 시작 배치를 시드로 정한다(WorldSelectView 와 같은 규칙).
+            _layout = _startScrambled ? RunLayout.ForSeed(_run.Seed) : RunLayout.CompletedForSeed(_run.Seed);
+            BiomeMap biomes = _layout.Biomes;
             _terrain = new TerrainField(_run.Seed, SlotCells, biomes);
             _cameraRig.Protrusion = (float)_terrain.EverestHeight / SlotCells;
             _terrainRenderer.Build(_terrain, biomes);
@@ -459,7 +464,7 @@ namespace CUBE.Integrated
             _moveCount = 0;
             _selectedAxis = Axis.Y;
             _selectedLayer = 2;
-            ApplyPlacement(CubePlacement.CreateInitial());
+            ApplyPlacement(_layout != null ? _layout.Start : CubePlacement.CreateInitial());
         }
 
         private void SelectAxis(Axis axis)

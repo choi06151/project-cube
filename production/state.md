@@ -7,6 +7,8 @@
 - 2026-12-10 §46: Graytail 비율 초원 첫 시안(기존/현재 거리/먼 거리 3장 + 수정 후)을 `production/evidence/20261210-graytail-scale/`에 남겼다. 후보이며 채택은 디렉터 결정이다.
 - §44의 초원 시안 작업에 기록된 Unity EditMode 결과는 PASS, 종료 0, total=334 passed=334 failed=0 skipped=0 inconclusive=0이다. 증거는 `production/evidence/20261210-174043-project/results.xml`에 있다.
 - 2026-12-10 §48: 초원 시안 v3(Graytail 분위기) 후보와 증거를 `production/evidence/20261210-meadow-v3/`에 남겼다. 채택은 디렉터 결정이다.
+- 2026-12-11 §50: 초원 풀·흙 재질 A/B 비교(F8) 후보와 증거를 `production/evidence/20261211-meadow-material-ab/` 에 남겼다. 채택은 디렉터 결정이다.
+- 2026-12-11 §51: **슬롯 = 노출 면 54개, 한 판 군계 6종×9슬롯, 섞인 시작 배치** 구현(확정 기획). Unity `-Batch` PASS 종료 0, total=374 passed=374 failed=0 (`production/evidence/20261211-101038-project/results.xml`). 상세는 §51.
 - 승인된 비용은 없음. 게임 기준은 `docs/PRD-prototype.md`, 작업 규칙은 `AGENTS.md`를 따른다.
 - 인계 시 이 요약을 갱신하고 기능별 증거는 아래 이력에 남긴다.
 
@@ -812,3 +814,29 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - 9개 군계 팔레트(`GraytailBiomeLook`)·면 방향 셰이더·면별 태양 적용. 증거·미검증: `production/evidence/20261210-biomes-v3/README.md`.
 - 검증: verify -Batch 352/352 PASS(`production/evidence/20261210-235515-project`), 뷰 컴파일 PASS, 콘솔 0/0.
 - 미검증: 호수·버섯 재캡처·비-12345 초원·군계별 F11. Notion 미반영. 커밋 전(푸시는 요청 시).
+
+## 50. 초원 풀·흙 재질 A/B 비교 (후보, 2026-12-11)
+- **구현(후보)**: 초원 군계의 풀 윗면·풀 옆면·흙 텍스처 세 장만 A(기존 v3)/B(후보)로 다시 쓴다. `GraytailMeadowTextures.WriteGrassMaterial`, `DioramaPreviewController.SetMeadowMaterialCandidate(bool)`, 키 F8(v3 탐험 중). 기본 A. 바위·소품·다른 군계·셰이더·지형 불변.
+- **증거**: `production/evidence/20261211-meadow-material-ab/` (A/B 원본, 좌우 비교, 턱 크롭, README에 값 표·평가). 같은 세션·`timeScale 0` 로 재질만 전환. A 재촬영(A2)과 차이는 불꽃 입자 227픽셀뿐.
+- **결과 요약**: 윗면 반복 무늬 감소(고주파 표준편차 −23%~−62%, 대신 밋밋). 빛받는 계단 끝 면에서 풀/흙 경계 개선. 그늘진 긴 벽은 셰이더 음영·윗모서리 줄이 지배해서 A·B 모두 풀/흙 층이 안 읽힘. 높은 쪽은 오른쪽·위(데이터: 576.00→576.25→577.00).
+- **검증**: `check-view-compile.ps1` PASS errors=0. `verify.ps1 -Batch` PASS 종료 0 total=352 passed=352 failed=0 (`production/evidence/20261211-094724-meadow-material-ab/results.xml`; unity-mcp 검사는 `-McpProjectPath` 미지정으로 NOT_RUN, MCP projectPath 는 프로젝트 루트와 동일 확인). 콘솔 작업 후 error 0 / warning 0. 시각 작업이라 FAIL→PASS 쌍 없음.
+- **임시값(PROVISIONAL)**: B 잔점 35%, 풀층 2~4텍셀(45/40/15%), WarmDirt R×1.15 G×1.05 B×0.88. PRD 미반영.
+- **미검증**: 걷는 중 B 의 느낌, 다른 시드·구도, 구름 지나갈 때의 B. Notion 미반영(요청 범위 밖으로 보고 생략). 커밋·푸시 안 함(이전 작업 변경분이 작업 트리에 함께 있음).
+- **디렉터 결정 대기**: B 채택 여부, 벽 음영(`OverhangAO`·`LipStrength`) 완화 여부, 윗면 질감 되돌리기 정도.
+- **다음 명령**: Play → 시드 12345 초원 → v3 에서 F8 로 A/B 전환.
+
+## 51. 슬롯(노출 면 54개)·군계 6종 배정·섞인 시작 배치 (2026-12-11, 계산 작업 TDD + 시각 연결)
+- **기획(확정)**: 큰 큐브=작은 큐브 27개. 슬롯=노출 면(꼭짓점 3·모서리 2·면 가운데 1·내부 0, 총 54). 한 판: 후보에서 서로 다른 6군계를 시드로 뽑아 여섯 면에 배정→완성 상태→플레이어가 할 수 있는 층 회전으로 섞어 시작 배치(적어도 한 면은 혼합). 군계는 슬롯 고유, 회전 시 슬롯 위치·방향만 변함. PRD 「큐브와 층」·「군계 배정과 시작 배치」 갱신, `docs/architecture.md` 에 용어 구분 추가.
+- **용어 구분**: 기존 `CubePlacement`/`slotId`(0~26)=작은 큐브(셀), 새 `FaceSlots`/`faceSlotId`(0~53)=슬롯. 일괄 치환하지 않음. 지형 성격(험함/편안함)·상자/무기 개수 정책·지형 원본 분할은 **작은 큐브 단위 유지**(미변경).
+- **새 파일**: `FaceSlots`, `FaceSlotPose`, `LayerMove`, `RunLayout`, `InsufficientBiomeCandidatesException` (Assets/Game/Runtime/World), 테스트 `FaceSlotTests`(19), `FaceSlotTerrainTests`(5).
+- **변경**: `BiomeMap`(6종 배정·`OfFaceSlot`/`OfCellFace`/`AtWorldFace`/`BiomesOnWorldFace`, 구 `OfSlot`·`TryGetSlotBiome`·`AtWorldCell` 제거), `CubePlacement`(`Apply`·`GetFaceSlotPose`·`FaceSlotIdAt`), `TerrainField`(면 슬롯 군계로 고도·호수 판정, 큰 면 모서리 근처 옆 면 군계와 고도 혼합, `BiomeAt`, 에베레스트 봉우리는 호수 슬롯 제외), `SignatureBuildingPlan`·`ChestPlanner`·`WeaponSpawnPlanner`, `DetailSurface.Terrain`, 뷰: `CubeTerrainRenderer`·`DetailWorld`·`SlotExplorer`(`StandingFaceSlotId`·`FaceSlotIdAtFace`·`FaceSlotIdAtGrid`)·`MinimapView`·`BiomeEnemyField`·`MinibossEncounterView`·`WorldSelectView`·`IntegratedWorldView`(새 판 생성 시 `RunLayout` 시작 배치)·`WorldSelectHud`(라벨 complete/mixed). 기존 테스트 4개 갱신, `tools/required-tests.txt` 갱신.
+- **FAIL→PASS (로직 dotnet)**: FAIL `production/evidence/20261211-100218-logic-faceslot-FAIL` (total=371 failed=19, 새 테스트만 미구현으로 실패, 기존 352 통과) → PASS `20261211-100655-logic-faceslot-green2` (369/369) → 지형 테스트 추가 `20261211-100749-logic-faceslot-terrain` 374/374. 모서리 혼합을 끄면 `CubeEdges_...NoArtificialStep` 가 FAIL(단차 6348/9408)이 되는 것을 `20261211-100827-logic-faceslot-edge-noblend` 에 보존.
+- **Unity 검증**: `verify.ps1 -Batch` PASS 종료 0 total=374 passed=374 failed=0 skipped=0 inconclusive=0 (`production/evidence/20261211-101038-project`). 뷰 컴파일 PASS errors=0. MCP: list_instances projectPath 일치(pid 37028), 작업 후 콘솔 error 0(과거 중간 컴파일 오류 10건은 해결된 기록).
+- **화면 캡처** `production/evidence/20261211-faceslot-capture/`: 01 시작(혼합, 코어 6면 서로 다른 군계), 05→06 꼭짓점 큐브 회전 전후(Y축 위층 +1회전). 데이터: 꼭짓점 셀 (0,2,0) 슬롯 Desert(-X)·Ice(+Y)·Grass(-Z) → (0,2,2) Desert(+Z)·Ice(+Y)·Grass(-X). 06 에서 윗면 Ice 유지·Grass 가 왼쪽 면으로 이동 확인. (02~04 는 키 입력이 회전을 일으키지 못한 시도라 참고용.)
+- **임시값(PROVISIONAL)**: 섞기 12회 기본(+혼합 면 없으면 최대 64회 추가), 회전량 {+1,-1,+2}, 모서리 혼합 폭=`featureScale/4`. PRD 미반영.
+- **미검증**: ① 탐험(슬롯 진입) 화면에서 서로 다른 군계 면 사이 모서리 넘기 실제 감각·캡처. ② 새 시드 여러 개의 큐브 전체 화면(구름 때문에 한 장만 눈으로 확인). ③ 6종 군계 조합 전부의 지형 모양. ④ 상자·무기 개수 정책의 슬롯(면) 단위 이전은 미결정. ⑤ 시뮬 키 입력(E)이 이 에디터에서 층 회전을 일으키지 않아 회전은 리플렉션 호출로 수행. 재검증: Play → 시드 2118813924 에서 Y 3층 회전 전후 캡처, 탐험 진입 후 꼭짓점 이동.
+- **디렉터 결정 대기**: 상자·무기·지형 성격을 슬롯(노출 면) 단위로 옮길지. 군계 후보 목록(현재 구현 9종) 확정.
+- **Notion**: 비공개 초안 https://app.notion.com/p/433e0826c84c81c29e2fd1715194c59e (부모 페이지 미지정이라 초안)
+- **커밋·푸시 안 함**(요청 없음; 작업 트리에 이전 작업 변경분이 섞여 있음).
+- **다음 명령**: `powershell -NoProfile -ExecutionPolicy Bypass -File toolserify.ps1 -Batch`
+- **후속(2026-12-11, 디렉터 요청): 최초 큐브를 완성 상태로 시작.** `RunLayout.CompletedForSeed`(군계 배정은 같고 섞지 않음) 추가, `WorldSelectView`·`IntegratedWorldView` 의 `[SerializeField] _startScrambled`(기본 false)로 선택. true 로 바꾸면 확정 기획의 섞인 시작으로 돌아간다(PRD 확정 규칙은 바꾸지 않음, 시험 옵션). 로직 dotnet PASS 375/375(`production/evidence/20261211-101500-logic-completed-start`), 뷰 컴파일 PASS, 화면 `production/evidence/20261211-faceslot-capture/07-completed-start.png`(HUD complete, 면마다 한 군계 확인). Unity -Batch PASS 종료 0 total=375 passed=375 failed=0 (`production/evidence/20261211-101540-project`).

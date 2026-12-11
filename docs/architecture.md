@@ -19,11 +19,12 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | 파일 | 하는 일 |
 |---|---|
 | `TerrainField` | 시드로 만든 큐브 원본 3D 지형(고체 여부, 지면 깊이, 동굴: `CaveNetwork` 가 판 항상 이어진 망 + 던전 방 `CaveRooms`). 상자 겉 `MinRelief`칸은 항상 빈 공간 |
-| `CubePlacement`, `SlotPose`, `Orientation`, `SlotCellMapper` | 27슬롯 배치, 층 회전·복원, 월드 칸 ↔ 원본 칸 |
+| `CubePlacement`, `SlotPose`, `Orientation`, `SlotCellMapper` | 작은 큐브(셀) 27개 배치(코드의 기존 "슬롯 번호" 0~26), 층 회전·복원, 월드 칸 ↔ 원본 칸 |
+| `FaceSlots`, `FaceSlotPose`, `LayerMove`, `RunLayout` | **슬롯 = 노출 면 54개**(번호 0~53), 회전 뒤 위치·방향(`CubePlacement.GetFaceSlotPose`), 한 판의 군계 6종 배정 + 섞인 시작 배치(`RunLayout.ForSeed`) |
 | `StartLight` | 시드로 정하는 시작 빛 칸(보이는 면만) |
 | `GameRun` | 탐험 시작 뒤 시드 초기화 잠금 |
 | `FaceFrame`, `FaceWalker`, `DetailSurface` | 한 바깥면을 바닥으로 보는 좌표계, 걷기 판정, 확대 화면 지형(열 단위 지연 캐시) |
-| `BiomeKind`, `BiomeMap`, `WeatherKind`, `WeatherMap`, `RunPhase`, `CoreEntrancePlan`, `SignatureBuildingPlan`, `CaveRoomThemePlan` | 9군계 배정(슬롯 이동), 월드 고정 날씨 4종, 런 단계, 지하 코어 입구·시그니처 건물 9종·지하 던전 6종 테마 계획 |
+| `BiomeKind`, `BiomeMap`, `WeatherKind`, `WeatherMap`, `RunPhase`, `CoreEntrancePlan`, `SignatureBuildingPlan`, `CaveRoomThemePlan` | 군계 배정(후보 9종 중 6종을 면 슬롯 54개에 배정, 슬롯 고유), 월드 고정 날씨 4종, 런 단계, 지하 코어 입구·시그니처 건물 9종·지하 던전 6종 테마 계획 |
 | `Player/*` | 플레이어 동작 상태 계산 |
 | `Combat/Weapon*`, `PlayerProjectile`, `EnemyStatus`, `PlayerStats`, `ItemEffectEngine`, `MinibossBrain`, `CoreBossEncounter`, `BossHazardShape` | 주무기 도감 27종, 투척·도탄·관통·회수, 적 상태이상, 스탯 4종·누적 아이템 효과 10종, 9군계 중간보스, 최종 코어 보스 9군계 판 합성('여섯잎 심장') |
 | `Loot/ThreeBiomeCatalogData`, `WeaponSpawnPlanner`, `ChestPlanner` | 9군계 180종 + 공용 100종(280종) 카탈로그, 군계별 상자·주무기 배치 계획 |
@@ -40,7 +41,7 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `StartLightView` | 월드 칸에 고정된 시작 빛 표시 |
 | `SeamVeilView` | 슬롯 사이 틈에서 올라오는 빛기둥(슬롯의 자식) |
 | `CloudShellView` | 큐브를 감싸는 이어진 구름, 시작 칸만 뚫림(월드 고정, 셰이더 `Resources/Clouds/CloudShell`) |
-| `CubeTerrainRenderer`, `BiomePalette` | `TerrainField`·`BiomeMap` 을 슬롯별 3군계 색 메시로 그림 |
+| `CubeTerrainRenderer`, `BiomePalette` | `TerrainField`·`BiomeMap` 을 작은 큐브별 메시로 그리되 칸마다 `TerrainField.BiomeAt`(그 칸의 노출 면 슬롯 군계)로 색칠 |
 | `WeatherView` | 큐브 기반 4종 날씨 연출(비·바람 폭풍·번개 폭풍) 및 노출·낙뢰 이벤트 |
 | `SlotExplorer`, `DetailWorld`, `MinimapView` | 확대 화면의 캐릭터 이동·카메라 중심, 3군계 복셀 메시·굴, 미니맵 군계색 및 `군계 · 날씨` 표기 |
 
@@ -57,6 +58,11 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `CombatArena` | 시험 장면 진행자(플레이어 타격 → 발사체 → 적 진행·타격, 발사체 목록 관리). asmdef 없음(Assembly-CSharp, `PlayerController` 재사용) |
 
 새 일반 적 = 이동·공격 구현(필요할 때만) + `EnemyActor` 하위 클래스 + 도트 시트(같은 열 구성이면 `SpriteSheetAppearance` 그대로). 새로운 종류의 행동(후퇴·발사체처럼)이 필요할 때만 `EnemyBrain` 을 테스트 먼저 넓히고, 안 쓰는 적은 영향이 없게 한다(`RetreatDistance` 0).
+
+## 슬롯 용어 (2026-12-11)
+- **슬롯(확정 기획)** = 작은 큐브의 노출 면, 54개: `FaceSlots` / `faceSlotId`. 군계는 여기에 붙는다(`BiomeMap.OfFaceSlot`).
+- **작은 큐브(셀)** 27개: `CubePlacement` / `SlotPose` / 코드의 `slotId`(0~26). 지형 원본 분할·지형 성격·상자/무기 개수 계획이 이 단위를 쓴다. 이름만 같다고 일괄 치환하지 않는다.
+- 지형·색칠·탐험 화면은 `TerrainField.BiomeAt(원본 칸)` 으로 슬롯 군계를 읽고, 현재 서 있는 슬롯은 `SlotExplorer.StandingFaceSlotId`.
 
 ## 새 기능을 둘 곳
 - 규칙·수치로 옳고 그름이 정해지는 것 → `CUBE.Runtime` (테스트 먼저).

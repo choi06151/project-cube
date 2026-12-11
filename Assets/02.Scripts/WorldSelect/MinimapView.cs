@@ -55,7 +55,7 @@ namespace CUBE.WorldSelect
             Vector2 center = new(panel.center.x, panel.center.y + 12f);
             Quaternion inverseView = Quaternion.Inverse(Quaternion.Euler(SlotExplorer.DetailPitch, cameraYawDegrees, 0f));
             Vector3 towardViewer = Quaternion.Euler(SlotExplorer.DetailPitch, cameraYawDegrees, 0f) * Vector3.back;
-            int standing = explorer.StandingSlotId;
+            int standing = explorer.StandingFaceSlotId;
 
             Fill(panel, PanelColor);
 
@@ -97,17 +97,19 @@ namespace CUBE.WorldSelect
             Vector3 axisB = normal.y != 0f ? Vector3.forward : normal.x != 0f ? Vector3.forward : Vector3.up;
             float shade = 0.62f + (0.38f * Mathf.Clamp01(Vector3.Dot(normal, towardViewer)));
             Vector3 faceCenter = normal * Half;
+            Int3 worldNormal = ToWorldNormal(explorer, normal);
 
             for (int i = 0; i < CubePlacement.AxisLength; i++)
             {
                 for (int j = 0; j < CubePlacement.AxisLength; j++)
                 {
                     Vector3 cellCenter = faceCenter + (axisA * (i + 0.5f - Half)) + (axisB * (j + 0.5f - Half));
-                    int slotId = explorer.SlotIdAtGrid(ToGrid(explorer, cellCenter - (normal * 0.1f)));
+                    // 칸 하나 = 슬롯(작은 큐브의 노출 면) 하나. 그린 면의 바깥 방향으로 그 슬롯을 읽는다.
+                    int slotId = explorer.FaceSlotIdAtGrid(ToGrid(explorer, cellCenter - (normal * 0.1f)), worldNormal);
                     Color color = slotId == standing
                         ? StandingColor
                         : explorer.Biomes != null
-                            ? BiomePalette.MinimapColor(explorer.Biomes.OfSlot(slotId), slotId)
+                            ? BiomePalette.MinimapColor(explorer.Biomes.OfFaceSlot(slotId), slotId)
                             : SlotTint(slotId);
                     GL.Color(HudTone.Apply(new Color(color.r * shade, color.g * shade, color.b * shade, 1f)));
                     float h = 0.5f * CellShrink;
@@ -117,6 +119,18 @@ namespace CUBE.WorldSelect
                     Vertex(cellCenter - (axisA * h) + (axisB * h), center, inverseView);
                 }
             }
+        }
+
+        // 면 좌표계의 축 단위 법선 → 월드 법선.
+        private static Int3 ToWorldNormal(SlotExplorer explorer, Vector3 local)
+        {
+            Int3 right = explorer.FaceRight;
+            Int3 up = explorer.FaceNormal;
+            Int3 forward = explorer.FaceForward;
+            return new Int3(
+                Mathf.RoundToInt((right.X * local.x) + (up.X * local.y) + (forward.X * local.z)),
+                Mathf.RoundToInt((right.Y * local.x) + (up.Y * local.y) + (forward.Y * local.z)),
+                Mathf.RoundToInt((right.Z * local.x) + (up.Z * local.y) + (forward.Z * local.z)));
         }
 
         // 면 좌표계의 점 → 월드 슬롯 격자 위치(0~2).

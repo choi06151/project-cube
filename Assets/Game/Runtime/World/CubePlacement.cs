@@ -4,6 +4,8 @@ namespace CUBE.World
 {
     /// <summary>
     /// 3×3×3 큐브의 배치: 27개 슬롯이 어느 칸에 어느 방향으로 놓여 있는가. 값은 바뀌지 않는다(회전은 새 배치를 돌려준다).
+    /// 여기서 "슬롯"은 기존 용어로 <b>작은 큐브(셀)</b> 하나를 뜻한다. 확정 기획의 슬롯(노출 면, 54개)은 <see cref="FaceSlots"/> 다.
+    /// 작은 큐브가 층과 함께 움직이면 그 큐브의 슬롯(노출 면)도 위치·방향이 함께 바뀐다(<see cref="GetFaceSlotPose"/>).
     /// 슬롯 번호는 최초 위치에서 정해진다(x + 3y + 9z). 중앙 코어 슬롯은 <see cref="CoreSlotId"/> 다.
     /// </summary>
     public sealed class CubePlacement
@@ -118,6 +120,31 @@ namespace CUBE.World
             }
 
             return new CubePlacement(poses);
+        }
+
+        /// <summary>층 회전 한 번을 적용한 새 배치.</summary>
+        public CubePlacement Apply(LayerMove move)
+        {
+            return RotateLayer(move.Axis, move.Layer, move.QuarterTurns);
+        }
+
+        /// <summary>
+        /// 슬롯(노출 면) 하나의 현재 자세. 작은 큐브가 층과 함께 움직이므로 위치와 바깥 방향이 함께 바뀌고, 슬롯 번호는 그대로다.
+        /// </summary>
+        public FaceSlotPose GetFaceSlotPose(int faceSlotId)
+        {
+            Int3 cell = FaceSlots.CellOf(faceSlotId);
+            SlotPose pose = GetPose(IdOf(cell));
+            Int3 normal = pose.Orientation.Apply(FaceSlots.Normal(FaceSlots.FaceOf(faceSlotId)));
+            return new FaceSlotPose(pose.Position, FaceSlots.FaceOfNormal(normal));
+        }
+
+        /// <summary>현재 칸 position 의 작은 큐브가 face 방향으로 노출하는 슬롯 번호. 그 면이 안쪽이면 예외.</summary>
+        public int FaceSlotIdAt(Int3 position, int face)
+        {
+            int cellId = SlotIdAt(position);
+            Int3 originalNormal = _poses[cellId].Orientation.Inverse().Apply(FaceSlots.Normal(face));
+            return FaceSlots.IdOf(OriginalPositionOf(cellId), FaceSlots.FaceOfNormal(originalNormal));
         }
 
         /// <summary>두 배치의 모든 슬롯 자세가 같은가.</summary>

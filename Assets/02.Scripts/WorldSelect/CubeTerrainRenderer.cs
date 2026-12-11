@@ -111,8 +111,7 @@ namespace CUBE.WorldSelect
         {
             for (int id = 0; id < CubePlacement.SlotCount; id++)
             {
-                BiomeKind biome = biomes != null ? biomes.OfSlot(id) : BiomeKind.Grass;
-                BuildSlot(terrain, id, biome);
+                BuildSlot(terrain, id, biomes);
             }
 
             BuildOverviewLandmarks(terrain, buildings);
@@ -206,7 +205,9 @@ namespace CUBE.WorldSelect
             return material;
         }
 
-        private void BuildSlot(TerrainField terrain, int slotId, BiomeKind biome)
+        // 여기서 slotId 는 작은 큐브(셀) 번호다. 군계는 칸마다 그 칸이 속한 슬롯(큰 면에 노출된 작은 큐브 면)의 것을 읽는다:
+        // 꼭짓점 큐브처럼 한 큐브에 면이 여럿이면 면마다 군계가 달라 한 메시 안에서 색이 갈린다.
+        private void BuildSlot(TerrainField terrain, int slotId, BiomeMap biomes)
         {
             int size = terrain.SlotSize;
             int stride = SlotScale.OverviewSampleStride(size);
@@ -276,6 +277,7 @@ namespace CUBE.WorldSelect
                             first.X + (x * stride) + sampleOffset,
                             first.Y + (y * stride) + sampleOffset,
                             first.Z + (z * stride) + sampleOffset);
+                        BiomeKind biome = terrain.BiomeAt(worldCell, biomes);
                         foreach (Int3 direction in Directions)
                         {
                             Int3 next = local + direction;

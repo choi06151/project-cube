@@ -13,12 +13,18 @@ namespace CUBE.Tests.EditMode
     {
         private static readonly int[] SampleSeeds = { 12345, 1, 777 };
 
+        // 시험하려는 군계가 항상 뽑히도록 후보를 정확히 6종으로 준다(그 판의 6군계가 전부 이 목록).
+        private static readonly BiomeKind[] TerrainSix =
+        {
+            BiomeKind.Grass, BiomeKind.Lake, BiomeKind.Forest, BiomeKind.Snow, BiomeKind.Desert, BiomeKind.Ice,
+        };
+
         [Test]
         public void GrassSlots_HaveLongFlatStretches_AndOccasionalLowHills()
         {
             foreach (int seed in SampleSeeds)
             {
-                BiomeMap biomes = BiomeMap.ForSeed(seed);
+                BiomeMap biomes = BiomeMap.ForSeed(seed, TerrainSix);
                 var field = new TerrainField(seed, SlotScale.DefaultSlotCells, biomes);
 
                 int grassSlotsChecked = 0;
@@ -27,60 +33,53 @@ namespace CUBE.Tests.EditMode
                 int longestFlatRun = 0;
                 int maxSpan = 0;
 
-                // 윗면(+Y)과 앞면(-Z, -X)의 초원 슬롯 내부를 검사한다.
-                for (int su = 0; su < 3; su++)
+                // 초원이 배정된 큰 면의 슬롯 9개 안쪽을 그 면의 바닥 좌표계로 검사한다.
+                for (int faceSlotId = 0; faceSlotId < FaceSlots.Count; faceSlotId++)
                 {
-                    for (int sv = 0; sv < 3; sv++)
+                    if (biomes.OfFaceSlot(faceSlotId) != BiomeKind.Grass)
                     {
-                        int slotId = CubePlacement.IdOf(new Int3(su, 2, sv));
-                        if (biomes.OfSlot(slotId) != BiomeKind.Grass)
-                        {
-                            continue;
-                        }
-
-                        grassSlotsChecked++;
-                        int startX = (su * field.SlotSize) + 40;
-                        int endX = ((su + 1) * field.SlotSize) - 40;
-                        int startZ = (sv * field.SlotSize) + 40;
-                        int endZ = ((sv + 1) * field.SlotSize) - 40;
-                        int minElev = int.MaxValue;
-                        int maxElev = int.MinValue;
-
-                        for (int z = startZ; z < endZ; z += 4)
-                        {
-                            int run = 0;
-                            int prev = field.ElevationAt(new Int3(startX, field.WorldSize - 1, z));
-                            for (int x = startX + 1; x < endX; x++)
-                            {
-                                int elev = field.ElevationAt(new Int3(x, field.WorldSize - 1, z));
-                                minElev = Math.Min(minElev, elev);
-                                maxElev = Math.Max(maxElev, elev);
-                                int diff = Math.Abs(elev - prev);
-                                totalSteps++;
-                                if (diff == 0)
-                                {
-                                    flatSteps++;
-                                    run++;
-                                    longestFlatRun = Math.Max(longestFlatRun, run);
-                                }
-                                else
-                                {
-                                    run = 0;
-                                }
-
-                                prev = elev;
-                            }
-                        }
-
-                        maxSpan = Math.Max(maxSpan, maxElev - minElev);
+                        continue;
                     }
+
+                    FaceFrame frame = FrameOfSlot(field, faceSlotId, out int u0, out int v0);
+                    grassSlotsChecked++;
+                    int startU = u0 + 40;
+                    int endU = u0 + field.SlotSize - 40;
+                    int startV = v0 + 40;
+                    int endV = v0 + field.SlotSize - 40;
+                    int minElev = int.MaxValue;
+                    int maxElev = int.MinValue;
+
+                    for (int v = startV; v < endV; v += 4)
+                    {
+                        int run = 0;
+                        int prev = field.ElevationAt(frame.ToWorldCell(new Int3(startU, field.WorldSize - 1, v)));
+                        for (int u = startU + 1; u < endU; u++)
+                        {
+                            int elev = field.ElevationAt(frame.ToWorldCell(new Int3(u, field.WorldSize - 1, v)));
+                            minElev = Math.Min(minElev, elev);
+                            maxElev = Math.Max(maxElev, elev);
+                            int diff = Math.Abs(elev - prev);
+                            totalSteps++;
+                            if (diff == 0)
+                            {
+                                flatSteps++;
+                                run++;
+                                longestFlatRun = Math.Max(longestFlatRun, run);
+                            }
+                            else
+                            {
+                                run = 0;
+                            }
+
+                            prev = elev;
+                        }
+                    }
+
+                    maxSpan = Math.Max(maxSpan, maxElev - minElev);
                 }
 
-                if (grassSlotsChecked == 0)
-                {
-                    continue;
-                }
-
+                Assert.AreEqual(9, grassSlotsChecked, $"시드 {seed}: 초원 슬롯은 한 면의 9개");
                 double flatRatio = flatSteps / (double)totalSteps;
                 Assert.That(flatRatio, Is.GreaterThanOrEqualTo(0.55), $"시드 {seed}: 초원 평탄 비율이 너무 낮다");
                 Assert.That(longestFlatRun, Is.GreaterThanOrEqualTo(20), $"시드 {seed}: 초원에 길게 이어지는 평탄 구간이 부족하다");
@@ -95,23 +94,18 @@ namespace CUBE.Tests.EditMode
 
             foreach (int seed in SampleSeeds)
             {
-                BiomeMap biomes = BiomeMap.ForSeed(seed);
+                BiomeMap biomes = BiomeMap.ForSeed(seed, TerrainSix);
                 var field = new TerrainField(seed, SlotScale.DefaultSlotCells, biomes);
                 int checkedLakes = 0;
 
-                for (int slotId = 0; slotId < CubePlacement.SlotCount; slotId++)
+                for (int slotId = 0; slotId < FaceSlots.Count; slotId++)
                 {
-                    if (slotId == CubePlacement.CoreSlotId || biomes.OfSlot(slotId) != BiomeKind.Lake)
+                    if (biomes.OfFaceSlot(slotId) != BiomeKind.Lake)
                     {
                         continue;
                     }
 
-                    Int3 origin = CubePlacement.OriginalPositionOf(slotId);
-                    Int3 faceNormal = PrimaryOuterFace(origin);
-                    FaceFrame frame = FaceFrame.ForNormal(faceNormal, field.WorldSize);
-
-                    int u0 = FaceSlotOrigin(origin, frame.Right) * field.SlotSize;
-                    int v0 = FaceSlotOrigin(origin, frame.Forward) * field.SlotSize;
+                    FaceFrame frame = FrameOfSlot(field, slotId, out int u0, out int v0);
                     int step = 4;
                     int grid = field.SlotSize / step;
                     var waterMask = new bool[grid * grid];
@@ -209,7 +203,7 @@ namespace CUBE.Tests.EditMode
             Assert.AreEqual(0, treesInsideClearing, "공터 안에는 나무가 서지 않아야 한다");
 
             // 지형 기복: 숲이 초원보다 언덕 변화가 더 활발하다.
-            BiomeMap biomes = BiomeMap.ForSeed(12345);
+            BiomeMap biomes = BiomeMap.ForSeed(12345, TerrainSix);
             var field = new TerrainField(12345, SlotScale.DefaultSlotCells, biomes);
             double grassRoughness = AverageSlotSlope(field, biomes, BiomeKind.Grass);
             double forestRoughness = AverageSlotSlope(field, biomes, BiomeKind.Forest);
@@ -274,18 +268,14 @@ namespace CUBE.Tests.EditMode
         {
             long sumDiff = 0;
             long count = 0;
-            for (int slotId = 0; slotId < CubePlacement.SlotCount; slotId++)
+            for (int slotId = 0; slotId < FaceSlots.Count; slotId++)
             {
-                if (slotId == CubePlacement.CoreSlotId || biomes.OfSlot(slotId) != target)
+                if (biomes.OfFaceSlot(slotId) != target)
                 {
                     continue;
                 }
 
-                Int3 origin = CubePlacement.OriginalPositionOf(slotId);
-                Int3 normal = PrimaryOuterFace(origin);
-                FaceFrame frame = FaceFrame.ForNormal(normal, field.WorldSize);
-                int u0 = FaceSlotOrigin(origin, frame.Right) * field.SlotSize;
-                int v0 = FaceSlotOrigin(origin, frame.Forward) * field.SlotSize;
+                FaceFrame frame = FrameOfSlot(field, slotId, out int u0, out int v0);
 
                 for (int u = u0 + 48; u < u0 + field.SlotSize - 48; u += 4)
                 {
@@ -303,13 +293,14 @@ namespace CUBE.Tests.EditMode
             return count > 0 ? sumDiff / (double)count : 0.0;
         }
 
-        private static Int3 PrimaryOuterFace(Int3 origin)
+        // 슬롯(작은 큐브의 노출 면) 하나를 바닥으로 보는 면 좌표계와 그 슬롯 영역의 시작 (u0, v0).
+        private static FaceFrame FrameOfSlot(TerrainField field, int faceSlotId, out int u0, out int v0)
         {
-            if (origin.Y == 2) return new Int3(0, 1, 0);
-            if (origin.Y == 0) return new Int3(0, -1, 0);
-            if (origin.X == 2) return new Int3(1, 0, 0);
-            if (origin.X == 0) return new Int3(-1, 0, 0);
-            return origin.Z == 2 ? new Int3(0, 0, 1) : new Int3(0, 0, -1);
+            Int3 origin = FaceSlots.CellOf(faceSlotId);
+            FaceFrame frame = FaceFrame.ForNormal(FaceSlots.Normal(FaceSlots.FaceOf(faceSlotId)), field.WorldSize);
+            u0 = FaceSlotOrigin(origin, frame.Right) * field.SlotSize;
+            v0 = FaceSlotOrigin(origin, frame.Forward) * field.SlotSize;
+            return frame;
         }
 
         private static int FaceSlotOrigin(Int3 slotOrigin, Int3 axis)

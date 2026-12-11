@@ -92,6 +92,9 @@ namespace CUBE.WorldSelect
         private const int CompLeaf = CompBark + 3;
         private const int CompRock = CompLeaf + 3;
         private const int TotalPaletteCount = CompRock + 3;
+        // 시안 v3 는 군계마다 시안 재질(CompGrass 이후 전부) 한 벌을 따로 쓴다. 군계 b 의 색 번호 = 시안 색 번호 + (b + 1) * CompCount.
+        private const int CompCount = TotalPaletteCount - CompGrass;
+        private const int ExtendedPaletteCount = TotalPaletteCount + (CompCount * BiomeMap.BiomeCount);
         // PROVISIONAL(확정 아님): 횃불은 굴 벽 면 약 1/TorchSpacing 에 꽂고, 가장 가까운 TorchLightCount 개만 실제로 비춘다(블록 단위).
         private const int TorchSpacing = 48;
         private const int TorchLightCount = 6;
@@ -151,7 +154,8 @@ namespace CUBE.WorldSelect
         private readonly DetailSurface _surface;
         private readonly FaceFrame _faceFrame;
         private readonly Transform _root;
-        private readonly Material[] _materials = new Material[TotalPaletteCount];
+        private Material[] _materials = new Material[TotalPaletteCount];
+        private readonly Material[][] _biomeSets = new Material[BiomeMap.BiomeCount][];
         private readonly Dictionary<Vector2Int, GameObject> _chunks = new();
         private readonly Dictionary<Vector2Int, int> _signatures = new();
         private readonly List<Vector2Int> _pending = new();
@@ -160,7 +164,7 @@ namespace CUBE.WorldSelect
         private readonly BiomeMap _biomes;
         private readonly int _coarseSlotSize;
         private readonly List<Vector2Int> _stale = new();
-        private readonly MeshBuilder _builder = new(TotalPaletteCount);
+        private readonly MeshBuilder _builder = new(ExtendedPaletteCount);
         private readonly List<int> _usedColors = new();
         private readonly Dictionary<Vector2Int, List<Vector3>> _torches = new();
         private readonly List<Vector3> _torchBuffer = new();
@@ -267,29 +271,34 @@ namespace CUBE.WorldSelect
             _surface.HeightFilter = BuildHeightFilter(comparison);
             if (comparison != null)
             {
-                Shader targetShader = comparison.CustomShader != null
-                    ? comparison.CustomShader
-                    : Shader.Find("Universal Render Pipeline/Lit");
-                float voxelStep = comparison.FinerSteps ? 0.5f * BlockSize : BlockSize;
-                Color[] tierTints = { new(0.96f, 0.96f, 0.96f), Color.white, new(1.04f, 1.04f, 1.04f) };
-                Color[] shadowTints = { new(0.75f, 0.80f, 0.77f), new(0.78f, 0.83f, 0.80f), new(0.81f, 0.86f, 0.83f) };
-                Color[] dirtTints = { new(0.94f, 0.94f, 0.94f), Color.white, new(1.05f, 1.05f, 1.05f) };
-                for (int i = 0; i < 3; i++)
+                ApplyComparisonMaterials(comparison);
+                if (comparison.Graytail && comparison.BiomeLooks != null)
                 {
-                    ConfigureComparisonMaterial(_materials[CompGrass + i], targetShader, comparison.GrassTexture, tierTints[i], voxelStep, comparison.BaseWorldHeight);
-                    ConfigureComparisonMaterial(_materials[CompTreeShadow + i], targetShader, comparison.GrassTexture, shadowTints[i], voxelStep, comparison.BaseWorldHeight);
-                    ConfigureComparisonMaterial(_materials[CompDirt + i], targetShader, comparison.DirtTexture, dirtTints[i], voxelStep, comparison.BaseWorldHeight);
-                }
+                    Material[] baseMaterials = _materials;
+                    for (int b = 0; b < _biomeSets.Length && b < comparison.BiomeLooks.Length; b++)
+                    {
+                        BiomeLookSet look = comparison.BiomeLooks[b];
+                        if (look == null)
+                        {
+                            continue;
+                        }
 
-                ConfigureComparisonMaterial(_materials[CompStone], targetShader, comparison.StoneTexture, Color.white, voxelStep, comparison.BaseWorldHeight);
-                if (comparison.Meadow)
-                {
-                    ConfigureMeadowMaterials(comparison, targetShader, tierTints, dirtTints);
-                }
+                        if (_biomeSets[b] == null)
+                        {
+                            var set = new Material[TotalPaletteCount];
+                            for (int i = 0; i < TotalPaletteCount; i++)
+                            {
+                                set[i] = i < CompGrass ? baseMaterials[i] : new Material(baseMaterials[i]);
+                            }
 
-                if (comparison.Graytail)
-                {
-                    ConfigureGraytailMaterials(comparison);
+                            _biomeSets[b] = set;
+                        }
+
+                        _materials = _biomeSets[b];
+                        ApplyComparisonMaterials(comparison.ForBiome(look));
+                    }
+
+                    _materials = baseMaterials;
                 }
             }
 
@@ -297,6 +306,49 @@ namespace CUBE.WorldSelect
             {
                 _signatures[key] = -1;
             }
+        }
+
+        // 지금 _materials 에 비교 시안 재질을 설정한다.
+        private void ApplyComparisonMaterials(GrasslandComparisonOverride comparison)
+        {
+            Shader targetShader = comparison.CustomShader != null
+                ? comparison.CustomShader
+                : Shader.Find("Universal Render Pipeline/Lit");
+            float voxelStep = comparison.FinerSteps ? 0.5f * BlockSize : BlockSize;
+            Color[] tierTints = { new(0.96f, 0.96f, 0.96f), Color.white, new(1.04f, 1.04f, 1.04f) };
+            Color[] shadowTints = { new(0.75f, 0.80f, 0.77f), new(0.78f, 0.83f, 0.80f), new(0.81f, 0.86f, 0.83f) };
+            Color[] dirtTints = { new(0.94f, 0.94f, 0.94f), Color.white, new(1.05f, 1.05f, 1.05f) };
+            for (int i = 0; i < 3; i++)
+            {
+                ConfigureComparisonMaterial(_materials[CompGrass + i], targetShader, comparison.GrassTexture, tierTints[i], voxelStep, comparison.BaseWorldHeight);
+                ConfigureComparisonMaterial(_materials[CompTreeShadow + i], targetShader, comparison.GrassTexture, shadowTints[i], voxelStep, comparison.BaseWorldHeight);
+                ConfigureComparisonMaterial(_materials[CompDirt + i], targetShader, comparison.DirtTexture, dirtTints[i], voxelStep, comparison.BaseWorldHeight);
+            }
+
+            ConfigureComparisonMaterial(_materials[CompStone], targetShader, comparison.StoneTexture, Color.white, voxelStep, comparison.BaseWorldHeight);
+            if (comparison.Meadow)
+            {
+                ConfigureMeadowMaterials(comparison, targetShader, tierTints, dirtTints);
+            }
+
+            if (comparison.Graytail)
+            {
+                ConfigureGraytailMaterials(comparison);
+            }
+        }
+
+        // 시안 v3 가 열마다 그 열 군계의 재질을 쓰도록 색 번호를 고르는 쪽(MeshBuilder.ColorOffset)과 짝을 이룬다.
+        private Material ResolveMaterial(int color)
+        {
+            if (color < TotalPaletteCount)
+            {
+                return _materials[color];
+            }
+
+            int group = (color - CompGrass) / CompCount;
+            int local = CompGrass + ((color - CompGrass) % CompCount);
+            Material[] set = group - 1 < _biomeSets.Length ? _biomeSets[group - 1] : null;
+            return (set ?? _materials)[local];
         }
 
         private static void ConfigureComparisonMaterial(
@@ -776,10 +828,19 @@ namespace CUBE.WorldSelect
             int firstU = key.x * ChunkSize;
             int firstV = key.y * ChunkSize;
             var voxels = new ChunkVoxels(this, firstU, firstV);
+            bool perBiome = _comparisonOverride != null && _comparisonOverride.Graytail && _comparisonOverride.BiomeLooks != null;
             for (int u = firstU; u < Mathf.Min(firstU + ChunkSize, _surface.Width); u++)
             {
                 for (int v = firstV; v < Mathf.Min(firstV + ChunkSize, _surface.Width); v++)
                 {
+                    if (perBiome)
+                    {
+                        // 열이 속한 군계의 재질·빌보드로 그린다: 슬롯 경계 양쪽이 서 있는 곳과 무관하게 같은 룩이다.
+                        BiomeKind columnBiome = SlotBiomeAt(_surface.SourceColumn(u, v));
+                        builder.ColorOffset = (1 + (int)columnBiome) * CompCount;
+                        MeadowBillboardSprites.Look = columnBiome;
+                    }
+
                     AddColumn(builder, voxels, u, v);
                     if (_comparisonOverride != null && _comparisonOverride.Meadow)
                     {
@@ -793,6 +854,12 @@ namespace CUBE.WorldSelect
                         AddTree(builder, u, v);
                     }
                 }
+            }
+
+            builder.ColorOffset = 0;
+            if (perBiome)
+            {
+                MeadowBillboardSprites.Look = _comparisonOverride.LookBiome;
             }
 
             if (_torchBuffer.Count > 0)
@@ -825,7 +892,7 @@ namespace CUBE.WorldSelect
             var materials = new Material[_usedColors.Count];
             for (int i = 0; i < _usedColors.Count; i++)
             {
-                materials[i] = _materials[_usedColors[i]];
+                materials[i] = ResolveMaterial(_usedColors[i]);
             }
 
             renderer.sharedMaterials = materials;
@@ -833,18 +900,10 @@ namespace CUBE.WorldSelect
             return chunk;
         }
 
+        // 원본 지형 칸이 속한 슬롯(큰 면에 노출된 작은 큐브 면)의 군계. 큐브 중심에서 바깥 표면으로 비춘 면의 슬롯을 읽는다.
         private BiomeKind SlotBiomeAt(Int3 source)
         {
-            if (_biomes == null)
-            {
-                return BiomeKind.Grass;
-            }
-
-            int max = CubePlacement.AxisLength - 1;
-            int sx = Mathf.Clamp(source.X / _coarseSlotSize, 0, max);
-            int sy = Mathf.Clamp(source.Y / _coarseSlotSize, 0, max);
-            int sz = Mathf.Clamp(source.Z / _coarseSlotSize, 0, max);
-            return _biomes.OfSlot(CubePlacement.IdOf(new Int3(sx, sy, sz)));
+            return _biomes == null ? BiomeKind.Grass : _surface.Terrain.BiomeAt(source, _biomes);
         }
 
         private bool IsGrassBiome(Int3 source)
@@ -855,6 +914,11 @@ namespace CUBE.WorldSelect
         // 시안 재질을 입히는 군계의 열인가(기본 초원, 시안 v3 는 서 있는 군계).
         private bool IsLookBiome(Int3 source)
         {
+            if (_comparisonOverride != null && _comparisonOverride.BiomeLooks != null)
+            {
+                return true;
+            }
+
             BiomeKind look = _comparisonOverride != null ? _comparisonOverride.LookBiome : BiomeKind.Grass;
             return SlotBiomeAt(source) == look;
         }
@@ -1641,6 +1705,9 @@ namespace CUBE.WorldSelect
             /// <summary>true 면 면마다 두 번째 UV(면 정보)를 함께 쓴다. 시안 v3 셰이더가 절벽 윗선·접촉 음영에 읽는다.</summary>
             public bool UseSecondUv { get; set; }
 
+            /// <summary>시안 재질 색(CompGrass 이후)에 더하는 번호. 열의 군계마다 다른 재질 벌을 고른다. 0 이면 끈다.</summary>
+            public int ColorOffset { get; set; }
+
             /// <summary>다음 한 면에만 쓰는 면 정보. 쓰고 나면 (-1, -1)(정보 없음)으로 돌아간다.</summary>
             public Vector2 Info { get; set; } = NoInfo;
 
@@ -1742,7 +1809,8 @@ namespace CUBE.WorldSelect
 
                 Info = NoInfo;
 
-                List<int> triangles = _triangles[color] ??= new List<int>();
+                int slot = ColorOffset != 0 && color >= CompGrass ? color + ColorOffset : color;
+                List<int> triangles = _triangles[slot] ??= new List<int>();
                 triangles.Add(start);
                 triangles.Add(start + 1);
                 triangles.Add(start + 2);

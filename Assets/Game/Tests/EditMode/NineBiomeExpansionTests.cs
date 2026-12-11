@@ -9,26 +9,20 @@ namespace CUBE.Tests
     public sealed class NineBiomeExpansionTests
     {
         [Test]
-        public void BiomeMap_DistributesAllNineBiomesAcross26OuterSlots()
+        public void BiomeMap_DrawsSixOfNineCandidates_AndOtherBiomeIdsStayStable()
         {
             BiomeMap map = BiomeMap.ForSeed(12345);
             var counts = new Dictionary<BiomeKind, int>();
-            for (int id = 0; id < CubePlacement.SlotCount; id++)
+            for (int id = 0; id < FaceSlots.Count; id++)
             {
-                if (id == CubePlacement.CoreSlotId)
-                {
-                    continue;
-                }
-
-                BiomeKind b = map.OfSlot(id);
+                BiomeKind b = map.OfFaceSlot(id);
                 counts[b] = counts.TryGetValue(b, out int c) ? c + 1 : 1;
             }
 
-            Assert.AreEqual(9, counts.Count);
+            Assert.AreEqual(BiomeMap.BiomesPerRun, counts.Count);
             foreach (KeyValuePair<BiomeKind, int> pair in counts)
             {
-                Assert.GreaterOrEqual(pair.Value, 2, $"Biome {pair.Key} should appear at least twice");
-                Assert.LessOrEqual(pair.Value, 3, $"Biome {pair.Key} should appear at most 3 times");
+                Assert.AreEqual(9, pair.Value, $"Biome {pair.Key} 는 9슬롯");
             }
 
             Assert.AreEqual("ice", BiomeMap.IdOf(BiomeKind.Ice));
@@ -95,14 +89,14 @@ namespace CUBE.Tests
         }
 
         [Test]
-        public void SignatureBuildings_AndCaveRoomThemes_AreDeterministicAndCoverAllBiomes()
+        public void SignatureBuildings_AndCaveRoomThemes_AreDeterministicAndCoverTheSixBiomesOfTheRun()
         {
             var terrain = new TerrainField(12345, 40);
             BiomeMap biomes = BiomeMap.ForSeed(12345);
             SignatureBuildingPlan buildings = SignatureBuildingPlan.ForTerrain(terrain, biomes);
             SignatureBuildingPlan same = SignatureBuildingPlan.ForTerrain(terrain, biomes);
 
-            Assert.AreEqual(9, buildings.Buildings.Count);
+            Assert.AreEqual(BiomeMap.BiomesPerRun, buildings.Buildings.Count, "그 판에 쓰이는 군계마다 건물 1채");
             Assert.AreEqual(buildings.Buildings[0].SourceCell, same.Buildings[0].SourceCell);
             Assert.AreEqual("풍차 마을", SignatureBuildingPlan.DisplayName(BiomeKind.Grass));
             Assert.AreEqual("포자 건조장", SignatureBuildingPlan.DisplayName(BiomeKind.Mushroom));

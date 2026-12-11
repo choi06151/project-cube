@@ -258,6 +258,37 @@ namespace CUBE.World
             return _everestReady ? RaiseEverest(point, surface) : surface;
         }
 
+        /// <summary>
+        /// 원본 칸이 속한 슬롯(큰 면에 노출된 작은 큐브 면)의 군계. 상자 안쪽 칸은 큐브 중심에서 바깥 표면으로 비춘 면의 슬롯을 따른다.
+        /// 군계 미적용(<c>biomes == null</c>)이면 초원.
+        /// </summary>
+        public BiomeKind BiomeAt(Int3 cell)
+        {
+            return BiomeAt(cell, _biomes);
+        }
+
+        /// <summary><see cref="BiomeAt(Int3)"/> 와 같되 군계 배정을 직접 받는다.</summary>
+        public BiomeKind BiomeAt(Int3 cell, BiomeMap biomes)
+        {
+            if (biomes == null)
+            {
+                return BiomeKind.Grass;
+            }
+
+            Int3 point = Contains(cell) ? ProjectToSurface(cell) : ClampToWorld(cell);
+            int face = SurfaceFaceOf(point);
+            if (face < 0)
+            {
+                face = NearestFaceOf(point);
+            }
+
+            int cellId = CubePlacement.IdOf(new Int3(
+                Math.Min(Coordinate(point, 0) / SlotSize, CubePlacement.AxisLength - 1),
+                Math.Min(Coordinate(point, 1) / SlotSize, CubePlacement.AxisLength - 1),
+                Math.Min(Coordinate(point, 2) / SlotSize, CubePlacement.AxisLength - 1)));
+            return biomes.OfCellFace(cellId, face);
+        }
+
         /// <summary>원본 칸의 호수 수심(0 = 마른 땅, 1~2 = 얕은 물가, 3+ = 깊은 수면). 군계 미적용 시 항상 0.</summary>
         public int WaterDepthAt(Int3 cell)
         {
@@ -313,13 +344,8 @@ namespace CUBE.World
             int sy = Math.Min(point.Y / SlotSize, CubePlacement.AxisLength - 1);
             int sz = Math.Min(point.Z / SlotSize, CubePlacement.AxisLength - 1);
             int slotId = CubePlacement.IdOf(new Int3(sx, sy, sz));
-            if (slotId == CubePlacement.CoreSlotId || _biomes.OfSlot(slotId) != BiomeKind.Lake)
-            {
-                return 2.0;
-            }
-
             int face = SurfaceFaceOf(point);
-            if (face < 0)
+            if (face < 0 || slotId == CubePlacement.CoreSlotId || _biomes.OfCellFace(slotId, face) != BiomeKind.Lake)
             {
                 return 2.0;
             }
@@ -407,25 +433,91 @@ namespace CUBE.World
             return BlendedBiomeElevation(point, ridge * crest, valley * depth, hill, rugged);
         }
 
-        // 군계별 고도를 슬롯 경계 띠에서 부드럽게 섞어 최초 배치에 인공 단차가 없도록 한다.
+        // 군계는 슬롯(작은 큐브의 노출 면) 고유 값이라 점이 놓인 큰 면의 슬롯 군계를 읽는다.
+        // 큰 면 모서리 가까이에서는 옆 큰 면 슬롯의 군계 고도와 섞어, 두 면의 군계가 달라도 모서리에 인공 단차가 없게 한다.
         private double BlendedBiomeElevation(Int3 point, double ridgeRise, double valleyDrop, double hill, double rugged)
+        {
+            int ownFace = SurfaceFaceOf(point);
+            if (ownFace < 0)
+            {
+                ownFace = NearestFaceOf(point);
+            }
+
+            int band = Math.Max(1, _featureScale / BlendDivisor);
+            double sum = 0.0;
+            double weightSum = 0.0;
+            for (int axis = 0; axis < 3; axis++)
+            {
+                int c = Coordinate(point, axis);
+                int fromLow = c;
+                int fromHigh = WorldSize - 1 - c;
+                int face = (axis * 2) + (fromLow <= fromHigh ? 0 : 1);
+                int distance = Math.Min(fromLow, fromHigh);
+                double weight;
+                if (face == ownFace)
+                {
+                    weight = 1.0;
+                }
+                else if (distance < band)
+                {
+                    weight = (band - distance) / (double)band;
+                }
+                else
+                {
+                    continue;
+                }
+
+                sum += weight * FaceBlendedElevation(point, face, ridgeRise, valleyDrop, hill, rugged);
+                weightSum += weight;
+            }
+
+            return sum / weightSum;
+        }
+
+        private int NearestFaceOf(Int3 point)
+        {
+            int best = 0;
+            int bestDistance = int.MaxValue;
+            for (int axis = 0; axis < 3; axis++)
+            {
+                int c = Coordinate(point, axis);
+                int low = c;
+                int high = WorldSize - 1 - c;
+                if (low < bestDistance)
+                {
+                    bestDistance = low;
+                    best = axis * 2;
+                }
+
+                if (high < bestDistance)
+                {
+                    bestDistance = high;
+                    best = (axis * 2) + 1;
+                }
+            }
+
+            return best;
+        }
+
+        // 한 큰 면의 슬롯 군계로 본 고도. 슬롯 경계 띠에서는 이웃 슬롯과 부드럽게 섞어 최초 배치에 인공 단차가 없도록 한다.
+        private double FaceBlendedElevation(Int3 point, int face, double ridgeRise, double valleyDrop, double hill, double rugged)
         {
             BlendAxis(point.X, out int x0, out int x1, out int wx);
             BlendAxis(point.Y, out int y0, out int y1, out int wy);
             BlendAxis(point.Z, out int z0, out int z1, out int wz);
             if (wx == 0 && wy == 0 && wz == 0)
             {
-                return SlotBiomeElevation(point, x0, y0, z0, ridgeRise, valleyDrop, hill, rugged);
+                return SlotBiomeElevation(point, face, x0, y0, z0, ridgeRise, valleyDrop, hill, rugged);
             }
 
             double tx = (double)wx / BlendOne;
             double ty = (double)wy / BlendOne;
             double tz = (double)wz / BlendOne;
 
-            double c000 = SlotBiomeElevation(point, x0, y0, z0, ridgeRise, valleyDrop, hill, rugged);
-            double c100 = x1 == x0 ? c000 : SlotBiomeElevation(point, x1, y0, z0, ridgeRise, valleyDrop, hill, rugged);
-            double c010 = y1 == y0 ? c000 : SlotBiomeElevation(point, x0, y1, z0, ridgeRise, valleyDrop, hill, rugged);
-            double c110 = (x1 == x0 && y1 == y0) ? c000 : SlotBiomeElevation(point, x1, y1, z0, ridgeRise, valleyDrop, hill, rugged);
+            double c000 = SlotBiomeElevation(point, face, x0, y0, z0, ridgeRise, valleyDrop, hill, rugged);
+            double c100 = x1 == x0 ? c000 : SlotBiomeElevation(point, face, x1, y0, z0, ridgeRise, valleyDrop, hill, rugged);
+            double c010 = y1 == y0 ? c000 : SlotBiomeElevation(point, face, x0, y1, z0, ridgeRise, valleyDrop, hill, rugged);
+            double c110 = (x1 == x0 && y1 == y0) ? c000 : SlotBiomeElevation(point, face, x1, y1, z0, ridgeRise, valleyDrop, hill, rugged);
 
             double near = LerpDouble(LerpDouble(c000, c100, tx), LerpDouble(c010, c110, tx), ty);
             if (z1 == z0)
@@ -433,18 +525,19 @@ namespace CUBE.World
                 return near;
             }
 
-            double c001 = SlotBiomeElevation(point, x0, y0, z1, ridgeRise, valleyDrop, hill, rugged);
-            double c101 = x1 == x0 ? c001 : SlotBiomeElevation(point, x1, y0, z1, ridgeRise, valleyDrop, hill, rugged);
-            double c011 = y1 == y0 ? c001 : SlotBiomeElevation(point, x0, y1, z1, ridgeRise, valleyDrop, hill, rugged);
-            double c111 = (x1 == x0 && y1 == y0) ? c001 : SlotBiomeElevation(point, x1, y1, z1, ridgeRise, valleyDrop, hill, rugged);
+            double c001 = SlotBiomeElevation(point, face, x0, y0, z1, ridgeRise, valleyDrop, hill, rugged);
+            double c101 = x1 == x0 ? c001 : SlotBiomeElevation(point, face, x1, y0, z1, ridgeRise, valleyDrop, hill, rugged);
+            double c011 = y1 == y0 ? c001 : SlotBiomeElevation(point, face, x0, y1, z1, ridgeRise, valleyDrop, hill, rugged);
+            double c111 = (x1 == x0 && y1 == y0) ? c001 : SlotBiomeElevation(point, face, x1, y1, z1, ridgeRise, valleyDrop, hill, rugged);
             double far = LerpDouble(LerpDouble(c001, c101, tx), LerpDouble(c011, c111, tx), ty);
             return LerpDouble(near, far, tz);
         }
 
-        private double SlotBiomeElevation(Int3 point, int sx, int sy, int sz, double ridgeRise, double valleyDrop, double hill, double rugged)
+        private double SlotBiomeElevation(Int3 point, int face, int sx, int sy, int sz, double ridgeRise, double valleyDrop, double hill, double rugged)
         {
-            int slotId = CubePlacement.IdOf(new Int3(sx, sy, sz));
-            BiomeKind biome = _biomes.OfSlot(slotId);
+            int cellId = CubePlacement.IdOf(new Int3(sx, sy, sz));
+            int slotId = BiomeMap.SlotIdOfCellFace(cellId, face);
+            BiomeKind biome = _biomes.OfFaceSlot(slotId);
             double slotSeedA = Lattice(SaltForestStyle, slotId, 0, 0) / (double)NoiseMax;
             double slotSeedB = Lattice(SaltForestStyle, slotId, 1, 0) / (double)NoiseMax;
 
@@ -690,6 +783,13 @@ namespace CUBE.World
                 {
                     for (int b = 0; b < CubePlacement.AxisLength; b++)
                     {
+                        // 호수 슬롯 한가운데에 봉우리를 세우면 수면이 솟으므로 후보에서 뺀다.
+                        Int3 slotCenter = FacePoint(f, (a * SlotSize) + (SlotSize / 2), (b * SlotSize) + (SlotSize / 2));
+                        if (BiomeAt(slotCenter) == BiomeKind.Lake)
+                        {
+                            continue;
+                        }
+
                         int score = Lattice(SaltEverest, f, a, b);
                         if (score > bestScore)
                         {

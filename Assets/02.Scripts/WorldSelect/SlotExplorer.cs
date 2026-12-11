@@ -311,8 +311,16 @@ namespace CUBE.WorldSelect
             }
         }
 
-        /// <summary>현재 서 있는 슬롯의 군계.</summary>
-        public BiomeKind StandingBiome => _biomes != null ? _biomes.OfSlot(StandingSlotId) : BiomeKind.Grass;
+        /// <summary>지금 바닥으로 딛고 있는 큰 면 번호(<see cref="FaceSlots"/> 기준).</summary>
+        public int StandingFace => FaceSlots.FaceOfNormal(_faceFrame.Up);
+
+        /// <summary>
+        /// 캐릭터가 지금 서 있는 슬롯(작은 큐브의 노출 면) 번호 0~53. <see cref="StandingSlotId"/> 는 작은 큐브 번호(0~26)다.
+        /// </summary>
+        public int StandingFaceSlotId => _placement.FaceSlotIdAt(StandingWorldGridCell, StandingFace);
+
+        /// <summary>현재 서 있는 슬롯(노출 면)의 군계. 지형·화면이 읽는 값과 같다.</summary>
+        public BiomeKind StandingBiome => _biomes != null ? _biomes.OfFaceSlot(StandingFaceSlotId) : BiomeKind.Grass;
 
         /// <summary>현재 서 있는 월드 좌표의 고정 날씨.</summary>
         public WeatherKind StandingWeather => _weather != null ? _weather.AtWorldCell(StandingWorldGridCell) : WeatherKind.Clear;
@@ -445,6 +453,20 @@ namespace CUBE.WorldSelect
         public int SlotIdAtGrid(Int3 gridPosition)
         {
             return _placement.SlotIdAt(gridPosition);
+        }
+
+        /// <summary>현재 배치에서 슬롯 격자 위치의 큐브가 worldNormal 쪽으로 내놓은 슬롯(노출 면) 번호 0~53.</summary>
+        public int FaceSlotIdAtGrid(Int3 gridPosition, Int3 worldNormal)
+        {
+            return _placement.FaceSlotIdAt(gridPosition, FaceSlots.FaceOfNormal(worldNormal));
+        }
+
+        /// <summary>지금 딛고 있는 큰 면의 칸(su, sv)에 놓인 슬롯(노출 면) 번호 0~53.</summary>
+        public int FaceSlotIdAtFace(int su, int sv)
+        {
+            int size = _terrain.SlotSize;
+            Int3 cell = _faceFrame.ToWorldCell(new Int3((su * size) + (size / 2), _terrain.WorldSize - 1, (sv * size) + (size / 2)));
+            return _placement.FaceSlotIdAt(new Int3(cell.X / size, cell.Y / size, cell.Z / size), StandingFace);
         }
 
         /// <summary>미니맵 칸(su, sv = 면 좌표의 슬롯 칸)에 놓인 슬롯 번호.</summary>
