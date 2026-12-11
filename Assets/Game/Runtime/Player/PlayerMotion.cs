@@ -16,6 +16,31 @@ namespace CUBE.Player
         public const float DashDistance = 14f;
         public const float DashTravelSeconds = 0.22f;
         public const float DashCooldown = 0.25f;
+
+        // PROVISIONAL(확정 아님): 조작감 시험값(디렉터 결정 2026-12-11, A안 = 공격 중에도 평소의 약 40% 로 이동).
+        /// <summary>멈춘 상태에서 걷기 속도까지 걸리는 시간(초).</summary>
+        public const float AccelerationSeconds = 0.07f;
+
+        /// <summary>걷기 속도에서 멈출 때까지 걸리는 시간(초).</summary>
+        public const float DecelerationSeconds = 0.06f;
+
+        /// <summary>공격 중 이동 속도(걷기 속도에 대한 비율).</summary>
+        public const float AttackMoveRatio = 0.4f;
+
+        /// <summary>공격 한 번에 내딛는 거리.</summary>
+        public const float AttackLungeDistance = 0.5f;
+
+        // 공격 시작 뒤 내딛는 구간(초). 타격 프레임(0.18초)에 몸이 실리도록 걸쳐 둔다.
+        private const float LungeStartSeconds = 0.07f;
+        private const float LungeEndSeconds = 0.22f;
+
+        // 이 프레임부터는 타격·쳐내기가 끝난 후딜이라 이동으로 끊을 수 있다.
+        private const int AttackCancelFrame = 4;
+
+        // 이 시간 안에 누른 공격은 지금 동작이 끝나는 대로 나간다.
+        private const float AttackBufferSeconds = 0.3f;
+        private const float MinAttackSpeed = 0.1f;
+
         // 달리기 중 걷기 애니메이션 재생 배율.
         private const float RunAnimationRate = 1.45f;
         private const float Epsilon = 0.00001f;
@@ -35,6 +60,14 @@ namespace CUBE.Player
         private float _cooldown;
         private float _dashX;
         private float _dashY;
+        private float _velocityX;
+        private float _velocityY;
+        private float _attackX;
+        private float _attackY;
+        private float _lungeDistance;
+        private float _attackBuffer;
+        private float _attackLock;
+        private float _attackSpeed = 1f;
         // 몸이 월드에서 바라보는 방향을 화면 각도(도, 0 = 오른쪽, 반시계)로 이어서 기억한다. 카메라가 도는 만큼 보정한다.
         private float _heading = -90f;
 
@@ -50,6 +83,17 @@ namespace CUBE.Player
         /// <summary>마지막 <see cref="Tick"/> 에서 움직인 화면 세로 거리.</summary>
         public float DeltaY { get; private set; }
 
+        /// <summary>공격 동작 배율(1 = 기본). 준비·타격·후딜이 같은 비율로 짧아지고 내딛는 거리는 그대로다.</summary>
+        public float AttackSpeed
+        {
+            get => _attackSpeed;
+            set => _attackSpeed = Math.Max(MinAttackSpeed, value);
+        }
+
+        /// <summary>지금까지 시작한 공격 수. 공격이 끊김 없이 이어져도 새 휘두름을 구분하게 해 준다.</summary>
+        public int AttackCount { get; private set; }
+
+        /// <summary>현재 동작의 그림 번호.</summary>
         public int Frame
         {
             get
@@ -95,12 +139,28 @@ namespace CUBE.Player
             DeltaX = 0f;
             DeltaY = 0f;
             _cooldown = Math.Max(0f, _cooldown - deltaTime);
+            _attackLock = Math.Max(0f, _attackLock - deltaTime);
+            _attackBuffer = input.Attack ? AttackBufferSeconds : Math.Max(0f, _attackBuffer - deltaTime);
+            float moveLength = Length(input.MoveX, input.MoveY);
+            bool moving = moveLength > Epsilon;
 
             // 대시 후딜은 이동이나 공격 입력으로 바로 끊는다(답답함 해소).
-            if (Action == PlayerAction.DashEnd && (input.Attack || Length(input.MoveX, input.MoveY) > Epsilon))
+            if (Action == PlayerAction.DashEnd && (_attackBuffer > 0f || moving))
             {
                 _cooldown = DashCooldown;
                 Enter(PlayerAction.Idle);
+                if (moving)
+                {
+                    // 대시에서 걷기로 이어질 때 멈췄다 다시 출발하지 않는다.
+                    _velocityX = input.MoveX / moveLength * WalkSpeed;
+                    _velocityY = input.MoveY / moveLength * WalkSpeed;
+                }
+            }
+            else if (Action == PlayerAction.Attack && Frame >= AttackCancelFrame && moving && _attackBuffer <= 0f)
+            {
+                // 끊어서 빨리 걷되, 다음 공격까지의 간격은 끝까지 휘두른 것과 같게 한다.
+                _attackLock = (Total(PlayerAction.Attack, false) - _time) / AttackSpeed;
+                Enter(PlayerAction.Walk);
             }
 
             if (input.Dash && !IsDashing && _cooldown <= Epsilon)
@@ -112,12 +172,15 @@ namespace CUBE.Player
                 Aim(keys, out _dashX, out _dashY);
                 Face(_dashX, _dashY);
                 Enter(PlayerAction.DashStart);
+                // 걷던 속도가 남으면 대시 거리가 달라진다.
+                _velocityX = 0f;
+                _velocityY = 0f;
+                _attackBuffer = 0f;
+                _attackLock = 0f;
             }
-            else if (input.Attack && (Action == PlayerAction.Idle || Action == PlayerAction.Walk))
+            else if (_attackBuffer > 0f && _attackLock <= Epsilon && (Action == PlayerAction.Idle || Action == PlayerAction.Walk))
             {
-                Aim(input, out float x, out float y);
-                Face(x, y);
-                Enter(PlayerAction.Attack);
+                StartAttack(input);
             }
 
             if (IsDashing)
@@ -126,11 +189,7 @@ namespace CUBE.Player
             }
             else if (Action == PlayerAction.Attack)
             {
-                _time += deltaTime;
-                if (_time >= Total(PlayerAction.Attack, false) - Epsilon)
-                {
-                    Enter(PlayerAction.Idle);
-                }
+                AdvanceAttack(input, deltaTime);
             }
             else
             {
@@ -154,6 +213,75 @@ namespace CUBE.Player
             return total;
         }
 
+        private void StartAttack(PlayerInput input)
+        {
+            Aim(input, out _attackX, out _attackY);
+            Face(_attackX, _attackY);
+            Enter(PlayerAction.Attack);
+            _attackBuffer = 0f;
+            AttackCount++;
+
+            // 물러나며 때릴 때 앞으로 끌려가지 않게 한다.
+            bool backingAway = (input.MoveX * _attackX) + (input.MoveY * _attackY) < -Epsilon;
+            _lungeDistance = backingAway ? 0f : AttackLungeDistance;
+        }
+
+        private void AdvanceAttack(PlayerInput input, float deltaTime)
+        {
+            MoveToward(input, WalkSpeed * AttackMoveRatio, deltaTime);
+
+            float before = LungeProgress(_time);
+            _time += deltaTime * AttackSpeed;
+            float lunge = _lungeDistance * (LungeProgress(_time) - before);
+            DeltaX += _attackX * lunge;
+            DeltaY += _attackY * lunge;
+
+            float overflow = _time - Total(PlayerAction.Attack, false);
+            if (overflow < -Epsilon)
+            {
+                return;
+            }
+
+            if (_attackBuffer > 0f)
+            {
+                StartAttack(input);
+                _time = Math.Min(Math.Max(0f, overflow), LungeStartSeconds);
+            }
+            else
+            {
+                Enter(PlayerAction.Idle);
+            }
+        }
+
+        // 속도를 목표까지 일정한 비율로 바꾸며 움직인 거리를 더한다. 도중에 목표에 닿는 프레임도 나눠 계산해 프레임 길이와 무관하게 한다.
+        private void MoveToward(PlayerInput input, float speed, float deltaTime)
+        {
+            float length = Length(input.MoveX, input.MoveY);
+            float targetX = length > Epsilon ? input.MoveX / length * speed : 0f;
+            float targetY = length > Epsilon ? input.MoveY / length * speed : 0f;
+            float changeX = targetX - _velocityX;
+            float changeY = targetY - _velocityY;
+            bool slowing = Length(targetX, targetY) < Length(_velocityX, _velocityY) - Epsilon;
+            float rate = WalkSpeed / (slowing ? DecelerationSeconds : AccelerationSeconds);
+            float rampSeconds = Length(changeX, changeY) / rate;
+            if (rampSeconds <= deltaTime)
+            {
+                DeltaX += ((_velocityX + targetX) * 0.5f * rampSeconds) + (targetX * (deltaTime - rampSeconds));
+                DeltaY += ((_velocityY + targetY) * 0.5f * rampSeconds) + (targetY * (deltaTime - rampSeconds));
+                _velocityX = targetX;
+                _velocityY = targetY;
+                return;
+            }
+
+            float part = deltaTime / rampSeconds;
+            float nextX = _velocityX + (changeX * part);
+            float nextY = _velocityY + (changeY * part);
+            DeltaX += (_velocityX + nextX) * 0.5f * deltaTime;
+            DeltaY += (_velocityY + nextY) * 0.5f * deltaTime;
+            _velocityX = nextX;
+            _velocityY = nextY;
+        }
+
         private void Locomote(PlayerInput input, float deltaTime)
         {
             float length = Length(input.MoveX, input.MoveY);
@@ -165,12 +293,7 @@ namespace CUBE.Player
 
             bool running = input.Run && next == PlayerAction.Walk;
             _time += deltaTime * (running ? RunAnimationRate : 1f);
-            if (next == PlayerAction.Walk)
-            {
-                float speed = running ? RunSpeed : WalkSpeed;
-                DeltaX = input.MoveX / length * speed * deltaTime;
-                DeltaY = input.MoveY / length * speed * deltaTime;
-            }
+            MoveToward(input, running ? RunSpeed : WalkSpeed, deltaTime);
 
             // 디렉터 결정(2026-12-10): 마우스 조준이 있으면 평소에도 마우스 방향을 바라보고, 걷는 방향은 WASD 그대로 유지한다.
             if (Length(input.AimX, input.AimY) > Epsilon)
@@ -227,6 +350,13 @@ namespace CUBE.Player
         private static float DashProgress(float time)
         {
             float p = Math.Min(Math.Max(time / DashTravelSeconds, 0f), 1f);
+            return 1f - ((1f - p) * (1f - p));
+        }
+
+        // 공격 시간 t 까지 내디딘 비율(0~1). 처음에 빨리 나가고 끝에서 줄어든다.
+        private static float LungeProgress(float time)
+        {
+            float p = Math.Min(Math.Max((time - LungeStartSeconds) / (LungeEndSeconds - LungeStartSeconds), 0f), 1f);
             return 1f - ((1f - p) * (1f - p));
         }
 

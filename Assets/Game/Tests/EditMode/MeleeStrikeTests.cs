@@ -20,6 +20,17 @@ namespace CUBE.Tests.EditMode
         }
 
         [Test]
+        public void BackToBackSwings_StrikeOnceEach_WithoutAnIdleFrameBetween()
+        {
+            var strike = new MeleeStrike();
+
+            Assert.IsTrue(strike.Update(true, 2, 2));
+            Assert.IsFalse(strike.Update(true, 5, 2));
+            Assert.IsFalse(strike.Update(true, 0, 2));
+            Assert.IsTrue(strike.Update(true, 2, 2));
+        }
+
+        [Test]
         public void InArc_FrontWithinRange_ButNotBehindSideOrFar()
         {
             var facing = new CombatVector(1f, 0f);

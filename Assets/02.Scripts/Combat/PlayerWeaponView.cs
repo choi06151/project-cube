@@ -194,8 +194,8 @@ namespace CUBE.CombatView
 
             Quaternion view = camera.transform.rotation;
 
-            // 무기와 손에 몸 색(body.color)을 복사하지 않는다. 거기엔 화면 조명이 이미 곱해져 있어, 저마다 또 조명을 받으면 그늘에서 혼자 파래진다.
             _weapon.sprite = RotatedWeaponSprites.Get(held, angle, mirrored);
+            _weapon.color = body.color;
             _weapon.sortingOrder = body.sortingOrder + (behind ? -1 : 1);
             _weapon.transform.SetPositionAndRotation(World(body.transform.position, view, hand, behind ? BehindClearance : GroundClearance), view);
 
@@ -272,6 +272,7 @@ namespace CUBE.CombatView
 
             _hand.enabled = true;
             _hand.sprite = _handSprite;
+            _hand.color = body.color;
             _hand.sortingOrder = body.sortingOrder + 2;
             var center = new Vector2(left + HandPatch * 0.5f, top + HandPatch * 0.5f);
             _hand.transform.SetPositionAndRotation(World(body.transform.position, view, center, GroundClearance), view);

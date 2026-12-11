@@ -38,7 +38,7 @@ namespace CUBE.Integrated
         private readonly List<PlayerProjectileView> _playerShots = new();
 
         private float _playerFlash;
-        private bool _wasSwinging;
+        private int _swing;
         private Vector3 _worldAimDirection = Vector3.forward;
 
         public CombatSession(Transform host, CombatSpriteSet sprites, ICombatSurroundings surroundings = null)
@@ -86,7 +86,7 @@ namespace CUBE.Integrated
             Weapon.Clear();
             PlayerHealth = new Health(PlayerMaxHealth);
             _strike.Update(false, 0, StrikeFrame);
-            _wasSwinging = false;
+            _swing = 0;
             _playerFlash = 0f;
             ResetMessages();
             if (WeaponView != null)
@@ -167,6 +167,7 @@ namespace CUBE.Integrated
             Effects.TickMovement(deltaTime, isMoving, isWindStorm);
             float speed = Effects.CurrentStats.MoveSpeed;
             Player.MoveSpeedMultiplier = speed;
+            Player.Motion.AttackSpeed = Effects.CurrentStats.AttackSpeed;
             LogMovementItems(isMoving, shieldBefore, speedBefore, speed);
         }
 
@@ -175,12 +176,13 @@ namespace CUBE.Integrated
         {
             PlayerMotion motion = Player.Motion;
             bool swinging = !PlayerHealth.IsDead && motion.Action == PlayerAction.Attack;
-            if (swinging && !_wasSwinging)
+            if (swinging && motion.AttackCount != _swing)
             {
                 Weapon.BeginSwing();
             }
 
-            _wasSwinging = swinging;
+            _swing = swinging ? motion.AttackCount : 0;
+
             if (!_strike.Update(swinging, motion.Frame, StrikeFrame))
             {
                 return;

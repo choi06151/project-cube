@@ -40,7 +40,7 @@ namespace CUBE.CombatView
         private SpriteRenderer _playerSprite;
         private Vector3 _playerStart;
         private float _playerFlash;
-        private bool _wasSwinging;
+        private int _swing;
         private float _breakMessage;
 
         /// <summary>플레이어 체력.</summary>
@@ -85,12 +85,13 @@ namespace CUBE.CombatView
             }
 
             bool swinging = _player.Motion.Action == PlayerAction.Attack;
-            if (swinging && !_wasSwinging)
+            if (swinging && _player.Motion.AttackCount != _swing)
             {
                 _weapon.BeginSwing();
             }
 
-            _wasSwinging = swinging;
+            _swing = swinging ? _player.Motion.AttackCount : 0;
+
             _breakMessage = Mathf.Max(0f, _breakMessage - deltaTime);
             ResolvePlayerStrike();
 
@@ -151,7 +152,7 @@ namespace CUBE.CombatView
             _knocked.Clear();
             ShotsDeflected = 0;
             _weapon.Clear();
-            _wasSwinging = false;
+            _swing = 0;
             _breakMessage = 0f;
             _weaponView.Clear();
             _branch.Place();

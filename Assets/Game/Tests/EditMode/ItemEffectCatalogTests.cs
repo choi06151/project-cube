@@ -34,7 +34,7 @@ namespace CUBE.Tests
         public void ItemsWhoseValueIsNeverApplied_AreMarkedNotConnected()
         {
             Assert.AreEqual(ItemEffectStatus.NotConnected, ItemEffectCatalog.Of("001").Status);
-            Assert.AreEqual(ItemEffectStatus.NotConnected, ItemEffectCatalog.Of("G019").Status);
+            Assert.AreEqual(ItemEffectStatus.Implemented, ItemEffectCatalog.Of("G019").Status);
             Assert.AreEqual(ItemEffectStatus.Implemented, ItemEffectCatalog.Of("025").Status);
             Assert.AreEqual(ItemEffectStatus.NotImplemented, ItemEffectCatalog.Of("013").Status);
             Assert.IsNotEmpty(ItemEffectCatalog.Of("025").Condition);

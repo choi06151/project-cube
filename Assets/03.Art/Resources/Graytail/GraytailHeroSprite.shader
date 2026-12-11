@@ -55,7 +55,8 @@ Shader "CUBE/Comparison/GraytailHeroSprite"
                 Varyings output;
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.uv = TRANSFORM_TEX(input.uv, _MainTex);
-                output.color = input.color;
+                // SpriteRenderer.color(그늘·랜턴 조명, 피격 빨강)는 정점 색이 아니라 이 값으로 들어온다. 빼면 무기·손만 물들고 몸은 그대로다.
+                output.color = input.color * unity_SpriteColor;
                 return output;
             }
 

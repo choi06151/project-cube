@@ -36,6 +36,7 @@
 - 2026-12-11 §66: **주무기 54종 원화 채택(디렉터) → 게임 목록 교체, 손에 들기, 고유 공격까지 구현 완료.** Unity `-Batch` PASS 종료 0 total=628 passed=628 failed=0 (`production/evidence/20261211-212919-weapons54/results.xml`). 캡처 `production/evidence/20261211-weapons54-play/`. 수치는 모두 PROVISIONAL. 상세는 §66.
 - 2026-12-11 §67: **바닥 주무기를 화면을 향해 세우고 발밑 그림자 추가 + 큐브 옆면 줍기 수정.** Unity `-Batch` PASS 종료 0 total=628 passed=628 failed=0 (`production/evidence/20261211-221548-weapon-pickup-upright/results.xml`). 캡처 `production/evidence/20261211-weapon-pickup-upright/`. 보기 좋은지는 디렉터 확인 대기. 상세는 §67.
 - 2026-12-11 §68: **플레이어 색감 맞추기(후보, 디렉터 확인 대기).** 플레이어에도 화면 색 보정 적용, 무기·손의 조명 이중 적용 제거, 두건 탐험가 시트 16색 조정. Unity `-Batch` PASS 종료 0 628/628 (`production/evidence/20261211-224302-player-color/results.xml`). 비교 `production/evidence/20261211-player-color/compare-a-b-c.png`. 상세는 §68.
+- 2026-12-11 §69: **플레이어 조작감 개편 1단계(디렉터 A안: 공격 중 40% 속도로 이동).** 가감속·입력 예약·내딛기·후딜 끊기·공격 속도 연결, 몸통 피격색·조명 누락 수정. Unity `-Batch` PASS 종료 0 total=642 passed=642 failed=0 (`production/evidence/20261211-233423-player-feel2/results.xml`). 손맛 확인 대기. 상세는 §69.
 - 승인된 비용은 없음. 게임 기준은 `docs/PRD-prototype.md`, 작업 규칙은 `AGENTS.md`를 따른다.
 - 인계 시 이 요약을 갱신하고 기능별 증거는 아래 이력에 남긴다.
 
@@ -1187,11 +1188,33 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 
 - **원인과 수정**
   1. `GraytailScreenPost` 가 플레이어 픽셀(알파 0 표식)을 색 보정 없이 통과시켜 지형·무기보다 대비가 약했다. 흐림·블룸만 건너뛰고 색 보정·비네트는 똑같이 걸리게 했다(`Grade`).
-  2. `PlayerWeaponView` 가 조명이 이미 곱해진 몸 색을 무기와 손에 복사해 조명이 두 번 걸렸다(그늘에서 무기와 손 주변만 파래짐). 복사를 없앴다.
+  2. ~~`PlayerWeaponView` 의 몸 색 복사 때문에 조명이 두 번 걸렸다.~~ **정정(§69): 진단이 틀렸다.** 실제로는 몸 셰이더가 스프라이트 색을 읽지 않아 몸통만 조명·피격 빨강을 못 받았다. 복사를 없애면서 무기와 손의 피격 색까지 사라졌고, §69에서 복원하고 셰이더를 고쳤다.
   3. `explorer_hood.png` 는 평균 채도 0.23으로 무기 원화(0.47)의 절반이었다. 16색을 바꿨다. 모양·알파는 그대로다. 색 표와 실행법은 `production/art/candidates/explorer-hood/recolor_explorer_hood.py`. 시트를 다시 생성하면 이 스크립트를 한 번 실행한다.
 - **검증**: `verify.ps1 -Batch -Label player-color` 종료 0, 628/628. 플레이 중 콘솔 오류 0.
 - **시각 증거** (`production/evidence/20261211-player-color/`, 열어서 확인): `compare-a-b-c`(위부터 수정 전 / 보정만 / 보정+색 조정 / 같은 상태 그늘 / 탐험 햇빛), `exploration`(숲 윗면).
 - **PROVISIONAL(확정 아님)**: 시트 16색. 후처리 뒤 색을 목표로 정해서 후처리 값을 바꾸면 다시 맞춰야 한다.
-- **미검증**: 숲 외 군계에서의 색, F6 의 다른 시안(`VoxelScreenPost` 는 여전히 플레이어를 보정 없이 통과시킨다). 예전 시험 장면용 `CombatArena` 에서는 피격 색이 무기에는 더 이상 옮지 않는다.
+- **미검증**: 숲 외 군계에서의 색, F6 의 다른 시안(`VoxelScreenPost` 는 여전히 플레이어를 보정 없이 통과시킨다).
 - Notion 미반영: 디렉터가 색을 확정하면 반영한다. 디렉터 요청으로 커밋·`main` 병합(화면 확인용), 푸시 안 함.
 - **다음 명령**: 디렉터가 `main` 에디터에서 색을 확인 → 확정 또는 조정.
+
+## 69. 플레이어 조작감 개편 1단계 (2026-12-11, 계산 TDD + 시각 확인)
+
+디렉터 의견: 움직임이 딱딱하다. 결정: **A안(공격 중에도 평소의 약 40% 속도로 이동)**, 1단계(조작감)부터.
+
+- **한 일**
+  1. `PlayerMotion`: 걷기 가속 0.07초·감속 0.06초(프레임 길이와 무관한 거리). 최고 속도·대시 거리는 그대로다.
+  2. 공격 중 걷기 속도의 40%로 이동하고 0.5 내딛는다(뒤로 빠지며 때리면 내딛지 않음).
+  3. 공격 입력을 0.3초 기억한다. 휘두르는 중이나 대시 중에 누른 공격이 바로 이어진다.
+  4. 타격·쳐내기가 끝난 후딜(프레임 4부터)은 이동으로 끊는다. 다음 공격까지 간격은 그대로라 공격 횟수가 늘지 않는다.
+  5. 공격 속도 스탯을 동작에 연결했다(`PlayerMotion.AttackSpeed`). G019 되감기 태엽(+15%)이 실제로 작동하고 도감 상태·작업장 문구도 고쳤다.
+  6. 공격이 쉬는 프레임 없이 이어져도 매번 타격·마모되게 했다(`PlayerMotion.AttackCount`, `MeleeStrike` 재장전).
+  7. `GraytailHeroSprite.shader` 가 `unity_SpriteColor` 를 읽지 않아 몸통만 피격 빨강·사망 회색·그늘 조명을 받지 못하던 오류를 고치고, §68에서 지운 무기·손 색 복사를 되살렸다.
+- **검증**: RED `production/evidence/20261211-232112-logic-player-feel-red`(642 중 16 FAIL) → GREEN `20261211-232301-logic-player-feel-green`(642/642). `verify.ps1 -Batch -Label player-feel2` 종료 0, 642/642. `check-view-compile` PASS. 플레이 중 콘솔 오류 0.
+- **시각·플레이 증거** (`production/evidence/20261211-player-feel/`, 열어서 확인): 작업장에서 가상 키보드·마우스로 재생. `trace.csv`(가감속·이동 공격·끊김 없는 2타), `hits.csv`(들소에게 연타 4회, 매번 피해 2·내구도 1), `sheet.png`(이동 공격), `tone.png`(그늘/햇빛/피격: 몸·손·무기가 같은 색조).
+- **PROVISIONAL(확정 아님)**: 가속 0.07초, 감속 0.06초, 공격 중 40%, 내딛기 0.5, 입력 예약 0.3초, 끊기 프레임 4.
+- **디렉터 확인 필요**: 셰이더를 고친 결과 그늘에서 플레이어가 §68 때보다 조금 어둡고 푸르다(무기와 같은 조명).
+- **미검증**: 사람이 직접 조작한 느낌, 절벽 가장자리에서의 내딛기, 투척 무기의 내딛기 느낌, G019 를 든 실제 플레이, 탐험 장면(`IntegratedCombatScene`)에서의 재생. 재검증: 두 장면을 Play.
+- **발견(미수정)**: `GraytailBillboard.shader` 도 같은 방식으로 `input.color` 만 쓴다. 식생 색조가 빠져 있을 수 있으나 고치면 식생 외관이 바뀔 수 있어 건드리지 않았다.
+- Notion: https://app.notion.com/p/433e0826c84c81e198e0f5d31b61f1ad (비공개 초안)
+- 디렉터 요청으로 커밋·`main` 병합, 푸시 안 함.
+- **다음 명령**: 디렉터가 `CUBE/Open Combat Workshop` 에서 손맛 확인 → 수치 조정 → 2단계(타격 순간 멈춤·약한 화면 흔들림·피격 움찔).

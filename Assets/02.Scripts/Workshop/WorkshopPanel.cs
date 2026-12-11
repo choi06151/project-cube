@@ -184,7 +184,7 @@ namespace CUBE.Workshop
             string shield = session.Effects.ShieldLayers > 0 ? $" · 보호막 {session.Effects.ShieldLayers}" : string.Empty;
             string text = $"<b>무기</b>  {weapon.Id} {weapon.DisplayName}{durability}\n"
                 + $"<b>스탯</b>  체력 {session.PlayerHealth.Current}/{session.PlayerHealth.Max}{shield} · 공격력 {weapon.Damage + stats.AttackPower}"
-                + $" · 이동 {stats.MoveSpeed:0.00}배 · 공속 {stats.AttackSpeed:0.00}배(동작 미적용)\n"
+                + $" · 이동 {stats.MoveSpeed:0.00}배 · 공속 {stats.AttackSpeed:0.00}배\n"
                 + $"<b>누적 {session.Items.Count}종</b>  {ItemNames(session)}\n"
                 + $"<b>적</b>  {EnemyStates(session)}";
             float height = _small.CalcHeight(new GUIContent(text), width);

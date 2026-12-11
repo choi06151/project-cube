@@ -50,6 +50,7 @@ namespace CUBE.Tests
         public void Diagonal_walk_is_not_faster_than_straight()
         {
             var motion = new PlayerMotion();
+            Run(motion, Move(1f, 1f), 0.5f);
             (float x, float y) = Run(motion, Move(1f, 1f), 1f);
             Assert.AreEqual(PlayerMotion.WalkSpeed, (float)System.Math.Sqrt(x * x + y * y), 0.01f);
         }
@@ -72,15 +73,170 @@ namespace CUBE.Tests
         }
 
         [Test]
-        public void Attack_locks_movement_then_returns_to_idle()
+        public void Standing_attack_steps_forward_then_returns_to_idle()
         {
             var motion = new PlayerMotion();
-            var input = Move(1f, 0f);
-            input.Attack = true;
-            (float x, _) = Run(motion, input, 0.4f);
+            (float x, float y) = Run(motion, new PlayerInput { Attack = true, AimX = 1f }, 0.4f);
             Assert.AreEqual(PlayerAction.Attack, motion.Action);
-            Assert.AreEqual(0f, x, 0.0001f);
+            Assert.AreEqual(PlayerMotion.AttackLungeDistance, x, 0.001f);
+            Assert.AreEqual(0f, y, 0.0001f);
             Run(motion, default, 0.1f);
+            Assert.AreEqual(PlayerAction.Idle, motion.Action);
+        }
+
+        // 디렉터 결정(2026-12-11, A안): 공격 중에도 평소 속도의 약 40% 로 움직인다.
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Attack_keeps_moving_at_the_attack_speed(bool run)
+        {
+            var motion = new PlayerMotion();
+            var input = new PlayerInput { MoveX = 1f, AimY = 1f, Run = run };
+            Run(motion, input, 0.5f);
+            input.Attack = true;
+            Run(motion, input, 0.2f);
+            input.Attack = false;
+            motion.Tick(input, Step);
+            Assert.AreEqual(PlayerAction.Attack, motion.Action);
+            Assert.AreEqual(PlayerMotion.WalkSpeed * 0.4f, motion.DeltaX / Step, 0.01f);
+            Assert.AreEqual(PlayerFacing.North, motion.Facing);
+        }
+
+        [Test]
+        public void Attack_while_backing_away_does_not_step_forward()
+        {
+            var motion = new PlayerMotion();
+            float furthest = 0f;
+            float x = 0f;
+            var input = new PlayerInput { MoveX = -1f, AimX = 1f, Attack = true };
+            for (int i = 0; i < 25; i++)
+            {
+                motion.Tick(input, Step);
+                input.Attack = false;
+                x += motion.DeltaX;
+                furthest = System.Math.Max(furthest, x);
+            }
+
+            Assert.AreEqual(0f, furthest, 0.0001f);
+            Assert.Less(x, -0.5f);
+        }
+
+        [Test]
+        public void Movement_ramps_up_and_down_within_a_tenth_of_a_second()
+        {
+            var motion = new PlayerMotion();
+            motion.Tick(Move(1f, 0f), Step);
+            Assert.Greater(motion.DeltaX, 0f);
+            Assert.Less(motion.DeltaX, PlayerMotion.WalkSpeed * Step * 0.5f, "첫 프레임부터 최고 속도면 딱딱하다");
+            Run(motion, Move(1f, 0f), 0.1f);
+            motion.Tick(Move(1f, 0f), Step);
+            Assert.AreEqual(PlayerMotion.WalkSpeed * Step, motion.DeltaX, 0.0001f);
+
+            motion.Tick(default, Step);
+            Assert.AreEqual(PlayerAction.Idle, motion.Action);
+            Assert.Greater(motion.DeltaX, 0f);
+            Run(motion, default, 0.1f);
+            motion.Tick(default, Step);
+            Assert.AreEqual(0f, motion.DeltaX, 0.0001f);
+        }
+
+        [TestCase(0.01f)]
+        [TestCase(0.04f)]
+        [TestCase(0.2f)]
+        public void Ramp_covers_the_same_distance_at_any_frame_rate(float dt)
+        {
+            var motion = new PlayerMotion();
+            float x = 0f;
+            for (int i = 0; i < (int)(0.4f / dt + 0.5f); i++)
+            {
+                motion.Tick(Move(1f, 0f), dt);
+                x += motion.DeltaX;
+            }
+
+            Assert.AreEqual(PlayerMotion.WalkSpeed * (0.4f - (PlayerMotion.AccelerationSeconds * 0.5f)), x, 0.001f);
+        }
+
+        [Test]
+        public void Attack_pressed_late_in_a_swing_starts_the_next_one_without_a_gap()
+        {
+            var motion = new PlayerMotion();
+            Run(motion, new PlayerInput { Attack = true }, 0.3f);
+            Assert.AreEqual(1, motion.AttackCount);
+            motion.Tick(new PlayerInput { Attack = true }, Step);
+            for (int i = 0; i < 25; i++)
+            {
+                motion.Tick(default, Step);
+                Assert.AreEqual(PlayerAction.Attack, motion.Action);
+            }
+
+            Assert.AreEqual(2, motion.AttackCount);
+        }
+
+        [Test]
+        public void Attack_pressed_during_a_dash_comes_out_after_it()
+        {
+            var motion = new PlayerMotion();
+            motion.Tick(new PlayerInput { Dash = true, MoveX = 1f }, Step);
+            Run(motion, default, 0.2f);
+            motion.Tick(new PlayerInput { Attack = true }, Step);
+            Assert.AreEqual(PlayerAction.Cloud, motion.Action);
+            Run(motion, default, 0.15f);
+            Assert.AreEqual(PlayerAction.Attack, motion.Action);
+        }
+
+        [Test]
+        public void Old_attack_presses_are_forgotten()
+        {
+            var motion = new PlayerMotion();
+            motion.Tick(new PlayerInput { Attack = true }, Step);
+            motion.Tick(new PlayerInput { Attack = true }, Step);
+            Run(motion, default, 0.6f);
+            Assert.AreEqual(PlayerAction.Idle, motion.Action);
+            Assert.AreEqual(1, motion.AttackCount);
+        }
+
+        [Test]
+        public void Movement_cancels_the_end_of_a_swing_but_not_the_strike()
+        {
+            var motion = new PlayerMotion();
+            PlayerInput input = Move(1f, 0f);
+            input.Attack = true;
+            Run(motion, input, 0.28f);
+            Assert.AreEqual(PlayerAction.Attack, motion.Action);
+            Run(motion, Move(1f, 0f), 0.04f);
+            Assert.AreEqual(PlayerAction.Walk, motion.Action);
+        }
+
+        [Test]
+        public void Cancelling_a_swing_does_not_make_attacks_faster()
+        {
+            var moving = new PlayerMotion();
+            var standing = new PlayerMotion();
+            for (int i = 0; i < 300; i++)
+            {
+                moving.Tick(new PlayerInput { MoveX = 1f, Attack = true }, Step);
+                standing.Tick(new PlayerInput { Attack = true }, Step);
+            }
+
+            Assert.AreEqual(standing.AttackCount, moving.AttackCount);
+
+            var cancelling = new PlayerMotion();
+            cancelling.Tick(new PlayerInput { MoveX = 1f, Attack = true }, Step);
+            Run(cancelling, Move(1f, 0f), 0.32f);
+            Assert.AreEqual(PlayerAction.Walk, cancelling.Action);
+            cancelling.Tick(new PlayerInput { MoveX = 1f, Attack = true }, Step);
+            Assert.AreEqual(PlayerAction.Walk, cancelling.Action, "끊은 만큼 다음 공격이 앞당겨지면 안 된다");
+            Run(cancelling, Move(1f, 0f), 0.15f);
+            Assert.AreEqual(2, cancelling.AttackCount);
+        }
+
+        [Test]
+        public void Attack_speed_shortens_the_swing_but_keeps_the_step()
+        {
+            var motion = new PlayerMotion { AttackSpeed = 1.5f };
+            (float x, _) = Run(motion, new PlayerInput { Attack = true, AimX = 1f }, 0.29f);
+            Assert.AreEqual(PlayerAction.Attack, motion.Action);
+            Assert.AreEqual(PlayerMotion.AttackLungeDistance, x, 0.001f);
+            Run(motion, default, 0.02f);
             Assert.AreEqual(PlayerAction.Idle, motion.Action);
         }
 
@@ -114,6 +270,7 @@ namespace CUBE.Tests
             var motion = new PlayerMotion();
             var input = Move(1f, 0f);
             input.Run = true;
+            Run(motion, input, 0.5f);
             (float x, _) = Run(motion, input, 1f);
             Assert.AreEqual(PlayerMotion.RunSpeed, x, 0.01f);
         }
