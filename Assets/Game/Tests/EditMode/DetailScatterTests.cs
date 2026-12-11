@@ -109,6 +109,11 @@ namespace CUBE.Tests.EditMode
 
             foreach (TreeKind kind in Enum.GetValues(typeof(TreeKind)))
             {
+                if (kind >= TreeKind.Willow)
+                {
+                    continue; // 군계 전용 대형 오브젝트는 지대(Biome) API 가 아니라 BiomeVegetationTests 가 검증한다.
+                }
+
                 Assert.IsTrue(trees.Contains(kind), $"{kind} 나무가 나오지 않는다");
             }
         }

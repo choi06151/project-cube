@@ -39,6 +39,8 @@ namespace CUBE.Integrated
         {
             public Kind Kind;
             public Vector3 Ground;
+            public Vector3 Up = Vector3.up;
+            public bool OnTop = true;
             public GameObject Root;
             public SteamVent Vent;
             public CoverLog Log;
@@ -74,6 +76,8 @@ namespace CUBE.Integrated
         private bool _hasLastFoot;
         private float _stepDistance;
         private float _splashClock;
+        private Vector3 _faceUp = Vector3.up;
+        private static Mesh _crystalMesh;
 
         /// <summary>지금 시야를 가리는 분출·연막 중 하나가 플레이어 가까이 있다(카메라 연출이 아니라 상태 확인용).</summary>
         public bool VisionObscured { get; private set; }
@@ -131,10 +135,9 @@ namespace CUBE.Integrated
             }
 
             _time += deltaTime;
-            if (Vector3.Dot(explorer.SurfaceNormal, Vector3.up) > 0.9f)
-            {
-                StreamSites(explorer, playerPos);
-            }
+            _faceUp = explorer.SurfaceNormal;
+            // 윗면뿐 아니라 모서리를 넘어간 다른 바깥 면에서도 면 좌표·면 법선 기준으로 기믹을 놓는다.
+            StreamSites(explorer, playerPos);
 
             VisionObscured = false;
             foreach (Site site in _sites.Values)
@@ -167,8 +170,7 @@ namespace CUBE.Integrated
                     continue;
                 }
 
-                Vector3 away = playerPos - site.Ground;
-                away.y = 0f;
+                Vector3 away = Vector3.ProjectOnPlane(playerPos - site.Ground, site.Up);
                 float strength = site.Vent.PushStrength(_time, away.magnitude);
                 if (strength > 0f)
                 {
@@ -205,6 +207,12 @@ namespace CUBE.Integrated
             CombatVector to = shot.Position;
             foreach (Site site in _sites.Values)
             {
+                // 엄폐·반사 판정은 윗면 평면(월드 x·z) 전투 좌표를 쓰므로 윗면 사이트만 본다.
+                if (!site.OnTop)
+                {
+                    continue;
+                }
+
                 if (site.Kind == Kind.Log && ProjectileCover.Blocks(from.X, from.Z, to.X, to.Z, site.Log))
                 {
                     shot.Stop();
@@ -239,8 +247,7 @@ namespace CUBE.Integrated
                 return;
             }
 
-            Vector3 moved = playerPos - _lastFootPos;
-            moved.y = 0f;
+            Vector3 moved = Vector3.ProjectOnPlane(playerPos - _lastFootPos, _faceUp);
             float dist = moved.magnitude;
             if (dist > 3f)
             {
@@ -274,7 +281,7 @@ namespace CUBE.Integrated
                 if (_splashClock >= SplashInterval)
                 {
                     _splashClock = 0f;
-                    SpawnBurst(playerPos + (Vector3.up * 0.15f), new Color(0.6f, 0.95f, 1f, 0.9f), 3);
+                    SpawnBurst(playerPos + (_faceUp * 0.15f), new Color(0.6f, 0.95f, 1f, 0.9f), 3);
                 }
             }
         }
@@ -288,8 +295,7 @@ namespace CUBE.Integrated
                     continue;
                 }
 
-                Vector3 d = site.Ground - at;
-                d.y = 0f;
+                Vector3 d = Vector3.ProjectOnPlane(site.Ground - at, site.Up);
                 if (site.Veins != null && d.magnitude <= radius)
                 {
                     site.VeinTimer = 0f;
@@ -299,8 +305,9 @@ namespace CUBE.Integrated
 
         private void StreamSites(SlotExplorer explorer, Vector3 playerPos)
         {
-            int cx = Mathf.FloorToInt(playerPos.x / GimmickLattice.Spacing);
-            int cz = Mathf.FloorToInt(playerPos.z / GimmickLattice.Spacing);
+            explorer.ToFaceCoords(playerPos, out float faceU, out float faceV);
+            int cx = Mathf.FloorToInt(faceU * DetailWorld.BlockSize / GimmickLattice.Spacing);
+            int cz = Mathf.FloorToInt(faceV * DetailWorld.BlockSize / GimmickLattice.Spacing);
             for (int dx = -LoadCells; dx <= LoadCells; dx++)
             {
                 for (int dz = -LoadCells; dz <= LoadCells; dz++)
@@ -311,15 +318,14 @@ namespace CUBE.Integrated
                         continue;
                     }
 
-                    TryCreate(explorer, key, cx + dx, cz + dz, playerPos.y);
+                    TryCreate(explorer, key, cx + dx, cz + dz);
                 }
             }
 
             _removeBuffer.Clear();
             foreach (KeyValuePair<long, Site> pair in _sites)
             {
-                Vector3 d = pair.Value.Ground - playerPos;
-                d.y = 0f;
+                Vector3 d = Vector3.ProjectOnPlane(pair.Value.Ground - playerPos, pair.Value.Up);
                 if (d.magnitude > UnloadDistance)
                 {
                     _removeBuffer.Add(pair.Key);
@@ -339,22 +345,24 @@ namespace CUBE.Integrated
             }
         }
 
-        private void TryCreate(SlotExplorer explorer, long key, int cellX, int cellZ, float referenceY)
+        // 격자 자리(cellX, cellZ)는 면 좌표(월드 길이 단위)라 어느 면에서든 같은 시드·같은 자리다. 오브젝트는 그 열의 면 법선을 위로 세운다.
+        private void TryCreate(SlotExplorer explorer, long key, int cellX, int cellZ)
         {
             GimmickSite site = GimmickLattice.SiteInCell(explorer.Seed, cellX, cellZ);
-            var probe = new Vector3(site.X, referenceY, site.Z);
-            if (!explorer.TryColumnNear(probe, out int u, out int v) || !explorer.TrySurfaceGroundPoint(u, v, out Vector3 ground))
+            int u = Mathf.FloorToInt(site.X / DetailWorld.BlockSize);
+            int v = Mathf.FloorToInt(site.Z / DetailWorld.BlockSize);
+            if ((uint)u >= explorer.FaceWidth || (uint)v >= explorer.FaceWidth || !explorer.TrySurfaceGroundPoint(u, v, out Vector3 ground))
             {
                 return;
             }
 
-            SurfaceZone zone = explorer.ZoneNear(probe);
-            ground.x = site.X;
-            ground.z = site.Z;
+            SurfaceZone zone = explorer.ZoneAtColumn(u, v);
+            Vector3 normal = explorer.GroundNormalAt(u, v);
             var root = new GameObject($"Gimmick_{cellX}_{cellZ}");
             root.transform.SetParent(_parent, false);
             root.transform.position = ground;
-            var created = new Site { Ground = ground, Root = root };
+            root.transform.rotation = Quaternion.FromToRotation(Vector3.up, normal);
+            var created = new Site { Ground = ground, Root = root, Up = normal, OnTop = Vector3.Dot(normal, Vector3.up) > 0.9f };
 
             switch (zone)
             {
@@ -399,31 +407,111 @@ namespace CUBE.Integrated
         private void BuildLog(Site site, float angle)
         {
             GameObject log = AddPart(site.Root.transform, "Log", new Vector3(0f, 0.4f, 0f), new Vector3(3.0f, 0.8f, 0.7f), new Color(0.40f, 0.27f, 0.16f), true);
-            log.transform.rotation = Quaternion.Euler(0f, -angle * Mathf.Rad2Deg, 0f);
+            log.transform.localRotation = Quaternion.Euler(0f, -angle * Mathf.Rad2Deg, 0f);
             AddPart(log.transform, "Ring", new Vector3(0.5f, 0f, 0f), new Vector3(0.02f, 0.8f, 0.8f), new Color(0.76f, 0.6f, 0.38f), true);
         }
 
+        // 수정 기둥: 육각 프리즘 + 뾰족한 끝(다면체) 여러 개를 서로 다른 높이·기울기로 묶은 다발. 거울 수정은 얇고 평평한 거울면 판이다.
         private void BuildPillar(Site site, float angle, bool mirror)
         {
-            Color body = mirror ? new Color(0.85f, 0.92f, 1f) : new Color(0.62f, 0.45f, 0.86f);
-            AddPart(site.Root.transform, "Pillar", new Vector3(0f, 1.3f, 0f), new Vector3(0.9f, 2.6f, 0.9f), body, true);
-            AddPart(site.Root.transform, "Tip", new Vector3(0f, 2.9f, 0f), new Vector3(0.55f, 0.7f, 0.55f), body * 1.15f, true);
+            Transform root = site.Root.transform;
+            if (mirror)
+            {
+                // 평평한 거울면: 납작하게 펴 세운 큰 프리즘 + 밑동의 작은 결정. 매끈하고 하얗게 반짝인다.
+                AddCrystal(root, "Mirror", Vector3.zero, new Vector3(1.0f, 2.6f, 0.34f), Quaternion.Euler(0f, 35f, 0f), new Color(0.88f, 0.95f, 1f), true);
+                AddCrystal(root, "MirrorSide", new Vector3(0.7f, 0f, 0.3f), new Vector3(0.38f, 0.9f, 0.38f), Quaternion.Euler(8f, 0f, -14f), new Color(0.70f, 0.86f, 0.98f), true);
+            }
+            else
+            {
+                // 서로 다른 각도로 묶인 라일락·자수정·민트 프리즘 다발.
+                AddCrystal(root, "Spire0", Vector3.zero, new Vector3(0.62f, 2.7f, 0.62f), Quaternion.Euler(6f, 0f, -5f), new Color(0.62f, 0.44f, 0.90f), false);
+                AddCrystal(root, "Spire1", new Vector3(0.42f, 0f, 0.12f), new Vector3(0.46f, 1.7f, 0.46f), Quaternion.Euler(-10f, 40f, 24f), new Color(0.78f, 0.66f, 0.96f), false);
+                AddCrystal(root, "Spire2", new Vector3(-0.38f, 0f, 0.2f), new Vector3(0.42f, 1.3f, 0.42f), Quaternion.Euler(14f, 80f, -26f), new Color(0.52f, 0.86f, 0.76f), false);
+                AddCrystal(root, "Spire3", new Vector3(0.05f, 0f, -0.42f), new Vector3(0.36f, 0.9f, 0.36f), Quaternion.Euler(-24f, 10f, 6f), new Color(0.70f, 0.50f, 0.94f), false);
+                AddCrystal(root, "Spire4", new Vector3(-0.2f, 0f, -0.3f), new Vector3(0.28f, 0.6f, 0.28f), Quaternion.Euler(20f, 60f, 32f), new Color(0.58f, 0.82f, 0.9f), false);
+            }
+
             site.Veins = new Transform[VeinCells];
             Vector3 dir = new(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
             for (int i = 0; i < VeinCells; i++)
             {
-                GameObject cell = AddPart(site.Root.transform, $"Vein{i}", (dir * (1.2f + (i * 0.7f))) + (Vector3.up * 0.04f),
+                GameObject cell = AddPart(root, $"Vein{i}", (dir * (1.2f + (i * 0.7f))) + (Vector3.up * 0.04f),
                     new Vector3(0.55f, 0.05f, 0.35f), new Color(0.25f, 0.2f, 0.4f), false);
-                cell.transform.rotation = Quaternion.Euler(0f, -angle * Mathf.Rad2Deg, 0f);
+                cell.transform.localRotation = Quaternion.Euler(0f, -angle * Mathf.Rad2Deg, 0f);
                 site.Veins[i] = cell.transform;
             }
         }
 
+        // 육각 프리즘 + 뾰족한 끝 한 개. size 는 (지름, 전체 높이, 지름)이다. 밑이 땅(local y = 0)에 닿는다.
+        private void AddCrystal(Transform parent, string name, Vector3 localPos, Vector3 size, Quaternion tilt, Color color, bool glossy)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = tilt;
+            go.transform.localScale = size;
+            go.AddComponent<MeshFilter>().sharedMesh = CrystalMesh();
+            Material mat = MakeLit(color);
+            mat.SetFloat("_Smoothness", glossy ? 0.9f : 0.45f);
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        }
+
+        // 단위 크기 결정 메시(지름 1, 높이 1): 아래 70% 는 육각 기둥, 위 30% 는 여섯 면 뾰족 끝. 면마다 따로 음영이 지도록 꼭짓점을 나눈다.
+        private static Mesh CrystalMesh()
+        {
+            if (_crystalMesh != null)
+            {
+                return _crystalMesh;
+            }
+
+            const float Shoulder = 0.7f;
+            const float Radius = 0.5f;
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            for (int i = 0; i < 6; i++)
+            {
+                float a0 = i * Mathf.PI / 3f;
+                float a1 = (i + 1) * Mathf.PI / 3f;
+                var b0 = new Vector3(Mathf.Cos(a0) * Radius, 0f, Mathf.Sin(a0) * Radius);
+                var b1 = new Vector3(Mathf.Cos(a1) * Radius, 0f, Mathf.Sin(a1) * Radius);
+                var t0 = new Vector3(b0.x, Shoulder, b0.z);
+                var t1 = new Vector3(b1.x, Shoulder, b1.z);
+                int start = vertices.Count;
+                vertices.AddRange(new[] { b0, b1, t1, t0 });
+                triangles.AddRange(new[] { start, start + 3, start + 2, start, start + 2, start + 1 });
+                int tip = vertices.Count;
+                vertices.AddRange(new[] { t0, t1, new Vector3(0f, 1f, 0f) });
+                triangles.AddRange(new[] { tip, tip + 2, tip + 1 });
+            }
+
+            var mesh = new Mesh { name = "CrystalPrism" };
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            _crystalMesh = mesh;
+            return mesh;
+        }
+
+        // 말불버섯: 단을 쌓은 둥근 흰 덩어리(복셀 느낌) + 짧은 자루 + 윗면 점. "Ball" 부모를 줄이면 포자를 터뜨린 모양이 된다.
         private void BuildPuff(Site site)
         {
-            AddPart(site.Root.transform, "Stalk", new Vector3(0f, 0.3f, 0f), new Vector3(0.28f, 0.6f, 0.28f), new Color(0.9f, 0.86f, 0.78f), true);
-            AddPart(site.Root.transform, "Ball", new Vector3(0f, 0.8f, 0f), new Vector3(0.9f, 0.8f, 0.9f), new Color(0.82f, 0.74f, 0.55f), true);
-            GameObject cloud = AddPart(site.Root.transform, "Spores", new Vector3(0f, 0.8f, 0f), Vector3.one, new Color(0.55f, 0.65f, 0.3f, 0.6f), false, true);
+            Transform root = site.Root.transform;
+            AddPart(root, "Stalk", new Vector3(0f, 0.18f, 0f), new Vector3(0.24f, 0.36f, 0.24f), new Color(0.93f, 0.90f, 0.82f), true);
+            var ball = new GameObject("Ball");
+            ball.transform.SetParent(root, false);
+            ball.transform.localPosition = new Vector3(0f, 0.36f, 0f);
+            Color cream = new(0.97f, 0.96f, 0.92f);
+            Color shade = new(0.88f, 0.86f, 0.80f);
+            float[] widths = { 0.50f, 0.78f, 0.90f, 0.82f, 0.56f, 0.30f };
+            for (int i = 0; i < widths.Length; i++)
+            {
+                AddPart(ball.transform, $"Layer{i}", new Vector3(0f, 0.11f + (i * 0.17f), 0f), new Vector3(widths[i], 0.18f, widths[i]), i < 2 ? shade : cream, true);
+            }
+
+            AddPart(ball.transform, "Dot0", new Vector3(0.16f, 0.62f, 0.14f), new Vector3(0.1f, 0.06f, 0.1f), shade, true);
+            AddPart(ball.transform, "Dot1", new Vector3(-0.2f, 0.5f, -0.1f), new Vector3(0.09f, 0.06f, 0.09f), shade, true);
+            GameObject cloud = AddPart(root, "Spores", new Vector3(0f, 0.8f, 0f), Vector3.one, new Color(0.55f, 0.65f, 0.3f, 0.6f), false, true);
             site.Cloud = cloud.transform;
             site.CloudRenderer = cloud.GetComponent<Renderer>();
             cloud.GetComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
@@ -450,8 +538,7 @@ namespace CUBE.Integrated
                 float width = SteamVent.PushRadius * (0.7f + (0.5f * rise));
                 site.Column.localScale = new Vector3(width, height, width);
                 site.Column.localPosition = new Vector3(0f, 0.2f + (height * 0.5f), 0f);
-                Vector3 d = playerPos - site.Ground;
-                d.y = 0f;
+                Vector3 d = Vector3.ProjectOnPlane(playerPos - site.Ground, site.Up);
                 if (d.magnitude < SteamVent.PushRadius * 2f && site.Vent.BlocksVision(_time))
                 {
                     VisionObscured = true;
@@ -459,7 +546,7 @@ namespace CUBE.Integrated
             }
             else if (phase == SteamPhase.Telegraph && Random.value < 0.25f)
             {
-                SpawnBurst(site.Ground + (Vector3.up * 0.3f), new Color(0.95f, 0.95f, 1f, 0.7f), 1);
+                SpawnBurst(site.Ground + (site.Up * 0.3f), new Color(0.95f, 0.95f, 1f, 0.7f), 1);
             }
         }
 
@@ -504,8 +591,7 @@ namespace CUBE.Integrated
                 bool touched = (playerPos - site.Ground).sqrMagnitude <= PuffTouchRadius * PuffTouchRadius;
                 for (int i = 0; !touched && actors != null && i < actors.Count; i++)
                 {
-                    Vector3 d = actors[i] - site.Ground;
-                    d.y = 0f;
+                    Vector3 d = Vector3.ProjectOnPlane(actors[i] - site.Ground, site.Up);
                     touched = d.sqrMagnitude <= PuffTouchRadius * PuffTouchRadius;
                 }
 
@@ -516,7 +602,7 @@ namespace CUBE.Integrated
                     Transform ball = site.Root.transform.Find("Ball");
                     if (ball != null)
                     {
-                        ball.localScale = new Vector3(0.5f, 0.4f, 0.5f);
+                        ball.localScale = new Vector3(0.55f, 0.45f, 0.55f);
                     }
                 }
 
@@ -533,7 +619,7 @@ namespace CUBE.Integrated
                 Transform ball = site.Root.transform.Find("Ball");
                 if (ball != null)
                 {
-                    ball.localScale = new Vector3(0.9f, 0.8f, 0.9f);
+                    ball.localScale = Vector3.one;
                 }
 
                 return;
@@ -556,8 +642,8 @@ namespace CUBE.Integrated
             s.Flat = true;
             s.Life = s.MaxLife = FootprintSeconds;
             s.Velocity = Vector3.zero;
-            s.Body.position = pos + (Vector3.up * 0.04f);
-            s.Body.rotation = Quaternion.LookRotation(moved.normalized, Vector3.up);
+            s.Body.position = pos + (_faceUp * 0.04f);
+            s.Body.rotation = Quaternion.LookRotation(moved.normalized, _faceUp);
             s.Body.localScale = new Vector3(0.28f, 0.02f, 0.4f);
             SetColor(s.BodyRenderer, new Color(0.55f, 0.62f, 0.75f, 0.7f));
             s.Body.gameObject.SetActive(true);

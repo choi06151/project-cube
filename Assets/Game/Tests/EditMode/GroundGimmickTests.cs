@@ -177,34 +177,140 @@ namespace CUBE.Tests.EditMode
                     continue;
                 }
 
-                // 이 면의 깊은 물이 있는지, 그리고 깊은 물 없이 면을 가로지르는 줄이 가로·세로 모두 있는지.
+                // 이 면에 깊은 물이 있고, 호수 한가운데 띠(분지 우회 불가)에서 깊은 물을 밟지 않는 이어진 길이 가로·세로 모두 면을 가로지르는지.
+                // 징검길이 굽이쳐도(직선 아님) 4방향 연결로 건널 수 있어야 한다.
                 bool anyDeep = false;
-                bool rowClear = false;
-                bool columnClear = false;
-                // 호수는 슬롯 가운데에 있으므로, 면 가운데 슬롯의 가운데 띠에서 가로·세로 줄을 찾는다.
-                for (int fixedCoordinate = (int)(last * 0.4); fixedCoordinate <= (int)(last * 0.6); fixedCoordinate++)
+                for (int t = margin; t < last - margin; t += 2)
                 {
-                    bool row = true;
-                    bool column = true;
-                    for (int t = margin; t < last - margin; t++)
-                    {
-                        SurfaceZone a = field.ZoneAt(CellOn(field, face, fixedCoordinate, t));
-                        SurfaceZone b = field.ZoneAt(CellOn(field, face, t, fixedCoordinate));
-                        anyDeep |= a == SurfaceZone.DeepWater || b == SurfaceZone.DeepWater;
-                        row &= a != SurfaceZone.DeepWater;
-                        column &= b != SurfaceZone.DeepWater;
-                    }
-
-                    rowClear |= row;
-                    columnClear |= column;
+                    anyDeep |= field.ZoneAt(CellOn(field, face, last / 2, t)) == SurfaceZone.DeepWater;
                 }
 
                 anyFaceChecked = true;
                 Assert.That(anyDeep, Is.True, "the lake face has deep water");
-                Assert.That(rowClear && columnClear, Is.True, $"face {face} needs a causeway across in both directions");
+                Assert.That(CanCross(field, face, true), Is.True, $"face {face} needs a causeway across along u");
+                Assert.That(CanCross(field, face, false), Is.True, $"face {face} needs a causeway across along v");
             }
 
             Assert.That(anyFaceChecked, Is.True, "the test seed must contain a lake face");
+        }
+
+        // 면 가운데 띠(호수 분지를 우회할 수 없는 폭)에서 깊은 물 없이 한쪽 가장자리에서 반대쪽까지 이어지는 길이 있는가.
+        private static bool CanCross(TerrainField field, int face, bool alongU)
+        {
+            const int Stride = 2;
+            int last = field.WorldSize - 1;
+            int margin = field.SlotSize / 8;
+            int lo = (int)(last * 0.35) / Stride * Stride;
+            int hi = (int)(last * 0.65) / Stride * Stride;
+            int travelCount = (last - (2 * margin)) / Stride;
+            int acrossCount = ((hi - lo) / Stride) + 1;
+            var open = new bool[travelCount, acrossCount];
+            for (int i = 0; i < travelCount; i++)
+            {
+                for (int j = 0; j < acrossCount; j++)
+                {
+                    int a = margin + (i * Stride);
+                    int b = lo + (j * Stride);
+                    Int3 cell = alongU ? CellOn(field, face, a, b) : CellOn(field, face, b, a);
+                    open[i, j] = field.ZoneAt(cell) != SurfaceZone.DeepWater;
+                }
+            }
+
+            var seen = new bool[travelCount, acrossCount];
+            var queue = new System.Collections.Generic.Queue<(int, int)>();
+            for (int j = 0; j < acrossCount; j++)
+            {
+                if (open[0, j])
+                {
+                    seen[0, j] = true;
+                    queue.Enqueue((0, j));
+                }
+            }
+
+            int[] di = { 1, -1, 0, 0 };
+            int[] dj = { 0, 0, 1, -1 };
+            while (queue.Count > 0)
+            {
+                (int i, int j) = queue.Dequeue();
+                if (i == travelCount - 1)
+                {
+                    return true;
+                }
+
+                for (int k = 0; k < 4; k++)
+                {
+                    int ni = i + di[k];
+                    int nj = j + dj[k];
+                    if (ni >= 0 && ni < travelCount && nj >= 0 && nj < acrossCount && open[ni, nj] && !seen[ni, nj])
+                    {
+                        seen[ni, nj] = true;
+                        queue.Enqueue((ni, nj));
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        [Test]
+        public void LakeCauseways_MeanderInsteadOfRunningStraight_AndCarryStones()
+        {
+            BiomeMap map = BiomeMap.ForSeed(Seed, GrassSet);
+            var field = new TerrainField(Seed, SlotScale.BaselineSlotCells, map);
+            int last = field.WorldSize - 1;
+            bool anyFaceChecked = false;
+            for (int face = 0; face < 6; face++)
+            {
+                if (field.BiomeAt(CellOn(field, face, last / 2, last / 2)) != BiomeKind.Lake)
+                {
+                    continue;
+                }
+
+                int lo = (int)(last * 0.3);
+                int hi = (int)(last * 0.7);
+                int size = hi - lo + 1;
+                var ford = new bool[size, size];
+                int count = 0;
+                int stones = 0;
+                for (int u = lo; u <= hi; u++)
+                {
+                    for (int v = lo; v <= hi; v++)
+                    {
+                        Int3 cell = CellOn(field, face, u, v);
+                        if (field.IsCausewayAt(cell))
+                        {
+                            ford[u - lo, v - lo] = true;
+                            count++;
+                            stones += field.IsCausewayStoneAt(cell) ? 1 : 0;
+                        }
+                    }
+                }
+
+                anyFaceChecked = true;
+                Assert.That(count, Is.GreaterThan(150), "the face has a causeway over deep water");
+                Assert.That(stones, Is.InRange(count / 5, count * 4 / 5), "stepping stones cover part of the ford, not all or none");
+                Assert.That(LongestStraightRun(ford, size), Is.LessThanOrEqualTo(26), $"face {face} causeway must not be a ruler-straight line");
+            }
+
+            Assert.That(anyFaceChecked, Is.True);
+        }
+
+        private static int LongestStraightRun(bool[,] grid, int size)
+        {
+            int best = 0;
+            for (int a = 0; a < size; a++)
+            {
+                int runA = 0;
+                int runB = 0;
+                for (int b = 0; b < size; b++)
+                {
+                    runA = grid[a, b] ? runA + 1 : 0;
+                    runB = grid[b, a] ? runB + 1 : 0;
+                    best = System.Math.Max(best, System.Math.Max(runA, runB));
+                }
+            }
+
+            return best;
         }
 
         [Test]

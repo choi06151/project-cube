@@ -28,9 +28,16 @@ namespace CUBE.World
         private const double CartPathWeightOnZone = 0.5;
         private const double TallGrassWeightOnPatch = 0.5;
 
-        // 호수 징검길: 깊은 물을 가로지르는 폭 CausewayWidth 의 직선 줄(면 좌표 u·v 가 주기마다). PROVISIONAL(확정 아님).
+        // 호수 징검길: 깊은 물을 가로지르는 폭 CausewayWidth 의 여울 띠. 면 좌표 u·v 가 주기마다 나타나되 곧은 선이 아니라
+        // 두 주기의 사인 곡선으로 굽이친다(자로 그은 직선 금지). 띠 안에서 징검돌과 얕은 물이 번갈아 나온다. PROVISIONAL(확정 아님).
         private const int CausewayPeriod = 72;
         private const int CausewayWidth = 4;
+        private const double CausewayWobbleA = 5.0;
+        private const double CausewayWobbleLengthA = 46.0;
+        private const double CausewayWobbleB = 2.0;
+        private const double CausewayWobbleLengthB = 17.0;
+        private const int CausewayStonePeriod = 7;
+        private const int CausewayStoneLength = 5;
 
         /// <summary>
         /// 원본 칸이 속한 군계의 지표 특수 구역. 상자 안쪽 칸은 큐브 중심에서 바깥 표면으로 비춘 점을 따른다.
@@ -122,12 +129,90 @@ namespace CUBE.World
             return Bump(Noise(SaltTallGrass, Math.Max(16, _featureScale / 5), point) - NoiseHalf, 9000);
         }
 
+        /// <summary>원본 칸이 호수 깊은 물을 가로지르는 징검길(여울 띠)에 속하는가. 호수가 아니거나 깊은 물이 아니면 false.</summary>
+        public bool IsCausewayAt(Int3 cell)
+        {
+            return CausewayState(cell) != 0;
+        }
+
+        /// <summary>징검길 안에서 징검돌이 놓인 칸인가(나머지는 얕은 여울). 뷰가 돌과 물색을 가르는 데 쓴다.</summary>
+        public bool IsCausewayStoneAt(Int3 cell)
+        {
+            return CausewayState(cell) == 2;
+        }
+
+        // 0 = 징검길 아님, 1 = 얕은 여울, 2 = 징검돌.
+        private int CausewayState(Int3 cell)
+        {
+            if (_biomes == null || BiomeAt(cell) != BiomeKind.Lake)
+            {
+                return 0;
+            }
+
+            Int3 point = Contains(cell) ? ProjectToSurface(cell) : ClampToWorld(cell);
+            if (WaterDepthAtSurface(point) <= 2)
+            {
+                return 0;
+            }
+
+            int face = SurfaceFaceOf(point);
+            if (face < 0)
+            {
+                face = NearestFaceOf(point);
+            }
+
+            return CausewayStateOn(point, face);
+        }
+
         private static bool IsCauseway(Int3 point, int face)
+        {
+            return CausewayStateOn(point, face) != 0;
+        }
+
+        private static int CausewayStateOn(Int3 point, int face)
         {
             int along = face / 2;
             int u = Coordinate(point, along == 0 ? 1 : along == 1 ? 2 : 0);
             int v = Coordinate(point, along == 0 ? 2 : along == 1 ? 0 : 1);
-            return (u % CausewayPeriod) < CausewayWidth || (v % CausewayPeriod) < CausewayWidth;
+            int state = 0;
+            int acrossU = PositiveMod(u + CausewayWobble(v, 0), CausewayPeriod);
+            if (acrossU < CausewayWidth)
+            {
+                state = Math.Max(state, CausewayStoneAt(v, acrossU));
+            }
+
+            int acrossV = PositiveMod(v + CausewayWobble(u, 1), CausewayPeriod);
+            if (acrossV < CausewayWidth)
+            {
+                state = Math.Max(state, CausewayStoneAt(u, acrossV));
+            }
+
+            return state;
+        }
+
+        // 띠를 따라가는 좌표 t 와 띠 안 위치 across(0..폭-1): 가장자리는 모서리를 깎아 둥근 징검돌 모양을 만든다. 1 = 여울, 2 = 돌.
+        private static int CausewayStoneAt(int t, int across)
+        {
+            int m = PositiveMod(t, CausewayStonePeriod);
+            bool edge = across == 0 || across == CausewayWidth - 1;
+            int first = edge ? 1 : 0;
+            int length = edge ? CausewayStoneLength - 2 : CausewayStoneLength;
+            return m >= first && m < first + length ? 2 : 1;
+        }
+
+        private static int CausewayWobble(int t, int salt)
+        {
+            double phaseA = salt * 1.7;
+            double phaseB = salt * 3.1;
+            double value = (CausewayWobbleA * Math.Sin((t / CausewayWobbleLengthA * 2.0 * Math.PI) + phaseA))
+                + (CausewayWobbleB * Math.Sin((t / CausewayWobbleLengthB * 2.0 * Math.PI) + phaseB));
+            return (int)Math.Round(value);
+        }
+
+        private static int PositiveMod(int value, int modulus)
+        {
+            int result = value % modulus;
+            return result < 0 ? result + modulus : result;
         }
 
         private int SlotIdOf(Int3 point, int face)
@@ -147,7 +232,7 @@ namespace CUBE.World
 
         private double LavaGrooveWeight(Int3 point)
         {
-            return Bump(Noise(SaltLavaGroove, Math.Max(26, _featureScale * 2 / 5), point) - NoiseHalf, 11500);
+            return Bump(Noise(SaltLavaGroove, Math.Max(26, _featureScale * 2 / 5), point) - NoiseHalf, 8200);
         }
 
         // 사암 기둥(메사): 노이즈 높은 곳이 가파른 옆면과 평평한 윗면으로 솟는다(0 ~ 1).
