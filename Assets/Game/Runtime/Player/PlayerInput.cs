@@ -15,7 +15,7 @@ namespace CUBE.Player
         /// <summary>달리기 키(Shift)를 누르고 있는가. 이동 입력이 있을 때만 속도가 오른다.</summary>
         public bool Run;
 
-        /// <summary>Starts a short visual hop with Space; grounded movement and hit checks remain active.</summary>
+        /// <summary>이번 프레임에 Space 를 눌렀는가. 동작 계산(<see cref="PlayerMotion"/>)은 읽지 않고, 물리(<see cref="AirbornePhysics"/>)가 실제 점프로 바꾼다.</summary>
         public bool Jump;
 
         /// <summary>공격 조준 방향. 0 이면 이동 입력, 그것도 없으면 현재 방향을 쓴다. 대시는 쓰지 않는다.</summary>

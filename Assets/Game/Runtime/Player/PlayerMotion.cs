@@ -12,16 +12,12 @@ namespace CUBE.Player
         // 디렉터 요청(2026-12-09): 걷기 거의 2배(5 → 9.5), Shift 달리기, 대시는 선딜·후딜·재사용 시간을 줄이고 이동을 앞쪽에 몰아 가볍게.
         public const float WalkSpeed = 9.5f;
         public const float RunSpeed = 14f;
-        // 디렉터 요청(2026-12-09): 대시·점프를 과감하게(대시 5.5 → 14, 점프 높이 0.75 → 2.4).
+        // 디렉터 요청(2026-12-09): 대시를 과감하게(5.5 → 14). 점프는 2026-12-11 부터 실제 물리다(<see cref="AirbornePhysics"/>).
         public const float DashDistance = 14f;
         public const float DashTravelSeconds = 0.22f;
         public const float DashCooldown = 0.25f;
         // 달리기 중 걷기 애니메이션 재생 배율.
         private const float RunAnimationRate = 1.45f;
-        // PROVISIONAL: temporary visual hop duration and height; grounded movement and hit checks stay active.
-        public const float JumpDuration = 0.6f;
-        public const float JumpHeight = 2.4f;
-
         private const float Epsilon = 0.00001f;
 
         private static readonly float[][] FrameSeconds =
@@ -39,7 +35,6 @@ namespace CUBE.Player
         private float _cooldown;
         private float _dashX;
         private float _dashY;
-        private float _jumpElapsed = -1f;
         // 몸이 월드에서 바라보는 방향을 화면 각도(도, 0 = 오른쪽, 반시계)로 이어서 기억한다. 카메라가 도는 만큼 보정한다.
         private float _heading = -90f;
 
@@ -54,11 +49,6 @@ namespace CUBE.Player
 
         /// <summary>마지막 <see cref="Tick"/> 에서 움직인 화면 세로 거리.</summary>
         public float DeltaY { get; private set; }
-
-        /// <summary>Vertical visual offset of the short hop, in meters.</summary>
-        public float JumpOffset => _jumpElapsed < 0f
-            ? 0f
-            : (float)Math.Sin(Math.PI * Math.Min(_jumpElapsed / JumpDuration, 1f)) * JumpHeight;
 
         public int Frame
         {
@@ -104,20 +94,6 @@ namespace CUBE.Player
         {
             DeltaX = 0f;
             DeltaY = 0f;
-            if (input.Jump && _jumpElapsed < 0f)
-            {
-                _jumpElapsed = 0f;
-            }
-
-            if (_jumpElapsed >= 0f)
-            {
-                _jumpElapsed += deltaTime;
-                if (_jumpElapsed >= JumpDuration)
-                {
-                    _jumpElapsed = -1f;
-                }
-            }
-
             _cooldown = Math.Max(0f, _cooldown - deltaTime);
 
             // 대시 후딜은 이동이나 공격 입력으로 바로 끊는다(답답함 해소).

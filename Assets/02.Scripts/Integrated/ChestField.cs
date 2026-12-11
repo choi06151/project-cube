@@ -79,6 +79,9 @@ namespace CUBE.Integrated
                 return;
             }
 
+            // 서 있는 면의 위쪽 축 기준으로 잰다. 윗면이 아닌 면에서는 월드 y 가 높이가 아니라 면 위의 좌표라서, y 를 지우면 거리·높이 차가 틀린다.
+            Vector3 up = _explorer.SurfaceNormal;
+            up = up.sqrMagnitude > 0.001f ? up.normalized : Vector3.up;
             float nearest = float.MaxValue;
             foreach (Entry entry in _entries)
             {
@@ -87,9 +90,9 @@ namespace CUBE.Integrated
                     entry.Ground = _explorer.GroundPoint(entry.U, entry.Feet, entry.V);
                 }
 
-                Vector3 flat = entry.Ground - playerGround;
-                flat.y = 0f;
-                float distance = flat.magnitude;
+                Vector3 offset = entry.Ground - playerGround;
+                float distance = Vector3.ProjectOnPlane(offset, up).magnitude;
+                float heightDiff = Mathf.Abs(Vector3.Dot(offset, up));
                 bool visible = IsVisible(entry);
                 if (entry.Actor == null)
                 {
@@ -110,7 +113,7 @@ namespace CUBE.Integrated
 
                 entry.Actor.Render(deltaTime, camera);
                 if (!playerDead && !entry.Actor.IsOpen && distance <= Reach
-                    && Mathf.Abs(entry.Ground.y - playerGround.y) <= ReachHeight && distance < nearest)
+                    && heightDiff <= ReachHeight && distance < nearest)
                 {
                     nearest = distance;
                     Reachable = entry;

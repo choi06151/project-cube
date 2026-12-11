@@ -90,21 +90,27 @@ namespace CUBE.WorldSelect
         private FaceFrame _faceFrame;
         private readonly Transform _player;
         private readonly SpriteRenderer _sprite;
-        private readonly Material _silhouetteMaterial;
-        private readonly SpriteRenderer _silhouette;
 
         // PROVISIONAL(확정 아님): 경계에 도달하기 전에 이웃 지면 메시를 준비하는 거리(상세 블록).
         private const float EdgePreloadBand = 120f;
+        // 물리 위치가 경계를 이만큼(블록) 넘은 뒤에야 이웃 면으로 넘긴다(경계 위에서 면이 번갈아 바뀌지 않게).
+        private const float EdgeRequestOvershoot = 0.25f;
         private const float EdgeTransitionTolerance = 1f;
 
-        // PROVISIONAL(확정 아님): 낙하 표현. 중력은 블록/초²(해상도 2배라 9.8m/s² = 19.6), 이 낙차(블록)보다 크면 낙하로 그린다.
-        private const float Gravity = 19.6f;
-        private const float FallStartGap = 1.5f;
+        // PROVISIONAL(확정 아님): 충돌 구획을 미리 준비하는 구획 수·시간, 이웃 면 충돌을 읽는 모서리 거리(블록), 화면 높이가 단차를 따라가는 속도.
+        private const float CollisionBudgetMilliseconds = 3f;
+        private const float EdgeCollisionBand = 48f;
+        private const float StepLagRate = 18f;
+        private const float MaxStepLag = 1.5f;
 
-        private float _fallSpeed;
-        private bool _isFalling;
-        private float _fallStartFeet;
+        // 캡슐 물리: 위치는 물리 월드 좌표(정규 좌표)이고 (u, v, 높이)는 거기서 되돌려 구한다.
+        private readonly CapsuleMotor _motor = new();
+        private float _stepLag;
+        private bool _jumpRequested;
+        private bool _covered;
         private int _pendingFallDamage;
+        private Vector3 _safeCanonical;
+        private float _airHeight;
         private bool _visible;
         private Int3? _edgeRequest;
         private float _u;
@@ -155,13 +161,6 @@ namespace CUBE.WorldSelect
                 : CUBE.Shared.PlaceholderHeroSprite.Create();
             _sprite = AddSprite("Sprite", sprite);
 
-            // 지형·나무에 가려도 위치를 알 수 있게 흐린 모습을 항상 위에 겹쳐 그린다.
-            _silhouetteMaterial = new Material(Shader.Find("UI/Default"));
-            _silhouetteMaterial.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);
-            _silhouette = AddSprite("Silhouette", sprite);
-            _silhouette.sharedMaterial = _silhouetteMaterial;
-            _silhouette.color = new Color(1f, 1f, 1f, 0.3f);
-            _silhouette.sortingOrder = 1;
 
             Spawn(slotPosition);
 
@@ -384,6 +383,33 @@ namespace CUBE.WorldSelect
             return (uint)u < _surface.Width && (uint)v < _surface.Width;
         }
 
+        /// <summary>월드 위치를 지금 걷는 면의 세밀한 열 좌표(소수)로 바꾼다. 윗면이 아닌 면에서도 면 법선 기준이다.</summary>
+        public void ToFaceCoords(Vector3 worldPosition, out float fineU, out float fineV)
+        {
+            Vector3 up = SurfaceNormal;
+            Vector3 delta = Vector3.ProjectOnPlane(worldPosition - Focus, up);
+            Vector3 right = Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), up).normalized;
+            Vector3 forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Forward), up).normalized;
+            fineU = _u + (Vector3.Dot(delta, right) / DetailWorld.BlockSize);
+            fineV = _v + (Vector3.Dot(delta, forward) / DetailWorld.BlockSize);
+        }
+
+        /// <summary>면 위 세밀한 열 (u, v) 의 바깥쪽 단위 법선(월드). 면 밖 좌표는 가장자리로 묶는다.</summary>
+        public Vector3 GroundNormalAt(int fineU, int fineV)
+        {
+            SurfaceVector3 normal = _surface.SurfaceNormalAt(Mathf.Clamp(fineU, 0, _surface.Width - 1) + 0.5f, Mathf.Clamp(fineV, 0, _surface.Width - 1) + 0.5f);
+            return new Vector3(normal.X, normal.Y, normal.Z).normalized;
+        }
+
+        /// <summary>면 위 세밀한 열 (u, v) 의 지표 구역. 면 밖이면 <see cref="SurfaceZone.Plain"/>.</summary>
+        public SurfaceZone ZoneAtColumn(int fineU, int fineV)
+        {
+            return (uint)fineU < _surface.Width && (uint)fineV < _surface.Width ? _surface.ZoneAt(fineU, fineV) : SurfaceZone.Plain;
+        }
+
+        /// <summary>면 한 변의 세밀한 열 수.</summary>
+        public int FaceWidth => _surface.Width;
+
         /// <summary>캐릭터 근처 월드 위치의 지표 구역. 면 밖이면 <see cref="SurfaceZone.Plain"/>.</summary>
         public SurfaceZone ZoneNear(Vector3 worldPosition)
         {
@@ -477,8 +503,8 @@ namespace CUBE.WorldSelect
             }
 
             _shownFeet = _feet;
-            _isFalling = false;
-            _fallSpeed = 0f;
+            _world.ClearCollision();
+            TeleportMotor();
             Place();
         }
 
@@ -599,6 +625,7 @@ namespace CUBE.WorldSelect
             _v = v;
             _feet = feet;
             _shownFeet = feet;
+            TeleportMotor();
             Place();
             return true;
         }
@@ -607,7 +634,6 @@ namespace CUBE.WorldSelect
         public void SetDefaultSpriteVisible(bool visible)
         {
             _sprite.enabled = visible;
-            _silhouette.enabled = visible;
         }
 
         /// <summary>착지하며 쌓인 낙하 피해(하트 수)를 꺼낸다. 한 번 꺼내면 비운다.</summary>
@@ -618,10 +644,29 @@ namespace CUBE.WorldSelect
             return damage;
         }
 
+        /// <summary>점프를 요청한다(다음 <see cref="Tick"/> 의 물리가 받는다). 통합 플레이는 입력을 직접 읽지 않아 이쪽으로 알린다.</summary>
+        public void RequestJump()
+        {
+            _jumpRequested = true;
+        }
+
+        /// <summary>땅을 딛고 있는가(공중이면 false).</summary>
+        public bool IsGrounded => _motor.Grounded;
+
+        /// <summary>발 아래 바닥까지의 높이(월드 단위). 땅에 있으면 0. 그림자·조준 화살표를 바닥에 두는 데 쓴다.</summary>
+        public float AirHeight => _airHeight;
+
+        /// <summary>발 바로 아래 바닥 위치(상세 월드). 공중에서도 그림자·조준 화살표가 바닥에 붙게 한다.</summary>
+        public Vector3 GroundFocus => Focus - (SurfaceNormal * _airHeight);
+
+        /// <summary>
+        /// 한 프레임 진행: 충돌 구획 준비 → 중력·점프(수직) → 물리 위치에서 면 좌표 되돌리기 → 굴·스트리밍.
+        /// 수평 이동은 <see cref="Walk"/>·<see cref="WalkWorld"/> 가 먼저 한다.
+        /// </summary>
         public void Tick(float deltaTime, Keyboard keyboard)
         {
             _walkClock = 0f;
-            if (keyboard != null && !_isFalling)
+            if (keyboard != null)
             {
                 ReadInput(deltaTime, keyboard);
             }
@@ -629,42 +674,118 @@ namespace CUBE.WorldSelect
             UpdateCave(deltaTime);
             _world.UpdateUnderground(Focus, deltaTime);
             StreamNearbyFaces();
-            FollowFeet(deltaTime);
+            UpdateCollisionStreaming(false);
+            StepPhysics(deltaTime);
             Place();
         }
 
-        // 작은 단차는 빠르게 따라가고, 큰 낙차는 입력을 막은 채 중력으로 떨어진다.
-        private void FollowFeet(float deltaTime)
+        // 중력·점프. 충돌 구획이 아직 없으면 떨어지지 않게 그 자리에서 기다린다.
+        private void StepPhysics(float deltaTime)
         {
-            float gap = _shownFeet - _feet;
-            if (gap > FallStartGap && !_isFalling)
+            bool jump = _jumpRequested;
+            _jumpRequested = false;
+            _stepLag = Mathf.Abs(_stepLag) < 0.001f ? 0f : _stepLag * Mathf.Exp(-StepLagRate * deltaTime);
+            if (!_world.HasUsableCollision(_u, _v, _covered))
             {
-                _isFalling = true;
-                _fallStartFeet = _shownFeet;
-            }
-
-            if (_isFalling)
-            {
-                _fallSpeed += Gravity * deltaTime;
-                _shownFeet = Mathf.Max(_feet, _shownFeet - (_fallSpeed * deltaTime));
-                if (_shownFeet <= _feet)
-                {
-                    _fallSpeed = 0f;
-                    _isFalling = false;
-                    _pendingFallDamage += FallDamage.ForDrop(Mathf.RoundToInt(_fallStartFeet - _feet), DetailWorld.Refine);
-                }
-
                 return;
             }
 
-            _fallSpeed = 0f;
-            _shownFeet = Mathf.Lerp(_shownFeet, _feet, 1f - Mathf.Exp(-18f * deltaTime));
+            _motor.Up = SurfaceNormal;
+            if (_motor.StepVertical(deltaTime, jump))
+            {
+                int blocks = AirbornePhysics.DropToBlocks(_motor.Air.LastLandingDrop, DetailWorld.BlockSize);
+                _pendingFallDamage += FallDamage.ForDrop(blocks, DetailWorld.Refine);
+            }
+
+            SyncFromMotor();
+            if (_motor.Grounded)
+            {
+                _safeCanonical = _motor.Position;
+            }
+            else if (_shownFeet < -4f)
+            {
+                // 충돌이 비어 있는 곳으로 빠졌다면 마지막으로 딛은 자리로 되돌린다.
+                _motor.Teleport(_safeCanonical, SurfaceNormal);
+                SyncFromMotor();
+            }
         }
 
-        /// <summary>화면 기준 방향으로 걷는다(x 오른쪽, y 위). 막히면 한 축씩 미끄러진다.</summary>
+        // 물리 위치 → 면 좌표(u, v), 발 높이(h) 와 화면용 높이. 단차를 오르내린 만큼은 화면 높이가 천천히 따라간다.
+        private void SyncFromMotor()
+        {
+            float u = _u;
+            float v = _v;
+            _world.ProjectCanonical(_motor.Position, ref u, ref v, out float height);
+            _rawU = u;
+            _rawV = v;
+            _u = Mathf.Clamp(u, 0f, _surface.Width);
+            _v = Mathf.Clamp(v, 0f, _surface.Width);
+            _stepLag = Mathf.Clamp(_stepLag - (_motor.TakeStepRise() / DetailWorld.BlockSize), -MaxStepLag, MaxStepLag);
+            _shownFeet = height + _stepLag;
+            if (_motor.Grounded)
+            {
+                _feet = Mathf.RoundToInt(height);
+                _airHeight = 0f;
+            }
+            else if (_motor.TryGroundBelow(40f, out float distance, out _))
+            {
+                _airHeight = distance;
+            }
+        }
+
+        // 마지막으로 읽은 물리 위치의 면 좌표(면 밖 값 포함). 모서리 넘기 판정에 쓴다.
+        private float _rawU;
+        private float _rawV;
+
+        // 충돌 구획을 서 있는 자리와 모서리 이웃 면 둘레에 준비한다. force 면 시간 한도 없이 한꺼번에 만든다(진입·순간이동).
+        private void UpdateCollisionStreaming(bool force)
+        {
+            float ms = force ? 0f : CollisionBudgetMilliseconds;
+            int budget = force ? 64 : 2;
+            _world.UpdateCollision(_u, _v, _covered, _feet, budget, ms);
+            foreach (FaceContext context in _faceContexts)
+            {
+                if (context.World == _world)
+                {
+                    continue;
+                }
+
+                if (!IsCurrentOrAdjacent(context) || Dot(context.Frame.Up, _faceFrame.Up) != 0)
+                {
+                    context.World.ClearCollision();
+                    continue;
+                }
+
+                if (!FaceCrossing.IsAtBoundary(_faceFrame, context.Frame.Up, _u, _v, _surface.Width, EdgeCollisionBand))
+                {
+                    context.World.ClearCollision();
+                    continue;
+                }
+
+                FaceCrossing crossing = FaceCrossing.Plan(_faceFrame, context.Frame.Up, _u, _v, _surface.Width, 0f);
+                context.World.UpdateCollision(crossing.U, crossing.V, false, 0, force ? 64 : 1, ms);
+            }
+        }
+
+        // 물리 위치를 지금의 (u, v, _feet) 에 맞춰 놓는다(스폰·순간이동·지형 변경 뒤). 겹치면 위로 들어 올려 빈 자리를 찾는다.
+        private void TeleportMotor()
+        {
+            _covered = _surface.IsCovered(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v));
+            UpdateCollisionStreaming(true);
+            Vector3 up = SurfaceNormal;
+            Vector3 position = _world.ToCanonical(_u, _feet, _v) + (up * (CapsuleMotor.Skin * 2f));
+            _motor.Teleport(position, up);
+            _safeCanonical = _motor.Position;
+            _stepLag = 0f;
+            _airHeight = 0f;
+            SyncFromMotor();
+            _shownFeet = _feet;
+        }
+
+        /// <summary>화면 기준 방향으로 걷는다(x 오른쪽, y 위). 막히면 벽을 따라 미끄러진다.</summary>
         public void Walk(Vector2 screenDirection, float distance)
         {
-            if (_isFalling || screenDirection.sqrMagnitude < 0.0001f)
+            if (screenDirection.sqrMagnitude < 0.0001f)
             {
                 return;
             }
@@ -677,10 +798,10 @@ namespace CUBE.WorldSelect
             MoveBy(move);
         }
 
-        /// <summary>지면 방향(u = +x, v = +z)으로 걷는다. 카메라가 돌아도 쓸 수 있다. 막히면 한 축씩 미끄러진다.</summary>
+        /// <summary>지면 방향(u = +x, v = +z)으로 걷는다. 카메라가 돌아도 쓸 수 있다. 벽·나무·바위에는 미끄러지고 공중에서도 쓴다.</summary>
         public void WalkWorld(Vector2 groundDirection, float distance)
         {
-            if (_isFalling || groundDirection.sqrMagnitude < 0.0001f)
+            if (groundDirection.sqrMagnitude < 0.0001f)
             {
                 return;
             }
@@ -689,17 +810,22 @@ namespace CUBE.WorldSelect
             MoveBy(groundDirection.normalized * distance);
         }
 
+        // 면 좌표 방향 move(블록)를 3D 접선 이동으로 바꿔 캡슐을 옮긴다. 벽 미끄러짐·단차 오르기는 모터가 한다.
         private void MoveBy(Vector2 move)
         {
             PreloadEdges(move);
-            float fromU = _u;
-            float fromV = _v;
-            if (!TryMoveTo(_u + move.x, _v + move.y) && !TryMoveTo(_u + move.x, _v))
+            if (!_world.HasUsableCollision(_u, _v, _covered))
             {
-                TryMoveTo(_u, _v + move.y);
+                return;
             }
 
-            DetectEdgePush(move, (_u - fromU) * Mathf.Sign(move.x), (_v - fromV) * Mathf.Sign(move.y));
+            Vector3 up = SurfaceNormal;
+            _motor.Up = up;
+            Vector3 right = Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), up).normalized;
+            Vector3 forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Forward), up).normalized;
+            _motor.MoveHorizontal(((right * move.x) + (forward * move.y)) * DetailWorld.BlockSize);
+            SyncFromMotor();
+            DetectEdgeRequest();
         }
 
         // 넓은 모서리 띠에서는 이웃 메시만 준비한다. 면 좌표는 중심이 실제 경계에 닿은 뒤에만 바꾼다.
@@ -758,30 +884,24 @@ namespace CUBE.WorldSelect
             }
         }
 
-        // 막힘 = 미는 방향으로 나아간 거리가 밀려던 거리의 30% 미만이며, 중심이 경계 1칸 안에 있다.
-        private void DetectEdgePush(Vector2 move, float progressU, float progressV)
+        // 물리 위치가 이 면의 경계(둥근 모서리의 45도 선)를 넘었으면 그쪽 이웃 면으로 넘기라는 요청을 남긴다.
+        private void DetectEdgeRequest()
         {
             float width = _surface.Width;
-            Int3 directionU = move.x > 0f ? _faceFrame.Right : Negate(_faceFrame.Right);
-            Int3 directionV = move.y > 0f ? _faceFrame.Forward : Negate(_faceFrame.Forward);
-            bool pushU = move.x != 0f
-                && progressU < Mathf.Abs(move.x) * 0.3f
-                && FaceCrossing.IsAtBoundary(_faceFrame, directionU, _u, _v, width, EdgeTransitionTolerance);
-            bool pushV = move.y != 0f
-                && progressV < Mathf.Abs(move.y) * 0.3f
-                && FaceCrossing.IsAtBoundary(_faceFrame, directionV, _u, _v, width, EdgeTransitionTolerance);
-            if (!pushU && !pushV)
+            float overU = Mathf.Max(_rawU - width, -_rawU);
+            float overV = Mathf.Max(_rawV - width, -_rawV);
+            if (Mathf.Max(overU, overV) < EdgeRequestOvershoot)
             {
                 return;
             }
 
-            if (pushU && (!pushV || Mathf.Abs(move.x) >= Mathf.Abs(move.y)))
+            if (overU >= overV)
             {
-                _edgeRequest = directionU;
+                _edgeRequest = _rawU >= width * 0.5f ? _faceFrame.Right : Negate(_faceFrame.Right);
             }
             else
             {
-                _edgeRequest = directionV;
+                _edgeRequest = _rawV >= width * 0.5f ? _faceFrame.Forward : Negate(_faceFrame.Forward);
             }
         }
 
@@ -887,7 +1007,10 @@ namespace CUBE.WorldSelect
             return FaceCrossing.Plan(_faceFrame, direction, _u, _v, _surface.Width, 0f);
         }
 
-        /// <summary>같은 탐험자 안에서 둥근 경계의 활성 면 좌표만 이어 간다.</summary>
+        /// <summary>
+        /// 같은 탐험자 안에서 활성 면만 바꾼다. 캡슐의 3D 위치는 그대로 두고 이웃 면의 좌표로 다시 읽는다
+        /// (둥근 모서리 양쪽 충돌 구획이 같은 곡면을 공유하므로 위치가 튀지 않는다).
+        /// </summary>
         public bool TryChangeFace(Int3 direction, out FaceCrossing crossing)
         {
             crossing = PlanCrossing(direction);
@@ -898,29 +1021,20 @@ namespace CUBE.WorldSelect
             }
 
             FaceContext next = FindFaceContext(crossing.NewNormal) ?? CreateFaceContext(crossing.NewNormal);
-
-            // 모서리 띠에서는 복셀 열 높이가 투영 때문에 급락하므로 단차 판정 대신 양쪽이 공유하는 곡면 지면점에 선다.
-            if (!EdgeHandoff.TryResolve(next.Surface, crossing, out int nextFeet)
-                || next.World.IsTrunk((int)Mathf.Clamp(Mathf.Floor(crossing.U), 0, next.Surface.Width - 1), (int)Mathf.Clamp(Mathf.Floor(crossing.V), 0, next.Surface.Width - 1)))
-            {
-                return false;
-            }
-
-            Vector3 oldFocus = Focus;
-            SurfaceVector3 destination = next.Surface.WorldPosition(crossing.U, nextFeet, crossing.V);
-            SurfaceVector3 normal = next.Surface.SurfaceNormalAt(crossing.U, crossing.V);
-            float offset = (((oldFocus.x / DetailWorld.BlockSize) - destination.X) * normal.X)
-                + (((oldFocus.y / DetailWorld.BlockSize) - destination.Y) * normal.Y)
-                + (((oldFocus.z / DetailWorld.BlockSize) - destination.Z) * normal.Z);
+            float u = crossing.U;
+            float v = crossing.V;
+            next.World.ProjectCanonical(_motor.Position, ref u, ref v, out float height);
 
             SetActiveFace(next);
-            _u = crossing.U;
-            _v = crossing.V;
-            _feet = nextFeet;
-            _shownFeet = nextFeet + offset;
-            _fallSpeed = 0f;
-            _isFalling = false;
+            _rawU = u;
+            _rawV = v;
+            _u = Mathf.Clamp(u, 0f, _surface.Width);
+            _v = Mathf.Clamp(v, 0f, _surface.Width);
+            _feet = Mathf.RoundToInt(height);
+            _shownFeet = height + _stepLag;
+            _motor.Up = SurfaceNormal;
             ApplyFaceVisibility();
+            UpdateCollisionStreaming(true);
             Place();
             return true;
         }
@@ -934,7 +1048,6 @@ namespace CUBE.WorldSelect
 
             _faceContexts.Clear();
             UnityEngine.Object.Destroy(_player.gameObject);
-            UnityEngine.Object.Destroy(_silhouetteMaterial);
             if (_sheetSprites != null)
             {
                 foreach (Sprite sprite in _sheetSprites)
@@ -987,7 +1100,6 @@ namespace CUBE.WorldSelect
             int column = PlayerSheet.Column(walking ? PlayerAction.Walk : PlayerAction.Idle, frame);
             Sprite sprite = _sheetSprites[((int)_facing * PlayerSheet.Columns) + column];
             _sprite.sprite = sprite;
-            _silhouette.sprite = sprite;
         }
 
         private static Vector3 ToVector(Int3 value)
@@ -1076,6 +1188,7 @@ namespace CUBE.WorldSelect
             _shownFeet = _feet;
             // 도착 순간에는 캐릭터에서 가까운 구획만 먼저 만들고(진입이 멈추는 시간을 줄인다), 나머지는 Tick 의 스트리밍이 채운다.
             _world.Stream(_u, _v, StreamRadius(ArrivalViewHalfHeight), ArrivalChunkBudget);
+            TeleportMotor();
             Place();
         }
 
@@ -1083,7 +1196,8 @@ namespace CUBE.WorldSelect
         private void UpdateCave(float deltaTime)
         {
             var here = new Int3(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v));
-            if (_surface.IsCovered(here.X, here.Y, here.Z))
+            _covered = _surface.IsCovered(here.X, here.Y, here.Z);
+            if (_covered)
             {
                 _openSkySeconds = 0f;
                 if (_world.Cave == null
@@ -1154,50 +1268,14 @@ namespace CUBE.WorldSelect
             if (horizontal != 0f && _sheetSprites == null)
             {
                 _sprite.flipX = horizontal < 0f;
-                _silhouette.flipX = _sprite.flipX;
+            }
+
+            if (keyboard.spaceKey.wasPressedThisFrame)
+            {
+                _jumpRequested = true;
             }
 
             Walk(new Vector2(horizontal, vertical), WalkBlocksPerSecond * deltaTime);
-        }
-
-        private bool TryMoveTo(float u, float v)
-        {
-            float boundaryU = Mathf.Clamp(u, 0f, _surface.Width);
-            float boundaryV = Mathf.Clamp(v, 0f, _surface.Width);
-
-            // 둥근 모서리 띠 안에서 띠 안으로 걷는 동안은 렌더링되는 곡면을 따라 걷는다(열 단차 판정 없음).
-            // 띠 밖에서 들어올 때와 띠를 나갈 때는 아래 평면 판정이 그대로 적용된다.
-            if (_surface.IsInEdgeBand(_u, _v) && _surface.IsInEdgeBand(boundaryU, boundaryV))
-            {
-                int column = Mathf.Min(Mathf.FloorToInt(boundaryU), _surface.Width - 1);
-                int row = Mathf.Min(Mathf.FloorToInt(boundaryV), _surface.Width - 1);
-                int surfaceFeet = _surface.HeightAt(column, row);
-                if (_world.IsTrunk(column, row) || surfaceFeet > _surface.RockHeight)
-                {
-                    return false;
-                }
-
-                _u = boundaryU;
-                _v = boundaryV;
-                _feet = surfaceFeet;
-                _shownFeet = surfaceFeet;
-                _isFalling = false;
-                _fallSpeed = 0f;
-                return true;
-            }
-
-            // 걸어 내려갈 수 있는 높이를 넘는 낙차는 막지 않고 떨어진다(착지 때 FollowFeet 가 낙하 피해를 센다).
-            if (!_walker.TryStand(boundaryU, boundaryV, _feet, out int feet)
-                && !_walker.TryStandAtFaceBoundary(boundaryU, boundaryV, _feet, out feet)
-                && !_walker.TryDrop(boundaryU, boundaryV, _feet, out feet))
-            {
-                return false;
-            }
-
-            _u = boundaryU;
-            _v = boundaryV;
-            _feet = feet;
-            return true;
         }
 
         private void Place()
@@ -1214,7 +1292,6 @@ namespace CUBE.WorldSelect
             // 걷는 동안 살짝 통통 튄다(시트 캐릭터는 걷기 프레임에 이미 흔들림이 있다).
             float bob = _walkClock > 0f && _sheetSprites == null ? Mathf.Abs(Mathf.Sin(Time.time * 12f)) * 0.06f : 0f;
             _sprite.transform.localPosition = new Vector3(0f, bob, 0f);
-            _silhouette.transform.localPosition = _sprite.transform.localPosition;
         }
     }
 }

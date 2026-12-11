@@ -24,6 +24,8 @@ namespace CUBE.PlayerView
         [SerializeField] private bool _aimTowardCursor = true;
 
         private readonly PlayerMotion _motion = new();
+        private readonly AirbornePhysics _air = new();
+        private float _flatHeight;
         private Sprite[] _sprites;
         private SpriteRenderer _renderer;
 
@@ -96,15 +98,19 @@ namespace CUBE.PlayerView
             _motion.Tick(input, deltaTime);
             transform.position += ScreenRight * _motion.DeltaX + ScreenUp * _motion.DeltaY;
 
+            // 평지 시험 장면의 점프: 바닥이 평평하므로 충돌 없이 실제 중력·점프 물리(AirbornePhysics)로 높이를 적분한다.
+            bool onGround = _flatHeight <= 0f && _air.VerticalSpeed <= 0f;
+            _flatHeight = Mathf.Max(0f, _flatHeight + _air.Tick(deltaTime, onGround, input.Jump, false, _flatHeight));
+
             int columns = _sprites.Length / PlayerSheet.Rows;
-            bool tucked = columns > PlayerSheet.Columns && _motion.JumpOffset > 0.1f && _motion.Action <= PlayerAction.Walk;
+            bool tucked = columns > PlayerSheet.Columns && _flatHeight > 0.1f && _motion.Action <= PlayerAction.Walk;
             int column = tucked ? PlayerSheet.Columns : PlayerSheet.Column(_motion.Action, _motion.Frame);
             _renderer.sprite = _sprites[(int)_motion.Facing * columns + column];
 
             Quaternion view = _camera.transform.rotation;
             _renderer.transform.rotation = view;
             // 직교 카메라라 화면 위치는 그대로이고, 기울인 스프라이트의 발 아래 픽셀이 바닥에 파묻히지 않는다.
-            _renderer.transform.position = transform.position + Vector3.up * _motion.JumpOffset + view * (Vector3.back * DepthLift);
+            _renderer.transform.position = transform.position + Vector3.up * _flatHeight + view * (Vector3.back * DepthLift);
 
             int zoom = Mathf.Max(1, Mathf.RoundToInt(_camera.pixelHeight / 200f));
             _camera.orthographicSize = _camera.pixelHeight / (2f * PixelsPerUnit * zoom);
