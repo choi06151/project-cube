@@ -23,6 +23,7 @@ namespace CUBE.Integrated
         private readonly HashSet<string> _defeated = new();
         private Transform _parent;
         private SlotExplorer _explorer;
+        private bool _active;
         private Texture2D _shadowTexture;
         private Texture2D _arrowHeadTexture;
         private Texture2D _arrowShaftTexture;
@@ -40,6 +41,18 @@ namespace CUBE.Integrated
             public SpriteRenderer[] Renderers;
             public float[] BaseAlpha;
             public bool Hidden;
+
+            private string _label;
+
+            /// <summary>전투 판정에서 이 적을 가리키는 번호. 음수는 "공격자 모름"이라 쓰지 않는다.</summary>
+            public int CombatId => Id.GetHashCode() & int.MaxValue;
+
+            /// <summary>기록에 쓰는 이름. 따로 정하지 않으면 종 이름이다.</summary>
+            public string Label
+            {
+                get => _label ?? Spec.Name;
+                set => _label = value;
+            }
         }
 
         // PROVISIONAL(확정 아님): 몸집이 이 반경 이하인 적만 키 큰 풀에 숨는다. 은신 중 스프라이트 투명도.
@@ -70,6 +83,7 @@ namespace CUBE.Integrated
             ClearFace();
             _explorer = explorer;
             _parent = parent;
+            _active = explorer != null;
             if (explorer == null)
             {
                 return;
@@ -130,6 +144,23 @@ namespace CUBE.Integrated
             }
         }
 
+        /// <summary>지형 없는 평지에서 쓴다. 적은 <see cref="AddAt"/> 으로 직접 놓는다.</summary>
+        public void EnterFlatArena(Transform parent)
+        {
+            ClearFace();
+            _parent = parent;
+            _active = true;
+        }
+
+        /// <summary>정한 자리에 적 하나를 바로 만든다. 이후 진행·사망 처리는 탐험의 적과 같다.</summary>
+        public SpawnEntry AddAt(string id, BiomeEnemySpec spec, Vector3 ground, string label)
+        {
+            var entry = new SpawnEntry { Id = id, Spec = spec, Ground = ground, Label = label };
+            _entries.Add(entry);
+            Spawn(entry);
+            return entry;
+        }
+
         public void ClearFace()
         {
             foreach (SpawnEntry entry in _entries)
@@ -139,12 +170,13 @@ namespace CUBE.Integrated
 
             _entries.Clear();
             _explorer = null;
+            _active = false;
         }
 
         /// <summary>플레이어 주변 적을 스트리밍·갱신한다.</summary>
         public void Tick(float deltaTime, Vector3 playerPosition, bool rainExposed)
         {
-            if (_explorer == null)
+            if (!_active)
             {
                 return;
             }
@@ -179,9 +211,7 @@ namespace CUBE.Integrated
 
                 if (entry.Actor != null)
                 {
-                    Vector3 at = new(entry.Actor.Brain.Position.X, entry.Ground.y, entry.Actor.Brain.Position.Z);
-                    SurfaceZone zone = _explorer.ZoneNear(at);
-                    GroundEffect ground = GroundEffects.Evaluate(zone, _explorer.StandingWeather, 0f, false, _explorer.IsTallGrassNear(at));
+                    GroundEffect ground = GroundUnder(entry);
                     if ((rainExposed && !ground.RainBlocked) || ground.Wet)
                     {
                         entry.Actor.Brain.Status.ApplyWet(1.5f);
@@ -193,6 +223,17 @@ namespace CUBE.Integrated
                     SyncWetIndicator(entry);
                 }
             }
+        }
+
+        private GroundEffect GroundUnder(SpawnEntry entry)
+        {
+            if (_explorer == null)
+            {
+                return GroundEffects.Evaluate(SurfaceZone.Plain, WeatherKind.Clear);
+            }
+
+            Vector3 at = new(entry.Actor.Brain.Position.X, entry.Ground.y, entry.Actor.Brain.Position.Z);
+            return GroundEffects.Evaluate(_explorer.ZoneNear(at), _explorer.StandingWeather, 0f, false, _explorer.IsTallGrassNear(at));
         }
 
         private static void UpdateConcealment(SpawnEntry entry, GroundEffect ground, float deltaTime)

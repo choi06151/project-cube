@@ -87,6 +87,12 @@ namespace CUBE.CombatView
 
         public void Destroy()
         {
+            // 장면이 닫히는 중이면 이미 함께 지워졌다.
+            if (_root == null)
+            {
+                return;
+            }
+
             Object.Destroy(_body.sprite);
             Object.Destroy(_shadow.sprite);
             Object.Destroy(_root);

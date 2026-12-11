@@ -21,6 +21,7 @@
   - 시각 증거(`production/evidence/2026-12-11-occlusion/`, 열어서 확인): A 열린 평지 `22-sceneA-final.png`(발밑 구멍 없음, 주인공 선명), B 나무 뒤 `14-treeB.png`(나무 통째 반투명, 주인공이 비쳐 보임).
   - **미검증**: 장면 C(동굴 또는 높은 절벽 뒤 원형 Bayer 컷아웃 + 남은 점·바깥 지형의 가림). 에디터 자동화로 동굴 방에 닿지 못했다(순간이동은 지면으로 되돌아오고 키 입력 시뮬레이션이 이동을 만들지 못함). 재검증: 플레이 모드에서 동굴 입구(`terrain.NaturalCaves[i].Entrance`)로 걸어 들어가 캡처. 낮은 단 벽 컷아웃으로 껍데기 뒤 빈 공간이 보이는 문제는 높은 벽에서 남아 있을 수 있다. 콘솔 전후 오류 수 비교는 에디터 정지 상태라 이번 마무리에서 하지 않았다(작업 중 `Graytail_Billboard`/`HeroSprite` SRP Batcher 경고만 관찰).
   - Notion 미반영: 이번 세션에서 현황 페이지를 만들지 않았다(미완료 장면 C 때문에 기능 완료 전). 커밋·푸시 안 함.
+- 2026-12-11 §60: **전투 작업장(`CombatWorkshop`) 완료 — 브랜치 `combat-workshop`(전용 worktree)에만 있음, `main` 미병합.** 탐험과 작업장이 `CombatSession` 을 공유한다. Unity `-Batch` 종료 1, total=513 passed=512 failed=1(실패는 기준 스냅샷에 있던 작업 중 초원 테스트). 상세는 §60.
 - 승인된 비용은 없음. 게임 기준은 `docs/PRD-prototype.md`, 작업 규칙은 `AGENTS.md`를 따른다.
 - 인계 시 이 요약을 갱신하고 기능별 증거는 아래 이력에 남긴다.
 
@@ -968,3 +969,25 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - 오르막 가속: `CapsuleMotor.TryStepUp` 의 `forward = max(distance, Radius + Skin)` 이 단차마다 최소 0.38칸을 앞으로 보내던 것을 `distance` 로 제한, 착지 판정 법선을 `StandableNormal` 로 완화(PROVISIONAL). 실제 지형 오르기는 미검증.
 - 검증: `tools\check-view-compile.ps1` PASS. Unity Play(MCP, projectPath 일치): 윗면에서 상자 렌더 확인, 서쪽 면에서 생성·`Reachable=true`·"F - 보물상자 열기" 안내 확인. 증거 `production/evidence/20261211-chest-check/` (view2 윗면, view4-westface-reach 서쪽 면).
 - 미검증: `verify.ps1 -Batch` 미실행(이번 변경은 뷰 코드), 콘솔 오류 전후 비교 미수행, 던전 상자.
+
+## 60. 전투 작업장 CombatWorkshop (2026-12-11, 브랜치 `combat-workshop`)
+
+- **작업 위치**: `C:\Users\choi0\Desktop\Projects\UnityPluginTest-combat-workshop`(전용 worktree, 자기 Library). 원본 폴더·원본 Editor 는 바꾸지 않았다.
+- **기준**: `main` `b3a6175` + 원본 미커밋 변경(2026-12-11 15:50 무렵)을 임시 인덱스로 뜬 스냅샷 커밋 `b671199`. `ProfilerCaptures/`, `.agents/`, 추적되지 않은 `production/` 은 뺐다. 초원 세션이 작업 중이던 상태라 `MeadowPlacesTests.Cover_AtLedgeFoot_GrowsInClumpsWithGaps` 가 실패하는 채로 들어 있다(원본에서는 이후 그 세션이 고쳤다).
+- **병합 방법**: 원본의 미커밋 변경을 `main` 에 커밋한 뒤 `git rebase --onto main b671199 combat-workshop` 으로 작업장 커밋만 옮긴다(스냅샷 커밋은 버린다). 병합·푸시는 디렉터 요청 시.
+- **한 일**: `IntegratedCombatController` 의 전투 부분을 `CombatSession` 으로 옮겨 탐험과 공유. 작업장 씬·패널·Scene 뷰 지점·Inspector 카탈로그 선택 추가. 구조는 `docs/architecture.md` "공용 전투 본체와 전투 작업장".
+- **같이 고친 기존 오류(탐험에도 적용)**: ① 040 바느질 게가 적 번호(문자열 해시)가 음수인 적에게는 발동하지 않던 것 ② G098 공격력 +1 이 근접에서 두 번 더해져 HUD 보다 1 더 아프던 것 ③ Play 종료 때 날던 적 탄을 두 번 지우던 콘솔 오류.
+- **확인된 미연결(고치지 않음, 패널에 표시)**: 001 고무 심장·W008 깨진 접시·W013 의 벽 도탄(투척물 벽 충돌 호출 없음), G019 공격 속도(HUD 수치만 변함), W010·W023·W026·W027 고유 효과 미구현, W022·W024 의 주변 파문. G098·G019 는 도감 설명과 코드 효과가 다르다. 코어 보스방의 이동은 탐험보다 2배 빠르다(블록 배율 0.5 가 빠져 있음).
+- **TDD**: FAIL `production/evidence/20261211-155332-logic-workshop-red`(신규 4건 실패) → `20261211-155432-logic-workshop-green`(신규 전부 통과).
+- **Unity `-Batch`**: 종료 1, total=513 passed=512 failed=1(`production/evidence/20261211-161710-combat-workshop/results.xml`). 실패 1건은 위 초원 테스트이며 이번 작업은 초원 코드를 건드리지 않았다.
+- **Play 확인**(전용 Editor, 실제 키보드·마우스 이벤트와 패널 클릭): `production/evidence/20261211-combat-workshop/`
+  - `cycle-log.txt`: 한 사이클 ①~⑥. W005 줍기 → 025 획득 → 왕겨 들소 6→4, 고정 2.0초 → W002 교체 뒤 025 유지 → F5 로 처음 상태.
+  - `matrix-log.txt`: 무기 27종 적중, 작동 아이템 12종 발동, 상자 열기, 재시작 잔여물 0, 쓰러짐·회복·재소환·정리.
+  - `exploration-log.txt`: `IntegratedCombatScene` 에서 같은 전투 코드로 줍기·타격·아이템·피격.
+  - 캡처: `03`(패널 펼침), `04`(접고 전투), `08`(Scene 뷰 지점), `09`(Inspector).
+- **PROVISIONAL(확정 아님)**: 전투 공간 40×40, 지점 좌표, 시작 조건(맨손·바닥 무기 W002/W005·왕겨 들소 1), 무리 최대 12, 패널 크기.
+- **보스 경로(공용화 뒤 확인)**: `IntegratedCombatScene` Play 에서 실제 입력으로 중간보스(쇄빙선 악어) 체력 18→15, 코어 보스 '여섯잎 심장' 36→35(심장이 노출되는 구간에서만 맞음). `boss-log.txt`, `core3-log.txt`, `11-core-boss.png`. 콘솔 오류 0.
+- **미검증**: 중간보스·코어 보스를 끝까지 잡는 전투(체력 한 칸씩만 확인), 옆면 슬롯의 바닥 무기 줍기(§58 의 기존 문제와 같은 증상을 관찰), 작업장 패널의 낮은 해상도 배치(1920×1080만 확인).
+- **Notion**: 현황 페이지의 "미검증" 항목에서 중간보스·코어 보스는 위 확인으로 해소됨(페이지 본문은 갱신하지 못했다).
+- **다시 열기**: `Start-Process 'C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Unity.exe' -ArgumentList '-projectPath','C:\Users\choi0\Desktop\Projects\UnityPluginTest-combat-workshop'`, 메뉴 `CUBE/Open Combat Workshop`.
+- **Notion**: https://app.notion.com/p/433e0826c84c81c08ae5f1ec5d6bd5bb (프로젝트 허브 아래)

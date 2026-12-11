@@ -1,0 +1,11 @@
+탐험 진입
+    F8 코어 보스방 진입=True
+    심장 단계 Intro · 체력 5
+    심장 단계 Telegraph · 체력 5
+    심장 단계 Active · 체력 4
+    심장 단계 HeartExposed · 체력 4
+    [Workshop] 12.54s 체력 회복 5 → 5
+    [Player] 15.20s 여섯잎 심장에 피격 · 내 체력 5 → 4
+    여섯잎 심장 체력 36 → 35 · 내 체력 4
+    캡처: 11-core-boss.png
+DONE

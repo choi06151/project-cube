@@ -1,0 +1,551 @@
+using System;
+using System.Collections.Generic;
+using CUBE.Combat;
+using CUBE.CombatView;
+using CUBE.Integrated;
+using CUBE.Loot;
+using CUBE.World;
+using UnityEngine;
+
+namespace CUBE.Workshop
+{
+    /// <summary>
+    /// 화면 오른쪽의 접이식 작업장 패널(IMGUI, 기존 전투 HUD 와 같은 방식). 상태·카탈로그·최근 이벤트를 보여 주고 조작은 <see cref="CombatWorkshop"/> 에 넘긴다.
+    /// 목록은 실제 카탈로그를 그대로 읽는다.
+    /// </summary>
+    internal sealed class WorkshopPanel
+    {
+        private const float ReferenceHeight = 1080f;
+        private const float MinScale = 0.72f;
+        private const float Width = 560f;
+        private const float Margin = 10f;
+        private const float RowHeight = 46f;
+        private const float EventsHeight = 250f;
+        private const string SearchName = "WorkshopSearch";
+
+        private static readonly string[] TabNames = { "무기", "누적 아이템", "적", "발동 조건" };
+        private static readonly Color HitColor = new(1f, 0.86f, 0.55f);
+        private static readonly Color ItemColor = new(0.55f, 0.95f, 0.72f);
+        private static readonly Color PlayerColor = new(1f, 0.58f, 0.55f);
+        private static readonly Color GearColor = new(0.72f, 0.84f, 1f);
+        private static readonly Color WorkshopColor = new(0.72f, 0.74f, 0.8f);
+
+        private readonly CombatWorkshop _workshop;
+        private readonly List<Weapon> _weapons = new();
+        private readonly List<ItemDefinition> _items = new();
+        private readonly List<BiomeEnemySpec> _enemies = new();
+        private readonly string[] _queries = { string.Empty, string.Empty, string.Empty, string.Empty };
+        private readonly Vector2[] _scrolls = new Vector2[4];
+
+        private GUIStyle _box;
+        private GUIStyle _title;
+        private GUIStyle _label;
+        private GUIStyle _small;
+        private GUIStyle _detail;
+        private GUIStyle _button;
+        private GUIStyle _field;
+        private Texture2D _background;
+        private bool _open = true;
+        private bool _typing;
+        private bool _releaseFocus;
+        private Rect _searchRect;
+        private int _tab;
+        private bool _onlyWorking;
+        private int _chestBiome;
+        private int _enemyCount = 1;
+        private int _spawnPoint;
+
+        public WorkshopPanel(CombatWorkshop workshop)
+        {
+            _workshop = workshop;
+            Filter();
+        }
+
+        /// <summary>펼쳐져 있는가. 접으면 검색 입력도 놓아 이동 키가 바로 돌아온다.</summary>
+        public bool Open
+        {
+            get => _open;
+            set
+            {
+                _open = value;
+                _typing = false;
+                _releaseFocus = true;
+            }
+        }
+
+        /// <summary>검색칸에 글자를 넣는 중인가. 이동·상호작용 키를 막을 때 쓴다.</summary>
+        public bool IsTyping => _open && _typing;
+
+        private static float Scale => Mathf.Max(MinScale, Screen.height / ReferenceHeight);
+
+        /// <summary>입력 시스템 좌표(왼쪽 아래 원점)가 패널 위인가.</summary>
+        public bool Contains(Vector2 pointer)
+        {
+            return PanelRect().Contains(new Vector2(pointer.x, Screen.height - pointer.y) / Scale);
+        }
+
+        public void Draw()
+        {
+            EnsureStyles();
+            Matrix4x4 saved = GUI.matrix;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(Scale, Scale, 1f));
+            Rect rect = PanelRect();
+            ReleaseFocusOutsideSearch();
+            GUI.Box(rect, GUIContent.none, _box);
+            if (_open)
+            {
+                DrawOpen(rect);
+            }
+            else if (GUI.Button(rect, "작업장 펼치기 (F1)", _button))
+            {
+                Open = true;
+            }
+
+            if (Event.current.type == EventType.Repaint)
+            {
+                _typing = GUI.GetNameOfFocusedControl() == SearchName;
+            }
+
+            GUI.matrix = saved;
+        }
+
+        private Rect PanelRect()
+        {
+            float screenWidth = Screen.width / Scale;
+            float screenHeight = Screen.height / Scale;
+            return _open
+                ? new Rect(screenWidth - Width - Margin, Margin, Width, screenHeight - (Margin * 2f))
+                : new Rect(screenWidth - 190f - Margin, Margin, 190f, 34f);
+        }
+
+        // 검색칸 밖(패널 버튼 포함)을 누르거나 Enter·Esc 를 치면 글자 입력을 끝내 이동 키를 돌려준다.
+        private void ReleaseFocusOutsideSearch()
+        {
+            Event current = Event.current;
+            bool clickedAway = current.type == EventType.MouseDown && !_searchRect.Contains(current.mousePosition);
+            bool finished = current.type == EventType.KeyDown
+                && (current.keyCode == KeyCode.Return || current.keyCode == KeyCode.Escape);
+            if (_releaseFocus || clickedAway || finished)
+            {
+                _releaseFocus = false;
+                GUI.FocusControl(null);
+                GUIUtility.keyboardControl = 0;
+            }
+        }
+
+        private void DrawOpen(Rect rect)
+        {
+            float x = rect.x + 12f;
+            float width = rect.width - 24f;
+            float y = rect.y + 8f;
+            GUI.Label(new Rect(x, y, width, 28f), "전투 작업장", _title);
+            if (GUI.Button(new Rect(rect.xMax - 112f, y, 100f, 26f), "접기 (F1)", _button))
+            {
+                Open = false;
+            }
+
+            y = DrawState(x, y + 34f, width);
+            y = DrawActions(x, y, width);
+            int tab = GUI.Toolbar(new Rect(x, y, width, 30f), _tab, TabNames, _button);
+            if (tab != _tab)
+            {
+                _tab = tab;
+                _releaseFocus = true;
+            }
+
+            y += 36f;
+            float eventsTop = rect.yMax - EventsHeight;
+            var content = new Rect(x, y, width, eventsTop - y - 8f);
+            switch (_tab)
+            {
+                case 0:
+                    DrawWeapons(content);
+                    break;
+                case 1:
+                    DrawItems(content);
+                    break;
+                case 2:
+                    DrawEnemies(content);
+                    break;
+                default:
+                    DrawConditions(content);
+                    break;
+            }
+
+            DrawEvents(new Rect(x, eventsTop, width, EventsHeight - 8f));
+        }
+
+        private float DrawState(float x, float y, float width)
+        {
+            CombatSession session = _workshop.Session;
+            Weapon weapon = session.Weapon.Current;
+            PlayerStats stats = session.Effects.CurrentStats;
+            string durability = weapon.ConsumeKind == WeaponConsumeKind.HitWear ? $" · 내구도 {session.Weapon.Durability}/{weapon.MaxDurability}" : string.Empty;
+            string shield = session.Effects.ShieldLayers > 0 ? $" · 보호막 {session.Effects.ShieldLayers}" : string.Empty;
+            string text = $"<b>무기</b>  {weapon.Id} {weapon.DisplayName}{durability}\n"
+                + $"<b>스탯</b>  체력 {session.PlayerHealth.Current}/{session.PlayerHealth.Max}{shield} · 공격력 {weapon.Damage + stats.AttackPower}"
+                + $" · 이동 {stats.MoveSpeed:0.00}배 · 공속 {stats.AttackSpeed:0.00}배(동작 미적용)\n"
+                + $"<b>누적 {session.Items.Count}종</b>  {ItemNames(session)}\n"
+                + $"<b>적</b>  {EnemyStates(session)}";
+            float height = _small.CalcHeight(new GUIContent(text), width);
+            GUI.Label(new Rect(x, y, width, height), text, _small);
+            return y + height + 8f;
+        }
+
+        private float DrawActions(float x, float y, float width)
+        {
+            float cell = (width - 12f) / 4f;
+            if (GUI.Button(new Rect(x, y, cell, 32f), "체력 회복 F2", _button))
+            {
+                _workshop.Heal();
+            }
+
+            if (GUI.Button(new Rect(x + cell + 4f, y, cell, 32f), "적만 재소환 F3", _button))
+            {
+                _workshop.RespawnEnemies();
+            }
+
+            if (GUI.Button(new Rect(x + ((cell + 4f) * 2f), y, cell, 32f), "적 정리 F4", _button))
+            {
+                _workshop.ClearEnemies();
+            }
+
+            if (GUI.Button(new Rect(x + ((cell + 4f) * 3f), y, cell, 32f), "전투 재시작 F5", _button))
+            {
+                _workshop.RestartBattle();
+            }
+
+            return y + 40f;
+        }
+
+        private void DrawWeapons(Rect rect)
+        {
+            DrawSearch(new Rect(rect.x, rect.y, rect.width, 28f));
+            DrawRows(new Rect(rect.x, rect.y + 34f, rect.width, rect.height - 34f), _weapons.Count, (row, i) =>
+            {
+                Weapon weapon = _weapons[i];
+                string note = WeaponEffectSupport.NoteOf(weapon.EffectKind);
+                string detail = note.Length > 0 ? note : WeaponCatalog.DescriptionOf(weapon);
+                DrawName(row, 190f, $"{weapon.Id} {weapon.DisplayName}  {Tag(WeaponEffectSupport.StatusOf(weapon.EffectKind))}", detail);
+                if (GUI.Button(new Rect(row.xMax - 184f, row.y + 6f, 88f, 32f), "즉시 장착", _button))
+                {
+                    _workshop.EquipNow(weapon.Id);
+                }
+
+                if (GUI.Button(new Rect(row.xMax - 92f, row.y + 6f, 88f, 32f), "발밑 드롭", _button))
+                {
+                    _workshop.DropWeaponAtFeet(weapon.Id);
+                }
+            });
+        }
+
+        private void DrawItems(Rect rect)
+        {
+            DrawSearch(new Rect(rect.x, rect.y, rect.width - 130f, 28f));
+            bool only = GUI.Toggle(new Rect(rect.xMax - 124f, rect.y, 124f, 28f), _onlyWorking, "작동하는 것만", _button);
+            if (only != _onlyWorking)
+            {
+                _onlyWorking = only;
+                Filter();
+            }
+
+            float y = rect.y + 34f;
+            string biome = BiomeMap.DisplayName((BiomeKind)_chestBiome);
+            if (GUI.Button(new Rect(rect.x, y, 200f, 28f), $"군계: {biome} ▸", _button))
+            {
+                _chestBiome = (_chestBiome + 1) % BiomeMap.BiomeCount;
+            }
+
+            if (GUI.Button(new Rect(rect.x + 206f, y, rect.width - 206f, 28f), "이 군계의 추첨 상자를 드롭 지점에 놓기", _button))
+            {
+                _workshop.PlaceBiomeChest(BiomeMap.IdOf((BiomeKind)_chestBiome));
+            }
+
+            DrawRows(new Rect(rect.x, y + 34f, rect.width, rect.height - 68f), _items.Count, (row, i) =>
+            {
+                ItemDefinition item = _items[i];
+                ItemEffectInfo info = ItemEffectCatalog.Of(item.Id);
+                string owned = _workshop.Session.Items.Contains(item.Id) ? "  <color=#ffd966>보유</color>" : string.Empty;
+                string detail = info.Status == ItemEffectStatus.NotImplemented
+                    ? ThreeBiomeCatalogData.DescriptionOf(item.Id)
+                    : info.Status == ItemEffectStatus.NotConnected ? info.Note : $"조건: {info.Condition}";
+                DrawName(row, 160f, $"{item.Id} {ThreeBiomeCatalogData.NameOf(item.Id)}  {Tag(info.Status)}{owned}", detail);
+                if (GUI.Button(new Rect(row.xMax - 154f, row.y + 6f, 73f, 32f), "획득", _button))
+                {
+                    _workshop.AcquireItem(item.Id);
+                }
+
+                if (GUI.Button(new Rect(row.xMax - 77f, row.y + 6f, 73f, 32f), "상자로", _button))
+                {
+                    _workshop.PlaceItemChest(item.Id);
+                }
+            });
+        }
+
+        private void DrawEnemies(Rect rect)
+        {
+            DrawSearch(new Rect(rect.x, rect.y, rect.width, 28f));
+            float y = rect.y + 34f;
+            GUI.Label(new Rect(rect.x, y, 90f, 28f), $"수량 {_enemyCount}", _label);
+            if (GUI.Button(new Rect(rect.x + 76f, y, 36f, 28f), "−", _button))
+            {
+                _enemyCount = Mathf.Max(1, _enemyCount - 1);
+            }
+
+            if (GUI.Button(new Rect(rect.x + 116f, y, 36f, 28f), "+", _button))
+            {
+                _enemyCount = Mathf.Min(WorkshopEnemyGroup.MaxCount, _enemyCount + 1);
+            }
+
+            if (_workshop.SpawnPointCount > 0
+                && GUI.Button(new Rect(rect.x + 164f, y, rect.width - 164f, 28f), $"지점: {_workshop.SpawnPointName(_spawnPoint)} ▸", _button))
+            {
+                _spawnPoint = (_spawnPoint + 1) % _workshop.SpawnPointCount;
+            }
+
+            y += 32f;
+            const float BossHeight = 62f;
+            GUI.Label(new Rect(rect.x, y, rect.width, 22f), $"구성: {_workshop.PlanSummary()}", _small);
+            y += 24f;
+            DrawRows(new Rect(rect.x, y, rect.width, rect.yMax - y - BossHeight), _enemies.Count, (row, i) =>
+            {
+                BiomeEnemySpec spec = _enemies[i];
+                string attack = spec.Ranged ? "원거리(탄)" : "몸 공격";
+                DrawName(row, 160f, spec.Name, $"{WorkshopCatalog.BiomeNameOf(spec)} · 체력 {spec.MaxHealth} · {attack} · {spec.Slug}");
+                if (GUI.Button(new Rect(row.xMax - 154f, row.y + 6f, 73f, 32f), "추가", _button))
+                {
+                    _workshop.AddEnemies(spec.Slug, _enemyCount, _spawnPoint);
+                }
+
+                if (GUI.Button(new Rect(row.xMax - 77f, row.y + 6f, 73f, 32f), "교체", _button))
+                {
+                    _workshop.ReplaceEnemies(spec.Slug, _enemyCount, _spawnPoint);
+                }
+            });
+            GUI.Label(
+                new Rect(rect.x, rect.yMax - BossHeight + 4f, rect.width, BossHeight - 4f),
+                $"보스(전용 아레나 필요 · 여기서 소환하지 않음)\n중간보스 {Enum.GetValues(typeof(MinibossKind)).Length}종은 탐험의 제단, 최종 보스 '여섯잎 심장'은 탐험의 코어 입구(F8)에서 확인",
+                _small);
+        }
+
+        private void DrawConditions(Rect rect)
+        {
+            float y = rect.y;
+            string wind = _workshop.WindStorm ? "바람 폭풍: 켜짐 (누르면 끔)" : "바람 폭풍: 꺼짐 (누르면 켬)";
+            if (GUI.Button(new Rect(rect.x, y, rect.width, 32f), wind, _button))
+            {
+                _workshop.SetWindStorm(!_workshop.WindStorm);
+            }
+
+            y += 36f;
+            GUI.Label(new Rect(rect.x, y, rect.width, 40f), "종이 풍차(020)·바람개비 방패(076)의 발동 조건이다. 바람 세기·방향만 만들고 날씨 그림은 나오지 않는다.", _small);
+            y += 44f;
+            float half = (rect.width - 4f) / 2f;
+            if (GUI.Button(new Rect(rect.x, y, half, 32f), "6칸에서 낙하 (피해 1)", _button))
+            {
+                _workshop.DropPlayer(6f);
+            }
+
+            if (GUI.Button(new Rect(rect.x + half + 4f, y, half, 32f), "9칸에서 낙하 (피해 2)", _button))
+            {
+                _workshop.DropPlayer(9f);
+            }
+
+            y += 36f;
+            GUI.Label(new Rect(rect.x, y, rect.width, 24f), "건초 베개(106)의 발동 조건이다.", _small);
+            y += 34f;
+            if (GUI.Button(new Rect(rect.x, y, rect.width, 32f), "지금 장비·아이템·적을 시작 조건으로 쓰기", _button))
+            {
+                _workshop.UseCurrentAsSetup();
+            }
+
+            y += 36f;
+            string source = _workshop.UsesPanelSetup ? "지금 시작 조건: 패널에서 지정 (Play 를 끝내면 사라짐)" : "지금 시작 조건: Inspector 값";
+            GUI.Label(new Rect(rect.x, y, rect.width, 24f), source, _small);
+            y += 26f;
+            if (_workshop.UsesPanelSetup && GUI.Button(new Rect(rect.x, y, rect.width, 32f), "시작 조건을 Inspector 값으로 되돌리기", _button))
+            {
+                _workshop.UseInspectorSetup();
+            }
+
+            y += 40f;
+            GUI.Label(
+                new Rect(rect.x, y, rect.width, 60f),
+                "누적 아이템은 모두 조건이 맞으면 저절로 발동한다. 사용 키가 구현된 아이템은 아직 없다.",
+                _small);
+        }
+
+        private void DrawEvents(Rect rect)
+        {
+            GUI.Label(new Rect(rect.x, rect.y, rect.width, 22f), "<b>최근 전투 이벤트</b> (위가 최신)", _small);
+            float y = rect.y + 24f;
+            IReadOnlyList<CombatEvent> events = _workshop.Events;
+            Color saved = GUI.color;
+            for (int i = events.Count - 1; i >= 0; i--)
+            {
+                var content = new GUIContent($"{events[i].Time:0.0}s  {events[i].Text}");
+                float height = _small.CalcHeight(content, rect.width);
+                if (y + height > rect.yMax)
+                {
+                    break;
+                }
+
+                GUI.color = ColorOf(events[i].Kind);
+                GUI.Label(new Rect(rect.x, y, rect.width, height), content, _small);
+                y += height + 1f;
+            }
+
+            GUI.color = saved;
+        }
+
+        private void DrawSearch(Rect rect)
+        {
+            GUI.Label(new Rect(rect.x, rect.y, 44f, rect.height), "검색", _label);
+            _searchRect = rect;
+            GUI.SetNextControlName(SearchName);
+            string query = GUI.TextField(new Rect(rect.x + 44f, rect.y, rect.width - 44f, rect.height), _queries[_tab], 24, _field);
+            if (query != _queries[_tab])
+            {
+                _queries[_tab] = query;
+                _scrolls[_tab] = Vector2.zero;
+                Filter();
+            }
+        }
+
+        // 보이는 줄만 그린다(아이템 280종을 매 프레임 모두 그리지 않는다).
+        private void DrawRows(Rect view, int count, Action<Rect, int> drawRow)
+        {
+            var content = new Rect(0f, 0f, view.width - 18f, count * RowHeight);
+            _scrolls[_tab] = GUI.BeginScrollView(view, _scrolls[_tab], content);
+            int first = Mathf.Max(0, Mathf.FloorToInt(_scrolls[_tab].y / RowHeight));
+            int last = Mathf.Min(count - 1, Mathf.CeilToInt((_scrolls[_tab].y + view.height) / RowHeight));
+            for (int i = first; i <= last; i++)
+            {
+                drawRow(new Rect(0f, i * RowHeight, content.width, RowHeight), i);
+            }
+
+            GUI.EndScrollView();
+        }
+
+        private void DrawName(Rect row, float buttonsWidth, string title, string detail)
+        {
+            GUI.Label(new Rect(row.x, row.y + 2f, row.width - buttonsWidth, 21f), title, _label);
+            GUI.Label(new Rect(row.x, row.y + 21f, row.width - buttonsWidth, 24f), detail, _detail);
+        }
+
+        private void Filter()
+        {
+            _weapons.Clear();
+            foreach (Weapon weapon in WeaponCatalog.All)
+            {
+                if (WorkshopCatalog.Matches(_queries[0], weapon.Id, weapon.DisplayName))
+                {
+                    _weapons.Add(weapon);
+                }
+            }
+
+            _items.Clear();
+            foreach (ItemDefinition item in ThreeBiomeCatalogData.Catalog.All)
+            {
+                if ((!_onlyWorking || ItemEffectCatalog.Of(item.Id).Status == ItemEffectStatus.Implemented)
+                    && WorkshopCatalog.Matches(_queries[1], item.Id, ThreeBiomeCatalogData.NameOf(item.Id)))
+                {
+                    _items.Add(item);
+                }
+            }
+
+            _enemies.Clear();
+            foreach (BiomeEnemySpec spec in WorkshopCatalog.Enemies)
+            {
+                if (WorkshopCatalog.Matches(_queries[2], spec.Slug, spec.Name))
+                {
+                    _enemies.Add(spec);
+                }
+            }
+        }
+
+        private static string ItemNames(CombatSession session)
+        {
+            if (session.Items.Count == 0)
+            {
+                return "없음";
+            }
+
+            var names = new List<string>();
+            for (int i = 0; i < session.Items.Count; i++)
+            {
+                names.Add(ThreeBiomeCatalogData.NameOf(session.Items[i].Id));
+            }
+
+            return string.Join(", ", names);
+        }
+
+        private static string EnemyStates(CombatSession session)
+        {
+            var parts = new List<string>();
+            foreach (BiomeEnemyField.SpawnEntry entry in session.Enemies.Entries)
+            {
+                if (entry.Actor == null || entry.Actor.Brain.Health.IsDead)
+                {
+                    continue;
+                }
+
+                EnemyBrain brain = entry.Actor.Brain;
+                string status = Remaining("비틀", brain.Status.StaggerRemaining) + Remaining("고정", brain.Status.RootRemaining)
+                    + Remaining("둔화", brain.Status.SlowRemaining) + Remaining("젖음", brain.Status.WetRemaining);
+                parts.Add($"{entry.Label} {brain.Health.Current}/{brain.Health.Max}{status}");
+                if (parts.Count == 6)
+                {
+                    parts.Add("…");
+                    break;
+                }
+            }
+
+            return parts.Count > 0 ? string.Join(", ", parts) : "없음";
+        }
+
+        private static string Remaining(string name, float seconds) => seconds > 0f ? $" [{name} {seconds:0.0}초]" : string.Empty;
+
+        private static string Tag(ItemEffectStatus status)
+        {
+            return status switch
+            {
+                ItemEffectStatus.Implemented => "<color=#8df0b0>작동</color>",
+                ItemEffectStatus.NotConnected => "<color=#ffb870>연결 미확인</color>",
+                _ => "<color=#a0a4b0>효과 미구현</color>",
+            };
+        }
+
+        private static Color ColorOf(CombatEventKind kind)
+        {
+            return kind switch
+            {
+                CombatEventKind.Hit => HitColor,
+                CombatEventKind.Item => ItemColor,
+                CombatEventKind.Player => PlayerColor,
+                CombatEventKind.Gear => GearColor,
+                _ => WorkshopColor,
+            };
+        }
+
+        private void EnsureStyles()
+        {
+            if (_box != null)
+            {
+                return;
+            }
+
+            _background = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave };
+            _background.SetPixel(0, 0, new Color(0.05f, 0.06f, 0.09f, 0.9f));
+            _background.Apply();
+            _box = new GUIStyle(GUI.skin.box);
+            _box.normal.background = _background;
+            _title = new GUIStyle(GUI.skin.label) { fontSize = 19, fontStyle = FontStyle.Bold };
+            _label = new GUIStyle(GUI.skin.label) { fontSize = 15, richText = true, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip, wordWrap = false };
+            _small = new GUIStyle(GUI.skin.label) { fontSize = 13, richText = true, wordWrap = true };
+            _detail = new GUIStyle(_small) { wordWrap = false, clipping = TextClipping.Clip, alignment = TextAnchor.MiddleLeft };
+            _button = new GUIStyle(GUI.skin.button) { fontSize = 14 };
+            _field = new GUIStyle(GUI.skin.textField) { fontSize = 15, alignment = TextAnchor.MiddleLeft };
+        }
+    }
+}

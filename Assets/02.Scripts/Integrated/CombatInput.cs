@@ -1,0 +1,57 @@
+using CUBE.Player;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using PlayerInput = CUBE.Player.PlayerInput;
+
+namespace CUBE.Integrated
+{
+    /// <summary>키보드·마우스를 플레이어 입력으로 바꾼다(WASD 이동, 마우스 조준, 좌클릭 공격, 우클릭 대시, 스페이스 점프).</summary>
+    internal static class CombatInput
+    {
+        /// <summary>이번 프레임 입력. 조준은 발밑 평면에 떨어진 마우스 위치다.</summary>
+        public static PlayerInput Read(
+            Keyboard keyboard,
+            Mouse mouse,
+            Vector3 playerPosition,
+            Vector3 surfaceNormal,
+            Camera camera,
+            out Vector3 worldAimDirection)
+        {
+            worldAimDirection = Vector3.zero;
+            var input = new PlayerInput();
+            if (keyboard != null)
+            {
+                input.MoveX = (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f);
+                input.MoveY = (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f);
+                input.Run = keyboard.shiftKey.isPressed;
+                input.Jump = keyboard.spaceKey.wasPressedThisFrame;
+            }
+
+            if (mouse == null || camera == null)
+            {
+                return input;
+            }
+
+            input.Attack = mouse.leftButton.wasPressedThisFrame;
+            input.Dash = mouse.rightButton.wasPressedThisFrame;
+
+            // 공격 여부와 관계없이 매 프레임 마우스 월드 좌표를 계산해 플레이어가 항상 마우스 쪽을 바라보게 한다.
+            Ray ray = camera.ScreenPointToRay(mouse.position.ReadValue());
+            Vector3 normal = surfaceNormal.sqrMagnitude > 0.001f ? surfaceNormal.normalized : Vector3.up;
+            var ground = new Plane(normal, playerPosition);
+            if (ground.Raycast(ray, out float distance))
+            {
+                Vector3 toCursor = ray.GetPoint(distance) - playerPosition;
+                Vector3 flat = Vector3.ProjectOnPlane(toCursor, normal);
+                if (flat.sqrMagnitude > 0.0001f)
+                {
+                    worldAimDirection = flat.normalized;
+                    input.AimX = Vector3.Dot(flat, ViewBasis.Right(camera));
+                    input.AimY = Vector3.Dot(flat, ViewBasis.Up(camera));
+                }
+            }
+
+            return input;
+        }
+    }
+}
