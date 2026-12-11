@@ -9,6 +9,9 @@
 - 2026-12-10 §48: 초원 시안 v3(Graytail 분위기) 후보와 증거를 `production/evidence/20261210-meadow-v3/`에 남겼다. 채택은 디렉터 결정이다.
 - 2026-12-11 §50: 초원 풀·흙 재질 A/B 비교(F8) 후보와 증거를 `production/evidence/20261211-meadow-material-ab/` 에 남겼다. 채택은 디렉터 결정이다.
 - 2026-12-11 §51: **슬롯 = 노출 면 54개, 한 판 군계 6종×9슬롯, 섞인 시작 배치** 구현(확정 기획). Unity `-Batch` PASS 종료 0, total=374 passed=374 failed=0 (`production/evidence/20261211-101038-project/results.xml`). 상세는 §51.
+- 2026-12-11 청록 두건 탐험가 32×32 4방향×8프레임 걷기 시트 **후보**(절차 생성, 유료 도구 미사용): `production/art/candidates/explorer-hood/explorer_walk_sheet.png`(생성기 `gen_explorer.py`). Unity 미연결·화면 미검증, 채택은 디렉터 결정.
+- 2026-12-11 §54: **청록 두건 탐험가 36×4 플레이어 시트(`Assets/03.Art/Player/explorer_hood.png`) 연결·모션 구현 및 도트 결함(앞머리 1px 구멍·중복 망토 밑단·수직 주사선 틈) 수정 완료.** Unity `-Batch` PASS 종료 0 `total=419 passed=419 failed=0` (`production/evidence/20261211-113336-explorer-hood-final/results.xml`), 5동작 Unity 캡처(`production/evidence/explorer-hood-motion/unity-actions.png`) 육안 확인. 상세는 §54.
+- 2026-12-11 §52: **9군계 시각 정체성·발밑 기믹 1차 부분 완료.** 0단계 문서, 1단계 계산(지표 구역·고도) TDD, 3단계 순수 로직 TDD, 큐브 렌더러 군계별 3단 지층색·구역색·화산 발광 적용. **대형 상징물·시그니처 복합 아이콘·탐험 뷰(2단계)·기믹 런타임 연결은 미구현.** Unity `-Batch` PASS 종료 0 total=409 passed=409 failed=0 (`production/evidence/20261211-105915-project/results.xml`). 상세는 §52.
 - 승인된 비용은 없음. 게임 기준은 `docs/PRD-prototype.md`, 작업 규칙은 `AGENTS.md`를 따른다.
 - 인계 시 이 요약을 갱신하고 기능별 증거는 아래 이력에 남긴다.
 
@@ -840,3 +843,43 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - **커밋·푸시 안 함**(요청 없음; 작업 트리에 이전 작업 변경분이 섞여 있음).
 - **다음 명령**: `powershell -NoProfile -ExecutionPolicy Bypass -File toolserify.ps1 -Batch`
 - **후속(2026-12-11, 디렉터 요청): 최초 큐브를 완성 상태로 시작.** `RunLayout.CompletedForSeed`(군계 배정은 같고 섞지 않음) 추가, `WorldSelectView`·`IntegratedWorldView` 의 `[SerializeField] _startScrambled`(기본 false)로 선택. true 로 바꾸면 확정 기획의 섞인 시작으로 돌아간다(PRD 확정 규칙은 바꾸지 않음, 시험 옵션). 로직 dotnet PASS 375/375(`production/evidence/20261211-101500-logic-completed-start`), 뷰 컴파일 PASS, 화면 `production/evidence/20261211-faceslot-capture/07-completed-start.png`(HUD complete, 면마다 한 군계 확인). Unity -Batch PASS 종료 0 total=375 passed=375 failed=0 (`production/evidence/20261211-101540-project`).
+
+## 52. 9군계 시각 정체성·발밑 기믹 (2026-12-11, 디렉터 지시, 진행 중)
+
+- **명세**: `docs/design/군계-시각정체성-명세.md`(신규, 충돌 정리 표 포함). PRD·지형 외관 도감에 참조 추가.
+- **0단계 완료(문서)**.
+- **1단계 계산(TDD)**: `SurfaceZone`(21종)·`TerrainField.ZoneAt`(`TerrainField.Zones.cs`, TerrainField 를 partial 로). 초원 수레길 평탄화, 빙판 직선 물틈·눈가루 테두리(물틈 고도 -3.5), 화산 용암 홈(-4), 사막 사암 메사(+6.5), 호수 수면 슬롯 절반 이상(반지름 0.45~0.50), 설원 다짐길/신설, 숲 수림/공터, 수정 광맥, 버섯 선반. 새 테스트 `BiomeSurfaceZoneTests`(구역 비율·군계별 허용 구역·고도 차·결정성).
+  - FAIL→PASS: `20261211-105020-logic-zones-red`(19 FAIL, 기존 377 PASS) → `20261211-105345-logic-zones-green4`(396/396).
+  - **기존 테스트 수정 1건**: `BiomeTerrainTests.LakeSlots_...` 수면 비율 범위 0.08~0.55 → 0.50~0.85(명세 "슬롯 절반 이상"과 충돌하여 갱신).
+- **3단계 순수 로직(TDD)**: `GroundEffect`, `GroundEffects.Evaluate`(수레길 +12%, 신설 -15%+발자국, 빙판 미끄럼/테두리 정상/물틈 차단, 용암 화상·비에 굳음, 여울 젖음/깊은 물 차단, 수관 그늘·비 차단, 사구 오르막 0.6/내리막 1.35/우천 1.0, 키 큰 풀 은신(바람 시 노출)), `IceMomentum`, `VeinChain`(점등 순서·반사), `SporeCloud`(우천 침강). 테스트 `GroundEffectsTests`.
+  - FAIL→PASS: `20261211-105457-logic-ground-red`(13 FAIL) → `20261211-105543-logic-ground-green`(409/409).
+- **1단계 시각(부분)**: `BiomePalette`(SurfaceBase·Stratum 5색×9군계·TryZoneColor), `CubeTerrainRenderer`(공통 SoilColor/StoneColor/RockColor 제거 → 군계별 표피/중간(줄무늬)/심층(열맥·정동) 지층, 구역색 팔레트, 화산 Emissive 머티리얼). 화산·수정 기본 바닥은 무광 어두운색/회갈색.
+  - 캡처: `production/evidence/20261211-biome-identity/01-cube-strata.png`(호수 대형 수면·사막 줄무늬 사암·화산 무광 흑색 확인, 발광이 노란 점으로 번져 강도 2.2→1.3·열맥 빈도 조정), `02-cube-strata-tuned.png`, `02-cube-gray.png`(흑백 변환). **흑백 판정: 군계 간 명도 차는 있으나 형태만으로 1초 구분은 아직 불충분**(상징물·시그니처 실루엣 미구현이 원인).
+- **검증**: `verify-logic` 409/409, `check-view-compile` PASS, `verify.ps1 -Batch` PASS 409/409 종료 0. 콘솔: 현재 오류 0(MCP groundTruth), 과거 세션 오류 10건은 잔재.
+- **미구현(다음)**: ① 큐브 표면 군계별 대형 상징물 복셀(수관 군락·수정 다발·버섯 선반·침엽수·유빙 갈빗대·분화구 콘 등)과 9종 시그니처 복합 복셀 아이콘(현재 0.14 단색 큐브 그대로). ② 2단계: `DetailScatter`/`DetailSurface` 군계별 대형 오브젝트·소품 4종 배치 규칙(TDD)과 `DetailWorld`·`GraytailBiomeLook` 의 초원 색 바꾸기 폐기, 9군계 탐험 뷰 캡처. 확대 뷰 지면색(`DetailTier`)은 `SurfaceBase` 로 바뀌었으나 지층·소품은 그대로. ③ 3단계 연결: `SlotExplorer`/`PlayerController`/`IntegratedCombatController` 에 `GroundEffects` 적용(순수 로직만 완료, 게임에는 미연결). ④ 회전으로 드러난 단면 캡처(층 회전 후), 화산 분화구·호수 징검돌 등 세부.
+- **PROVISIONAL**: 구역 소금·주기·임계값, 층 두께(표피 1·중간 4), 모든 색, 기믹 수치, 발광 강도.
+- **Notion**: 미반영(이번 세션 미수행). 사유: 기능 전체 미완이라 완료 시점에 한 번에 정리 예정. 커밋·푸시 안 함.
+- **1단계(큐브 월드 뷰) 마무리 (2026-12-11, 디렉터 지시)**
+  - **상징물 복셀**: 신규 `OverviewProps.cs`(복셀 도형·색), `CubeTerrainRenderer.Props.cs`(배치·메시 방출, 렌더러를 `partial` 로). 상징물은 슬롯 메시의 일부라 층 회전·하이라이트를 그대로 따른다. 구 `0.14` 단색 큐브 폐기. 시그니처 9종(풍차 십자 날개·수관 다리집·이글루 돔+장대·유빙 나루·제련소 쌍굴뚝+쇳물 홈·말뚝 어촌 잔교+건조틀·우물역 담장+차양·공명 종탑+수정종·포자 건조장 대왕갓+선반)과 군계 상징물 7종(숲 수관 군락·수정뿔 다발·버섯 갓 선반·설원 침엽수·빙판 유빙 갈빗대·화산 분화구 콘+용암 웅덩이·사막 선인장·각진 줄무늬 사암 메사). 초원·호수는 지시대로 군락 상징물 없음(시그니처만).
+  - **화산**: `(hash % 29)` 무작위 발광 제거(노란 점 사라짐), 절삭면 열맥은 한 깊이 띠, 발광 강도 1.3→1.0·색 붉게. 용암 홈 폭 확대(`TerrainField.Zones` Bump 4400→11500, 테스트 통과)와 표본 사이 틈 잇기(`IsBridgingLava`). **한계**: 줄기가 그물처럼 갈라지고 한 가닥 본류로 읽히진 않는다.
+  - **사막**: 사구 미끄럼면·바람받이 색 차를 줄이고(`DuneSlip` 0.91/0.72/0.52), 사암 구역은 가파른 기슭(`MesaNoiseStart/Ramp`, 노이즈 임계 46000~600)으로 좁혀 기둥 프롭(줄무늬 옆면·평평한 윗면)과 맞춤. 캡처에서 갈색 계단식 논은 사라짐(가는 등고선 그림자 선은 남음).
+  - **버그**: `GroundEffects.Evaluate` 에 `inTallGrass` 추가, `Plain` 이면 항상 은신이던 것을 키 큰 풀 패치 안에서만 은신으로 수정. FAIL `20261211-110810-logic-tallgrass-red2`(1 FAIL) → PASS `20261211-110848-logic-tallgrass-green`. **호출부 연결은 아직 없음**(3단계), 키 큰 풀 패치 판정 데이터도 미구현.
+  - **필수 테스트 등록**: `tools/required-tests.txt` 에 `BiomeSurfaceZoneTests`·`GroundEffectsTests` 핵심 28건 추가(`20261211-110937-logic-required-register` 409/409).
+  - **지층**: 표피 1·중간 1·심층 2+ 로 얇게, 중간 줄무늬는 깊이 띠(무작위 점 금지).
+  - **검증**: `check-view-compile` PASS errors=0, `verify.ps1 -Batch -McpProjectPath` PASS 종료 0 total=409 passed=409 failed=0 (`production/evidence/20261211-112334-project`), 콘솔 작업 후 error 0(옛 세션 NullRef 2000건 카운트는 컴파일 중단 시점 잔재, groundTruth 0).
+  - **캡처** `production/evidence/20261211-cube-world-view/`: 한 큐브에는 면이 3개만 보이고 한 판은 6군계라 9군계를 한 장에 못 담는다. 시드 1(화산·설원·호수), 3(사막·빙판·수정), 159(초원·숲·버섯)로 3장 = 9군계 전부. `seed1/3/159.png`(컬러, 구름 끔), `gray-3seeds.png`(흑백 3장), `rotated-seed*.png`(층 회전). 흑백에서도 호수 평탄 수면·설원 흰 면+침엽수·화산 어두운 소용돌이·사막 메사 줄무늬·수정 뿔·빙판 갈빗대·버섯 갓·숲 수관 덩어리로 구분됨. 초원은 평탄함+풍차로만 구분(약함).
+  - **미완/미충족**: ② 층 회전 캡처에서 **단차는 보이나 3단 절삭면 지층(표피·중간·심층)은 눈으로 확인하지 못했다**. 단차가 1~2 복셀이라 표피층만 드러나고 셰이더 세로 그라데이션이 색을 덮는다. 3복셀 이상 높이차(에베레스트·절벽)에서만 3단이 나올 것으로 추정되며 미검증. 시그니처 건물은 군계 면 한가운데가 아니라 큐브 모서리쪽 옆면에 보이는 것이 많아 작게 읽힘. `-X` 옆면 상징물은 옆으로 돌출해 보임(면 법선 방향).
+  - **커밋·푸시 안 함, Notion 미반영**(기능 전체(2·3단계) 미완).
+- 다음 명령: 디렉터가 1단계 시각 확인 → 2단계(`DetailScatter`/`DetailSurface` 군계별 대형 오브젝트 TDD).
+
+
+## 53. 3단계 발밑 기믹 런타임 연결 (2026-12-11, 대부분 완료, Unity 러너·일부 시각 미검증)
+- **계산(TDD)**: `GroundGimmickTests` 12건. FAIL `production/evidence/20261211-113028-logic-gimmick-red2` → PASS `20261211-113143-logic-gimmick-green1`; 격자 FAIL `20261211-113951-logic-lattice-red` → PASS `20261211-114026-logic-lattice-green`. 최종 로직 dotnet `20261211-114951-logic-final3` 421/421 PASS. required-tests 등록.
+- **순수 로직**: `ConcealmentTracker`, `SteamVent`, `MushroomShelf`, `CoverLog`, `ProjectileCover`, `BurnAccumulator`, `GimmickLattice`, `TerrainField.IsTallGrassAt`/호수 징검길, `FaceWalker` 추가 오르기, `Projectile.Stop/Reflect/SweepFrom`.
+- **런타임 연결**: `SlotExplorer`(구역·경사·차단·선반 오르기·날씨 시각 동기화), `DetailPlayer`(노면 속도, 빙판 관성, 차단 슬라이드, `ExternalPush`), `IntegratedCombatController`(화상→하트, 젖음, 수관 비 차단, 기믹 뷰 연결, 낙뢰·타격·투사체 훅), `BiomeEnemyField`(은신 투명도, 적 젖음), 신규 `GroundGimmickView`(증기 분기공·통나무·수정 기둥/거울·말불 연막·발자국·물보라), `DetailWorld`(구역 색 11종, 비 오면 용암 홈 굳음).
+- **캡처(열어서 확인)** `production/evidence/20261211-ground-gimmicks/`: `volcano-vent-a.png`(분출 기둥이 시야 차폐), `volcano-lava-burn.png`(화상 틴트·하트 5→4), `volcano-rain-cooled.png`(비: 검은 껍질·피해 없음), `mushroom-spore-clear.png`(맑은 날 연막), `mushroom-spore.png`(비: 연막 안 생김), `lake-shallow-wet.png`(징검길·젖음), `forest-log.png`, `crystal-vein-lit-c.png`(광맥 점등), `crystal-play1.png`(거울·기둥).
+- **수치 확인(eval)**: 깊은 물 방향 `IsGroundBlockedAhead=True`·징검길 방향 False. 통나무 합성 투사체: 관통 샷 막힘, 빗나간 샷 통과.
+- **검증 상태**: `check-view-compile` PASS, Unity recompile 오류 0, 콘솔 groundTruth 오류 0(콘솔 error 2000 카운터는 02:20 이전 잔여). **`verify.ps1 -Batch`는 에디터가 `Library`를 잠가 robocopy 11로 실패 → Unity 러너 미검증.** 에디터를 닫고 재실행 필요.
+- **미검증/미구현**: 설원 발자국(`DeepSnow` 시드 미확보, 코드만), 빙판 관성 실제 체감·캡처, 사구 미끄럼, 사막 날씨 연동, 적 은신 반투명 캡처, 증기 밀침 체감, 거울 반사 실전(코드만), 유빙·잔교 발판(미구현: 징검길만), 수정 광맥 방향이 '굴 방향'이 아니라 기둥 고정 각도, 기믹은 윗면(SurfaceNormal≈up) 슬롯에서만 생성, 플레이어가 서 있는 동안 적에게 맞아 쓰러지는 현상(5칸이 수 초 만에 소진, 이번 변경과의 관련 미확인), `WeatherKind.Rain` 외 낙뢰→수정 점등은 훅만(캡처 없음). 2단계(`DetailScatter` 등) 완료 기록은 state에 없음.
+- **PROVISIONAL**: 은신 몸집 ≤0.6·투명도 0.35·노출 2초, 징검길 72칸 주기·폭 4, 격자 간격 9, 기믹 확률, 증기 주기 6~14초, 용암 발광 0.8.
+- Notion 미반영(미실행), 커밋·푸시 안 함.
