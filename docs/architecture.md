@@ -29,6 +29,7 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `Player/*` | 플레이어 동작 상태 계산 |
 | `Combat/Weapon*`, `PlayerProjectile`, `EnemyStatus`, `PlayerStats`, `ItemEffectEngine`, `MinibossBrain`, `CoreBossEncounter`, `BossHazardShape` | 주무기 도감 27종, 투척·도탄·관통·회수, 적 상태이상, 스탯 4종·누적 아이템 효과 10종, 9군계 중간보스, 최종 코어 보스 9군계 판 합성('여섯잎 심장') |
 | `Loot/ThreeBiomeCatalogData`, `WeaponSpawnPlanner`, `ChestPlanner` | 9군계 180종 + 공용 100종(280종) 카탈로그, 군계별 상자·주무기 배치 계획 |
+| `Loot/ItemGrade`, `ItemGradeCatalog`(`ItemGradeData`), `WeaponGradeStatus`, `GradeOutlineMask` | 아이템·주무기 ID별 5등급(도감 표에서 옮김, 주무기는 개편안과 같은 무기로 확인된 3종만), 등급선 1도트가 들어갈 칸 계산(바깥과 이어진 투명 칸만, 사방 1칸 여백) |
 
 ## CUBE.WorldSelect (화면)
 `WorldSelectView`(MonoBehaviour)는 진행자이고 일은 아래 조각이 나눠 맡는다. 서로 직접 부르지 않고 `WorldSelectView` 를 통해 연결한다.
@@ -60,6 +61,7 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `Assets/02.Scripts/Combat/EnemyActor`, `EnemyAppearance` | 장면 연결과 외형의 공통 부모. `SlimeActor`, `FlowerActor` |
 | `SpriteSheetAppearance`, `ScreenFacing`, `GroundSorting` | 2D 도트 외형 공용(4방향 + 예고 바닥 화살표), 화면 방향 계산, 스프라이트 앞뒤 정렬. 슬라임만 `SwitchableAppearance` 로 3D 복셀 외형(`SlimeAppearance`)과 V 키 비교 |
 | `ProjectileView` | 날아가는 발사체 표시 |
+| `GradePalette`, `GradeOutlineSprites` | 등급 → 색(한 곳), 등급선을 입힌 표시 스프라이트 캐시(원본 프레임·등급·색마다 한 번 생성, 캐시가 소유). `WeaponPickup.Place`·`ChestActor.BeginOpen` 이 쓴다 |
 | `Weapon`, `WeaponSlot` (Runtime) · `PlayerWeaponView`, `WeaponPickup` | 주무기 수치와 줍기 규칙 · 손에 쥔 모습과 바닥의 무기 |
 | `CombatArena` | 시험 장면 진행자(플레이어 타격 → 발사체 → 적 진행·타격, 발사체 목록 관리). asmdef 없음(Assembly-CSharp, `PlayerController` 재사용) |
 

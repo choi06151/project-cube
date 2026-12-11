@@ -1,3 +1,4 @@
+using CUBE.Loot;
 using UnityEngine;
 
 namespace CUBE.CombatView
@@ -83,10 +84,7 @@ namespace CUBE.CombatView
                 }
             }
 
-            if (_iconSprite != null)
-            {
-                Destroy(_iconSprite);
-            }
+            // 보상 아이콘(등급선 포함)은 GradeOutlineSprites 캐시가 소유하므로 여기서 지우지 않는다.
         }
 
         /// <summary>땅 위 <paramref name="ground"/> 에 놓는다. 이미 열린 상자면 열린 모습으로 놓는다.</summary>
@@ -99,15 +97,15 @@ namespace CUBE.CombatView
             _iconSprite = null;
         }
 
-        /// <summary>열림 연출을 시작한다. <paramref name="icon"/> 이 있으면 빛기둥 위로 떠올라 보인다(없으면 빈 상자).</summary>
-        public void BeginOpen(Texture2D icon)
+        /// <summary>
+        /// 열림 연출을 시작한다. <paramref name="icon"/> 이 있으면 빛기둥 위로 떠올라 보인다(없으면 빈 상자).
+        /// <paramref name="grade"/> 가 있으면 아이콘 그림 자체에 등급선이 들어가 본체와 같은 위치·배율·알파로 움직인다.
+        /// 닫힌 상자의 겉모습은 등급을 예고하지 않는다.
+        /// </summary>
+        public void BeginOpen(Texture2D icon, ItemGrade? grade)
         {
             _openTime = 0f;
-            if (icon != null)
-            {
-                icon.filterMode = FilterMode.Point;
-                _iconSprite = Sprite.Create(icon, new Rect(0f, 0f, icon.width, icon.height), new Vector2(0.5f, 0.5f), PixelsPerUnit);
-            }
+            _iconSprite = GradeOutlineSprites.ForTexture(icon, PixelsPerUnit, grade);
         }
 
         public void Render(float deltaTime, Camera camera)

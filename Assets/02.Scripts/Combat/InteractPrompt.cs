@@ -4,7 +4,7 @@ namespace CUBE.CombatView
 {
     /// <summary>
     /// 상호작용할 수 있는 물건 옆에 "F - 나뭇가지 장착" 같은 안내를 띄운다(OnGUI 안에서 <see cref="Draw"/> 호출).
-    /// 물건 쪽 아웃라인은 <see cref="WeaponPickup.SetHighlighted"/> 가 맡는다.
+    /// 바닥 무기의 등급선은 놓일 때부터 보이며(<see cref="GradeOutlineSprites"/>), 손이 닿을 때는 이 안내에 등급 이름이 붙는다.
     /// </summary>
     public static class InteractPrompt
     {

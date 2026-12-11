@@ -31,6 +31,7 @@
 - 2026-12-11 §61: **대표 환경 모델 2종(초원 나무·화산 현무암 기둥)** 모양 보강(충돌 불변). Unity `-Batch` PASS 종료 0 519/519 (`production/evidence/20261211-165132-landmarks/results.xml`). 캡처 `production/evidence/20261211-landmarks/`. 기둥 바로 옆 캐릭터 비교는 미검증.
 - 2026-12-11 §62: **초원 나무 그늘 가독성 조명 + 환경 VFX(풀 바람·랜턴 날벌레)**. Unity `-Batch` PASS 종료 0 519/519 (`production/evidence/20261211-171032-shade-vfx/results.xml`). 캡처 `production/evidence/20261211-shade-vfx/`.
 - 2026-12-11 §63: **전투 작업장(`CombatWorkshop`) 완료 — 브랜치 `combat-workshop` 을 `main` 에 병합함(2026-12-11).** 탐험과 작업장이 `CombatSession` 을 공유한다. Unity `-Batch` 종료 1, total=513 passed=512 failed=1(실패는 기준 스냅샷에 있던 작업 중 초원 테스트). 상세는 §63.
+- 2026-12-11 §64: **아이템 등장 시 등급 외곽선** 구현(바닥 무기·상자 보상 아이콘·작업장 5등급 견본). Unity `-Batch` PASS 종료 0 562/562 (`production/evidence/20261211-180326-project/results.xml`). 캡처 `production/evidence/20261211-grade-outline/`. 탐험 씬 캡처는 미검증. 상세는 §64.
 - 승인된 비용은 없음. 게임 기준은 `docs/PRD-prototype.md`, 작업 규칙은 `AGENTS.md`를 따른다.
 - 인계 시 이 요약을 갱신하고 기능별 증거는 아래 이력에 남긴다.
 
@@ -1055,3 +1056,25 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - **Notion**: 현황 페이지의 "미검증" 항목에서 중간보스·코어 보스는 위 확인으로 해소됨(페이지 본문은 갱신하지 못했다).
 - **다시 열기**: `Start-Process 'C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Unity.exe' -ArgumentList '-projectPath','C:\Users\choi0\Desktop\Projects\UnityPluginTest-combat-workshop'`, 메뉴 `CUBE/Open Combat Workshop`.
 - **Notion**: https://app.notion.com/p/433e0826c84c81c08ae5f1ec5d6bd5bb (프로젝트 허브 아래)
+
+## 64. 아이템 등장 시 등급 외곽선 (2026-12-11, 계산 TDD + 시각 확인)
+
+기준: `docs/design/아이템-등장-등급-외곽선.md`. 바닥 주무기는 놓이는 순간부터, 상자 보상은 아이콘이 처음 나타날 때부터 등급색 1도트 바깥선을 그린다. 닫힌 상자는 등급을 예고하지 않는다.
+
+- **계산(TDD)**: `ItemGrade`(5등급), `ItemGradeCatalog`(`ItemGradeData` 280종은 두 도감의 등급 칸을 옮김: 일반 76·고급 97·영웅 75·전설 26·신화 6, 결측 0), `WeaponGradeStatus`, `GradeOutlineMask`(바깥과 이어진 투명 칸 중 불투명 칸의 상하좌우에 닿은 칸만, 사방 1칸 여백). 주무기는 개편안과 이름·군계가 같은 3종만 연결: W010 보리 도리깨 일반, W016 유빙 송곳 일반, W024 종지기 음차 고급. 공용 W001~W009는 "공용 등급 미정", 나머지 군계 무기 21종은 "구 ID 미매핑"으로 등급선을 생략한다.
+  - 테스트: `ItemGradeTests`, `GradeOutlineMaskTests`(필수 6건을 `tools/required-tests.txt`에 추가).
+  - RED: `production/evidence/20261211-175529-logic-item-grade-red`(컴파일 실패: 타입 없음) → GREEN: `20261211-175629-logic-item-grade-green`(dotnet 로직 검증 PASS 562/562).
+  - Unity `verify.ps1 -Batch`: PASS, 종료 0, total=562 passed=562 failed=0 skipped=0 (`production/evidence/20261211-180326-project/results.xml`). 새 FAIL 없음.
+- **화면**: `GradePalette`(색 한 곳), `GradeOutlineSprites`(원본 프레임·등급·색별 표시 스프라이트 캐시, 최초 사용 시 생성, Point 필터, 피벗 +1칸 보정·같은 PPU로 월드 크기 보존, 캐시가 소유). 원화 PNG는 isReadable 0·sRGB라 기존 `PixelDisintegration.ReadSprite`의 GPU 복사 경로로 읽는다.
+  - `WeaponPickup.Place`가 매번 현재 무기의 표시 스프라이트를 넣는다(재배치 시 이전 그림이 남지 않음). 큐브 대체 표시로 바뀔 때 스프라이트를 끈다. 기존 `SetHighlighted`의 노란 1도트 선은 없앴다(신화 노란색과 겹침). 이제 큐브 대체 표시만 밝게 물든다.
+  - 줍기 안내: `F - [고급] 종지기 음차 장착`(등급 있는 무기만, 큐브 대체 표시도 같은 문구).
+  - `ChestActor.BeginOpen(icon, grade)`: 보상 아이콘 그림 자체에 선이 들어가 본체와 같은 위치·배율·알파·페이드를 쓴다. 상자 파괴 시 아이콘을 지우지 않는다(캐시 소유).
+  - 작업장: 무기·아이템 목록에 색 입힌 등급 / "공용 등급 미정" / "구 ID 미매핑" 표시, 무기 줄의 "등급 견본" 버튼(같은 원화에 5등급을 한 줄로, 주울 수 없음).
+- **시각 증거**(`production/evidence/20261211-grade-outline/`, 열어서 확인): `01`·`01b` W024 5등급 견본(풀밭·그늘 경계), `02b` 근접 안내 [고급]과 파란 선 유지, `03b` W016으로 교체 후 W024가 파란 선으로 다시 놓임(W016 그림·선 함께 숨음, 스프라이트 34px·피벗 17 확인), `07` 상자 닫힘(선 없음)→보상(영웅 보라 선)→종료(아이콘·선 없음), `05b` 아이콘 5배 확대(1도트, 프레임 끝 잘림 없음).
+- **PROVISIONAL(확정 아님)**: 등급색 sRGB 5종(#D9DADB·#5399FF·#B57AFF·#FF5757·#FFD84A), 불투명 판정 알파 0.1, 선 두께 1도트, 작업장 견본 간격 2.0·거리 2.5·라벨 아래 1.0.
+- **관찰(디렉터 확인 필요)**: 보라색 계열 원화(W024)에서는 영웅 보라 선이 그림과 섞여 잘 안 보인다. 실제 배율에서 1도트가 작게 읽힌다. 색·두께 조정은 디렉터 결정.
+- **미검증**: ① 탐험 씬(WorldSelect 확대 화면)의 실제 상자 열기·바닥 무기. 같은 `CombatSession`·`ChestActor` 경로지만 탐험 씬 캡처는 하지 않았다. ② 보상 "첫 프레임" 캡처: 자동화 지연으로 공개 후 약 0.8초 지점(남은 2.5초)을 찍었다. 재검증: 탐험 씬에서 상자를 열고 `wait`(`RevealRemaining greaterThan 0`, on-met 캡처)를 연 직후에 걸어 둔다. ③ 라벨을 견본 아래로 옮긴 뒤 다시 캡처하지 않았다(컴파일만 확인).
+- 콘솔: 작업 전후 오류 0(남은 기록은 07:40의 기존 `WorldSelectView.cs:212` NullReference). `check-view-compile` PASS errors=0.
+- 변경 파일: 새 `Assets/Game/Runtime/Loot/{ItemGrade,ItemGradeCatalog,ItemGradeData,WeaponGradeStatus,GradeOutlineMask}.cs`, `Assets/Game/Tests/EditMode/{ItemGradeTests,GradeOutlineMaskTests}.cs`, `Assets/02.Scripts/Combat/{GradePalette,GradeOutlineSprites}.cs`. 수정 `WeaponPickup.cs`, `ChestActor.cs`, `InteractPrompt.cs`(주석), `Integrated/CombatSession.Hud.cs`, `Workshop/CombatWorkshop.cs`, `Workshop/WorkshopPanel.cs`, `docs/architecture.md`, `tools/required-tests.txt`. 새 `.meta`는 Unity가 만들었다.
+- Notion: https://app.notion.com/p/433e0826c84c81f39a26de456c624567 (프로젝트 허브 아래). 커밋·푸시 안 함.
+- 다음 명령: 디렉터의 색·두께 검토 → 탐험 씬 상자·바닥 무기 캡처(미검증 ①②).

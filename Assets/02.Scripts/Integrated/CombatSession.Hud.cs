@@ -47,7 +47,8 @@ namespace CUBE.Integrated
             if (Pickups.Reachable != null)
             {
                 Weapon weapon = Pickups.Reachable.Weapon;
-                InteractPrompt.Draw(camera, Pickups.Reachable.Ground, $"F - {weapon.DisplayName} 장착\n{WeaponCatalog.DescriptionOf(weapon)}");
+                string grade = ItemGradeCatalog.TryGetWeaponGrade(weapon.Id, out ItemGrade value) ? $"[{ItemGradeCatalog.DisplayName(value)}] " : string.Empty;
+                InteractPrompt.Draw(camera, Pickups.Reachable.Ground, $"F - {grade}{weapon.DisplayName} 장착\n{WeaponCatalog.DescriptionOf(weapon)}");
             }
             else if (Chests.Reachable != null)
             {
@@ -103,12 +104,13 @@ namespace CUBE.Integrated
             if (item == null)
             {
                 _revealName = string.Empty;
-                chest.BeginOpen(null);
+                chest.BeginOpen(null, null);
                 return;
             }
 
             _revealName = $"{ThreeBiomeCatalogData.NameOf(item.Id)} 획득!\n{ThreeBiomeCatalogData.DescriptionOf(item.Id)}";
-            chest.BeginOpen(Resources.Load<Texture2D>($"Items/{item.Id}"));
+            ItemGrade? grade = ItemGradeCatalog.TryGetItemGrade(item.Id, out ItemGrade value) ? value : null;
+            chest.BeginOpen(Resources.Load<Texture2D>($"Items/{item.Id}"), grade);
         }
 
         private void ShowBroken()

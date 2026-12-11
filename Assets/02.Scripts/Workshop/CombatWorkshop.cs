@@ -24,6 +24,9 @@ namespace CUBE.Workshop
         private const float EnemySpacing = 1.8f;
         private const int EnemiesPerRing = 6;
         private const int MaxEvents = 80;
+        private const float GradeSampleSpacing = 2.0f;
+        private const float GradeSampleDistance = 2.5f;
+        private const float GradeSampleLabelDrop = 1.0f;
 
         [Header("시작 조건 (씬을 저장하면 유지된다)")]
         [Tooltip("손에 들고 시작할 무기. 맨손(W000)이면 바닥에서 주워 시작한다.")]
@@ -63,6 +66,7 @@ namespace CUBE.Workshop
         private readonly List<CombatEvent> _events = new();
         private readonly List<WorkshopEnemyGroup> _enemyPlan = new();
         private readonly List<int> _usedAtPoint = new();
+        private readonly List<WeaponPickup> _gradeSamples = new();
 
         private CombatSession _session;
         private WorldSelectCamera _cameraRig;
@@ -228,6 +232,7 @@ namespace CUBE.Workshop
             _session.DrawInteractPrompt(_camera);
             _session.DrawReveal(_camera);
             _session.DrawMessages(_camera);
+            DrawGradeSampleLabels();
             _panel.Draw();
         }
 
@@ -240,6 +245,7 @@ namespace CUBE.Workshop
             _events.Clear();
             _serial = 0;
             WindStorm = false;
+            ClearGradeSamples();
             _session.ResetRun();
             _session.Player.Reset(StartPosition);
             _session.Enemies.EnterFlatArena(transform);
@@ -318,6 +324,39 @@ namespace CUBE.Workshop
         {
             DropWeapon(weaponId, _session.Player.Position);
             _session.Log(CombatEventKind.Workshop, $"{WeaponCatalog.ById(weaponId)?.DisplayName} 발밑에 드롭");
+        }
+
+        /// <summary>
+        /// 같은 원화에 다섯 등급선을 차례로 입힌 견본을 드롭 지점 위쪽에 한 줄로 놓는다(보기 전용, 주울 수 없다).
+        /// 다시 부르면 앞의 견본을 치운다. 그림이 없는 무기는 큐브 대체 표시라 등급선이 없다.
+        /// </summary>
+        public void PlaceGradeSamples(string weaponId)
+        {
+            Weapon weapon = WeaponCatalog.ById(weaponId);
+            if (weapon == null || weapon == Weapon.BareHands)
+            {
+                return;
+            }
+
+            ClearGradeSamples();
+            Vector3 right = ViewBasis.Right(_camera);
+            Vector3 center = DropPosition + (ViewBasis.Up(_camera) * GradeSampleDistance);
+            for (int i = 0; i <= (int)ItemGrade.Mythic; i++)
+            {
+                var grade = (ItemGrade)i;
+                var sample = new GameObject($"GradeSample_{weapon.Id}_{grade}").AddComponent<WeaponPickup>();
+                sample.transform.SetParent(transform, false);
+                sample.transform.position = ClampToArena(center + (right * (GradeSampleSpacing * (i - 2))));
+                sample.Configure(weapon, _branchSprite);
+                sample.PreviewGrade(grade);
+                sample.Place();
+                _gradeSamples.Add(sample);
+            }
+
+            bool hasArt = Resources.Load<Texture2D>($"Weapons/{weapon.Id}") != null || weapon.Id == Weapon.Branch.Id;
+            _session.Log(CombatEventKind.Workshop, hasArt
+                ? $"{weapon.DisplayName} 등급 견본 5종 배치"
+                : $"{weapon.DisplayName} 등급 견본: 원화 PNG 없음(큐브 대체 표시, 등급선 없음)");
         }
 
         /// <summary>고른 아이템 하나만 든 상자를 연 것과 같은 절차로 얻는다. 이미 가졌으면 본게임처럼 나오지 않는다.</summary>
@@ -524,6 +563,32 @@ namespace CUBE.Workshop
             }
 
             _session.Pickups.DropWeapon(weapon, -1, ClampToArena(position));
+        }
+
+        private void ClearGradeSamples()
+        {
+            foreach (WeaponPickup sample in _gradeSamples)
+            {
+                if (sample != null)
+                {
+                    Destroy(sample.gameObject);
+                }
+            }
+
+            _gradeSamples.Clear();
+        }
+
+        private void DrawGradeSampleLabels()
+        {
+            for (int i = 0; i < _gradeSamples.Count; i++)
+            {
+                if (_gradeSamples[i] != null)
+                {
+                    // 그림 끝(날)이 가리지 않게 견본 아래쪽에 적는다.
+                    Vector3 below = _gradeSamples[i].transform.position - (ViewBasis.Up(_camera) * GradeSampleLabelDrop);
+                    InteractPrompt.Draw(_camera, below, ItemGradeCatalog.DisplayName((ItemGrade)i));
+                }
+            }
         }
 
         private void PlaceChest(string biomeId, ChestOpener opener)

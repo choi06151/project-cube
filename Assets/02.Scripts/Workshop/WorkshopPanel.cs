@@ -226,15 +226,20 @@ namespace CUBE.Workshop
                 Weapon weapon = _weapons[i];
                 string note = WeaponEffectSupport.NoteOf(weapon.EffectKind);
                 string detail = note.Length > 0 ? note : WeaponCatalog.DescriptionOf(weapon);
-                DrawName(row, 190f, $"{weapon.Id} {weapon.DisplayName}  {Tag(WeaponEffectSupport.StatusOf(weapon.EffectKind))}", detail);
-                if (GUI.Button(new Rect(row.xMax - 184f, row.y + 6f, 88f, 32f), "즉시 장착", _button))
+                DrawName(row, 226f, $"{weapon.Id} {weapon.DisplayName}  {WeaponGradeTag(weapon)}  {Tag(WeaponEffectSupport.StatusOf(weapon.EffectKind))}", detail);
+                if (GUI.Button(new Rect(row.xMax - 220f, row.y + 6f, 72f, 32f), "즉시 장착", _button))
                 {
                     _workshop.EquipNow(weapon.Id);
                 }
 
-                if (GUI.Button(new Rect(row.xMax - 92f, row.y + 6f, 88f, 32f), "발밑 드롭", _button))
+                if (GUI.Button(new Rect(row.xMax - 146f, row.y + 6f, 72f, 32f), "발밑 드롭", _button))
                 {
                     _workshop.DropWeaponAtFeet(weapon.Id);
+                }
+
+                if (GUI.Button(new Rect(row.xMax - 72f, row.y + 6f, 68f, 32f), "등급 견본", _button))
+                {
+                    _workshop.PlaceGradeSamples(weapon.Id);
                 }
             });
         }
@@ -269,7 +274,7 @@ namespace CUBE.Workshop
                 string detail = info.Status == ItemEffectStatus.NotImplemented
                     ? ThreeBiomeCatalogData.DescriptionOf(item.Id)
                     : info.Status == ItemEffectStatus.NotConnected ? info.Note : $"조건: {info.Condition}";
-                DrawName(row, 160f, $"{item.Id} {ThreeBiomeCatalogData.NameOf(item.Id)}  {Tag(info.Status)}{owned}", detail);
+                DrawName(row, 160f, $"{item.Id} {ThreeBiomeCatalogData.NameOf(item.Id)}  {ItemGradeTag(item.Id)}  {Tag(info.Status)}{owned}", detail);
                 if (GUI.Button(new Rect(row.xMax - 154f, row.y + 6f, 73f, 32f), "획득", _button))
                 {
                     _workshop.AcquireItem(item.Id);
@@ -505,6 +510,23 @@ namespace CUBE.Workshop
         }
 
         private static string Remaining(string name, float seconds) => seconds > 0f ? $" [{name} {seconds:0.0}초]" : string.Empty;
+
+        // 등급이 없어 등급선을 생략하는 항목은 이유를 따로 보여 준다(docs/design/아이템-등장-등급-외곽선.md).
+        private static string WeaponGradeTag(Weapon weapon)
+        {
+            return ItemGradeCatalog.WeaponGradeStatusOf(weapon.Id) switch
+            {
+                WeaponGradeStatus.Assigned when ItemGradeCatalog.TryGetWeaponGrade(weapon.Id, out ItemGrade grade) => GradePalette.RichName(grade),
+                WeaponGradeStatus.CommonUndecided => "<color=#ffb870>공용 등급 미정</color>",
+                WeaponGradeStatus.Unmapped => "<color=#ffb870>구 ID 미매핑</color>",
+                _ => string.Empty,
+            };
+        }
+
+        private static string ItemGradeTag(string itemId)
+        {
+            return ItemGradeCatalog.TryGetItemGrade(itemId, out ItemGrade grade) ? GradePalette.RichName(grade) : "<color=#ffb870>등급 미배정</color>";
+        }
 
         private static string Tag(ItemEffectStatus status)
         {
