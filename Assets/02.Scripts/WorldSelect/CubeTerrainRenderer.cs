@@ -460,11 +460,11 @@ namespace CUBE.WorldSelect
             return BiomeBase + ((int)biome * 4) + tier;
         }
 
-        // 입구(9개 안팎) 가까이의 칸이면 구멍/테두리 색 번호, 아니면 -1.
+        // 개미굴 큰 입구(면마다 2~3개) 가까이의 칸이면 구멍/테두리 색 번호, 아니면 -1. 작은 자연 동굴 입구는 큐브 화면에 그리지 않는다(탐험 화면에서 발견).
         private static int MouthColor(TerrainField terrain, Int3 cell)
         {
             int best = int.MaxValue;
-            foreach (Int3 entrance in terrain.CaveEntrances)
+            foreach (Int3 entrance in terrain.ColonyEntrances)
             {
                 int dx = cell.X - entrance.X;
                 int dy = cell.Y - entrance.Y;

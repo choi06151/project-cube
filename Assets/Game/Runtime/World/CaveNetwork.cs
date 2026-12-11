@@ -4,16 +4,18 @@ using System.Collections.Generic;
 namespace CUBE.World
 {
     /// <summary>
-    /// 큐브 안쪽의 지하 동굴 망. 시드로 한 번 파 두고 칸마다 열려 있는지 답한다. 두 부분으로 이루어진다.
+    /// 큐브 안쪽의 지하 동굴 망. 시드로 한 번 파 두고 칸마다 열려 있는지 답한다. 세 부분으로 이루어진다.
     /// <list type="bullet">
     /// <item>개미굴: 바깥 6면마다 하나 이상. 면 위의 입구에서 지그재그 경사로(가로 2칸에 1칸)로 내려가고, 꺾이는 곳마다 평평한 통로가 갈라져
     /// 바닥이 평평한 방(식량 창고·육아방·쓰레기 방·여왕방)으로 이어진다. 그 면의 바깥쪽이 위인 중력에서 걸어 다닐 수 있다.</item>
     /// <item>던전 구역: 큐브 가운데 쪽. 방(네모난 던전 방)과 공동을 무작위 신장 트리 + 일부 고리 통로로 잇는다.
     /// 모든 개미굴의 가장 깊은 곳이 이 구역으로 이어져 전체가 하나의 망이다.</item>
+    /// <item>자연 동굴: 면의 슬롯마다 하나 안팎(<c>CaveNetwork.Natural.cs</c>). 지면에서 걸어 내려가는 경사 입구 → 개미굴 첫 착지와 같은 깊이의 얕은 동굴 층
+    /// (공동·굽은 평평한 통로·막다른 가지)이고, 그 층은 개미굴 입구 경사에 닿아 전체 망에 합쳐진다.</item>
     /// </list>
     /// 디깅이 없으므로 한 번 뚫린 굴은 계속 뚫려 있고 막힌 주머니가 없다. 방 종류는 <see cref="CaveRoomKind"/>·<see cref="CaveRoomSpec"/> 표로 늘린다.
     /// </summary>
-    public sealed class CaveNetwork
+    public sealed partial class CaveNetwork
     {
         // PROVISIONAL(확정 아님): 아래 수치는 모두 시험용 임시값이다.
         private const int NoiseMax = 65535;
@@ -46,7 +48,8 @@ namespace CUBE.World
         private const int LegShift = (2 * HalfWidth) + 4;
         private const int BranchMinLength = 14;
         private const int ColonyAttempts = 80;
-        private const int ColoniesPerFaceBase = 1;
+        // PROVISIONAL(확정 아님): 면당 개미굴 2~3개(이전 1~2개). 자연 동굴은 CaveNetwork.Natural.cs 에서 슬롯마다 따로 더한다.
+        private const int ColoniesPerFaceBase = 2;
         private const int ColoniesPerFaceExtra = 2;
         private const int EntranceFlatTolerance = 3;
         private const int EntranceFlatRun = 8;
@@ -76,8 +79,15 @@ namespace CUBE.World
             new Int3(1, 1, 1), new Int3(1, 1, -1), new Int3(1, -1, 1), new Int3(1, -1, -1),
         };
 
+        private static readonly Int3[] NeighborSteps =
+        {
+            new Int3(1, 0, 0), new Int3(-1, 0, 0), new Int3(0, 1, 0), new Int3(0, -1, 0), new Int3(0, 0, 1), new Int3(0, 0, -1),
+        };
+
         private readonly int _seed;
         private readonly int _world;
+        private readonly int _slot;
+        private readonly Func<Int3, int> _waterAt;
         private readonly int _spacing;
         private readonly int _featureSpacing;
         private readonly int _topDepth;
@@ -89,6 +99,8 @@ namespace CUBE.World
         private SparseBitGrid _protect;
         private readonly List<CaveRoom> _rooms = new List<CaveRoom>();
         private readonly List<Int3> _entrances = new List<Int3>();
+        private readonly List<NaturalCave> _naturals = new List<NaturalCave>();
+        private readonly List<Int3> _allEntrances = new List<Int3>();
 
         private int _nodesPerAxis;
         private Node[] _nodes = Array.Empty<Node>();
@@ -99,10 +111,13 @@ namespace CUBE.World
         /// <param name="topDepth">굴 가운데 줄이 올라올 수 있는 가장 얕은 깊이(지면 최대 깊이 + 지붕).</param>
         /// <param name="reliefAt">칸 주변의 지면 깊이(<see cref="TerrainField.ReliefAt"/>). 입구를 놓을 자리를 고를 때 쓴다.</param>
         /// <param name="depthOf">바깥 표면까지의 깊이(<see cref="TerrainField.DepthOf"/>, 모서리는 둥글다). 굴이 다른 면 지면을 뚫지 않는지 볼 때 쓴다.</param>
-        public CaveNetwork(int seed, int worldSize, int slotSize, int topDepth, Func<Int3, int> reliefAt, Func<Int3, int> depthOf)
+        /// <param name="waterDepthAt">칸의 호수 수심(0 = 마른 땅). 입구가 호수 수면 위에 뚫리지 않게 거른다. null 이면 호수 없음.</param>
+        public CaveNetwork(int seed, int worldSize, int slotSize, int topDepth, Func<Int3, int> reliefAt, Func<Int3, int> depthOf, Func<Int3, int> waterDepthAt = null)
         {
             _seed = seed;
             _world = worldSize;
+            _slot = slotSize;
+            _waterAt = waterDepthAt ?? (_ => 0);
             _spacing = Math.Max(MinSpacing, slotSize / SpacingDivisor);
             _featureSpacing = Math.Max(MinSpacing, Math.Min(slotSize, SlotScale.BaselineSlotCells) / SpacingDivisor);
             _topDepth = topDepth;
@@ -119,8 +134,58 @@ namespace CUBE.World
         /// <summary>방 목록(개미굴 방과 던전 방).</summary>
         public IReadOnlyList<CaveRoom> Rooms => _rooms;
 
-        /// <summary>개미굴마다 하나, 겉에서 굴로 들어가는 입구(하늘이 열린 쪽 끝 칸). 순서가 <see cref="CaveRoom.ColonyId"/> 와 같다. 면마다 하나 이상.</summary>
-        public IReadOnlyList<Int3> Entrances => _entrances;
+        /// <summary>개미굴마다 하나, 겉에서 굴로 들어가는 큰 입구(하늘이 열린 쪽 끝 칸). 순서가 <see cref="CaveRoom.ColonyId"/> 와 같다. 면마다 하나 이상.</summary>
+        public IReadOnlyList<Int3> ColonyEntrances => _entrances;
+
+        /// <summary>개미굴과 별개인 자연 동굴 목록(작은 입구 + 얕은 동굴 층의 공동).</summary>
+        public IReadOnlyList<NaturalCave> NaturalCaves => _naturals;
+
+        /// <summary>모든 입구: 개미굴 입구(<see cref="ColonyEntrances"/> 순서 그대로)가 먼저, 자연 동굴 입구가 그 뒤.</summary>
+        public IReadOnlyList<Int3> Entrances => _allEntrances;
+
+        /// <summary>파인 굴 칸의 총 수(통로·공동·방).</summary>
+        public long OpenCellCount => _open.Count;
+
+        /// <summary>
+        /// 모든 입구에서 굴 칸만 따라(상하좌우앞뒤) 닿는 굴 칸의 수. <see cref="OpenCellCount"/> 와 같으면 막힌 주머니가 없다(검증용).
+        /// </summary>
+        public long CountCellsReachableFromEntrances()
+        {
+            return CountCellsReachableFrom(_allEntrances);
+        }
+
+        /// <summary>주어진 시작 칸들에서 굴 칸만 따라(상하좌우앞뒤) 닿는 굴 칸의 수(검증용).</summary>
+        public long CountCellsReachableFrom(IReadOnlyList<Int3> starts)
+        {
+            var seen = new SparseBitGrid(_world);
+            var stack = new Stack<Int3>();
+            long count = 0;
+            foreach (Int3 entrance in starts)
+            {
+                if (IsOpen(entrance) && !seen.Get(entrance.X, entrance.Y, entrance.Z))
+                {
+                    seen.Set(entrance.X, entrance.Y, entrance.Z);
+                    stack.Push(entrance);
+                }
+            }
+
+            while (stack.Count > 0)
+            {
+                Int3 cell = stack.Pop();
+                count++;
+                for (int i = 0; i < NeighborSteps.Length; i++)
+                {
+                    var next = new Int3(cell.X + NeighborSteps[i].X, cell.Y + NeighborSteps[i].Y, cell.Z + NeighborSteps[i].Z);
+                    if (InWorld(next) && GetBit(_open, next) && !seen.Get(next.X, next.Y, next.Z))
+                    {
+                        seen.Set(next.X, next.Y, next.Z);
+                        stack.Push(next);
+                    }
+                }
+            }
+
+            return count;
+        }
 
         /// <summary>그 칸이 굴(통로·공동·방)로 파여 있는가.</summary>
         public bool IsOpen(Int3 cell)
@@ -199,6 +264,8 @@ namespace CUBE.World
             private readonly int _pagesPerAxis;
             private readonly ulong[][] _pages;
 
+            public long Count { get; private set; }
+
             public SparseBitGrid(int worldSize)
             {
                 _pagesPerAxis = (worldSize + Mask) >> Shift;
@@ -218,6 +285,24 @@ namespace CUBE.World
                 return (page[local >> 6] & (1UL << (local & 63))) != 0;
             }
 
+            public void Clear(int x, int y, int z)
+            {
+                int pageIndex = (x >> Shift) + (_pagesPerAxis * ((y >> Shift) + (_pagesPerAxis * (z >> Shift))));
+                ulong[] page = _pages[pageIndex];
+                if (page == null)
+                {
+                    return;
+                }
+
+                int local = (x & Mask) | ((y & Mask) << Shift) | ((z & Mask) << (Shift * 2));
+                ulong bit = 1UL << (local & 63);
+                if ((page[local >> 6] & bit) != 0)
+                {
+                    page[local >> 6] &= ~bit;
+                    Count--;
+                }
+            }
+
             public void Set(int x, int y, int z)
             {
                 int pageIndex = (x >> Shift) + (_pagesPerAxis * ((y >> Shift) + (_pagesPerAxis * (z >> Shift))));
@@ -229,7 +314,12 @@ namespace CUBE.World
                 }
 
                 int local = (x & Mask) | ((y & Mask) << Shift) | ((z & Mask) << (Shift * 2));
-                page[local >> 6] |= 1UL << (local & 63);
+                ulong bit = 1UL << (local & 63);
+                if ((page[local >> 6] & bit) == 0)
+                {
+                    page[local >> 6] |= bit;
+                    Count++;
+                }
             }
         }
 
@@ -300,6 +390,11 @@ namespace CUBE.World
             }
 
             BuildColonies(margin);
+            _allEntrances.AddRange(_entrances);
+            foreach (NaturalCave natural in _naturals)
+            {
+                _allEntrances.Add(natural.Entrance);
+            }
         }
 
         // ---------------------------------------------------------------- 던전 구역(노드 격자 + 통로)
@@ -578,6 +673,8 @@ namespace CUBE.World
                     TryBuildColony(face, index, latMin, deepest, firstLanding, coreMargin);
                 }
             }
+
+            BuildNaturalCaves(latMin, firstLanding);
         }
 
         private void TryBuildColony(int face, int index, int latMin, int deepest, int firstLanding, int coreMargin)
@@ -613,6 +710,7 @@ namespace CUBE.World
                 }
 
                 Commit(face, u0, v0, surface, cells, drafts, link);
+                _colonyMouths.Add(new ColonyMouth(face, u0, v0, dir, run));
                 return;
             }
         }
@@ -633,8 +731,8 @@ namespace CUBE.World
                     continue;
                 }
 
-                int relief = _reliefAt(Map(face, u, v0, 0));
-                if (Math.Abs(relief - surface) > EntranceFlatTolerance)
+                Int3 ground = Map(face, u, v0, 0);
+                if (Math.Abs(_reliefAt(ground) - surface) > EntranceFlatTolerance || _waterAt(ground) > 0)
                 {
                     return false;
                 }

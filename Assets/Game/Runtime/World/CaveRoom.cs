@@ -21,7 +21,7 @@ namespace CUBE.World
         /// <summary>방 종류.</summary>
         public CaveRoomKind Kind { get; }
 
-        /// <summary>이 방이 속한 개미굴 번호(<see cref="CaveNetwork.Entrances"/> 의 순서와 같다). 던전 구역의 방은 -1.</summary>
+        /// <summary>이 방이 속한 개미굴 번호(<see cref="CaveNetwork.ColonyEntrances"/> 의 순서와 같다). 던전 구역의 방은 -1.</summary>
         public int ColonyId { get; }
 
         /// <summary>경계 상자의 가장 작은 칸(포함).</summary>
