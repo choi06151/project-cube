@@ -81,6 +81,13 @@ Shader "CUBE/Comparison/GraytailScreenPost"
             half4 frag(Varyings input) : SV_Target
             {
                 float2 uv = input.uv;
+                // 플레이어 픽셀(알파 0 표식)은 보정 없이 그대로 통과시켜 원본 도트 선명도를 지킨다.
+                half4 raw = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, saturate(uv));
+                if (raw.a < 0.5)
+                {
+                    return half4(raw.rgb, 1.0);
+                }
+
                 float3 center = Src(uv);
 
                 // 틸트시프트: 초점선(플레이어)에서 화면 위·아래로 멀어질수록 흐려진다.

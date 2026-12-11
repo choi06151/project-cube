@@ -86,6 +86,13 @@ Shader "CUBE/Comparison/VoxelScreenPost"
 
             half4 frag(Varyings input) : SV_Target
             {
+                // 플레이어 픽셀(알파 0 표식)은 픽셀화·보정 없이 그대로 통과시켜 원본 도트 선명도를 지킨다.
+                half4 raw = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
+                if (raw.a < 0.5)
+                {
+                    return half4(raw.rgb, 1.0);
+                }
+
                 float block = max(1.0, _PixelBlock);
                 float2 res = _MainTex_TexelSize.zw;
                 float2 gridRes = floor(res / block);

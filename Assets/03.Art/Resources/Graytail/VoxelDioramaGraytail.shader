@@ -18,6 +18,24 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
         _RimStrength ("Rim", Range(0, 0.3)) = 0.0
         _PatchStrength ("Big Patch Variation", Range(0, 1)) = 0.0
         _LipStrength ("Top Lip Line", Range(0, 1)) = 0.0
+        // 초원 장소(uv2: x 나무 그늘, y 턱 아래, z 빈터)의 바닥색. 비중이 0 인 면은 바뀌지 않는다.
+        _PlaceSoil ("Shade Soil", Color) = (0.49, 0.40, 0.29, 1)
+        _PlaceLeafA ("Leaf Litter Ochre", Color) = (0.56, 0.42, 0.24, 1)
+        _PlaceLeafB ("Leaf Litter Brown", Color) = (0.36, 0.28, 0.20, 1)
+        // 초원 턱 구간(uv3)의 벽·디딤면 색.
+        _LedgeGrass ("Ledge Grass", Color) = (0.43, 0.51, 0.30, 1)
+        _LedgeSoil ("Ledge Soil", Color) = (0.47, 0.37, 0.26, 1)
+        _LedgeStone ("Ledge Stone", Color) = (0.56, 0.55, 0.53, 1)
+        // 플레이어 주변 컷아웃(1 = 적용). 나무 메시는 통째 반투명 경로를 쓰므로 0 으로 둔다.
+        _OccCut ("Player Cutout", Float) = 1
+        // 나무 통째 반투명: 코드가 만든 사본 재질만 쓴다(Blend·깊이·색 마스크). 기본값은 불투명 한 패스.
+        _FadeAlpha ("Fade Alpha", Range(0, 1)) = 1
+        [HideInInspector] _SrcBlend ("Src Blend", Float) = 1
+        [HideInInspector] _DstBlend ("Dst Blend", Float) = 0
+        [HideInInspector] _ZWrite ("ZWrite", Float) = 1
+        [HideInInspector] _ColorMask ("Color Mask", Float) = 15
+        [HideInInspector] _OffsetFactor ("Offset Factor", Float) = 0
+        [HideInInspector] _OffsetUnits ("Offset Units", Float) = 0
     }
 
     SubShader
@@ -29,6 +47,10 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
             Cull Off
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite [_ZWrite]
+            ColorMask [_ColorMask]
+            Offset [_OffsetFactor], [_OffsetUnits]
 
             HLSLPROGRAM
             #pragma vertex vert
@@ -60,6 +82,14 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 half _RimStrength;
                 half _PatchStrength;
                 half _LipStrength;
+                half4 _PlaceSoil;
+                half4 _PlaceLeafA;
+                half4 _PlaceLeafB;
+                half4 _LedgeGrass;
+                half4 _LedgeSoil;
+                half4 _LedgeStone;
+                float _OccCut;
+                half _FadeAlpha;
                 // 이 재질이 입히는 큐브 면의 위쪽·오른쪽·앞쪽(월드 방향). 0 이면 +Y 면(위 = y, 평면 = x,z)으로 본다.
                 float4 _GtFaceUp;
                 float4 _GtFaceR;
@@ -72,6 +102,8 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
                 float2 info : TEXCOORD1;
+                float3 place : TEXCOORD2;
+                float3 ledge : TEXCOORD3;
             };
 
             struct Varyings
@@ -82,7 +114,124 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 float2 uv : TEXCOORD2;
                 float2 faceUv : TEXCOORD3;
                 float2 info : TEXCOORD4;
+                float3 place : TEXCOORD5;
+                float3 ledge : TEXCOORD6;
             };
+
+            // 턱 구간 문턱. MeadowLedges.SoilFrom / StoneFrom 과 같은 값이다.
+            #define LEDGE_SOIL_FROM 0.48
+            #define LEDGE_STONE_FROM 0.61
+
+            // 흙에 박힌 돌 무늬(7x5 도트 칸, 한 줄씩 어긋남). rgb = 색, a = 돌인가. up 은 위쪽 도트 방향 좌표.
+            half4 LedgeStones(float2 texel)
+            {
+                float row = floor(texel.y / 5.0);
+                float2 cell = float2(floor((texel.x + GtHash21(float2(row, 4.7)) * 7.0) / 7.0), row);
+                float2 at = float2(texel.x + GtHash21(float2(row, 4.7)) * 7.0 - cell.x * 7.0, texel.y - row * 5.0);
+                float roll = GtHash21(cell * 0.83 + 6.1);
+                float wide = 4.0 + floor(roll * 3.0);
+                bool inside = at.x >= 0.0 && at.x < wide && at.y < 4.0;
+                bool corner = (at.x < 1.0 || at.x >= wide - 1.0) && (at.y < 1.0 || at.y >= 3.0);
+                float light = at.y >= 3.0 ? 1.18 : at.y < 1.0 ? 0.74 : 0.92 + roll * 0.14;
+                return half4(_LedgeStone.rgb * light, roll < 0.78 && inside && !corner ? 1.0 : 0.0);
+            }
+
+            // 턱 디딤면: 흙·돌 구간만 흙이 드러난다. 돌 무늬는 벽에만 그린다(디딤면에 밝은 점이 있으면 줍는 드롭으로 보인다). 잔디 구간은 윗면 그대로라 세 줄 계단이 한 비탈로 이어져 보인다.
+            half3 ApplyLedgeTread(half3 albedo, float3 ledge, float2 plane)
+            {
+                float2 texel = floor(plane * 16.0);
+                float2 snapped = texel / 16.0;
+                float clump = GtValueNoise(snapped * 1.5 + 31.0) * 0.7 + GtValueNoise(snapped * 4.1 + 5.0) * 0.3 - 0.5;
+                float grain = GtHash21(texel * 0.67 + 8.3) - 0.5;
+                float segment = ledge.y + clump * 0.14 + grain * 0.03;
+                float bare = ledge.x * ledge.z + clump * 1.5 + grain * 0.18;
+                if (segment < LEDGE_SOIL_FROM || bare < 1.02)
+                {
+                    return albedo;
+                }
+
+                half3 soil = lerp(_LedgeSoil.rgb, albedo, 0.18) * (0.95 + 0.10 * step(0.0, clump));
+                soil *= grain > 0.44 ? 0.80 : 1.0;
+                return soil;
+            }
+
+            // 턱 벽: 잔디 구간은 풀이 길게 넘어오고, 흙 구간은 층이 보이고, 돌 구간은 돌이 박힌다. 높은 벽은 변화 세기(z)만큼 흙 쪽으로 눌린다.
+            half3 ApplyLedgeWall(half3 tint, float3 ledge, float along, float faceY)
+            {
+                float a = floor(along * 16.0);
+                float depth = (round(ledge.x) - 2.0) * 8.0 + floor((1.0 - faceY) * 8.0);
+                float clump = GtValueNoise(float2(a / 16.0 * 2.1, 17.0)) - 0.5;
+                float tooth = GtHash21(float2(floor(a / 2.0), 3.1));
+                float segment = lerp(0.5, ledge.y + clump * 0.14, saturate(ledge.z));
+                bool grassy = segment < LEDGE_SOIL_FROM;
+                // 여러 단이 겹친 비탈은 벽이 윗면보다 확실히 어두워야 디딜 단이 읽힌다. 낮은 턱에서만 벽을 밝힌다.
+                float wallLight = lerp(0.52, 1.14, saturate((ledge.z - 0.35) / 0.65));
+                // 흙·돌 구간은 풀 테두리를 군데군데만 남겨 윗변의 짙은 선이 턱 전체로 이어지지 않게 한다.
+                float drape = grassy ? 4.0 + floor(tooth * 5.0) : clump > 0.12 ? 1.0 + floor(tooth * 3.0) : 0.0;
+                if (depth < drape)
+                {
+                    half3 grass = _LedgeGrass.rgb * (depth < 1.0 ? 1.18 : 1.0) * wallLight;
+                    return tint * (depth >= drape - 1.0 ? grass * 0.82 : grass);
+                }
+
+                float band = GtHash21(float2(floor(a / 5.0), floor(depth / 2.0)) * 0.71);
+                // 벽은 대개 그늘이라 그대로 두면 흙도 풀도 검은 한 줄로 뭉친다. 흙 명도를 올려 구간이 갈리게 한다.
+                half3 soil = _LedgeSoil.rgb * 1.3 * wallLight * (band > 0.72 ? 1.12 : band < 0.25 ? 0.86 : 1.0);
+                soil *= depth < drape + 1.0 ? 0.76 : 1.0;
+                if (segment >= LEDGE_STONE_FROM)
+                {
+                    half4 stone = LedgeStones(float2(a, 400.0 - depth));
+                    soil = lerp(soil, stone.rgb * 1.3, stone.a);
+                }
+
+                return tint * soil;
+            }
+
+            // 초원 장소 바닥: 빈터는 완만히 밝아지고, 턱 아래는 짙은 풀, 나무 밑은 흙·낙엽이다. 경계는 도트 단위로 들쭉날쭉하게 끊는다.
+            half3 ApplyMeadowPlace(half3 albedo, float3 place, float2 plane)
+            {
+                float2 texel = floor(plane * 16.0);
+                float2 snapped = texel / 16.0;
+                float clump = GtValueNoise(snapped * 1.3 + 11.3) - 0.5;
+                float grain = GtHash21(texel * 0.73 + 5.1) - 0.5;
+
+                // 빈터: 8~12 월드에 걸쳐 밝고 마른 풀색으로 천천히 바뀌고, 무리 진 곳에만 2도트 잔디 잎이 선다.
+                float open = saturate(place.z);
+                float drift = GtValueNoise(snapped * 0.16 + 9.0);
+                albedo *= lerp(half3(1, 1, 1), half3(1.16, 1.08, 0.88), open * (0.25 + 0.75 * drift));
+                float2 bladeCell = floor(texel / float2(5.0, 4.0));
+                float2 bladeAt = texel - bladeCell * float2(5.0, 4.0);
+                float bladeRoll = GtHash21(bladeCell * 0.57 + 3.3);
+                float turf = GtValueNoise(snapped * 0.45 + 21.0);
+                if (bladeAt.x < 1.0 && bladeAt.y < 2.0 && bladeRoll < saturate((turf - 0.42) * 2.2) * 0.75)
+                {
+                    albedo *= bladeAt.y < 1.0 ? half3(0.84, 0.88, 0.82) : half3(1.13, 1.12, 1.02);
+                }
+
+                float foot = place.y > 0.02 ? place.y + clump * 0.5 + grain * 0.22 : 0.0;
+                half3 lush = albedo * half3(0.60, 0.80, 0.62);
+                albedo = lerp(albedo, lush, foot > 0.55 ? 1.0 : foot > 0.30 ? 0.45 : 0.0);
+
+                float shade = place.x > 0.02 ? place.x + clump * 0.42 + grain * 0.20 : 0.0;
+                albedo *= shade > 0.24 ? half3(0.86, 0.86, 0.80) : half3(1, 1, 1);
+                if (shade > 0.50)
+                {
+                    half3 soil = _PlaceSoil.rgb * (0.95 + 0.10 * step(0.0, clump));
+                    // 낙엽: 3x2 도트 칸 일부에만 한 잎. 흙과 명도를 가깝게 두어 작은 드롭과 겨루지 않게 한다.
+                    float2 leafCell = floor(texel / float2(3.0, 2.0));
+                    float leaf = GtHash21(leafCell * 0.61 + 2.7);
+                    float2 inCell = texel - leafCell * float2(3.0, 2.0);
+                    bool leafDot = inCell.x < 2.0 && inCell.y < (leaf > 0.95 ? 2.0 : 1.0);
+                    if (leafDot && leaf > 0.87)
+                    {
+                        soil = leaf > 0.935 ? _PlaceLeafA.rgb : _PlaceLeafB.rgb;
+                    }
+
+                    albedo = soil;
+                }
+
+                return albedo;
+            }
 
             Varyings vert(Attributes input)
             {
@@ -95,6 +244,8 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 output.faceUv = input.uv;
                 output.info = input.info;
+                output.place = input.place;
+                output.ledge = input.ledge;
                 return output;
             }
 
@@ -114,6 +265,8 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                     faceF = _GtFaceF.xyz;
                 }
 
+                GtOcclusionCutout(input.positionWS, N, _OccCut);
+
                 bool isTop = dot(N, faceUp) > 0.5;
                 bool hasInfo = input.info.x > -0.5;
                 float3 pos = input.positionWS;
@@ -129,6 +282,20 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                     half3 cool = half3(0.94, 0.98, 0.93);
                     half3 warm = half3(1.07, 1.02, 0.86);
                     albedo *= lerp(half3(1, 1, 1), lerp(cool, warm, level), _PatchStrength);
+                }
+
+                if (isTop && dot(input.place, float3(1, 1, 1)) > 0.001)
+                {
+                    albedo = ApplyMeadowPlace(albedo, input.place, plane);
+                }
+
+                if (isTop && input.ledge.x > 0.01 && input.ledge.x < 1.5)
+                {
+                    albedo = ApplyLedgeTread(albedo, input.ledge, plane);
+                }
+                else if (!isTop && input.ledge.x > 1.5)
+                {
+                    albedo = ApplyLedgeWall(_BaseColor.rgb, input.ledge, dot(pos, cross(faceUp, N)), input.faceUv.y);
                 }
 
                 // 큰 블록 시험: 윗면은 월드 블록 칸(_VoxelStep)마다, 옆면은 면 UV 칸마다 어두운 경계선과 칸별 밝기 차이를 넣어 큐브로 읽히게 한다.
@@ -148,11 +315,11 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 float ndl = dot(N, mainLight.direction);
                 float halfLambert = ndl * 0.5 + 0.5;
                 float diffuseBand = smoothstep(0.30, 0.72, halfLambert);
-                float shadowFactor = lerp(0.35, 1.0, mainLight.shadowAttenuation);
+                float shadowFactor = lerp(0.35 + (0.15 * _GtShadeLift), 1.0, mainLight.shadowAttenuation);
                 float cloud = GtCloudMask(pos);
                 float sunShare = lerp(_GtCloudShade, 1.0, cloud);
                 float lit = saturate(diffuseBand * shadowFactor * sunShare);
-                half3 lightColor = lerp(_ShadowTint.rgb, _HighlightTint.rgb * mainLight.color.rgb, lit);
+                half3 lightColor = lerp(GtLiftShade(_ShadowTint.rgb), _HighlightTint.rgb * mainLight.color.rgb, lit);
 
                 half shade = 1.0;
                 if (hasInfo)
@@ -201,7 +368,7 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 // 국소 광원: 그늘 쪽 면에 따뜻한 주황빛이 번진다(색온도 대비).
                 float3 warm = GtWarmLights(pos, N);
                 color += albedo * warm * (0.55 + 0.45 * shade) + warm * 0.035;
-                return half4(color, 1.0);
+                return half4(color, _FadeAlpha);
             }
             ENDHLSL
         }

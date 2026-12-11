@@ -23,10 +23,18 @@ namespace CUBE.WorldSelect
         private Transform _billboardRoot;
         private MeadowBillboardField _billboardField;
 
+        // 나무는 청크 메시에서 떼어 한 그루씩 따로 만든다(플레이어를 가리면 통째로 반투명하게 하려고).
+        private readonly Dictionary<Vector2Int, List<GameObject>> _fadeTreeObjects = new();
+        private readonly List<GameObject> _fadeTreeBuffer = new();
+        private readonly List<TreeFadeGroup> _fadeTreeGroupBuffer = new();
+        private readonly MeshBuilder _treeBuilder = new(ExtendedPaletteCount);
+        private readonly List<int> _treeColors = new();
+
         private readonly struct BillboardSpec
         {
-            public BillboardSpec(Sprite sprite, Vector3 position, float scale, bool flat, Quaternion flatRotation, bool fades, Color tint)
+            public BillboardSpec(Sprite sprite, Vector3 position, float scale, bool flat, Quaternion flatRotation, bool fades, Color tint, TreeFadeGroup tree = null)
             {
+                Tree = tree;
                 Sprite = sprite;
                 Position = position;
                 Scale = scale;
@@ -49,6 +57,9 @@ namespace CUBE.WorldSelect
             public bool Fades { get; }
 
             public Color Tint { get; }
+
+            /// <summary>이 빌보드가 속한 나무(잎 층). 없으면 null.</summary>
+            public TreeFadeGroup Tree { get; }
         }
 
         /// <summary>시안 v3 구역 안의 초원 열인가(재질·소품·빌보드·단 규칙을 쓰는 열).</summary>
@@ -190,7 +201,7 @@ namespace CUBE.WorldSelect
 
         // ── 빌보드 ──
 
-        private void AddBillboard(Sprite sprite, int u, int v, int ground, float du, float up, float dv, float scale = 1f, bool fades = false, float shade = 1f)
+        private void AddBillboard(Sprite sprite, int u, int v, int ground, float du, float up, float dv, float scale = 1f, bool fades = false, float shade = 1f, TreeFadeGroup tree = null)
         {
             _billboardBuffer.Add(new BillboardSpec(
                 sprite,
@@ -199,7 +210,8 @@ namespace CUBE.WorldSelect
                 false,
                 Quaternion.identity,
                 fades,
-                new Color(shade, shade, shade, 1f)));
+                new Color(shade, shade, shade, 1f),
+                tree));
         }
 
         // 바닥에 눕힌 부드러운 접지 그림자. diameter 는 월드 단위.
@@ -220,7 +232,13 @@ namespace CUBE.WorldSelect
         private void SyncBillboards(Vector2Int key)
         {
             DestroyBillboards(key);
-            if (_billboardBuffer.Count == 0 || _comparisonOverride == null || _comparisonOverride.BillboardMaterial == null)
+            if (_fadeTreeBuffer.Count > 0)
+            {
+                _fadeTreeObjects[key] = new List<GameObject>(_fadeTreeBuffer);
+            }
+
+            bool noBillboards = _billboardBuffer.Count == 0 || _comparisonOverride == null || _comparisonOverride.BillboardMaterial == null;
+            if (noBillboards && _fadeTreeGroupBuffer.Count == 0)
             {
                 return;
             }
@@ -230,6 +248,16 @@ namespace CUBE.WorldSelect
                 _billboardRoot = new GameObject("Billboards").transform;
                 _billboardRoot.SetParent(_root, false);
                 _billboardField = _billboardRoot.gameObject.AddComponent<MeadowBillboardField>();
+            }
+
+            foreach (TreeFadeGroup tree in _fadeTreeGroupBuffer)
+            {
+                _billboardField.RegisterTree(tree);
+            }
+
+            if (noBillboards)
+            {
+                return;
             }
 
             var objects = new List<GameObject>(_billboardBuffer.Count);
@@ -253,6 +281,7 @@ namespace CUBE.WorldSelect
                 else
                 {
                     _billboardField.Register(renderer, true, spec.Fades, spec.Tint);
+                    spec.Tree?.AddLeaf(renderer, spec.Tint);
                 }
 
                 objects.Add(go);
@@ -263,6 +292,19 @@ namespace CUBE.WorldSelect
 
         private void DestroyBillboards(Vector2Int key)
         {
+            if (_fadeTreeObjects.TryGetValue(key, out List<GameObject> trees))
+            {
+                foreach (GameObject tree in trees)
+                {
+                    if (tree != null)
+                    {
+                        UnityEngine.Object.Destroy(tree);
+                    }
+                }
+
+                _fadeTreeObjects.Remove(key);
+            }
+
             if (!_billboards.TryGetValue(key, out List<GameObject> objects))
             {
                 return;
@@ -281,6 +323,18 @@ namespace CUBE.WorldSelect
 
         private void ClearAllBillboards()
         {
+            foreach (List<GameObject> trees in _fadeTreeObjects.Values)
+            {
+                foreach (GameObject tree in trees)
+                {
+                    if (tree != null)
+                    {
+                        UnityEngine.Object.Destroy(tree);
+                    }
+                }
+            }
+
+            _fadeTreeObjects.Clear();
             foreach (List<GameObject> objects in _billboards.Values)
             {
                 foreach (GameObject go in objects)
@@ -295,6 +349,30 @@ namespace CUBE.WorldSelect
             _billboards.Clear();
         }
 
+        // 나무 전용 메시를 만들고 줄기 가림 판정 구 3개를 정한다(수관은 잎 빌보드가 등록될 때 잎마다 구를 더한다). 구 크기는 블록 단위 시험값. PROVISIONAL(확정 아님).
+        private void FinishFadeTree(MeshBuilder treeBuilder, TreeFadeGroup group, int u, int v, int ground, float trunkTop)
+        {
+            var go = new GameObject("FadeTree");
+            go.transform.SetParent(_root, false);
+            var mesh = new Mesh { name = "FadeTree", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = go.AddComponent<MeshRenderer>();
+            treeBuilder.Build(mesh, _treeColors);
+            var materials = new Material[_treeColors.Count];
+            for (int i = 0; i < _treeColors.Count; i++)
+            {
+                materials[i] = ResolveMaterial(_treeColors[i]);
+            }
+
+            renderer.sharedMaterials = materials;
+            group.SetMesh(renderer);
+            group.AddSphere(ToPosition(u + 2f, ground + 2f, v + 2f), 2.8f * BlockSize);
+            group.AddSphere(ToPosition(u + 2f, ground + 5f, v + 2f), 2.8f * BlockSize);
+            group.AddSphere(ToPosition(u + 2f, ground + trunkTop + 1.5f, v + 2f), 3.2f * BlockSize);
+            _fadeTreeBuffer.Add(go);
+            _fadeTreeGroupBuffer.Add(group);
+        }
+
         // ── 소품 ──
 
         // 나무: 3D 줄기(충돌 4x4 칸, 높이 6칸 그대로) + 어두운 수관 심 + 잎 층 빌보드 + 밑동 풀·접지 그림자.
@@ -307,8 +385,28 @@ namespace CUBE.WorldSelect
             const float Cx = 2f;
             const float Cz = 2f;
 
-            MeadowBox(builder, u, v, ground, Cx, 0.5f, Cz, new Vector3(4f, 1f, 2.6f), CompBark + 2);
-            MeadowBox(builder, u, v, ground, Cx, 0.5f, Cz, new Vector3(2.6f, 1f, 4f), CompBark + 2);
+            // 줄기·수관 심은 청크 메시가 아니라 이 나무 전용 메시에 담는다.
+            MeshBuilder chunkBuilder = builder;
+            builder = _treeBuilder;
+            builder.Clear();
+            builder.UvScale = chunkBuilder.UvScale;
+            builder.BlockUvFirst = chunkBuilder.BlockUvFirst;
+            builder.BlockUvLast = chunkBuilder.BlockUvLast;
+            builder.UseSecondUv = chunkBuilder.UseSecondUv;
+            builder.ColorOffset = chunkBuilder.ColorOffset;
+            var fadeGroup = new TreeFadeGroup();
+
+            bool shaped = UseShapedLandmarks;
+            if (shaped)
+            {
+                AddMeadowTreeBase(builder, u, v, ground, hash, mirror);
+            }
+            else
+            {
+                MeadowBox(builder, u, v, ground, Cx, 0.5f, Cz, new Vector3(4f, 1f, 2.6f), CompBark + 2);
+                MeadowBox(builder, u, v, ground, Cx, 0.5f, Cz, new Vector3(2.6f, 1f, 4f), CompBark + 2);
+            }
+
             MeadowBox(builder, u, v, ground, Cx, 3.5f, Cz, new Vector3(3.6f, 5f, 2.6f), CompBark);
             MeadowBox(builder, u, v, ground, Cx, 3.5f, Cz, new Vector3(2.6f, 5f, 3.6f), CompBark + 1);
             float trunkTop = 6f + extra;
@@ -317,6 +415,23 @@ namespace CUBE.WorldSelect
             // 수관 심: 잎 빌보드 사이로 하늘이 비치지 않게 어두운 덩어리를 깐다.
             float crownBase = trunkTop + 3f;
             int dark = kind == TreeKind.Blossom ? LeafBlossom + 2 : kind == TreeKind.Autumn ? LeafAutumn + 2 : CompLeaf + 2;
+            if (shaped)
+            {
+                AddMeadowCrown(builder, u, v, ground, crownBase, spread, mirror, dark, hash, fadeGroup);
+                FinishFadeTree(builder, fadeGroup, u, v, ground, trunkTop);
+                builder = chunkBuilder;
+                AddContactShadow(u, v, ground, Cx, Cz, 7.2f, 0.6f);
+                // 밑동 풀은 뿌리 사이 빈 각도에만 두 포기.
+                Sprite[] rootTufts = MeadowBillboardSprites.Tufts;
+                for (int i = 0; i < 2; i++)
+                {
+                    float angle = ((i * 144f) + 36f + ((hash >> 3) % 40) - 20f) * Mathf.Deg2Rad;
+                    AddBillboard(rootTufts[(hash + i) % rootTufts.Length], u, v, ground, Cx + (Mathf.Cos(angle) * 3.4f), 0f, Cz + (Mathf.Sin(angle) * 3.4f * mirror), 0.8f);
+                }
+
+                return;
+            }
+
             MeadowBox(builder, u, v, ground, Cx, crownBase + 1.5f, Cz, new Vector3(6f * spread, 3f, 6f * spread), dark);
             MeadowBox(builder, u, v, ground, Cx + (0.4f * mirror), crownBase + 4f, Cz, new Vector3(3.6f * spread, 2.4f, 3.6f * spread), dark);
 
@@ -327,28 +442,33 @@ namespace CUBE.WorldSelect
             {
                 float angle = (i / (float)count * Mathf.PI * 2f) + (hash % 7 * 0.2f);
                 float radius = 4.4f * spread;
-                AddBillboard(leaves[(hash + i) % leaves.Length], u, v, ground, Cx + (Mathf.Cos(angle) * radius), crownBase + 1.2f + ((i % 2) * 0.9f), Cz + (Mathf.Sin(angle) * radius), 1.05f, true, 0.80f);
+                AddBillboard(leaves[(hash + i) % leaves.Length], u, v, ground, Cx + (Mathf.Cos(angle) * radius), crownBase + 1.2f + ((i % 2) * 0.9f), Cz + (Mathf.Sin(angle) * radius), 1.05f, false, 0.80f, fadeGroup);
             }
 
             for (int i = 0; i < 4; i++)
             {
                 float angle = (i / 4f * Mathf.PI * 2f) + 0.7f + (hash % 5 * 0.3f);
                 float radius = 2.4f * spread;
-                AddBillboard(leaves[(hash + i + 1) % leaves.Length], u, v, ground, Cx + (Mathf.Cos(angle) * radius), crownBase + 3.6f + ((i % 2) * 0.6f), Cz + (Mathf.Sin(angle) * radius), 0.95f, true, 0.94f);
+                AddBillboard(leaves[(hash + i + 1) % leaves.Length], u, v, ground, Cx + (Mathf.Cos(angle) * radius), crownBase + 3.6f + ((i % 2) * 0.6f), Cz + (Mathf.Sin(angle) * radius), 0.95f, false, 0.94f, fadeGroup);
             }
 
-            AddBillboard(leaves[hash % leaves.Length], u, v, ground, Cx + (0.4f * mirror), crownBase + 6.2f, Cz, 0.9f, true, 1.04f);
+            AddBillboard(leaves[hash % leaves.Length], u, v, ground, Cx + (0.4f * mirror), crownBase + 6.2f, Cz, 0.9f, false, 1.04f, fadeGroup);
+
+            FinishFadeTree(builder, fadeGroup, u, v, ground, trunkTop);
+            builder = chunkBuilder;
 
             // 밑동 둘레 풀과 접지 그림자.
             AddContactShadow(u, v, ground, Cx, Cz, 5.4f, 0.65f);
             Sprite[] tufts = MeadowBillboardSprites.Tufts;
-            for (int i = 0; i < 5; i++)
+            bool places = UsePlaces(u, v, _surface.SourceColumn(u, v));
+            int baseTufts = places ? 2 : 5;
+            for (int i = 0; i < baseTufts; i++)
             {
                 float angle = (i / 5f * Mathf.PI * 2f) + (hash % 9 * 0.17f);
                 AddBillboard(tufts[(hash + i) % tufts.Length], u, v, ground, Cx + (Mathf.Cos(angle) * 2.7f), 0f, Cz + (Mathf.Sin(angle) * 2.7f), 0.9f);
             }
 
-            if ((hash >> 4) % 3 == 0)
+            if (!places && (hash >> 4) % 3 == 0)
             {
                 Sprite[] flowers = MeadowBillboardSprites.Flowers;
                 AddBillboard(flowers[(hash >> 6) % flowers.Length], u, v, ground, Cx + (3.2f * mirror), 0f, Cz - 2.4f, 0.9f);
@@ -357,7 +477,7 @@ namespace CUBE.WorldSelect
 
         private void AddGraytailDecoration(MeshBuilder builder, int u, int v, int height, Decoration kind, int hash)
         {
-            if (InMeadowClear(u, v))
+            if (InMeadowClear(u, v) || (UsePlaces(u, v, _surface.SourceColumn(u, v)) && !KeepsDecoration(u, v, kind)))
             {
                 return;
             }
@@ -439,12 +559,18 @@ namespace CUBE.WorldSelect
                 }
             }
 
+            Int3 source = _surface.SourceColumn(u, v);
+            if (UsePlaces(u, v, source))
+            {
+                AddPlaceCover(builder, u, v, source);
+                return;
+            }
+
             if (u % ClusterSpacing != 0 || v % ClusterSpacing != 0)
             {
                 return;
             }
 
-            Int3 source = _surface.SourceColumn(u, v);
             if (!UseMeadow(u, v, source) || _surface.IsInEdgeBand(u + 0.5f, v + 0.5f) || IsTrunk(u, v) || InMeadowClear(u, v))
             {
                 return;

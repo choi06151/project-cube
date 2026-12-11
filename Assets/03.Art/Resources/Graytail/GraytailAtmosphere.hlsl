@@ -12,6 +12,14 @@ float4 _GtCloudAxisU;
 float4 _GtCloudAxisV;
 // 구름 그림자 안의 햇빛 비율(0 = 완전한 그늘)
 float _GtCloudShade;
+// 그늘 들어올림(0 = 원래, 1 = 조정): 그늘의 바닥 밝기를 올려 밑동·풀·캐릭터가 그늘에서도 갈리게 한다. 전역 값이 없으면 0 이라 원래 모습이다.
+float _GtShadeLift;
+
+// 그늘 끝 색: 조금 밝고 덜 푸르게. 햇빛 쪽은 그대로라 열린 평지와의 밝기 차는 남는다.
+half3 GtLiftShade(half3 shadeTint)
+{
+    return shadeTint * lerp(half3(1.0, 1.0, 1.0), half3(1.30, 1.27, 1.16), saturate(_GtShadeLift));
+}
 // 국소 광원(월드 위치 xyz, 반경 w)과 색(rgb = 색 x 세기)
 float4 _GtLightPos[4];
 float4 _GtLightCol[4];
@@ -78,6 +86,65 @@ float GtBayer4(float2 pixel)
     int2 p = (int2)fmod(pixel, 4.0);
     const float m[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
     return (m[p.y * 4 + p.x] + 0.5) / 16.0;
+}
+
+// ── 플레이어 주변 지형 컷아웃(원형 Bayer 도트 망점) ──
+// PROVISIONAL(확정 아님): 반경·여유값은 DioramaPreviewController 가 전역으로 넣는 시험값이다.
+// xyz = 플레이어 몸통 중심(월드), w = 플레이어 키의 절반(월드)
+float4 _GtOccHeroWS;
+// xyz = 서 있는 면의 위쪽(월드 단위 벡터), w = 발 높이(위쪽 축 기준)
+float4 _GtOccUp;
+// x = 완전히 열리는 안쪽 반경(플레이어 키 배수), y = 망점이 끝나는 바깥 반경(키 배수),
+// z = 플레이어보다 이만큼(월드) 이상 카메라에 가까워야 가리는 앞 물체로 본다, w = 발 높이에서 이 안쪽의 윗면은 바닥으로 보고 뚫지 않는다
+float4 _GtOccParams;
+// x = 망점 한 칸의 월드 크기(도트 격자와 맞춘다), y = 켜짐(1) / 꺼짐(0), z = 옆면(벽)을 뚫기 시작하는 발 위 높이(월드)
+float4 _GtOccDot;
+
+float2 GtScreenPixel(float3 positionWS)
+{
+    float4 screen = ComputeScreenPos(TransformWorldToHClip(positionWS));
+    return screen.xy / screen.w * _ScreenParams.xy;
+}
+
+// 카메라와 플레이어 사이에 있는 지형·절벽·동굴 픽셀만 플레이어 주변 원형으로 도트 망점으로 비운다.
+// 발밑 바닥(윗면, 발 높이 근처)과 플레이어보다 먼 픽셀은 건드리지 않는다. cutEnabled 가 0 이면(나무 등) 건너뛴다.
+void GtOcclusionCutout(float3 positionWS, float3 normalWS, float cutEnabled)
+{
+    if (_GtOccDot.y < 0.5 || cutEnabled < 0.5)
+    {
+        return;
+    }
+
+    float fragmentDepth = -TransformWorldToView(positionWS).z;
+    float heroDepth = -TransformWorldToView(_GtOccHeroWS.xyz).z;
+    if (fragmentDepth > heroDepth - _GtOccParams.z)
+    {
+        return;
+    }
+
+    float3 up = _GtOccUp.xyz;
+    // 발 높이 아래는 플레이어를 가릴 수 없다. 윗면은 발 높이 위 한 뼘까지 바닥으로 보고, 옆면(단 벽)은 발 높이 바로 아래까지만 건드리지 않는다.
+    bool isTop = dot(normalWS, up) > 0.5;
+    float aboveFeet = dot(positionWS, up) - _GtOccUp.w;
+    if (aboveFeet < (isTop ? _GtOccParams.w : _GtOccDot.z))
+    {
+        return;
+    }
+
+    float2 heroPixel = GtScreenPixel(_GtOccHeroWS.xyz);
+    float2 pixel = GtScreenPixel(positionWS);
+    float heroHeightPx = max(1.0, length(GtScreenPixel(_GtOccHeroWS.xyz + up * _GtOccHeroWS.w) - GtScreenPixel(_GtOccHeroWS.xyz - up * _GtOccHeroWS.w)));
+    float radius = length(pixel - heroPixel) / heroHeightPx;
+    float t = smoothstep(_GtOccParams.x, _GtOccParams.y, radius);
+    if (t >= 0.999)
+    {
+        return;
+    }
+
+    float3 camRight = normalize(UNITY_MATRIX_V[0].xyz);
+    float pxPerUnit = length(GtScreenPixel(_GtOccHeroWS.xyz + camRight) - heroPixel);
+    float dotPx = max(1.0, round(pxPerUnit * _GtOccDot.x));
+    clip(t - GtBayer4(floor(pixel / dotPx)));
 }
 
 #endif
