@@ -19,11 +19,13 @@ namespace CUBE.World
         private readonly int _maxDrop;
         private readonly int _headroom;
         private readonly float _footRadius;
+        private readonly Func<int, int, int> _extraClimb;
 
         /// <param name="frame">걷는 면의 좌표계.</param>
         /// <param name="isSolidWorldCell">월드 칸이 고체인가. 월드 안의 칸만 물어본다.</param>
+        /// <param name="extraClimb">열 (u, v) 로 올라설 때 기본 오르기 높이에 더하는 블록 수(버섯 선반 발판 등). 없으면 0.</param>
         /// <param name="scale">블록이 1/scale 로 잘아진 비율. 내려가는 높이·머리 위 공간·발 반지름은 같은 실제 크기를 유지하고, 오르는 높이만 블록 하나다.</param>
-        public FaceWalker(FaceFrame frame, Func<Int3, bool> isSolidWorldCell, int maxHeight = 0, int scale = 1)
+        public FaceWalker(FaceFrame frame, Func<Int3, bool> isSolidWorldCell, int maxHeight = 0, int scale = 1, Func<int, int, int> extraClimb = null)
         {
             _frame = frame ?? throw new ArgumentNullException(nameof(frame));
             _isSolidWorldCell = isSolidWorldCell ?? throw new ArgumentNullException(nameof(isSolidWorldCell));
@@ -36,6 +38,7 @@ namespace CUBE.World
             _maxDrop = MaxDrop * scale;
             _headroom = Headroom * scale;
             _footRadius = FootRadius * scale;
+            _extraClimb = extraClimb;
         }
 
         /// <summary>
@@ -143,7 +146,8 @@ namespace CUBE.World
             if (IsOnFace(u, v))
             {
                 int standing = feet - 1;
-                for (int h = standing + MaxClimb; h >= standing - _maxDrop; h--)
+                int climb = MaxClimb + (_extraClimb != null ? _extraClimb(u, v) : 0);
+                for (int h = standing + climb; h >= standing - _maxDrop; h--)
                 {
                     if (IsSolid(u, h, v) && HasHeadroom(u, h, v))
                     {

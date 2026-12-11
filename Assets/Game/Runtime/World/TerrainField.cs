@@ -8,7 +8,7 @@ namespace CUBE.World
     /// 큐브는 속이 찬 덩어리이고, 바깥 6면에는 평지와 긴 능선·골짜기가 있으며(능선은 상자 겉 위로 솟는다), 안쪽에는 겉면까지 이어지는 동굴이 뚫려 있다.
     /// 슬롯 경계를 모르는 하나의 연속 함수라서 최초 배치에서는 슬롯 이음매에 인공 단차가 없다.
     /// </summary>
-    public sealed class TerrainField
+    public sealed partial class TerrainField
     {
         /// <summary>상자 겉의 여백(칸). 지면이 이보다 바깥(얕은 쪽)이면 산이다.</summary>
         // PROVISIONAL(확정 아님): 시험용 임시값이다.
@@ -358,9 +358,9 @@ namespace CUBE.World
             double localV = (Coordinate(point, vAxis) % SlotSize) / (double)SlotSize;
 
             // 시드와 슬롯별로 호수 중심·크기·타원 비율을 다르게 정한다.
-            double offsetU = (Lattice(SaltLakeCenter, slotId, face, 0) / (double)NoiseMax - 0.5) * 0.24;
-            double offsetV = (Lattice(SaltLakeCenter, slotId, face, 1) / (double)NoiseMax - 0.5) * 0.24;
-            double baseRadius = 0.25 + ((Lattice(SaltLakeCenter, slotId, face, 2) / (double)NoiseMax) * 0.09);
+            double offsetU = (Lattice(SaltLakeCenter, slotId, face, 0) / (double)NoiseMax - 0.5) * 0.14;
+            double offsetV = (Lattice(SaltLakeCenter, slotId, face, 1) / (double)NoiseMax - 0.5) * 0.14;
+            double baseRadius = 0.45 + ((Lattice(SaltLakeCenter, slotId, face, 2) / (double)NoiseMax) * 0.05);
             double aspect = 0.78 + ((Lattice(SaltLakeCenter, slotId, face, 3) / (double)NoiseMax) * 0.44);
 
             double du = (localU - (0.5 + offsetU)) / (baseRadius * aspect);
@@ -376,9 +376,9 @@ namespace CUBE.World
 
             // 슬롯 가장자리(외곽 10%)에서는 수면이 경계를 끊지 않도록 안전하게 바깥으로 밀어낸다.
             double edgeDist = Math.Min(Math.Min(localU, 1.0 - localU), Math.Min(localV, 1.0 - localV));
-            if (edgeDist < 0.12)
+            if (edgeDist < 0.07)
             {
-                radial += (0.12 - edgeDist) * 10.0;
+                radial += (0.07 - edgeDist) * 10.0;
             }
 
             return radial;
@@ -558,7 +558,8 @@ namespace CUBE.World
                     }
 
                     double gentleRidge = ridgeRise * 0.06;
-                    return mound + gentleRidge;
+                    // 수레길 띠는 둔덕을 눌러 평평하게 다진다. PROVISIONAL.
+                    return (mound * (1.0 - CartPathWeight(point))) + gentleRidge;
                 }
 
                 case BiomeKind.Lake:
@@ -614,7 +615,7 @@ namespace CUBE.World
                     double frac = (raw / step) - level;
                     double edge = Math.Max(0.0, Math.Min(1.0, (frac - 0.72) / 0.28));
                     double shelf = (level + edge) * step;
-                    return shelf + ((slotSeedB - 0.5) * 1.5);
+                    return shelf + ((slotSeedB - 0.5) * 1.5) - IceGapElevationDrop(point, slotId, face);
                 }
 
                 case BiomeKind.Volcano:
@@ -624,7 +625,7 @@ namespace CUBE.World
                     double rough = (ridgeRise * 0.95 * intensity) - (valleyDrop * 1.05 * intensity)
                         + (hill * 1.1)
                         + (Signed(SaltRugged, _cragPeriod, point) * _featureScale * CragPercent / 100.0 * intensity);
-                    return Terrace(rough, point);
+                    return Terrace(rough, point) - (LavaGrooveWeight(point) * LavaGrooveDrop);
                 }
 
                 case BiomeKind.Desert:
@@ -640,7 +641,7 @@ namespace CUBE.World
                     // 긴 바람받이 면(0..0.72)과 짧은 미끄럼면(0.72..1.0)
                     double dune = frac < 0.72 ? frac / 0.72 : (1.0 - frac) / 0.28;
                     double height = (dune - 0.45) * (4.8 + (slotSeedB * 2.8));
-                    return height + (ridgeRise * 0.20) - (valleyDrop * 0.15);
+                    return height + (ridgeRise * 0.20) - (valleyDrop * 0.15) + (DesertMesaWeight(point) * MesaRise);
                 }
 
                 case BiomeKind.Crystal:

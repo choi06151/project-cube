@@ -25,7 +25,25 @@ namespace CUBE.Combat
 
         public CombatVector Position { get; private set; }
 
-        public CombatVector Direction { get; }
+        public CombatVector Direction { get; private set; }
+
+        /// <summary>마지막 <see cref="Tick"/> 이 시작된 자리(엄폐물 판정에 쓴다).</summary>
+        public CombatVector SweepFrom => _sweepFrom;
+
+        /// <summary>마지막 <see cref="Tick"/> 에 실제로 움직였는가.</summary>
+        public bool HasSweep => _hasSweep;
+
+        /// <summary>엄폐물 등에 막혀 사라진다.</summary>
+        public void Stop()
+        {
+            _stopped = true;
+        }
+
+        /// <summary>거울면에 튕겨 방향이 바뀐다. 남은 사거리는 그대로다.</summary>
+        public void Reflect(CombatVector newDirection)
+        {
+            Direction = newDirection.Normalized;
+        }
 
         /// <summary>맞혔거나, 쳐내졌거나, 사거리를 다 갔다.</summary>
         public bool Expired => _stopped || _travelled >= _distance;

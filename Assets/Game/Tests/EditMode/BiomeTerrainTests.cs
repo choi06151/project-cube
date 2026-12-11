@@ -138,7 +138,7 @@ namespace CUBE.Tests.EditMode
                     int largestPool = LargestComponent(waterMask, grid);
                     double contiguousRatio = waterCount > 0 ? largestPool / (double)waterCount : 0.0;
 
-                    Assert.That(waterShare, Is.InRange(0.08, 0.55), $"시드 {seed} 슬롯 {slotId}: 호수 수면 비율");
+                    Assert.That(waterShare, Is.InRange(0.50, 0.85), $"시드 {seed} 슬롯 {slotId}: 호수 수면 비율(2026-12-11 명세: 슬롯 절반 이상, 이전 상한 0.55 폐기)");
                     Assert.That(contiguousRatio, Is.GreaterThanOrEqualTo(0.85), $"시드 {seed} 슬롯 {slotId}: 호수 수면이 하나로 이어지지 않았다");
                     Assert.That(shoreCount, Is.GreaterThanOrEqualTo(12), $"시드 {seed} 슬롯 {slotId}: 물가(기슭)가 부족하다");
 

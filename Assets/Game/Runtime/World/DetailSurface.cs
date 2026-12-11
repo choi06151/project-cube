@@ -292,6 +292,18 @@ namespace CUBE.World
             return SlotCellMapper.WorldCellToSourceCell(_placement, world, _terrain.SlotSize);
         }
 
+        /// <summary>열 (u, v) 의 지표 특수 구역(발밑 기믹이 읽는 값).</summary>
+        public SurfaceZone ZoneAt(int u, int v)
+        {
+            return _terrain.ZoneAt(SourceColumn(u, v));
+        }
+
+        /// <summary>열 (u, v) 가 초원 키 큰 풀 군락 패치 안인가.</summary>
+        public bool IsTallGrassAt(int u, int v)
+        {
+            return _terrain.IsTallGrassAt(SourceColumn(u, v));
+        }
+
         /// <summary>열 (u, v) 의 호수 수심(0 = 마른 땅, 1~2 = 얕은 물가, 3+ = 깊은 수면).</summary>
         public int WaterDepthAt(int u, int v)
         {
