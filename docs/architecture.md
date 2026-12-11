@@ -25,6 +25,7 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `GameRun` | 탐험 시작 뒤 시드 초기화 잠금 |
 | `FaceFrame`, `FaceWalker`, `DetailSurface` | 한 바깥면을 바닥으로 보는 좌표계, 걷기 판정, 확대 화면 지형(열 단위 지연 캐시) |
 | `BiomeKind`, `BiomeMap`, `WeatherKind`, `WeatherMap`, `RunPhase`, `CoreEntrancePlan`, `SignatureBuildingPlan`, `CaveRoomThemePlan` | 군계 배정(후보 9종 중 6종을 면 슬롯 54개에 배정, 슬롯 고유), 월드 고정 날씨 4종, 런 단계, 지하 코어 입구·시그니처 건물 9종·지하 던전 6종 테마 계획 |
+| `MeadowPlaces`, `MeadowBlend`, `MeadowPlace`, `MeadowCover`, `DetailScatter.Meadow` | 초원을 빈터·나무 그늘·턱 아래로 나누는 비중과 장소별 작은 식생. 나무 거리와 **보이는 지면 높이**(`DetailSurface.GroundElevationAt`)만 읽는다. 열 높이(`HeightAt`)는 화면의 턱 위치와 몇 칸 어긋나므로 쓰지 않는다 |
 | `Player/*` | 플레이어 동작 상태 계산 |
 | `Combat/Weapon*`, `PlayerProjectile`, `EnemyStatus`, `PlayerStats`, `ItemEffectEngine`, `MinibossBrain`, `CoreBossEncounter`, `BossHazardShape` | 주무기 도감 27종, 투척·도탄·관통·회수, 적 상태이상, 스탯 4종·누적 아이템 효과 10종, 9군계 중간보스, 최종 코어 보스 9군계 판 합성('여섯잎 심장') |
 | `Loot/ThreeBiomeCatalogData`, `WeaponSpawnPlanner`, `ChestPlanner` | 9군계 180종 + 공용 100종(280종) 카탈로그, 군계별 상자·주무기 배치 계획 |
@@ -44,6 +45,11 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `CubeTerrainRenderer`, `BiomePalette` | `TerrainField`·`BiomeMap` 을 작은 큐브별 메시로 그리되 칸마다 `TerrainField.BiomeAt`(그 칸의 노출 면 슬롯 군계)로 색칠 |
 | `WeatherView` | 큐브 기반 4종 날씨 연출(비·바람 폭풍·번개 폭풍) 및 노출·낙뢰 이벤트 |
 | `SlotExplorer`, `DetailWorld`, `MinimapView` | 확대 화면의 캐릭터 이동·카메라 중심, 3군계 복셀 메시·굴, 미니맵 군계색 및 `군계 · 날씨` 표기 |
+| `DetailWorld.MeadowPlaces` | 초원 장소 비중을 블록 꼭짓점(uv2)으로 셰이더 `VoxelDioramaGraytail` 에 넘기고 장소별 풀·돌을 세운다. 시안 v3 의 초원 군계 열에만 적용 |
+| `DetailWorld.MeadowLedges` | 초원 턱 벽·디딤면에 잔디·흙·돌 구간(uv3, 계산은 Runtime `MeadowLedges`). 높이·충돌 불변 |
+| `MeadowBillboardField`(돌풍), 03.Art `LanternMoths`·`MeadowV3Rig`(그늘 조명 `_GtShadeLift`) | 시안 v3 환경 연출: 풀 무리 돌풍 흔들림, 켜진 랜턴 날벌레, 그늘 가독성 조명. 날씨 효과(`WeatherView`)와 별개 |
+| `DetailWorld.Landmarks` | 대표 환경 모델: 초원 나무 밑동·뿌리·수관 덩어리(시안 v3 나무 경로, `TreeFadeGroup` 그대로), 화산 현무암 기둥(`ObsidianPillar`). 충돌은 기존 줄기 상자 |
+| `TreeFadeGroup`, `TreeFadeMaterials`, `MeadowBillboardField` | 시안 v3 나무 한 그루(전용 메시 + 잎 빌보드)를 플레이어를 가릴 때 통째로 반투명화(깊이 선기록 + 알파 블렌딩 복제). 03.Art 의 `HeroDepthOcclusion` 이 플레이어 위치를 `MeadowBillboardField.HeroChest` 로 넘기고, 같은 클래스가 플레이어 스프라이트를 메인 패스(깊이 기록, 알파 0 표식)로 그리게 하며 지형 셰이더의 원형 Bayer 컷아웃 전역 값(`_GtOcc*`)을 넣는다 |
 
 ## 전투 (CUBE.Combat 계산 + CUBE.CombatView 화면)
 | 위치 | 하는 일 |
