@@ -24,6 +24,10 @@ namespace CUBE.Integrated
         private const float PlayerRadius = 0.35f;
         private const int PlayerId = 1;
         private const float PlayerFlashSeconds = 0.25f;
+
+        // 맞은 순간 이만큼은 하얗게, 나머지는 붉게 보인다.
+        private const float PlayerWhiteSeconds = 0.07f;
+        private static readonly Color PlayerHurtTint = new(1f, 0.12f, 0.1f, 0.25f);
         private const float WindCurveStrength = 2.5f;
 
         /// <summary>공격 동작에서 실제로 타격이 일어나는 프레임.</summary>
@@ -33,9 +37,12 @@ namespace CUBE.Integrated
         private readonly CombatSpriteSet _sprites;
         private readonly ICombatSurroundings _surroundings;
         private readonly MeleeStrike _strike = new();
+        private readonly HitFeel _feel = new();
         private readonly List<ProjectileView> _enemyShots = new();
         private readonly List<ProjectileView> _knockedShots = new();
         private readonly List<PlayerProjectileView> _playerShots = new();
+
+        private static readonly int HeroFlashId = Shader.PropertyToID("_CubeHeroFlash");
 
         private float _playerFlash;
         private int _swing;
@@ -88,6 +95,7 @@ namespace CUBE.Integrated
             _strike.Update(false, 0, StrikeFrame);
             _swing = 0;
             _playerFlash = 0f;
+            _feel.Clear();
             ResetMessages();
             if (WeaponView != null)
             {
@@ -150,6 +158,28 @@ namespace CUBE.Integrated
         {
             TickMessages(deltaTime);
             _playerFlash = Mathf.Max(0f, _playerFlash - deltaTime);
+        }
+
+        /// <summary>때리거나 맞은 순간에는 전투 시간을 잠깐 멈춘다. 이번 프레임 전투에 흘려보낼 시간을 돌려준다.</summary>
+        public float AdvanceFeel(float deltaTime) => _feel.Advance(deltaTime);
+
+        /// <summary>카메라 자리를 정한 뒤에 불러 흔들림을 더한다. 카메라는 매 프레임 새로 놓이므로 되돌릴 필요가 없다.</summary>
+        public void ShakeCamera(Camera camera)
+        {
+            if (_feel.Shake == 0f || Player == null)
+            {
+                return;
+            }
+
+            Transform view = camera.transform;
+            var world = new Vector3(_feel.ShakeDirection.X, 0f, _feel.ShakeDirection.Z);
+            var screen = new Vector2(Vector3.Dot(world, view.right), Vector3.Dot(world, view.up));
+            screen = screen.sqrMagnitude > 0.0001f ? screen.normalized : Vector2.right;
+            float distance = Vector3.Dot(Player.Position - view.position, view.forward);
+            float halfHeight = camera.orthographic
+                ? camera.orthographicSize
+                : distance * Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            view.position += ((view.right * screen.x) + (view.up * screen.y)) * (_feel.Shake * halfHeight);
         }
 
         /// <summary>마우스 조준과, 이동으로 충전되는 아이템 효과를 반영한다.</summary>
@@ -286,7 +316,7 @@ namespace CUBE.Integrated
 
                 if (!PlayerHealth.IsDead && shot.Projectile.TryHit(playerPosition, PlayerRadius))
                 {
-                    DamageFromAttacker(1, -1, default, "적 탄");
+                    DamageFromAttacker(1, -1, default, "적 탄", shot.Projectile.Direction);
                 }
 
                 if (shot.Projectile.Expired)
@@ -325,7 +355,8 @@ namespace CUBE.Integrated
 
                 if (!PlayerHealth.IsDead && enemy.Brain.TryHit(PlayerId, playerPosition, PlayerRadius))
                 {
-                    DamageFromAttacker(1, entry.CombatId, enemy.Brain.Position - playerPosition, entry.Label);
+                    CombatVector toAttacker = enemy.Brain.Position - playerPosition;
+                    DamageFromAttacker(1, entry.CombatId, toAttacker, entry.Label, toAttacker * -1f);
                 }
 
                 enemy.Present(deltaTime);
@@ -336,10 +367,16 @@ namespace CUBE.Integrated
         public void PresentPlayer(Camera camera, bool isWet)
         {
             Player.SetStatusIndicators(Effects.ShieldLayers > 0, isWet);
+            Color flash = PlayerHealth.IsDead || _playerFlash <= 0f ? Color.clear
+                : _playerFlash > PlayerFlashSeconds - PlayerWhiteSeconds ? HitFlashMaterial.White
+                : PlayerHurtTint;
             Player.Body.color = PlayerHealth.IsDead ? Color.gray
-                : _playerFlash > 0f ? new Color(1f, 0.35f, 0.35f)
                 : Player.GroundEffect.BurnPerSecond > 0f ? new Color(1f, 0.55f + (0.15f * Mathf.Sin(Time.time * 18f)), 0.4f)
                 : Color.white;
+
+            // 색 곱하기로는 하얗게 못 만들고 붉은색도 어두워져서 물들일 색을 따로 넘긴다. 전역 값은 재질과 달리 자동 변환되지 않아 선형으로 바꿔 준다.
+            Shader.SetGlobalVector(HeroFlashId, flash.linear);
+            WeaponView.SetFlash(flash);
             WeaponView.Render(Player.Motion, Player.Body, camera, HeldWeapon());
             _zoneView.Render(_arts.Zones, camera);
         }
@@ -347,7 +384,8 @@ namespace CUBE.Integrated
         // ── 피해·회복 ──
 
         /// <summary>적 공격: 보호막·반격 효과를 거친 뒤 남은 피해를 준다. <paramref name="attackerId"/> 는 모르면 -1.</summary>
-        public void DamageFromAttacker(int amount, int attackerId, CombatVector toAttacker, string source)
+        /// <param name="push">맞아서 밀려날 방향. 모르면 생략하며, 그때는 움찔하기만 한다.</param>
+        public void DamageFromAttacker(int amount, int attackerId, CombatVector toAttacker, string source, CombatVector push = default)
         {
             int shieldBefore = Effects.ShieldLayers;
             DamageMitigationResult mitigation = Effects.BeforePlayerDamaged(amount, attackerId, toAttacker);
@@ -372,7 +410,13 @@ namespace CUBE.Integrated
                 LogItem("021", $"{source}에게 피격", "공격자 쪽으로 파편 1발");
             }
 
+            int healthBefore = PlayerHealth.Current;
             DamageDirect(mitigation.FinalDamage, source);
+            if (PlayerHealth.Current < healthBefore)
+            {
+                _feel.Trigger(PlayerHealth.IsDead ? HitFeelKind.Death : HitFeelKind.Hurt, push);
+                Player.Flinch(push);
+            }
         }
 
         /// <summary>효과를 거치지 않는 피해(낙하·화상·낙뢰).</summary>
@@ -385,6 +429,7 @@ namespace CUBE.Integrated
             }
 
             _playerFlash = PlayerFlashSeconds;
+            _feel.Trigger(HitFeelKind.Scratch, default);
             LogPlayerDamage(source, before);
             if (PlayerHealth.IsDead)
             {
@@ -552,6 +597,11 @@ namespace CUBE.Integrated
                     }
 
                     _arts.ShotHit(projectile, new WeaponTarget(entry.CombatId, entry.Actor.Brain, entry.Actor.BodyRadius));
+                    if (!projectile.IsShard)
+                    {
+                        _feel.Trigger(IsAlive(entry) ? HitFeelKind.Shot : HitFeelKind.Kill, projectile.Direction);
+                    }
+
                     LogProjectileItems(projectile, entry);
                     if (!projectile.Alive)
                     {

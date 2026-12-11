@@ -187,6 +187,7 @@ namespace CUBE.Workshop
             }
 
             _session.TickTimers(deltaTime);
+            deltaTime = _session.AdvanceFeel(deltaTime);
             _session.ApplyInput(input, aim, WindStorm, deltaTime);
             _session.Player.TickFlatArena(input, deltaTime, _camera, ClampToArena, SlotScale.BlockSize);
             _session.ApplyFall(_session.Player.TakeFallDamage());
@@ -208,8 +209,9 @@ namespace CUBE.Workshop
             _session.PresentPlayer(_camera, isWet: false);
 
             float orbit = playKeys == null ? 0f : (playKeys.qKey.isPressed ? 1f : 0f) - (playKeys.eKey.isPressed ? 1f : 0f);
-            _cameraRig.AdvanceDetail(deltaTime, orbit, _cameraTarget);
+            _cameraRig.AdvanceDetail(Time.deltaTime, orbit, _cameraTarget);
             _cameraRig.ShowDetail(1f, _cameraTarget);
+            _session.ShakeCamera(_camera);
             _look.Tick(_camera, position);
         }
 

@@ -37,6 +37,7 @@
 - 2026-12-11 §67: **바닥 주무기를 화면을 향해 세우고 발밑 그림자 추가 + 큐브 옆면 줍기 수정.** Unity `-Batch` PASS 종료 0 total=628 passed=628 failed=0 (`production/evidence/20261211-221548-weapon-pickup-upright/results.xml`). 캡처 `production/evidence/20261211-weapon-pickup-upright/`. 보기 좋은지는 디렉터 확인 대기. 상세는 §67.
 - 2026-12-11 §68: **플레이어 색감 맞추기(후보, 디렉터 확인 대기).** 플레이어에도 화면 색 보정 적용, 무기·손의 조명 이중 적용 제거, 두건 탐험가 시트 16색 조정. Unity `-Batch` PASS 종료 0 628/628 (`production/evidence/20261211-224302-player-color/results.xml`). 비교 `production/evidence/20261211-player-color/compare-a-b-c.png`. 상세는 §68.
 - 2026-12-11 §69: **플레이어 조작감 개편 1단계(디렉터 A안: 공격 중 40% 속도로 이동).** 가감속·입력 예약·내딛기·후딜 끊기·공격 속도 연결, 몸통 피격색·조명 누락 수정. Unity `-Batch` PASS 종료 0 total=642 passed=642 failed=0 (`production/evidence/20261211-233423-player-feel2/results.xml`). 손맛 확인 대기. 상세는 §69.
+- 2026-12-12 §70: **타격·피격 게임필(조작감 개편 2단계).** 순간 멈춤, 화면 흔들림, 플레이어 움찔·밀림, 흰색→붉은색 번쩍임. Unity `-Batch` PASS 종료 0 total=654 passed=654 failed=0 (`production/evidence/20261212-000127-hit-feel/results.xml`). 손맛 확인 대기. 상세는 §70.
 - 승인된 비용은 없음. 게임 기준은 `docs/PRD-prototype.md`, 작업 규칙은 `AGENTS.md`를 따른다.
 - 인계 시 이 요약을 갱신하고 기능별 증거는 아래 이력에 남긴다.
 
@@ -1218,3 +1219,22 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - Notion: https://app.notion.com/p/433e0826c84c81e198e0f5d31b61f1ad (비공개 초안)
 - 디렉터 요청으로 커밋·`main` 병합, 푸시 안 함.
 - **다음 명령**: 디렉터가 `CUBE/Open Combat Workshop` 에서 손맛 확인 → 수치 조정 → 2단계(타격 순간 멈춤·약한 화면 흔들림·피격 움찔).
+
+## 70. 타격·피격 게임필 — 조작감 개편 2단계 (2026-12-12, 계산 TDD + 시각 확인)
+
+디렉터 요청: 피격 게임필 추가. 때릴 때와 맞을 때를 함께 다뤘다. 피해·판정·무적 시간 같은 규칙은 바꾸지 않았다.
+
+- **한 일**
+  1. `HitFeel`·`HitFeelKind`(새 파일, 순수 로직): 순간 멈춤과 화면 흔들림. 겹치면 더하지 않고 더 무거운 쪽만 남긴다. 멈춤 뒤 0.1초는 더 무거운 순간만 다시 멈춘다. 화상·낙하는 멈추지 않고 약하게 흔들리기만 한다.
+  2. 멈춤은 `Time.timeScale` 이 아니라 전투에 넘기는 시간만 줄인다(`CombatSession.AdvanceFeel`). 멈춘 동안 누른 공격·대시는 사라지지 않는다.
+  3. 흔들림은 카메라 자리가 정해진 뒤 더한다(`CombatSession.ShakeCamera`, 탐험은 `ISlotDetailExtension.CameraPlaced`).
+  4. 플레이어가 맞으면 반대쪽으로 0.45 밀리고 찌그러졌다 돌아온다(`DetailPlayer.Flinch`, 적과 같은 `HitReaction`). 조작·공격은 끊기지 않는다.
+  5. 맞은 순간 흰색, 이어서 붉은색으로 번쩍인다. 플레이어 몸·손·무기(`_CubeHeroFlash`, `HitFlashMaterial`)와 군계 적(`BiomeEnemyAppearance`, 흰색만 새로 추가).
+- **검증**: RED `production/evidence/20261211-234928-logic-hit-feel-red`(654 중 5 FAIL) → GREEN `20261211-235100-logic-hit-feel-green`(654/654). `verify.ps1 -Batch -Label hit-feel` 종료 0, 654/654. `check-view-compile` PASS. 새로 켠 에디터에서 작업장·탐험 플레이 중 콘솔 오류 0, 경고는 이전부터 있던 `Graytail_HeroSprite` SRP Batcher뿐이다.
+- **시각·플레이 증거** (`production/evidence/20261211-hit-feel/`, 열어서 확인): `sheet.png`(위 가운데·오른쪽: 들소 번쩍임 / 아래 왼쪽·가운데: 플레이어 흰색·붉은색), `hits.csv`(작업장 전투 프레임 기록), `explore-hurt.png`·`explore.txt`(탐험: 밀림 0.45, 카메라 흔들림).
+- **PROVISIONAL(확정 아님)**: 멈춤 근접 0.045·투척 0.025·처치 0.075·피격 0.08·쓰러짐 0.16초, 흔들림 크기(화면 반높이의 0.4~2.8%)와 길이, 밀림 0.45, 찌그러짐 0.16, 흰색 0.06~0.07초, 번쩍임 세기 0.25~0.3.
+- **미검증**: 사람이 직접 느낀 손맛, 절벽 가장자리에서 맞아 밀리는 경우(떨어질 수 있음), 큐브 옆면(밀림 방향이 XZ 평면 기준), 보스전, 투척 적중, 쓰러지는 순간. 재검증: 두 장면을 Play.
+- **남은 것**: 보스는 하얗게 번쩍이지 않고, 던진 무기로 보스를 맞혔을 때는 멈춤이 없다.
+- Notion: https://app.notion.com/p/433e0826c84c811eacdae9064896abaa (비공개 초안)
+- 디렉터 요청으로 커밋·`main` 병합, 푸시 안 함. 절벽 끝에서 맞아 떨어지게 둘지는 디렉터 결정 대기(현재는 떨어질 수 있음).
+- **다음 명령**: 디렉터가 `CUBE/Open Combat Workshop` 에서 손맛 확인 → 세기 조정 → 3단계(발먼지, 출발·정지 눌림, 뒤로 걷기 재생).

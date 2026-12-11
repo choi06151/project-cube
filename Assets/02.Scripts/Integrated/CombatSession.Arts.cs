@@ -61,6 +61,7 @@ namespace CUBE.Integrated
             Enemies.NotifyDamaged(entry);
             if (melee)
             {
+                _feel.Trigger(brain.Health.IsDead ? HitFeelKind.Kill : HitFeelKind.Melee, brain.Position - from);
                 ApplyMeleeItems(entry, bonus, from);
             }
 
@@ -75,7 +76,13 @@ namespace CUBE.Integrated
             }
 
             var worldOrigin = new Vector3(origin.X, Player.Position.y, origin.Z);
-            return _surroundings.TryStrikeMelee(worldOrigin, origin, facing, range, damage);
+            if (!_surroundings.TryStrikeMelee(worldOrigin, origin, facing, range, damage))
+            {
+                return false;
+            }
+
+            _feel.Trigger(HitFeelKind.Melee, facing);
+            return true;
         }
 
         void IWeaponField.Wear(Weapon weapon)

@@ -18,11 +18,17 @@ namespace CUBE.CombatView
         private const float ArrowStart = 0.65f;
         private const float DiagonalScale = 0.70710677f;
 
+        // 맞은 순간 이만큼은 하얗게, 나머지 피격 표시 시간은 붉게 보인다.
+        private const float WhiteSeconds = 0.06f;
+
+        private static Material _flashMaterial;
+
         private Texture2D _sheet;
         private Texture2D _shadowTexture;
         private Texture2D _arrowHeadTexture;
         private Texture2D _arrowShaftTexture;
         private Sprite[] _sprites;
+        private Material _bodyMaterial;
         private SpriteRenderer _body;
         private SpriteRenderer _shadow;
         private SpriteRenderer _arrowHead;
@@ -76,7 +82,9 @@ namespace CUBE.CombatView
             _body.enabled = !dead;
             _body.sprite = _sprites[column];
             _body.flipX = !_faceRight;
-            _body.color = brain.HitFlashRemaining > 0f ? new Color(1f, 0.55f, 0.55f, 1f) : Color.white;
+            bool white = !dead && brain.HitFlashRemaining > brain.Stats.HitFlashSeconds - WhiteSeconds;
+            _body.color = brain.HitFlashRemaining > 0f && !white ? new Color(1f, 0.55f, 0.55f, 1f) : Color.white;
+            ShowWhite(white);
             _body.sortingOrder = GroundSorting.Order(ground, _camera);
             Quaternion view = _camera.transform.rotation;
             Vector3 viewOffset = view * (Vector3.back * DepthLift);
@@ -120,6 +128,16 @@ namespace CUBE.CombatView
             _shadow.transform.position = ground + Vector3.up * 0.01f;
             _shadow.transform.localScale = Vector3.one * Mathf.Lerp(1.15f, 0.8f, brain.Height) * squashWide;
             RenderArrow(brain, ground);
+        }
+
+        private void ShowWhite(bool white)
+        {
+            if (_flashMaterial == null)
+            {
+                _flashMaterial = HitFlashMaterial.Create();
+            }
+
+            _body.sharedMaterial = white && _flashMaterial != null ? _flashMaterial : _bodyMaterial;
         }
 
         private static void MirrorRows(Color[] pixels, int width, int rows)
@@ -211,6 +229,7 @@ namespace CUBE.CombatView
             }
 
             _body = Child("Body", null, 0);
+            _bodyMaterial = _body.sharedMaterial;
             _shadow = Child("Shadow", Whole(_shadowTexture, new Vector2(0.5f, 0.5f)), GroundSorting.GroundLayer);
             _shadow.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             _arrowShaft = Child("ArrowShaft", Whole(_arrowShaftTexture, new Vector2(0.5f, 0f)), GroundSorting.GroundLayer + 1);

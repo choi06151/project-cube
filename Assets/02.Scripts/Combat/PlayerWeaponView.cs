@@ -65,6 +65,11 @@ namespace CUBE.CombatView
 
         private bool _built;
         private Weapon _shown;
+        private Material _plainMaterial;
+        private Material _flashMaterial;
+
+        // 몸이 찌그러질 때 손과 무기가 몸에서 떨어지지 않게 같은 배율로 옮긴다.
+        private Vector3 _bodyScale = Vector3.one;
         private SpriteRenderer _weapon;
         private SpriteRenderer _hand;
         private SpriteRenderer _arc;
@@ -125,6 +130,24 @@ namespace CUBE.CombatView
             {
                 piece.enabled = true;
             }
+        }
+
+        /// <summary>맞은 순간 무기와 손을 몸과 같은 색으로 물들인다. 알파가 0 이면 평소대로 그린다.</summary>
+        public void SetFlash(Color color)
+        {
+            if (!_built)
+            {
+                Build();
+            }
+
+            bool on = color.a > 0f && _flashMaterial != null;
+            if (on)
+            {
+                HitFlashMaterial.SetColor(_flashMaterial, color);
+            }
+
+            _weapon.sharedMaterial = on ? _flashMaterial : _plainMaterial;
+            _hand.sharedMaterial = on ? _flashMaterial : _plainMaterial;
         }
 
         /// <summary>튀는 조각을 지운다.</summary>
@@ -193,6 +216,7 @@ namespace CUBE.CombatView
             }
 
             Quaternion view = camera.transform.rotation;
+            _bodyScale = body.transform.localScale;
 
             _weapon.sprite = RotatedWeaponSprites.Get(held, angle, mirrored);
             _weapon.color = body.color;
@@ -212,6 +236,11 @@ namespace CUBE.CombatView
                     World(body.transform.position, view, new Vector2(28f, behind ? 36f - BehindLift : 36f), behind ? BehindClearance : GroundClearance),
                     view * Quaternion.Euler(0f, 0f, ArcRotation[facing]));
             }
+        }
+
+        private void OnDestroy()
+        {
+            Destroy(_flashMaterial);
         }
 
         private void FlyPieces(SpriteRenderer body, Quaternion view)
@@ -247,8 +276,8 @@ namespace CUBE.CombatView
         {
             const int Size = PlayerSheet.FrameSize;
             return feet + view * new Vector3(
-                (pixel.x - Size * 0.5f) / PixelsPerUnit * transform.lossyScale.x,
-                (Size - FeetPivotPixels - pixel.y) / PixelsPerUnit * transform.lossyScale.x,
+                (pixel.x - Size * 0.5f) / PixelsPerUnit * transform.lossyScale.x * _bodyScale.x,
+                (Size - FeetPivotPixels - pixel.y) / PixelsPerUnit * transform.lossyScale.x * _bodyScale.y,
                 -clearance);
         }
 
@@ -289,6 +318,8 @@ namespace CUBE.CombatView
 
             _weapon = Child("Weapon");
             _hand = Child("WeaponHand");
+            _plainMaterial = _weapon.sharedMaterial;
+            _flashMaterial = HitFlashMaterial.Create();
             _arc = Child("SwingArc");
             _arc.sprite = Sprite.Create(
                 _arcTexture, new Rect(0f, 0f, _arcTexture.width, _arcTexture.height), new Vector2(0.5f, 0.5f),

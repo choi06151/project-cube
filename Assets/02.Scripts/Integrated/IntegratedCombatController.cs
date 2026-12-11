@@ -195,6 +195,7 @@ namespace CUBE.Integrated
             }
 
             _combat.TickTimers(deltaTime);
+            deltaTime = _combat.AdvanceFeel(deltaTime);
             Vector3 surfaceNormal = _coreArena.IsInBossArena ? Vector3.up : explorer.SurfaceNormal;
             PlayerInput input = CombatInput.Read(keyboard, Mouse.current, _combat.Player.Position, surfaceNormal, camera, out Vector3 worldAim);
             bool isWind = !_coreArena.IsInBossArena && explorer.StandingWeather == WeatherKind.WindStorm && !explorer.IsUnderRoof;
@@ -203,6 +204,7 @@ namespace CUBE.Integrated
             if (_coreArena.IsInBossArena)
             {
                 TickCoreBossMode(input, camera, deltaTime);
+                _combat.ShakeCamera(camera);
             }
             else
             {
@@ -211,6 +213,8 @@ namespace CUBE.Integrated
 
             _combat.PresentPlayer(camera, _playerWetRemaining > 0f);
         }
+
+        public void CameraPlaced(Camera camera) => _combat?.ShakeCamera(camera);
 
         public void ExitSlot()
         {

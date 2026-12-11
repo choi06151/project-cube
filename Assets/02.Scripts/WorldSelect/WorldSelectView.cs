@@ -11,6 +11,9 @@ namespace CUBE.WorldSelect
 
         void TickSlot(SlotExplorer explorer, Camera camera, float deltaTime);
 
+        /// <summary>이번 프레임 카메라 자리가 정해진 뒤 부른다. 흔들림처럼 그 위에 얹는 움직임을 여기서 더한다.</summary>
+        void CameraPlaced(Camera camera);
+
         void ExitSlot();
 
         /// <summary>탐험자가 둥근 모서리를 넘어 활성 면을 바꾼다.</summary>
@@ -430,6 +433,7 @@ namespace CUBE.WorldSelect
 
                 _cameraRig.AdvanceDetail(Time.deltaTime, orbit, _explorer);
                 _cameraRig.ShowDetail(_arrival, _explorer);
+                _detailExtension?.CameraPlaced(_cameraRig.Camera);
                 return;
             }
 
