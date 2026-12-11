@@ -325,6 +325,84 @@ namespace CUBE.WorldSelect
         /// <summary>현재 서 있는 월드 좌표의 고정 날씨.</summary>
         public WeatherKind StandingWeather => _weather != null ? _weather.AtWorldCell(StandingWorldGridCell) : WeatherKind.Clear;
 
+        /// <summary>지금 발밑 열의 지표 구역(수레길·용암 홈·빙판 등).</summary>
+        public SurfaceZone StandingZone => _surface.ZoneAt(Mathf.FloorToInt(_u), Mathf.FloorToInt(_v));
+
+        /// <summary>지금 발밑이 초원 키 큰 풀 패치인가.</summary>
+        public bool StandingTallGrass => _surface.IsTallGrassAt(Mathf.FloorToInt(_u), Mathf.FloorToInt(_v));
+
+        /// <summary>
+        /// 지면 방향(u, v) 으로 <paramref name="distance"/> 나아간 열이 도보로 들어갈 수 없는 구역(깊은 물·빙판 물틈)인가.
+        /// 이미 그런 구역 안에 있으면 빠져나오는 걸음은 막지 않는다.
+        /// </summary>
+        public bool IsGroundBlockedAhead(Vector2 groundDirection, float distance)
+        {
+            if (groundDirection.sqrMagnitude < 0.0001f)
+            {
+                return false;
+            }
+
+            Vector2 ahead = groundDirection.normalized * distance;
+            SurfaceZone next = _surface.ZoneAt(Mathf.FloorToInt(_u + ahead.x), Mathf.FloorToInt(_v + ahead.y));
+            if (!GroundEffects.Evaluate(next, WeatherKind.Clear).Blocked)
+            {
+                return false;
+            }
+
+            return !GroundEffects.Evaluate(StandingZone, WeatherKind.Clear).Blocked;
+        }
+
+        /// <summary>
+        /// 지면 방향으로 한 블록 앞 열과 지금 열의 높이 차(블록). 양수 = 오르막, 음수 = 내리막.
+        /// </summary>
+        public float SlopeAhead(Vector2 groundDirection)
+        {
+            if (groundDirection.sqrMagnitude < 0.0001f)
+            {
+                return 0f;
+            }
+
+            Vector2 ahead = groundDirection.normalized * 2f;
+            int here = _surface.HeightAt(Mathf.FloorToInt(_u), Mathf.FloorToInt(_v));
+            int there = _surface.HeightAt(Mathf.FloorToInt(_u + ahead.x), Mathf.FloorToInt(_v + ahead.y));
+            return there - here;
+        }
+
+        /// <summary>
+        /// 캐릭터 근처 월드 위치가 놓인 면 열 (u, v). 캐릭터를 기준으로 지면 접선 축에 투영하는 근사라 가까운 거리에서만 맞는다.
+        /// </summary>
+        public bool TryColumnNear(Vector3 worldPosition, out int u, out int v)
+        {
+            Vector3 up = SurfaceNormal;
+            Vector3 delta = Vector3.ProjectOnPlane(worldPosition - Focus, up);
+            Vector3 right = Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), up).normalized;
+            Vector3 forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Forward), up).normalized;
+            float fineU = _u + (Vector3.Dot(delta, right) / DetailWorld.BlockSize);
+            float fineV = _v + (Vector3.Dot(delta, forward) / DetailWorld.BlockSize);
+            u = Mathf.FloorToInt(fineU);
+            v = Mathf.FloorToInt(fineV);
+            return (uint)u < _surface.Width && (uint)v < _surface.Width;
+        }
+
+        /// <summary>캐릭터 근처 월드 위치의 지표 구역. 면 밖이면 <see cref="SurfaceZone.Plain"/>.</summary>
+        public SurfaceZone ZoneNear(Vector3 worldPosition)
+        {
+            return TryColumnNear(worldPosition, out int u, out int v) ? _surface.ZoneAt(u, v) : SurfaceZone.Plain;
+        }
+
+        /// <summary>지금 서 있는 곳 날씨에 맞춰 용암 홈 색을 바꾼다(비면 검은 껍질로 굳고 발광이 꺼진다).</summary>
+        public void SyncWeatherVisuals()
+        {
+            bool cooled = GroundEffects.Evaluate(SurfaceZone.LavaGroove, StandingWeather).BurnPerSecond <= 0f;
+            _world.SetLavaCooled(cooled);
+        }
+
+        /// <summary>캐릭터 근처 월드 위치가 키 큰 풀 패치 안인가.</summary>
+        public bool IsTallGrassNear(Vector3 worldPosition)
+        {
+            return TryColumnNear(worldPosition, out int u, out int v) && _surface.IsTallGrassAt(u, v);
+        }
+
         /// <summary>현재 발 위에 고체 지붕(동굴)이 있는가.</summary>
         public bool IsUnderRoof => _surface.IsCovered(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v));
 
@@ -490,6 +568,12 @@ namespace CUBE.WorldSelect
                     maxDistance * DetailWorld.Refine,
                     out int centerU,
                     out int centerV))
+            {
+                return false;
+            }
+
+            // 깊은 물·빙판 물틈 한가운데는 도보로 설 수 없는 곳이라 전투 시작 지점으로 쓰지 않는다.
+            if (GroundEffects.Evaluate(_surface.ZoneAt(centerU, centerV), WeatherKind.Clear).Blocked)
             {
                 return false;
             }
@@ -740,7 +824,8 @@ namespace CUBE.WorldSelect
                 FaceFrame.ForNormal(new Int3(0, 1, 0), surface.Width),
                 world.IsSolid,
                 surface.MaxHeight,
-                DetailWorld.Refine);
+                DetailWorld.Refine,
+                (u, v) => MushroomShelf.ExtraClimb(surface.ZoneAt(u, v)) * DetailWorld.Refine);
             var context = new FaceContext(frame, surface, world, walker);
             _faceContexts.Add(context);
             context.World.Visible = _visible && IsCurrentOrAdjacent(context);

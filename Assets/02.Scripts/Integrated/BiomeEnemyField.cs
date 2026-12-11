@@ -36,7 +36,15 @@ namespace CUBE.Integrated
             public EnemyActor Actor;
             public float HpBarRemaining;
             public GameObject WetIndicator;
+            public readonly ConcealmentTracker Concealment = new();
+            public SpriteRenderer[] Renderers;
+            public float[] BaseAlpha;
+            public bool Hidden;
         }
+
+        // PROVISIONAL(확정 아님): 몸집이 이 반경 이하인 적만 키 큰 풀에 숨는다. 은신 중 스프라이트 투명도.
+        private const float SmallBodyRadius = 0.6f;
+        private const float HiddenAlpha = 0.35f;
 
         public IReadOnlyList<SpawnEntry> Entries => _entries;
 
@@ -171,10 +179,15 @@ namespace CUBE.Integrated
 
                 if (entry.Actor != null)
                 {
-                    if (rainExposed)
+                    Vector3 at = new(entry.Actor.Brain.Position.X, entry.Ground.y, entry.Actor.Brain.Position.Z);
+                    SurfaceZone zone = _explorer.ZoneNear(at);
+                    GroundEffect ground = GroundEffects.Evaluate(zone, _explorer.StandingWeather, 0f, false, _explorer.IsTallGrassNear(at));
+                    if ((rainExposed && !ground.RainBlocked) || ground.Wet)
                     {
                         entry.Actor.Brain.Status.ApplyWet(1.5f);
                     }
+
+                    UpdateConcealment(entry, ground, deltaTime);
 
                     entry.HpBarRemaining = Mathf.Max(0f, entry.HpBarRemaining - deltaTime);
                     SyncWetIndicator(entry);
@@ -182,8 +195,46 @@ namespace CUBE.Integrated
             }
         }
 
+        private static void UpdateConcealment(SpawnEntry entry, GroundEffect ground, float deltaTime)
+        {
+            EnemyPhase phase = entry.Actor.Brain.Phase;
+            if (phase == EnemyPhase.Telegraph || phase == EnemyPhase.Attack)
+            {
+                entry.Concealment.NotifyAttack();
+            }
+
+            entry.Concealment.Tick(deltaTime);
+            bool hidden = entry.Actor.BodyRadius <= SmallBodyRadius && entry.Concealment.IsHidden(ground)
+                && !entry.Actor.Brain.Health.IsDead;
+            if (entry.Renderers == null || entry.Renderers.Length == 0 || entry.Renderers[0] == null)
+            {
+                entry.Renderers = entry.Actor.GetComponentsInChildren<SpriteRenderer>(true);
+                entry.BaseAlpha = new float[entry.Renderers.Length];
+                for (int i = 0; i < entry.Renderers.Length; i++)
+                {
+                    entry.BaseAlpha[i] = entry.Renderers[i].color.a;
+                }
+
+                entry.Hidden = false;
+            }
+
+            if (hidden == entry.Hidden)
+            {
+                return;
+            }
+
+            entry.Hidden = hidden;
+            for (int i = 0; i < entry.Renderers.Length; i++)
+            {
+                Color c = entry.Renderers[i].color;
+                c.a = hidden ? entry.BaseAlpha[i] * HiddenAlpha : entry.BaseAlpha[i];
+                entry.Renderers[i].color = c;
+            }
+        }
+
         public void NotifyDamaged(SpawnEntry entry)
         {
+            entry?.Concealment.NotifyAttack();
             if (entry == null || entry.Actor == null)
             {
                 return;

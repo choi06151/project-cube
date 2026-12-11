@@ -52,6 +52,9 @@ namespace CUBE.Integrated
         private readonly MinibossEncounterView _miniboss = new();
         private readonly CoreBossArenaView _coreArena = new();
         private readonly SignatureBuildingView _signatureBuildings = new();
+        private readonly GroundGimmickView _gimmicks = new();
+        private readonly List<Vector3> _actorPositions = new();
+        private bool _strikeHandled;
         private readonly CaveExplorationView _caveExploration = new();
 
         private WorldSelectView _worldView;
@@ -74,6 +77,7 @@ namespace CUBE.Integrated
         private float _bannerTimer;
         private string _bannerText = string.Empty;
         private float _playerWetRemaining;
+        private readonly BurnAccumulator _burn = new();
 
         /// <summary>이번 판에 모은 누적 아이템 목록.</summary>
         public CUBE.Inventory.CollectedItems Items { get; } = new();
@@ -227,6 +231,7 @@ namespace CUBE.Integrated
             _player.SetStatusIndicators(_itemEffects.ShieldLayers > 0, isWet);
             _player.Body.color = _playerHealth.IsDead ? Color.gray
                 : _playerFlash > 0f ? new Color(1f, 0.35f, 0.35f)
+                : _player.GroundEffect.BurnPerSecond > 0f ? new Color(1f, 0.55f + (0.15f * Mathf.Sin(Time.time * 18f)), 0.4f)
                 : Color.white;
             _weaponView.Render(_player.Motion, _player.Body, camera, _weapon.IsArmed && _weapon.Current.Id == "W002");
         }
@@ -253,6 +258,7 @@ namespace CUBE.Integrated
             _coreArena.ClearGates();
             _coreArena.EndArena();
             _signatureBuildings.ClearFace();
+            _gimmicks.ClearFace();
             _caveExploration.ClearFace();
             _revealChest = null;
 
@@ -342,12 +348,29 @@ namespace CUBE.Integrated
             _miniboss.EnterFace(explorer, transform);
             _coreArena.EnterFace(explorer, transform, _coreEntrancePlan);
             _signatureBuildings.EnterFace(explorer, transform, _buildingPlan);
+            _gimmicks.EnterFace(transform);
             _caveExploration.EnterFace(explorer, transform, _caveThemePlan);
         }
 
         private void TickExplorationMode(SlotExplorer explorer, PlayerInput input, Keyboard keyboard, Camera camera, float deltaTime)
         {
+            explorer.SyncWeatherVisuals();
+            _player.SetGroundContext(explorer.StandingZone, explorer.StandingWeather);
+            _player.ExternalPush = _gimmicks.PushAt(_player.Position);
             _player.Tick(input, deltaTime, explorer, camera);
+            GroundEffect ground = _player.GroundEffect;
+            int burnHearts = _burn.Tick(_playerHealth.IsDead ? 0f : ground.BurnPerSecond, deltaTime);
+            if (burnHearts > 0)
+            {
+                ApplyDirectDamage(burnHearts);
+            }
+
+            if (ground.Wet)
+            {
+                _playerWetRemaining = Mathf.Max(_playerWetRemaining, 3.0f);
+            }
+
+            TickGroundGimmicks(explorer, ground, deltaTime);
             int rawFall = _player.TakeFallDamage();
             if (rawFall > 0)
             {
@@ -358,7 +381,8 @@ namespace CUBE.Integrated
                 }
             }
 
-            bool rainExposed = _worldView != null && _worldView.WeatherFx != null && _worldView.WeatherFx.IsExposedToRain;
+            bool rainExposed = _worldView != null && _worldView.WeatherFx != null && _worldView.WeatherFx.IsExposedToRain
+                && !ground.RainBlocked;
             if (rainExposed)
             {
                 _playerWetRemaining = 3.0f;
@@ -754,6 +778,30 @@ namespace CUBE.Integrated
             }
         }
 
+        private void TickGroundGimmicks(SlotExplorer explorer, GroundEffect ground, float deltaTime)
+        {
+            _actorPositions.Clear();
+            foreach (BiomeEnemyField.SpawnEntry entry in _enemyField.Entries)
+            {
+                if (entry.Actor != null && !entry.Actor.Brain.Health.IsDead)
+                {
+                    _actorPositions.Add(new Vector3(entry.Actor.Brain.Position.X, entry.Ground.y, entry.Actor.Brain.Position.Z));
+                }
+            }
+
+            _gimmicks.Tick(explorer, _player.Position, explorer.StandingWeather, _actorPositions, deltaTime);
+            _gimmicks.TickPlayerFeedback(_player.Position, ground, deltaTime);
+
+            PlayerMotion motion = _player.Motion;
+            bool striking = !_playerHealth.IsDead && motion.Action == PlayerAction.Attack && motion.Frame == StrikeFrame;
+            if (striking && !_strikeHandled)
+            {
+                _gimmicks.OnPlayerStrike(_player.Position);
+            }
+
+            _strikeHandled = striking;
+        }
+
         private void TickFieldEnemies(float deltaTime, CombatVector playerPos, Camera camera)
         {
             foreach (BiomeEnemyField.SpawnEntry entry in _enemyField.Entries)
@@ -800,6 +848,13 @@ namespace CUBE.Integrated
             {
                 ProjectileView shot = _enemyShots[i];
                 shot.Projectile.Tick(deltaTime);
+                if (_gimmicks.FilterEnemyShot(shot.Projectile))
+                {
+                    shot.Destroy();
+                    _enemyShots.RemoveAt(i);
+                    continue;
+                }
+
                 if (deflecting && weapon.AttackKind == WeaponAttackKind.Melee
                     && shot.Projectile.TryDeflect(playerPosition, facing, weapon.Range, weapon.HalfAngleDegrees))
                 {
@@ -839,6 +894,7 @@ namespace CUBE.Integrated
                 return;
             }
 
+            _gimmicks.OnLightning(strikePos, radius);
             Vector3 pDiff = _player.Position - strikePos;
             pDiff.y = 0f;
             if (!_playerHealth.IsDead && pDiff.magnitude <= radius)

@@ -1,6 +1,7 @@
 using System;
 using CUBE.CombatView;
 using CUBE.Player;
+using CUBE.World;
 using CUBE.WorldSelect;
 using UnityEngine;
 using PlayerInput = CUBE.Player.PlayerInput;
@@ -35,6 +36,10 @@ namespace CUBE.Integrated
         private Vector3 _aimDirection = Vector3.forward;
         private GameObject _shieldRing;
         private GameObject _wetDrop;
+        private SurfaceZone _groundZone = SurfaceZone.Plain;
+        private WeatherKind _groundWeather = WeatherKind.Clear;
+        private GroundEffect _groundEffect = GroundEffects.Evaluate(SurfaceZone.Plain, WeatherKind.Clear);
+        private Vector2 _iceVelocity;
 
         public DetailPlayer(Transform parent, Texture2D sheet)
         {
@@ -75,15 +80,16 @@ namespace CUBE.Integrated
 
         private static Sprite[] CutSheet(Texture2D sheet)
         {
-            var sprites = new Sprite[PlayerSheet.Rows * PlayerSheet.Columns];
+            int columns = sheet.width / PlayerSheet.FrameSize;
+            var sprites = new Sprite[PlayerSheet.Rows * columns];
             const int Size = PlayerSheet.FrameSize;
             var pivot = new Vector2(0.5f, FeetPivotPixels / Size);
             for (int row = 0; row < PlayerSheet.Rows; row++)
             {
-                for (int column = 0; column < PlayerSheet.Columns; column++)
+                for (int column = 0; column < columns; column++)
                 {
                     var rect = new Rect(column * Size, (PlayerSheet.Rows - 1 - row) * Size, Size, Size);
-                    sprites[(row * PlayerSheet.Columns) + column] =
+                    sprites[(row * columns) + column] =
                         Sprite.Create(sheet, rect, pivot, PixelsPerUnit, 0, SpriteMeshType.FullRect);
                 }
             }
@@ -101,6 +107,19 @@ namespace CUBE.Integrated
 
             _sprites = CutSheet(sheet);
         }
+
+        /// <summary>발밑 구역과 그 자리 날씨를 알려 준다. 매 프레임 <see cref="Tick"/> 전에 호출한다(노면 속도·빙판 관성에 쓴다).</summary>
+        public void SetGroundContext(SurfaceZone zone, WeatherKind weather)
+        {
+            _groundZone = zone;
+            _groundWeather = weather;
+        }
+
+        /// <summary>이번 프레임에 밀려나는 속도(상세 공간 월드, 증기 분출 등). 매 프레임 <see cref="Tick"/> 전에 정한다.</summary>
+        public Vector3 ExternalPush { get; set; }
+
+        /// <summary>지난 <see cref="Tick"/> 에서 적용한 노면 효과(경사 반영).</summary>
+        public GroundEffect GroundEffect => _groundEffect;
 
         /// <summary>이동·공격·대시 상태.</summary>
         public PlayerMotion Motion => _motion;
@@ -164,6 +183,26 @@ namespace CUBE.Integrated
 
             _motion.Tick(Enabled ? input : default, deltaTime);
             var delta = new Vector2(_motion.DeltaX, _motion.DeltaY) * (MoveSpeedMultiplier * PreviewSpeedScale);
+
+            // 빙판 관성: 미끄러운 노면에서는 입력이 바로 속도가 되지 않고 현재 속도가 천천히 목표로 수렴한다. 그 밖에서는 즉시 제동.
+            GroundEffect zoneEffect = GroundEffects.Evaluate(_groundZone, _groundWeather);
+            if (deltaTime > 0f)
+            {
+                Vector2 targetVelocity = delta / deltaTime;
+                if (zoneEffect.Slippery)
+                {
+                    _iceVelocity.x = IceMomentum.Step(_iceVelocity.x, targetVelocity.x, true, deltaTime);
+                    _iceVelocity.y = IceMomentum.Step(_iceVelocity.y, targetVelocity.y, true, deltaTime);
+                }
+                else
+                {
+                    _iceVelocity = targetVelocity;
+                }
+
+                delta = _iceVelocity * deltaTime;
+            }
+
+            _groundEffect = zoneEffect;
             float distance = delta.magnitude;
             if (distance > 0.00001f)
             {
@@ -174,9 +213,50 @@ namespace CUBE.Integrated
                 Vector3 faceRight = Vector3.ProjectOnPlane(ToVector(explorer.FaceRight), explorer.SurfaceNormal).normalized;
                 Vector3 faceForward = Vector3.ProjectOnPlane(ToVector(explorer.FaceForward), explorer.SurfaceNormal).normalized;
                 var direction = new Vector2(Vector3.Dot(world, faceRight), Vector3.Dot(world, faceForward)).normalized;
+
+                // 노면 속도 배율(수레길 +12%, 신설 -15%, 사구 오르막/내리막)은 이동 방향 경사까지 읽어 정한다.
+                _groundEffect = GroundEffects.Evaluate(_groundZone, _groundWeather, explorer.SlopeAhead(direction));
+                float stepDistance = distance * _groundEffect.SpeedMultiplier / steps;
                 for (int i = 0; i < steps; i++)
                 {
-                    explorer.WalkWorld(direction, distance / steps);
+                    Vector2 walk = direction;
+                    float lead = stepDistance + 0.5f;
+                    if (explorer.IsGroundBlockedAhead(walk, lead))
+                    {
+                        // 깊은 물·빙판 물틈은 직접 건너지 못한다. 한 축씩 미끄러져 가장자리를 따라간다.
+                        if (!explorer.IsGroundBlockedAhead(new Vector2(walk.x, 0f), lead) && Mathf.Abs(walk.x) > 0.05f)
+                        {
+                            walk = new Vector2(walk.x, 0f);
+                        }
+                        else if (!explorer.IsGroundBlockedAhead(new Vector2(0f, walk.y), lead) && Mathf.Abs(walk.y) > 0.05f)
+                        {
+                            walk = new Vector2(0f, walk.y);
+                        }
+                        else
+                        {
+                            _iceVelocity = Vector2.zero;
+                            break;
+                        }
+                    }
+
+                    explorer.WalkWorld(walk, stepDistance);
+                }
+            }
+
+            if (ExternalPush.sqrMagnitude > 0.0001f && deltaTime > 0f)
+            {
+                Vector3 pushWorld = Vector3.ProjectOnPlane(ExternalPush, explorer.SurfaceNormal);
+                Vector3 right = Vector3.ProjectOnPlane(ToVector(explorer.FaceRight), explorer.SurfaceNormal).normalized;
+                Vector3 forward = Vector3.ProjectOnPlane(ToVector(explorer.FaceForward), explorer.SurfaceNormal).normalized;
+                var pushDir = new Vector2(Vector3.Dot(pushWorld, right), Vector3.Dot(pushWorld, forward));
+                float pushDistance = pushDir.magnitude * deltaTime;
+                if (pushDistance > 0.0001f)
+                {
+                    pushDir.Normalize();
+                    if (!explorer.IsGroundBlockedAhead(pushDir, pushDistance + 0.5f))
+                    {
+                        explorer.WalkWorld(pushDir, pushDistance);
+                    }
                 }
             }
 
@@ -266,8 +346,10 @@ namespace CUBE.Integrated
         /// <summary>현재 위치·동작을 스프라이트에 반영한다.</summary>
         public void Render(Camera camera)
         {
-            int column = PlayerSheet.Column(_motion.Action, _motion.Frame);
-            _renderer.sprite = _sprites[((int)_motion.Facing * PlayerSheet.Columns) + column];
+            int columns = _sprites.Length / PlayerSheet.Rows;
+            bool tucked = columns > PlayerSheet.Columns && _motion.JumpOffset > 0.1f && _motion.Action <= PlayerAction.Walk;
+            int column = tucked ? PlayerSheet.Columns : PlayerSheet.Column(_motion.Action, _motion.Frame);
+            _renderer.sprite = _sprites[((int)_motion.Facing * columns) + column];
             Quaternion view = camera.transform.rotation;
             _renderer.transform.rotation = view;
             // 직교 카메라라 화면 위치는 그대로이고, 기울인 스프라이트의 발 아래 픽셀이 바닥에 파묻히지 않는다.

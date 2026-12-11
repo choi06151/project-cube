@@ -81,8 +81,13 @@ namespace CUBE.WorldSelect
         private const int WaterShallow = RoofGhost + 1;
         private const int WaterDeep = WaterShallow + 1;
         private const int ShoreSand = WaterDeep + 1;
+        // 군계 지표 구역(SurfaceZone) 전용 색: 수레길·신설·매끈한 얼음·물틈·눈가루 테두리·용암 홈·굳은 용암·사구 미끄럼면·광맥·갓 선반·징검길 돌. PROVISIONAL(확정 아님).
+        private const int ZoneBase = ShoreSand + 1;
+        private const int ZoneLava = ZoneBase + 5;
+        private const int ZoneLavaCrust = ZoneBase + 6;
+        private const int ZoneColorCount = 11;
         // 비교용 초원 한 구간 전용 파스텔 KUBIKOS 머티리얼 슬롯(풀 3단, 나무 그림자 3단, 흙 3단, 돌 1단). 기본 탐험에서는 미사용.
-        private const int CompGrass = ShoreSand + 1;
+        private const int CompGrass = ZoneBase + ZoneColorCount;
         private const int CompTreeShadow = CompGrass + 3;
         private const int CompDirt = CompTreeShadow + 3;
         private const int CompStone = CompDirt + 3;
@@ -225,6 +230,10 @@ namespace CUBE.WorldSelect
                     // 호수 기슭 자갈·모래(PROVISIONAL).
                     c = new Color(0.79f, 0.76f, 0.62f, 1f);
                 }
+                else if (i >= ZoneBase && i < ZoneBase + ZoneColorCount)
+                {
+                    c = ZonePaletteColor(i - ZoneBase);
+                }
                 else
                 {
                     // 비교용 초원 시안 슬롯: SetComparisonOverride 호출 시 파스텔 텍스처와 명암 틴트가 설정된다.
@@ -246,6 +255,11 @@ namespace CUBE.WorldSelect
                     material.SetInt("_ZWrite", 0);
                     material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
                     material.renderQueue = (int)RenderQueue.Transparent;
+                }
+                else if (i == ZoneLava)
+                {
+                    material.EnableKeyword("_EMISSION");
+                    material.SetColor("_EmissionColor", c * 0.8f);
                 }
                 else if (i == TorchFlame)
                 {
@@ -923,6 +937,61 @@ namespace CUBE.WorldSelect
             return SlotBiomeAt(source) == look;
         }
 
+        private static Color ZonePaletteColor(int index)
+        {
+            switch (index)
+            {
+                case 0: return new Color(0.72f, 0.58f, 0.36f);    // 초원 수레길(맨흙)
+                case 1: return new Color(0.80f, 0.86f, 0.96f);    // 설원 깊은 신설
+                case 2: return new Color(0.62f, 0.86f, 0.96f);    // 빙판 매끈한 얼음
+                case 3: return new Color(0.07f, 0.16f, 0.30f);    // 빙판 물틈
+                case 4: return new Color(0.96f, 0.98f, 1.00f);    // 눈가루 테두리
+                case 5: return new Color(1.00f, 0.42f, 0.10f);    // 용암 홈(발광)
+                case 6: return new Color(0.10f, 0.09f, 0.11f);    // 비로 굳은 용암 껍질
+                case 7: return new Color(0.88f, 0.70f, 0.42f);    // 사구 미끄럼면
+                case 8: return new Color(0.66f, 0.50f, 0.92f);    // 수정 광맥
+                case 9: return new Color(0.78f, 0.40f, 0.70f);    // 갓 선반
+                default: return new Color(0.70f, 0.68f, 0.62f);   // 징검길 돌
+            }
+        }
+
+        /// <summary>비가 오면 용암 홈이 검은 껍질로 굳는다(발광 끄기). 구역 재질은 모든 군계가 공유하므로 지금 보는 곳 날씨로 켜고 끈다.</summary>
+        public void SetLavaCooled(bool cooled)
+        {
+            Material lava = _materials[ZoneLava];
+            Color c = cooled ? ZonePaletteColor(6) : ZonePaletteColor(5);
+            lava.SetColor("_BaseColor", c);
+            if (cooled)
+            {
+                lava.DisableKeyword("_EMISSION");
+            }
+            else
+            {
+                lava.EnableKeyword("_EMISSION");
+                lava.SetColor("_EmissionColor", c * 0.8f);
+            }
+        }
+
+        // 구역에 따른 윗면 색 번호. 구역 색이 없으면 -1.
+        private int ZoneTopColor(int u, int v, int waterDepth)
+        {
+            switch (_surface.ZoneAt(u, v))
+            {
+                case SurfaceZone.CartPath: return ZoneBase;
+                case SurfaceZone.DeepSnow: return ZoneBase + 1;
+                case SurfaceZone.SmoothIce: return ZoneBase + 2;
+                case SurfaceZone.Crevasse: return ZoneBase + 3;
+                case SurfaceZone.FrostRim: return ZoneBase + 4;
+                case SurfaceZone.LavaGroove: return ZoneLava;
+                case SurfaceZone.DuneSlip: return ZoneBase + 7;
+                case SurfaceZone.CrystalVein: return ZoneBase + 8;
+                case SurfaceZone.CapShelf: return ZoneBase + 9;
+                case SurfaceZone.ShallowWater: return WaterShallow;
+                case SurfaceZone.DeepWater: return waterDepth > 0 ? WaterDeep : -1;
+                default: return -1;
+            }
+        }
+
         private int SurfaceColorFor(Int3 source, Biome scatterBiome, bool inShadow)
         {
             if (_biomes == null)
@@ -1101,7 +1170,9 @@ namespace CUBE.WorldSelect
                 Vector3 center = ToPosition(u + 0.5f, h + 0.5f, v + 0.5f);
                 if (k == 0)
                 {
-                    int topColor = waterDepth > 0 ? (waterDepth <= 2 ? WaterShallow : WaterDeep)
+                    int zoneColor = ZoneTopColor(u, v, waterDepth);
+                    int topColor = zoneColor >= 0 ? zoneColor
+                        : waterDepth > 0 ? (waterDepth <= 2 ? WaterShallow : WaterDeep)
                         : isShore ? ShoreSand
                         : surfaceColor + (height % 3);
                     builder.AddFace(center, cubeSize, Vector3Int.up, topColor, basis);
@@ -1227,7 +1298,8 @@ namespace CUBE.WorldSelect
                     // 걷어낸 열의 맨 위는 위가 실제로 고체면 단면(CutCap), 빈칸이면 통로 바닥이다.
                     int top = voxels.IsCut(u, h + 1, v) ? CutCap
                         : h == height - 1 && height >= _surface.GroundFloor && !clipped
-                            ? (waterDepth > 0 ? (waterDepth <= 2 ? WaterShallow : WaterDeep)
+                            ? (ZoneTopColor(u, v, waterDepth) is int zc && zc >= 0 ? zc
+                                : waterDepth > 0 ? (waterDepth <= 2 ? WaterShallow : WaterDeep)
                                 : isShore ? ShoreSand
                                 : surfaceColor + (height % 3))
                         : CaveFloor + (h % 3);
