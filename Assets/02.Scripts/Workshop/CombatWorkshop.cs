@@ -1,0 +1,574 @@
+using System.Collections.Generic;
+using CUBE.Art;
+using CUBE.Combat;
+using CUBE.CombatView;
+using CUBE.Integrated;
+using CUBE.Loot;
+using CUBE.World;
+using CUBE.WorldSelect;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using PlayerInput = CUBE.Player.PlayerInput;
+
+namespace CUBE.Workshop
+{
+    /// <summary>
+    /// 전투 작업장 진행자. 월드 생성·큐브 회전 없이 평지에서 바로 싸운다.
+    /// 공격·피격·아이템·적 규칙은 모두 탐험과 같은 <see cref="CombatSession"/> 이 하고, 여기서는 시작 조건과 소환·재시작만 다룬다.
+    /// </summary>
+    public sealed class CombatWorkshop : MonoBehaviour
+    {
+        // PROVISIONAL(확정 아님): 벽 여유, 여럿을 놓을 때의 간격, 기록 줄 수, 카메라 화면 반높이에 맞춘 시험값.
+        private const float ArenaMargin = 0.6f;
+        private const float FloorWeaponSpacing = 1.3f;
+        private const float EnemySpacing = 1.8f;
+        private const int EnemiesPerRing = 6;
+        private const int MaxEvents = 80;
+
+        [Header("시작 조건 (씬을 저장하면 유지된다)")]
+        [Tooltip("손에 들고 시작할 무기. 맨손(W000)이면 바닥에서 주워 시작한다.")]
+        [CatalogId(CatalogKind.Weapon)]
+        [SerializeField] private string _startWeapon = "W000";
+
+        [Tooltip("아이템 드롭 지점에 놓아 둘 무기.")]
+        [CatalogId(CatalogKind.Weapon)]
+        [SerializeField] private List<string> _floorWeapons = new() { "W002", "W005" };
+
+        [Tooltip("가지고 시작할 누적 아이템.")]
+        [CatalogId(CatalogKind.Item)]
+        [SerializeField] private List<string> _startItems = new();
+
+        [Tooltip("적 종류·수량·스폰 지점.")]
+        [SerializeField] private List<WorkshopEnemyGroup> _enemies = new();
+
+        [Tooltip("군계 상자 추첨 번호. 같은 번호면 같은 순서로 같은 아이템이 나온다.")]
+        [SerializeField] private int _lootSeed = 12345;
+
+        [Header("지점 (Scene 뷰에서 옮긴다)")]
+        [SerializeField] private Transform _playerStart;
+        [SerializeField] private Transform _itemDrop;
+        [SerializeField] private List<Transform> _enemySpawns = new();
+
+        [Header("연결 (보통 바꾸지 않는다)")]
+        [SerializeField] private Renderer _floor;
+        [SerializeField] private Texture2D _playerSheet;
+        [SerializeField] private Texture2D _shadowTexture;
+        [SerializeField] private Texture2D _arrowHeadTexture;
+        [SerializeField] private Texture2D _arrowShaftTexture;
+        [SerializeField] private Texture2D _seedTexture;
+        [SerializeField] private Sprite _branchSprite;
+        [SerializeField] private Texture2D _branchSwingSheet;
+        [SerializeField] private Texture2D _swingArcTexture;
+
+        private readonly List<CombatEvent> _events = new();
+        private readonly List<WorkshopEnemyGroup> _enemyPlan = new();
+        private readonly List<int> _usedAtPoint = new();
+
+        private CombatSession _session;
+        private WorldSelectCamera _cameraRig;
+        private FlatCameraTarget _cameraTarget;
+        private FlatArenaLook _look;
+        private WorkshopPanel _panel;
+        private Camera _camera;
+        private Texture2D _chestSheet;
+        private Bounds _arena;
+        private ChestOpener _biomeOpener;
+        private WorkshopSetup _setupOverride;
+        private int _serial;
+
+        /// <summary>최근 전투 이벤트(오래된 것부터).</summary>
+        public IReadOnlyList<CombatEvent> Events => _events;
+
+        /// <summary>지금 소환 구성. "적만 다시 소환"이 이 구성을 쓴다.</summary>
+        public IReadOnlyList<WorkshopEnemyGroup> EnemyPlan => _enemyPlan;
+
+        /// <summary>스폰 지점 수.</summary>
+        public int SpawnPointCount => _enemySpawns.Count;
+
+        /// <summary>바람 폭풍 조건(종이 풍차·바람개비 방패)을 켰는가.</summary>
+        public bool WindStorm { get; private set; }
+
+        /// <summary>패널에서 정한 시작 조건을 쓰는 중인가(아니면 Inspector 값).</summary>
+        public bool UsesPanelSetup => _setupOverride != null;
+
+        /// <summary>작업장 패널이 펼쳐져 있는가.</summary>
+        public bool PanelOpen
+        {
+            get => _panel != null && _panel.Open;
+            set => _panel.Open = value;
+        }
+
+        internal CombatSession Session => _session;
+
+        /// <summary>에디터의 씬 생성기가 지점과 그림을 연결한다.</summary>
+        public void Configure(Renderer floor, Transform playerStart, Transform itemDrop, List<Transform> enemySpawns, List<WorkshopEnemyGroup> enemies)
+        {
+            _floor = floor;
+            _playerStart = playerStart;
+            _itemDrop = itemDrop;
+            _enemySpawns = enemySpawns;
+            _enemies = enemies;
+        }
+
+        /// <summary>에디터의 씬 생성기가 통합 장면과 같은 그림을 연결한다.</summary>
+        public void ConfigureArt(
+            Texture2D playerSheet,
+            Texture2D shadow,
+            Texture2D arrowHead,
+            Texture2D arrowShaft,
+            Texture2D seed,
+            Sprite branch,
+            Texture2D branchSwing,
+            Texture2D swingArc)
+        {
+            _playerSheet = playerSheet;
+            _shadowTexture = shadow;
+            _arrowHeadTexture = arrowHead;
+            _arrowShaftTexture = arrowShaft;
+            _seedTexture = seed;
+            _branchSprite = branch;
+            _branchSwingSheet = branchSwing;
+            _swingArcTexture = swingArc;
+        }
+
+        private void Start()
+        {
+            _camera = Camera.main;
+            _arena = _floor.bounds;
+            _chestSheet = Resources.Load<Texture2D>("Chest/chest_grass");
+            _session = new CombatSession(
+                transform,
+                new CombatSpriteSet
+                {
+                    Shadow = _shadowTexture,
+                    ArrowHead = _arrowHeadTexture,
+                    ArrowShaft = _arrowShaftTexture,
+                    Seed = _seedTexture,
+                    Branch = _branchSprite,
+                    BranchSwing = _branchSwingSheet,
+                    SwingArc = _swingArcTexture,
+                });
+            _session.Logged += Remember;
+            _session.ResetRun();
+            _session.CreatePlayer(StartPosition, _playerSheet);
+
+            _cameraTarget = new FlatCameraTarget(_session.Player);
+            _cameraRig = new WorldSelectCamera(_camera);
+            _cameraRig.ApplyDetailLook();
+            _look = new FlatArenaLook(transform, _floor);
+            _look.Enable(_camera);
+            _panel = new WorkshopPanel(this);
+            RestartBattle();
+        }
+
+        private void OnDestroy()
+        {
+            _look?.Dispose();
+            _session?.Leave();
+        }
+
+        private void Update()
+        {
+            Keyboard keyboard = Keyboard.current;
+            bool typing = _panel.IsTyping;
+            HandleShortcuts(keyboard);
+
+            float deltaTime = Time.deltaTime;
+            Keyboard playKeys = typing ? null : keyboard;
+            Mouse mouse = Mouse.current;
+            PlayerInput input = CombatInput.Read(playKeys, mouse, _session.Player.Position, Vector3.up, _camera, out Vector3 aim);
+            if (mouse != null && _panel.Contains(mouse.position.ReadValue()))
+            {
+                // 패널을 누르는 클릭이 공격·대시로 새지 않게 한다. 이동은 그대로 된다.
+                input.Attack = false;
+                input.Dash = false;
+            }
+
+            _session.TickTimers(deltaTime);
+            _session.ApplyInput(input, aim, WindStorm, deltaTime);
+            _session.Player.TickFlatArena(input, deltaTime, _camera, ClampToArena, SlotScale.BlockSize);
+            _session.ApplyFall(_session.Player.TakeFallDamage());
+
+            bool dead = _session.PlayerHealth.IsDead;
+            if (playKeys != null && playKeys.fKey.wasPressedThisFrame && !dead && !_session.TryPickUpReachable())
+            {
+                _session.TryOpenReachableChest();
+            }
+
+            Vector3 position = _session.Player.Position;
+            _session.Pickups.Tick(position, dead);
+            _session.Chests.Tick(deltaTime, _camera, position, dead);
+            _session.Enemies.Tick(deltaTime, position, rainExposed: false);
+            _session.TickPlayerAttack(_camera, WindStorm);
+            _session.TickPlayerShots(deltaTime, WindStorm ? Vector3.right : Vector3.zero);
+            _session.TickEnemyShots(deltaTime, _camera);
+            _session.TickEnemies(deltaTime, _camera);
+            _session.PresentPlayer(_camera, isWet: false);
+
+            float orbit = playKeys == null ? 0f : (playKeys.qKey.isPressed ? 1f : 0f) - (playKeys.eKey.isPressed ? 1f : 0f);
+            _cameraRig.AdvanceDetail(deltaTime, orbit, _cameraTarget);
+            _cameraRig.ShowDetail(1f, _cameraTarget);
+            _look.Tick(_camera, position);
+        }
+
+        private void LateUpdate()
+        {
+            _look.SyncScreen(_camera);
+        }
+
+        private void OnGUI()
+        {
+            if (_session == null || _panel == null)
+            {
+                return;
+            }
+
+            _session.DrawStatus();
+            _session.Enemies.DrawHealthBars(_camera);
+            _session.DrawInteractPrompt(_camera);
+            _session.DrawReveal(_camera);
+            _session.DrawMessages(_camera);
+            _panel.Draw();
+        }
+
+        // ── 작업장 조작(패널·단축키가 부른다) ──
+
+        /// <summary>시작 조건으로 되돌린다. 장비·아이템·적·체력·발사체·드롭·상태·재사용 시간이 모두 처음 값이 된다.</summary>
+        public void RestartBattle()
+        {
+            WorkshopSetup setup = _setupOverride ?? WorkshopSetup.From(_startWeapon, _floorWeapons, _startItems, _enemies);
+            _events.Clear();
+            _serial = 0;
+            WindStorm = false;
+            _session.ResetRun();
+            _session.Player.Reset(StartPosition);
+            _session.Enemies.EnterFlatArena(transform);
+            _session.Pickups.EnterFace(null, transform, null, _branchSprite, StartPosition, placeStarters: false);
+            _session.Chests.EnterFlatArena(transform, _chestSheet);
+            _biomeOpener = new ChestOpener(ThreeBiomeCatalogData.Catalog, _lootSeed, _session.Items);
+            _cameraRig.ResetDetailYaw();
+
+            _session.Log(CombatEventKind.Workshop, _setupOverride != null ? "전투 시작 (패널에서 정한 조건)" : "전투 시작 (Inspector 조건)");
+            Weapon weapon = WeaponCatalog.ById(setup.WeaponId);
+            if (weapon != null && weapon != Weapon.BareHands)
+            {
+                _session.EquipNow(weapon);
+            }
+
+            for (int i = 0; i < setup.FloorWeapons.Count; i++)
+            {
+                DropWeapon(setup.FloorWeapons[i], DropPosition + (ViewBasis.Right(_camera) * (FloorWeaponSpacing * i)));
+            }
+
+            foreach (string itemId in setup.Items)
+            {
+                AcquireItem(itemId);
+            }
+
+            SetPlan(setup.Enemies);
+            SummonPlan();
+        }
+
+        /// <summary>적만 지금 구성으로 다시 소환한다. 체력·장비·아이템은 그대로다.</summary>
+        public void RespawnEnemies()
+        {
+            RemoveEnemies();
+            SummonPlan();
+            _session.Log(CombatEventKind.Workshop, $"적 다시 소환 · {PlanSummary()}");
+        }
+
+        /// <summary>적과 적 탄을 모두 치운다. 구성은 남아 다시 소환할 수 있다.</summary>
+        public void ClearEnemies()
+        {
+            RemoveEnemies();
+            _session.Log(CombatEventKind.Workshop, "적 모두 정리");
+        }
+
+        /// <summary>구성에 적을 더하고 바로 소환한다.</summary>
+        public void AddEnemies(string slug, int count, int pointIndex)
+        {
+            var group = new WorkshopEnemyGroup(slug, count, pointIndex);
+            _enemyPlan.Add(group);
+            Summon(group);
+            _session.Log(CombatEventKind.Workshop, $"적 추가 · {Describe(group)}");
+        }
+
+        /// <summary>구성을 이 적으로 바꾸고 소환한다.</summary>
+        public void ReplaceEnemies(string slug, int count, int pointIndex)
+        {
+            RemoveEnemies();
+            _enemyPlan.Clear();
+            AddEnemies(slug, count, pointIndex);
+        }
+
+        /// <summary>체력을 가득 채운다. 쓰러졌으면 그 자리에서 일어난다.</summary>
+        public void Heal()
+        {
+            _session.RestoreHealth();
+        }
+
+        /// <summary>무기를 바로 든다.</summary>
+        public void EquipNow(string weaponId)
+        {
+            _session.EquipNow(WeaponCatalog.ById(weaponId));
+        }
+
+        /// <summary>무기를 발밑에 떨어뜨린다. F 로 줍는다.</summary>
+        public void DropWeaponAtFeet(string weaponId)
+        {
+            DropWeapon(weaponId, _session.Player.Position);
+            _session.Log(CombatEventKind.Workshop, $"{WeaponCatalog.ById(weaponId)?.DisplayName} 발밑에 드롭");
+        }
+
+        /// <summary>고른 아이템 하나만 든 상자를 연 것과 같은 절차로 얻는다. 이미 가졌으면 본게임처럼 나오지 않는다.</summary>
+        public bool AcquireItem(string itemId)
+        {
+            ItemDefinition item = ThreeBiomeCatalogData.Catalog.Find(itemId);
+            if (item == null)
+            {
+                Debug.LogWarning($"[CombatWorkshop] 카탈로그에 없는 아이템: {itemId}", this);
+                return false;
+            }
+
+            ChestOpenResult result = _session.Acquire(OpenerFor(item), $"pick-{++_serial}", BiomeOf(item), "선택 획득");
+            return result.Status == ChestOpenStatus.Opened;
+        }
+
+        /// <summary>고른 아이템이 든 상자를 드롭 지점에 놓는다.</summary>
+        public void PlaceItemChest(string itemId)
+        {
+            ItemDefinition item = ThreeBiomeCatalogData.Catalog.Find(itemId);
+            if (item != null)
+            {
+                PlaceChest(BiomeOf(item), OpenerFor(item));
+                _session.Log(CombatEventKind.Workshop, $"[{item.Id} {ThreeBiomeCatalogData.NameOf(item.Id)}] 상자를 드롭 지점에 놓음");
+            }
+        }
+
+        /// <summary>본게임과 같은 확률로 추첨하는 군계 상자를 드롭 지점에 놓는다.</summary>
+        public void PlaceBiomeChest(string biomeId)
+        {
+            PlaceChest(biomeId, _biomeOpener);
+            _session.Log(CombatEventKind.Workshop, $"{CombatSession.BiomeDisplayName(biomeId)} 추첨 상자를 드롭 지점에 놓음");
+        }
+
+        /// <summary>바람 폭풍 조건을 켜고 끈다.</summary>
+        public void SetWindStorm(bool on)
+        {
+            WindStorm = on;
+            _session.Log(CombatEventKind.Workshop, on ? "바람 폭풍 켬" : "바람 폭풍 끔");
+        }
+
+        /// <summary>플레이어를 <paramref name="height"/> 칸 위에서 떨어뜨린다.</summary>
+        public void DropPlayer(float height)
+        {
+            _session.Log(CombatEventKind.Workshop, $"{height:0}칸 높이에서 낙하");
+            _session.Player.DropFrom(height);
+        }
+
+        /// <summary>지금 장비·아이템·적 구성을 다음 재시작부터 시작 조건으로 쓴다(Play 를 끝내면 사라진다).</summary>
+        public void UseCurrentAsSetup()
+        {
+            var items = new List<string>();
+            for (int i = 0; i < _session.Items.Count; i++)
+            {
+                items.Add(_session.Items[i].Id);
+            }
+
+            _setupOverride = WorkshopSetup.From(_session.Weapon.Current.Id, new List<string>(), items, _enemyPlan);
+            _session.Log(CombatEventKind.Workshop, $"현재 상태를 시작 조건으로 지정 · {_session.Weapon.Current.DisplayName} · 아이템 {items.Count}종 · {PlanSummary()}");
+        }
+
+        /// <summary>시작 조건을 Inspector 값으로 되돌린다.</summary>
+        public void UseInspectorSetup()
+        {
+            _setupOverride = null;
+            _session.Log(CombatEventKind.Workshop, "시작 조건을 Inspector 값으로 되돌림");
+        }
+
+        /// <summary>지금 소환 구성의 한 줄 설명.</summary>
+        public string PlanSummary()
+        {
+            if (_enemyPlan.Count == 0)
+            {
+                return "적 없음";
+            }
+
+            var parts = new List<string>();
+            foreach (WorkshopEnemyGroup group in _enemyPlan)
+            {
+                parts.Add(Describe(group));
+            }
+
+            return string.Join(", ", parts);
+        }
+
+        /// <summary>스폰 지점 이름.</summary>
+        public string SpawnPointName(int index)
+        {
+            return index >= 0 && index < _enemySpawns.Count && _enemySpawns[index] != null ? _enemySpawns[index].name : "-";
+        }
+
+        private Vector3 StartPosition => OnFloor(_playerStart.position);
+
+        private Vector3 DropPosition => OnFloor(_itemDrop.position);
+
+        private void HandleShortcuts(Keyboard keyboard)
+        {
+            if (keyboard == null)
+            {
+                return;
+            }
+
+            if (keyboard.f1Key.wasPressedThisFrame)
+            {
+                _panel.Open = !_panel.Open;
+            }
+            else if (keyboard.f2Key.wasPressedThisFrame)
+            {
+                Heal();
+            }
+            else if (keyboard.f3Key.wasPressedThisFrame)
+            {
+                RespawnEnemies();
+            }
+            else if (keyboard.f4Key.wasPressedThisFrame)
+            {
+                ClearEnemies();
+            }
+            else if (keyboard.f5Key.wasPressedThisFrame)
+            {
+                RestartBattle();
+            }
+        }
+
+        private void Remember(CombatEvent entry)
+        {
+            _events.Add(entry);
+            if (_events.Count > MaxEvents)
+            {
+                _events.RemoveAt(0);
+            }
+        }
+
+        private void RemoveEnemies()
+        {
+            // 처치 기록까지 비워야 같은 구성이 다시 나온다.
+            _session.Enemies.ResetRun();
+            _session.Enemies.EnterFlatArena(transform);
+            _session.ClearEnemyShots();
+        }
+
+        private void SetPlan(IReadOnlyList<WorkshopEnemyGroup> groups)
+        {
+            _enemyPlan.Clear();
+            foreach (WorkshopEnemyGroup group in groups)
+            {
+                _enemyPlan.Add(new WorkshopEnemyGroup(group.Slug, group.Count, group.SpawnPoint));
+            }
+        }
+
+        private void SummonPlan()
+        {
+            _usedAtPoint.Clear();
+            foreach (WorkshopEnemyGroup group in _enemyPlan)
+            {
+                Summon(group);
+            }
+        }
+
+        private void Summon(WorkshopEnemyGroup group)
+        {
+            BiomeEnemySpec spec = WorkshopCatalog.EnemyBySlug(group.Slug);
+            if (spec == null || _enemySpawns.Count == 0)
+            {
+                Debug.LogWarning($"[CombatWorkshop] 소환할 수 없는 적: {group.Slug}", this);
+                return;
+            }
+
+            int point = Mathf.Clamp(group.SpawnPoint, 0, _enemySpawns.Count - 1);
+            while (_usedAtPoint.Count <= point)
+            {
+                _usedAtPoint.Add(0);
+            }
+
+            for (int i = 0; i < group.Count; i++)
+            {
+                Vector3 ground = OnFloor(_enemySpawns[point].position + RingOffset(_usedAtPoint[point]++));
+                int number = CountOf(spec) + 1;
+                _session.Enemies.AddAt($"workshop-{++_serial}", spec, ClampToArena(ground), number > 1 ? $"{spec.Name} {number}" : spec.Name);
+            }
+        }
+
+        private int CountOf(BiomeEnemySpec spec)
+        {
+            int count = 0;
+            foreach (BiomeEnemyField.SpawnEntry entry in _session.Enemies.Entries)
+            {
+                if (entry.Spec == spec)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        private void DropWeapon(string weaponId, Vector3 position)
+        {
+            Weapon weapon = WeaponCatalog.ById(weaponId);
+            if (weapon == null)
+            {
+                Debug.LogWarning($"[CombatWorkshop] 카탈로그에 없는 무기: {weaponId}", this);
+                return;
+            }
+
+            _session.Pickups.DropWeapon(weapon, -1, ClampToArena(position));
+        }
+
+        private void PlaceChest(string biomeId, ChestOpener opener)
+        {
+            // 같은 자리에 겹치지 않게 앞서 놓은 상자는 치운다.
+            _session.Chests.EnterFlatArena(transform, _chestSheet);
+            Vector3 ground = DropPosition + (ViewBasis.Right(_camera) * -2f);
+            var spot = new ChestSpot($"workshop-chest-{++_serial}", default, ChestPlace.Surface, "workshop", biomeId);
+            _session.Chests.AddAt(spot, ClampToArena(ground), opener);
+        }
+
+        private ChestOpener OpenerFor(ItemDefinition item)
+        {
+            return new ChestOpener(new ItemCatalog(new[] { item }), _lootSeed, _session.Items);
+        }
+
+        private static string BiomeOf(ItemDefinition item) => item.BiomeId ?? BiomeMap.IdOf(BiomeKind.Grass);
+
+        private string Describe(WorkshopEnemyGroup group)
+        {
+            BiomeEnemySpec spec = WorkshopCatalog.EnemyBySlug(group.Slug);
+            return $"{(spec != null ? spec.Name : group.Slug)} ×{group.Count}";
+        }
+
+        private static Vector3 RingOffset(int index)
+        {
+            if (index == 0)
+            {
+                return Vector3.zero;
+            }
+
+            int ring = 1 + ((index - 1) / EnemiesPerRing);
+            float angle = (index - 1) % EnemiesPerRing * (Mathf.PI * 2f / EnemiesPerRing);
+            return new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (EnemySpacing * ring);
+        }
+
+        // 바닥 윗면 높이에 맞춘다. 지점을 Scene 뷰에서 위아래로 움직여도 평지에 선다.
+        private Vector3 OnFloor(Vector3 position) => new(position.x, _arena.max.y, position.z);
+
+        private Vector3 ClampToArena(Vector3 position)
+        {
+            return new Vector3(
+                Mathf.Clamp(position.x, _arena.min.x + ArenaMargin, _arena.max.x - ArenaMargin),
+                _arena.max.y,
+                Mathf.Clamp(position.z, _arena.min.z + ArenaMargin, _arena.max.z - ArenaMargin));
+        }
+    }
+}

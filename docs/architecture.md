@@ -63,6 +63,19 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `Weapon`, `WeaponSlot` (Runtime) · `PlayerWeaponView`, `WeaponPickup` | 주무기 수치와 줍기 규칙 · 손에 쥔 모습과 바닥의 무기 |
 | `CombatArena` | 시험 장면 진행자(플레이어 타격 → 발사체 → 적 진행·타격, 발사체 목록 관리). asmdef 없음(Assembly-CSharp, `PlayerController` 재사용) |
 
+### 공용 전투 본체와 전투 작업장 (2026-12-11)
+| 위치 | 하는 일 |
+|---|---|
+| `Integrated/CombatSession`(`.Hud`, `.Log`) | **탐험과 작업장이 같이 쓰는 전투 본체**: 무기·투척·누적 아이템 효과·적 진행과 타격·피격·줍기·상자·전투 HUD·이벤트(`Logged`). 무기·아이템·적 동작을 고칠 때는 여기를 고친다 |
+| `Integrated/ICombatSurroundings` | 장소가 더하는 대상(중간보스·코어 심장)과 엄폐물. 탐험의 `IntegratedCombatController` 만 구현한다 |
+| `Workshop/CombatWorkshop` | 평지 작업장 진행자. 시작 조건·소환·재시작만 다루고 전투 규칙은 갖지 않는다 |
+| `Workshop/WorkshopPanel`, `WorkshopMarker`, `CatalogIdAttribute` | 접이식 패널(IMGUI) · Scene 뷰 지점 · Inspector 카탈로그 선택 |
+| `03.Art/Runtime/FlatArenaLook` | 평지를 시안 v3 재질·햇빛·후처리로 표시. 픽셀 패스 순서는 `DioramaPreviewController` 와 같게 유지한다 |
+| `ItemEffectCatalog`, `WeaponEffectSupport` (Runtime) | 효과 작동 상태(작동/연결 미확인/효과 미구현)와 발동 조건. 아이템 쪽은 엔진과 어긋나면 `ItemEffectCatalogTests` 가 실패한다 |
+| `WorldSelect/IDetailCameraTarget` | 확대 화면 카메라가 따라가는 대상(탐험 지형·작업장 평지가 같은 카메라를 쓴다) |
+
+작업장 씬은 `Assets/01.Scenes/CombatWorkshop.unity`, 메뉴 `CUBE/Open Combat Workshop`.
+
 새 일반 적 = 이동·공격 구현(필요할 때만) + `EnemyActor` 하위 클래스 + 도트 시트(같은 열 구성이면 `SpriteSheetAppearance` 그대로). 새로운 종류의 행동(후퇴·발사체처럼)이 필요할 때만 `EnemyBrain` 을 테스트 먼저 넓히고, 안 쓰는 적은 영향이 없게 한다(`RetreatDistance` 0).
 
 ## 슬롯 용어 (2026-12-11)

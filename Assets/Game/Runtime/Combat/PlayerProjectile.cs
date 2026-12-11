@@ -63,6 +63,9 @@ namespace CUBE.Combat
 
         public int RemainingPierces { get; private set; }
 
+        /// <summary>지금까지 대상을 뚫고 지나간 횟수.</summary>
+        public int PiercesUsed { get; private set; }
+
         public int ThrowGeneration { get; }
 
         public bool IsShard { get; }
@@ -158,6 +161,7 @@ namespace CUBE.Combat
             if (RemainingPierces > 0)
             {
                 RemainingPierces--;
+                PiercesUsed++;
                 return true;
             }
 

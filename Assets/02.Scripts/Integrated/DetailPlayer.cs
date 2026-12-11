@@ -46,6 +46,7 @@ namespace CUBE.Integrated
         private float _spriteLift;
         private readonly AirbornePhysics _flatAir = new();
         private float _flatHeight;
+        private float _flatPeak;
 
         public DetailPlayer(Transform parent, Texture2D sheet)
         {
@@ -171,6 +172,7 @@ namespace CUBE.Integrated
             _pendingFallDamage = 0;
             _flatAir.Reset(0f);
             _flatHeight = 0f;
+            _flatPeak = 0f;
             _spriteLift = 0f;
             _groundGap = 0f;
             _airborne = false;
@@ -182,16 +184,7 @@ namespace CUBE.Integrated
         /// </summary>
         public void Tick(PlayerInput input, float deltaTime, SlotExplorer explorer, Camera camera)
         {
-            // 카메라가 돈 만큼 몸 방향을 보정한다(월드의 같은 방향을 계속 보게).
-            float yaw = camera.transform.eulerAngles.y;
-            if (_hasYaw)
-            {
-                _motion.RotateView(Mathf.DeltaAngle(_lastYaw, yaw));
-            }
-
-            _lastYaw = yaw;
-            _hasYaw = true;
-
+            FollowCameraYaw(camera);
             _motion.Tick(Enabled ? input : default, deltaTime);
             var delta = new Vector2(_motion.DeltaX, _motion.DeltaY) * (MoveSpeedMultiplier * PreviewSpeedScale);
 
@@ -287,11 +280,34 @@ namespace CUBE.Integrated
             Render(camera);
         }
 
-        /// <summary>평평한 전용 코어 보스방에서의 이동·렌더.</summary>
-        public void TickFlatArena(PlayerInput input, float deltaTime, Camera camera, Func<Vector3, Vector3> clampPosition)
+        // 카메라가 돈 만큼 몸 방향을 보정한다(월드의 같은 방향을 계속 보게).
+        private void FollowCameraYaw(Camera camera)
         {
+            float yaw = camera.transform.eulerAngles.y;
+            if (_hasYaw)
+            {
+                _motion.RotateView(Mathf.DeltaAngle(_lastYaw, yaw));
+            }
+
+            _lastYaw = yaw;
+            _hasYaw = true;
+        }
+
+        /// <summary>평평한 공간에서 <paramref name="height"/> 높이로 들어 올려 떨어뜨린다(낙하 피해 확인용).</summary>
+        public void DropFrom(float height)
+        {
+            _flatHeight = Mathf.Max(0f, height);
+            _flatPeak = _flatHeight;
+            _flatAir.Reset(_flatHeight);
+        }
+
+        /// <summary>평평한 공간(코어 보스방·전투 작업장)에서의 이동·렌더.</summary>
+        /// <param name="distanceScale">동작 거리에 곱하는 값. 탐험 지형과 같은 빠르기는 <c>SlotScale.BlockSize</c> 다.</param>
+        public void TickFlatArena(PlayerInput input, float deltaTime, Camera camera, Func<Vector3, Vector3> clampPosition, float distanceScale = 1f)
+        {
+            FollowCameraYaw(camera);
             _motion.Tick(Enabled ? input : default, deltaTime);
-            var delta = new Vector2(_motion.DeltaX, _motion.DeltaY) * MoveSpeedMultiplier;
+            var delta = new Vector2(_motion.DeltaX, _motion.DeltaY) * (MoveSpeedMultiplier * distanceScale);
             if (delta.sqrMagnitude > 0.00001f)
             {
                 Vector3 right = ViewBasis.Right(camera);
@@ -302,8 +318,13 @@ namespace CUBE.Integrated
 
             // 평평한 방: 지형 충돌이 없으므로 같은 수직 물리를 높이 하나로 적분한다(바닥 높이 0).
             _flatHeight = Mathf.Max(0f, _flatHeight + _flatAir.Tick(deltaTime, _flatHeight <= 0.0001f, Enabled && input.Jump, false, _flatHeight));
+            _flatPeak = Mathf.Max(_flatPeak, _flatHeight);
             if (_flatHeight <= 0.0001f && _flatAir.VerticalSpeed < 0f)
             {
+                // 탐험의 착지와 같은 규칙으로 낙하 피해를 센다.
+                int blocks = AirbornePhysics.DropToBlocks(_flatPeak, SlotScale.BlockSize);
+                _pendingFallDamage += FallDamage.ForDrop(blocks, SlotScale.DetailRefine);
+                _flatPeak = 0f;
                 _flatAir.Reset(0f);
             }
 
@@ -311,6 +332,9 @@ namespace CUBE.Integrated
             _airborne = _flatHeight > 0.1f;
             _groundGap = _flatHeight;
             _spriteLift = _flatHeight;
+
+            // 접지 그림자는 뿌리에 붙어 있으므로 뿌리도 발밑으로 옮긴다(나머지 자식은 그릴 때마다 월드 위치를 새로 정한다).
+            _root.transform.position = Position;
             Render(camera);
         }
 

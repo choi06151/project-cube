@@ -106,7 +106,7 @@ namespace CUBE.WorldSelect
         /// 공전은 목표 속도로 부드럽게 가속·감속하고, 초점은 플레이어를 천천히 따라간다.
         /// </summary>
         /// <param name="orbit">공전 입력(-1 ~ 1, 1 = 시계 방향).</param>
-        public void AdvanceDetail(float deltaTime, float orbit, SlotExplorer explorer)
+        public void AdvanceDetail(float deltaTime, float orbit, IDetailCameraTarget explorer)
         {
             _orbitVelocity = Mathf.SmoothDamp(
                 _orbitVelocity, orbit * OrbitMaxDegreesPerSecond, ref _orbitSmoothVelocity, OrbitSmoothSeconds, Mathf.Infinity, deltaTime);
@@ -200,7 +200,7 @@ namespace CUBE.WorldSelect
 
         /// <summary>상세 지면의 아이소메트릭 카메라. 도착 직후에는 조금 멀리서 다가가 확대가 이어지는 느낌을 준다.</summary>
         /// <param name="arrival">도착 진행도(0~1).</param>
-        public void ShowDetail(float arrival, SlotExplorer explorer)
+        public void ShowDetail(float arrival, IDetailCameraTarget explorer)
         {
             Quaternion rotation = _detailRotationValid ? _detailRotation : explorer.DetailCameraRotation(DetailYaw);
             _camera.farClipPlane = DetailCameraDistance * 3f;

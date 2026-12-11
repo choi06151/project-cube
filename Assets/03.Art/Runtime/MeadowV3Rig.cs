@@ -171,9 +171,33 @@ namespace CUBE.Art
                 return;
             }
 
+            Tick(
+                camera,
+                new Vector3(explorer.FaceRight.X, explorer.FaceRight.Y, explorer.FaceRight.Z),
+                new Vector3(explorer.FaceForward.X, explorer.FaceForward.Y, explorer.FaceForward.Z),
+                explorer.Focus);
+            MeadowBillboardField.FadeTarget = explorer.Focus;
+            if (_overhangDue > 0f && Time.unscaledTime >= _overhangDue)
+            {
+                _overhangDue = -1f;
+                PlaceOverhang(camera, explorer);
+            }
+        }
+
+        /// <summary>지형 없이 쓰는 한 프레임(전투 작업장): 전경 수관을 뺀 나머지 연출을 갱신한다.</summary>
+        /// <param name="groundRight">구름이 깔리는 지면의 오른쪽(월드).</param>
+        /// <param name="groundForward">구름이 깔리는 지면의 앞쪽(월드).</param>
+        /// <param name="focus">초점선을 맞출 플레이어 발 위치.</param>
+        public void Tick(Camera camera, Vector3 groundRight, Vector3 groundForward, Vector3 focus)
+        {
+            if (!_active || camera == null)
+            {
+                return;
+            }
+
             // 구름은 서 있는 큐브 면의 접선 평면에 깔린다(어느 면에서도 같은 모양으로 흐른다).
-            _cloudU = new Vector3(explorer.FaceRight.X, explorer.FaceRight.Y, explorer.FaceRight.Z);
-            _cloudV = new Vector3(explorer.FaceForward.X, explorer.FaceForward.Y, explorer.FaceForward.Z);
+            _cloudU = groundRight;
+            _cloudV = groundForward;
             PushGlobals();
             foreach (Transform glow in _glows)
             {
@@ -186,14 +210,7 @@ namespace CUBE.Art
             if (PostMaterial != null)
             {
                 // 틸트시프트 초점선 = 플레이어의 화면 세로 위치.
-                PostMaterial.SetFloat("_FocusY", Mathf.Clamp(camera.WorldToViewportPoint(explorer.Focus).y + 0.04f, 0.1f, 0.9f));
-            }
-
-            MeadowBillboardField.FadeTarget = explorer.Focus;
-            if (_overhangDue > 0f && Time.unscaledTime >= _overhangDue)
-            {
-                _overhangDue = -1f;
-                PlaceOverhang(camera, explorer);
+                PostMaterial.SetFloat("_FocusY", Mathf.Clamp(camera.WorldToViewportPoint(focus).y + 0.04f, 0.1f, 0.9f));
             }
 
             if (Time.unscaledTime >= _nextScan)

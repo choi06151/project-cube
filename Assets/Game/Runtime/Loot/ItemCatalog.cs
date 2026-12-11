@@ -8,16 +8,20 @@ namespace CUBE.Loot
     {
         private readonly List<ItemDefinition> _common = new();
         private readonly Dictionary<string, List<ItemDefinition>> _byBiome = new();
-        private readonly HashSet<string> _ids = new();
+        private readonly List<ItemDefinition> _all = new();
+        private readonly Dictionary<string, ItemDefinition> _byId = new();
 
         public ItemCatalog(IEnumerable<ItemDefinition> items)
         {
             foreach (ItemDefinition item in items)
             {
-                if (!_ids.Add(item.Id))
+                if (_byId.ContainsKey(item.Id))
                 {
                     throw new ArgumentException($"duplicate item id {item.Id}", nameof(items));
                 }
+
+                _byId.Add(item.Id, item);
+                _all.Add(item);
 
                 if (item.Pool == ItemPool.Common)
                 {
@@ -36,6 +40,15 @@ namespace CUBE.Loot
         }
 
         public IReadOnlyList<ItemDefinition> Common => _common;
+
+        /// <summary>등록 순서대로의 전체 아이템.</summary>
+        public IReadOnlyList<ItemDefinition> All => _all;
+
+        /// <summary><paramref name="id"/> 아이템. 목록에 없으면 null.</summary>
+        public ItemDefinition Find(string id)
+        {
+            return id != null && _byId.TryGetValue(id, out ItemDefinition item) ? item : null;
+        }
 
         public IReadOnlyList<ItemDefinition> ForBiome(string biomeId)
         {

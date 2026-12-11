@@ -12,7 +12,7 @@ namespace CUBE.WorldSelect
     /// 확대 화면의 탐험: 클릭한 면의 상세 지면(블록 1개 = 1 단위)을 도트 캐릭터가 걷는다.
     /// 모서리 이웃 면도 미리 그려 같은 탐험자 안에서 이어 걷는다.
     /// </summary>
-    public sealed class SlotExplorer : IDisposable
+    public sealed class SlotExplorer : IDisposable, IDetailCameraTarget
     {
         private sealed class FaceContext : IDisposable
         {
