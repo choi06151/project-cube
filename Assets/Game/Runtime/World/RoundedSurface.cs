@@ -107,6 +107,12 @@ namespace CUBE.World
             return new RoundedSurfacePoint(position, ground.Normal);
         }
 
+        /// <summary>둥근 기준면에서 연속 지면까지의 높이(상세 블록, 바깥이 +). 지형이 파인 만큼 음수다.</summary>
+        public float GroundElevation(Int3 faceNormal, float u, float v)
+        {
+            return -ReliefAt(Sample(faceNormal, u, v).Position) * _refine;
+        }
+
         private float ReliefAt(SurfaceVector3 position)
         {
             float worldOffset = (_terrain.WorldSize - 1) * 0.5f;

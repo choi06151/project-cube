@@ -94,6 +94,21 @@ namespace CUBE.WorldSelect
         public bool Graytail { get; set; }
 
         /// <summary>
+        /// true 이면 <see cref="Graytail"/> 의 초원 열을 빈터·나무 그늘·턱 아래로 나눠 바닥과 식생을 다르게 놓는다.
+        /// false 면 이전 배치(전후 비교용). PROVISIONAL(확정 아님).
+        /// </summary>
+        public bool MeadowPlaces { get; set; }
+
+        /// <summary>
+        /// true 이면 <see cref="MeadowPlaces"/> 를 쓰는 초원의 턱 벽·디딤면에 잔디·흙·돌 구간을 입힌다. 높이·충돌은 그대로다.
+        /// false 면 이전 모습(전후 비교용). PROVISIONAL(확정 아님).
+        /// </summary>
+        public bool MeadowLedges { get; set; }
+
+        /// <summary>true 이면 대표 환경 모델(초원 나무·화산 현무암 기둥)을 새 모양으로 그린다. false 면 이전 모양(전후 비교용). PROVISIONAL(확정 아님).</summary>
+        public bool ShapedLandmarks { get; set; }
+
+        /// <summary>
         /// 시안 재질·소품·빌보드를 입힐 군계. 기본은 초원이며 시안 v3 는 서 있는 군계로 바꾼다(그 군계의 열에만 적용, 이웃 군계 열은 기존 모습).
         /// PROVISIONAL(확정 아님).
         /// </summary>

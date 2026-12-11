@@ -25,10 +25,12 @@ namespace CUBE.WorldSelect
         /// <summary>이 열이 시안 v2 구역 안의 초원 군계이고 시안이 켜져 있는가.</summary>
         private bool UseMeadow(int u, int v, Int3 source)
         {
+            // 초원 시안(색·빌보드)은 초원과 숲 열에서만 쓴다. 다른 군계는 색만 바꾼 초원 소품 대신 전용 대형 오브젝트·소품을 쓴다.
             return _comparisonOverride != null
                 && _comparisonOverride.Meadow
                 && _comparisonOverride.ContainsOnFace(_surface.FaceNormal, u, v)
-                && IsLookBiome(source);
+                && IsLookBiome(source)
+                && (_biomes == null || SlotBiomeAt(source) == BiomeKind.Grass || SlotBiomeAt(source) == BiomeKind.Forest);
         }
 
         private void ConfigureMeadowMaterials(GrasslandComparisonOverride comparison, Shader shader, Color[] tierTints, Color[] dirtTints)

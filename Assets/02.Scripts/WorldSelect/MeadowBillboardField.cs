@@ -12,7 +12,33 @@ namespace CUBE.WorldSelect
         private const float FadeRadius = 0.16f;
         private const float MinimumAlpha = 0.28f;
 
+        // 바람: 돌풍 앞면이 GustPeriod 초마다 한 번 들판을 GustSpeed 로 쓸고 지나간다. 앞면이 닿은 풀은 짧게 흔들리다 잦아든다.
+        // PROVISIONAL(확정 아님): 주기·속도·각도·감쇠는 시험값이다.
+        private const float GustPeriod = 7.5f;
+        private const float GustSpeed = 7f;
+        private const float GustLength = 1.6f;
+        private const float GustDamping = 2.6f;
+        private const float GustWobble = 10f;
+        private const float GustMaxDegrees = 9f;
+        private static readonly Vector2 GustDirection = new(0.8f, 0.6f);
+
+        /// <summary>풀 무리 바람 흔들림을 켜고 끈다(시안 v3 전용 연출).</summary>
+        public static bool WindEnabled { get; set; } = true;
+
         private readonly List<Entry> _entries = new();
+        private readonly List<TreeFadeGroup> _trees = new();
+
+        /// <summary>플레이어 몸통 중심(월드). 나무가 플레이어를 가리는지 볼 때 쓴다. 없으면 발 위치를 쓴다.</summary>
+        public static Vector3? HeroChest { get; set; }
+
+        /// <summary>플레이어 몸 크기(월드). 가림 판정 여유로 쓴다.</summary>
+        public static float HeroHeight { get; set; }
+
+        /// <summary>나무 한 그루를 등록한다. 플레이어를 가리면 통째로 반투명해진다.</summary>
+        public void RegisterTree(TreeFadeGroup tree)
+        {
+            _trees.Add(tree);
+        }
 
         /// <summary>플레이어 발 위치(월드). 이 값이 있으면 가리는 빌보드를 비운다.</summary>
         public static Vector3? FadeTarget { get; set; }
@@ -24,7 +50,11 @@ namespace CUBE.WorldSelect
         public void Register(SpriteRenderer sprite, bool facing, bool fades, Color tint)
         {
             sprite.color = tint;
-            _entries.Add(new Entry { Sprite = sprite, Facing = facing, Fades = fades, Alpha = 1f, Tint = tint });
+            // 땅에 발을 둔(피벗이 아래쪽) 풀·꽃·덤불만 흔든다. 수관 잎(피벗 가운데)과 그림자는 흔들지 않는다.
+            bool sways = facing && !fades && sprite.sprite != null && sprite.sprite.pivot.y <= sprite.sprite.rect.height * 0.15f;
+            Vector3 at = sprite.transform.position;
+            float jitter = Mathf.Repeat((at.x * 12.9898f) + (at.z * 78.233f), 1f);
+            _entries.Add(new Entry { Sprite = sprite, Facing = facing, Fades = fades, Alpha = 1f, Tint = tint, Sways = sways, Gain = 0.65f + (0.35f * jitter), Lag = jitter * 0.18f });
         }
 
         private void LateUpdate()
@@ -36,6 +66,7 @@ namespace CUBE.WorldSelect
             }
 
             Quaternion rotation = camera.transform.rotation;
+            TickTrees(camera);
             bool hasTarget = FadeTarget.HasValue;
             Vector3 targetViewport = hasTarget ? camera.WorldToViewportPoint(FadeTarget.Value) : Vector3.zero;
             float aspect = (float)Screen.width / Mathf.Max(1, Screen.height);
@@ -50,7 +81,9 @@ namespace CUBE.WorldSelect
 
                 if (entry.Facing)
                 {
-                    entry.Sprite.transform.rotation = rotation;
+                    entry.Sprite.transform.rotation = entry.Sways && WindEnabled
+                        ? rotation * Quaternion.Euler(0f, 0f, GustDegrees(entry.Sprite.transform.position, Time.time - entry.Lag) * entry.Gain)
+                        : rotation;
                 }
 
                 if (!entry.Fades)
@@ -80,6 +113,52 @@ namespace CUBE.WorldSelect
             }
         }
 
+        // 그 자리의 돌풍 기울기(도). 앞면이 지나간 뒤 GustLength 초 동안 감쇠 진동하고, 그 밖에는 0 이다. 돌풍마다 세기가 조금씩 다르다.
+        private static float GustDegrees(Vector3 position, float time)
+        {
+            float along = (position.x * GustDirection.x) + (position.z * GustDirection.y);
+            float sinceFront = time - (along / GustSpeed);
+            float local = Mathf.Repeat(sinceFront, GustPeriod);
+            if (local > GustLength)
+            {
+                return 0f;
+            }
+
+            float gust = Mathf.Floor(sinceFront / GustPeriod);
+            float strength = 0.6f + (0.4f * Mathf.Repeat(gust * 0.618f, 1f));
+            return GustMaxDegrees * strength * Mathf.Exp(-local * GustDamping) * Mathf.Sin(local * GustWobble);
+        }
+
+        private void TickTrees(Camera camera)
+        {
+            if (_trees.Count == 0)
+            {
+                return;
+            }
+
+            Vector3? chest = HeroChest ?? FadeTarget;
+            Vector3 toCamera = Vector3.back;
+            if (chest.HasValue)
+            {
+                toCamera = camera.orthographic
+                    ? -camera.transform.forward
+                    : (camera.transform.position - chest.Value).normalized;
+            }
+
+            float pad = Mathf.Max(0.1f, HeroHeight) * 0.4f;
+            for (int i = _trees.Count - 1; i >= 0; i--)
+            {
+                TreeFadeGroup tree = _trees[i];
+                if (!tree.IsAlive)
+                {
+                    _trees.RemoveAt(i);
+                    continue;
+                }
+
+                tree.Tick(Time.deltaTime, chest.HasValue && tree.Occludes(chest.Value, toCamera, pad));
+            }
+        }
+
         private sealed class Entry
         {
             public SpriteRenderer Sprite;
@@ -87,6 +166,9 @@ namespace CUBE.WorldSelect
             public bool Fades;
             public float Alpha;
             public Color Tint;
+            public bool Sways;
+            public float Gain;
+            public float Lag;
         }
     }
 }

@@ -19,6 +19,12 @@ namespace CUBE.Art
         private static readonly Color SpriteSun = new(1.00f, 0.97f, 0.90f);
         private static readonly Color SpriteShade = new(0.58f, 0.64f, 0.76f);
 
+        // 그늘 조정(LightingTuned) 때 캐릭터·적·드롭이 그늘에서 받는 빛. 지형 그늘보다 한 단 밝게 두어 몸이 땅에서 떨어져 보이게 한다. PROVISIONAL(확정 아님).
+        private static readonly Color SpriteShadeTuned = new(0.74f, 0.77f, 0.84f);
+
+        // 그늘 조정 때 구름 그림자 안의 햇빛 비율. PROVISIONAL(확정 아님).
+        private const float CloudShadeTuned = 0.20f;
+
         private readonly Transform _host;
         private readonly Transform _worldRoot;
         private readonly List<Light> _lights = new();
@@ -96,6 +102,7 @@ namespace CUBE.Art
             }
 
             DestroyLights();
+            _moths.Clear();
             RestoreSprites();
             DestroyOverhang();
             PushGlobals();
@@ -140,6 +147,16 @@ namespace CUBE.Art
         private Vector3 _cloudV = Vector3.forward;
 
         public float OverhangScale { get; set; } = 1f;
+
+        /// <summary>그늘 가독성 조정(그늘 바닥 밝기·캐릭터 그늘 빛). 끄면 원래 조명이다.</summary>
+        public bool LightingTuned { get; set; } = true;
+
+        /// <summary>켜진 랜턴 둘레 날벌레.</summary>
+        public bool MothsEnabled { get; set; } = true;
+
+        private readonly LanternMoths _moths = new();
+
+        private float CloudShade => LightingTuned ? CloudShadeTuned : MeadowCandidateSpec.CloudShadeShare;
 
         public void RequestOverhang()
         {
@@ -186,6 +203,7 @@ namespace CUBE.Art
             }
 
             ApplySpriteLighting();
+            _moths.Tick(_lights, MothsEnabled, camera, _host, DecalMaterial, Time.deltaTime);
         }
 
         /// <summary>정리: 만든 재질·볼륨 프로필을 지운다.</summary>
@@ -211,7 +229,8 @@ namespace CUBE.Art
             Shader.SetGlobalVector("_GtCloudDir", new Vector4(0.8f, 0.6f, 0f, 0f));
             Shader.SetGlobalVector("_GtCloudAxisU", _cloudU);
             Shader.SetGlobalVector("_GtCloudAxisV", _cloudV);
-            Shader.SetGlobalFloat("_GtCloudShade", _active ? MeadowCandidateSpec.CloudShadeShare : 1f);
+            Shader.SetGlobalFloat("_GtCloudShade", _active ? CloudShade : 1f);
+            Shader.SetGlobalFloat("_GtShadeLift", _active && LightingTuned ? 1f : 0f);
             int count = _active ? _lights.Count : 0;
             for (int i = 0; i < MaxLights; i++)
             {
@@ -246,6 +265,7 @@ namespace CUBE.Art
 
             _lights.Clear();
             _glows.Clear();
+            _moths.Clear();
         }
 
         // 랜턴 불꽃 둘레의 따뜻한 번짐(빌보드). 알파 블렌드로 그려 어두운 곳에서 더 도드라진다. PROVISIONAL(확정 아님): 크기·세기.
@@ -389,8 +409,8 @@ namespace CUBE.Art
         private Color LightAt(Vector3 position, float time)
         {
             float cloud = CloudMask(position, time);
-            float share = Mathf.Lerp(MeadowCandidateSpec.CloudShadeShare, 1f, cloud);
-            Color light = Color.Lerp(SpriteShade, SpriteSun, share);
+            float share = Mathf.Lerp(CloudShade, 1f, cloud);
+            Color light = Color.Lerp(LightingTuned ? SpriteShadeTuned : SpriteShade, SpriteSun, share);
             for (int i = 0; i < _lights.Count && i < MaxLights; i++)
             {
                 if (_lights[i] == null)
