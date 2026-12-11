@@ -21,7 +21,7 @@ namespace CUBE.CombatView
         private const float PieceSeconds = 0.55f;
         private const float PieceGravity = 7f;
 
-        // PROVISIONAL(확정 아님): 손 위치는 player_sheet_chickxel.png 에서 잰 칸 좌표(왼쪽 위 원점),
+        // PROVISIONAL(확정 아님): 손 위치는 player_sheet_chickxel.png 및 explorer_hood.png 에서 잰 칸 좌표(왼쪽 위 원점),
         // 각도는 가지 끝 방향(화면 반시계, 0 = 오른쪽). 행 = PlayerFacing(S, E, N, W). 시트가 바뀌면 다시 잰다.
         private static readonly float[] IdleHandY = { 35f, 34f, 35f, 36f };
         private static readonly float[] WalkHandY = { 34f, 34f, 36f, 36f, 34f, 35f, 36f, 35f };
@@ -144,7 +144,8 @@ namespace CUBE.CombatView
 
             int facing = (int)motion.Facing;
             int frame = motion.Frame;
-            Vector2 hand = HandPixel(motion.Action, facing, frame);
+            bool tucked = body.sprite.rect.xMin == PlayerSheet.Columns * PlayerSheet.FrameSize;
+            Vector2 hand = tucked ? HandPixel(PlayerAction.Idle, facing, 3) : HandPixel(motion.Action, facing, frame);
             int angle = attacking ? AttackAngle[facing][frame] : RestAngle[facing];
 
             // 등을 보이고 내려칠 때는 가지가 몸 너머(카메라 반대쪽)에 있다.
@@ -158,7 +159,7 @@ namespace CUBE.CombatView
 
             if (!behind)
             {
-                ShowHand(motion, body, view, hand);
+                ShowHand(body, view, hand);
             }
 
             if (_arc.enabled)
@@ -209,14 +210,14 @@ namespace CUBE.CombatView
                 -GroundClearance);
         }
 
-        private void ShowHand(PlayerMotion motion, SpriteRenderer body, Quaternion view, Vector2 hand)
+        private void ShowHand(SpriteRenderer body, Quaternion view, Vector2 hand)
         {
             const int Size = PlayerSheet.FrameSize;
             int left = Mathf.Clamp(Mathf.RoundToInt(hand.x) - HandPatch / 2, 0, Size - HandPatch);
             int top = Mathf.Clamp(Mathf.RoundToInt(hand.y) - HandPatch / 2, 0, Size - HandPatch);
             var rect = new Rect(
-                PlayerSheet.Column(motion.Action, motion.Frame) * Size + left,
-                (PlayerSheet.Rows - 1 - (int)motion.Facing) * Size + Size - top - HandPatch,
+                body.sprite.rect.xMin + left,
+                body.sprite.rect.yMin + Size - top - HandPatch,
                 HandPatch,
                 HandPatch);
             if (rect != _handRect || _handSprite == null)

@@ -29,7 +29,7 @@ namespace CUBE.EditorTools
             var view = new GameObject("WorldSelect").AddComponent<WorldSelectView>();
             var viewObject = new SerializedObject(view);
             viewObject.FindProperty("_playerSheet").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/03.Art/Player/player_sheet_chickxel.png");
+                AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/03.Art/Player/explorer_hood.png");
             viewObject.ApplyModifiedPropertiesWithoutUndo();
 
             RenderSettings.ambientMode = AmbientMode.Flat;

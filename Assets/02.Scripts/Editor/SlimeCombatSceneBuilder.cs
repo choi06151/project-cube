@@ -16,7 +16,7 @@ namespace CUBE.EditorTools
     public static class SlimeCombatSceneBuilder
     {
         private const string ScenePath = "Assets/01.Scenes/SlimeCombatTestScene.unity";
-        internal const string SheetPath = "Assets/03.Art/Player/player_sheet_chickxel.png";
+        internal const string SheetPath = "Assets/03.Art/Player/explorer_hood.png";
         internal const string GroundFolder = "Assets/03.Art/Player";
         internal const string MaterialFolder = "Assets/03.Art/Slime";
         internal const string FlowerFolder = "Assets/03.Art/Flower";

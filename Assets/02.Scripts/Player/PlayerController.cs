@@ -70,15 +70,16 @@ namespace CUBE.PlayerView
                 _camera = Camera.main;
             }
 
-            _sprites = new Sprite[PlayerSheet.Rows * PlayerSheet.Columns];
+            int columns = _sheet.width / PlayerSheet.FrameSize;
+            _sprites = new Sprite[PlayerSheet.Rows * columns];
             const int Size = PlayerSheet.FrameSize;
             var pivot = new Vector2(0.5f, FeetPivotPixels / Size);
             for (int row = 0; row < PlayerSheet.Rows; row++)
             {
-                for (int column = 0; column < PlayerSheet.Columns; column++)
+                for (int column = 0; column < columns; column++)
                 {
                     var rect = new Rect(column * Size, (PlayerSheet.Rows - 1 - row) * Size, Size, Size);
-                    _sprites[row * PlayerSheet.Columns + column] =
+                    _sprites[row * columns + column] =
                         Sprite.Create(_sheet, rect, pivot, PixelsPerUnit, 0, SpriteMeshType.FullRect);
                 }
             }
@@ -95,13 +96,15 @@ namespace CUBE.PlayerView
             _motion.Tick(input, deltaTime);
             transform.position += ScreenRight * _motion.DeltaX + ScreenUp * _motion.DeltaY;
 
-            int column = PlayerSheet.Column(_motion.Action, _motion.Frame);
-            _renderer.sprite = _sprites[(int)_motion.Facing * PlayerSheet.Columns + column];
+            int columns = _sprites.Length / PlayerSheet.Rows;
+            bool tucked = columns > PlayerSheet.Columns && _motion.JumpOffset > 0.1f && _motion.Action <= PlayerAction.Walk;
+            int column = tucked ? PlayerSheet.Columns : PlayerSheet.Column(_motion.Action, _motion.Frame);
+            _renderer.sprite = _sprites[(int)_motion.Facing * columns + column];
 
             Quaternion view = _camera.transform.rotation;
             _renderer.transform.rotation = view;
             // 직교 카메라라 화면 위치는 그대로이고, 기울인 스프라이트의 발 아래 픽셀이 바닥에 파묻히지 않는다.
-            _renderer.transform.position = transform.position + view * (Vector3.back * DepthLift);
+            _renderer.transform.position = transform.position + Vector3.up * _motion.JumpOffset + view * (Vector3.back * DepthLift);
 
             int zoom = Mathf.Max(1, Mathf.RoundToInt(_camera.pixelHeight / 200f));
             _camera.orthographicSize = _camera.pixelHeight / (2f * PixelsPerUnit * zoom);
@@ -117,6 +120,7 @@ namespace CUBE.PlayerView
                 input.MoveX = (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f);
                 input.MoveY = (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f);
                 input.Run = keyboard.shiftKey.isPressed;
+                input.Jump = keyboard.spaceKey.wasPressedThisFrame;
             }
 
             Mouse mouse = Mouse.current;
@@ -145,7 +149,7 @@ namespace CUBE.PlayerView
         private void OnGUI()
         {
             GUI.Label(new Rect(10f, 8f, 700f, 24f),
-                $"WASD move   LMB attack   RMB dash   [{_motion.Action} / {_motion.Facing}]  (test scene)");
+                $"WASD move   Space jump   LMB attack   RMB dash   [{_motion.Action} / {_motion.Facing}]  (test scene)");
         }
     }
 }

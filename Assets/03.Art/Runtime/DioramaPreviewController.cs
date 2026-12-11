@@ -820,7 +820,7 @@ namespace CUBE.Art
         {
             bool inSlot = _worldView != null && _worldView.Mode == WorldSelectMode.InSlot;
             bool v3 = _preset == PreviewPreset.MeadowV3;
-            bool wantCandidate = inSlot && (_preset == PreviewPreset.Meadow || v3) && !_explorerSheetOff;
+            bool wantCandidate = inSlot && ((_preset == PreviewPreset.Meadow && !_explorerSheetOff) || (v3 && _explorerSheetOff));
             IntegratedCombatController combat = FindFirstObjectByType<IntegratedCombatController>();
             if (combat == null)
             {
