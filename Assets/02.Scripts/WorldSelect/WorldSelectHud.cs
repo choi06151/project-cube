@@ -22,8 +22,12 @@ namespace CUBE.WorldSelect
             bool canInteract,
             float flash,
             string startSummary = "",
-            string coreSummary = "")
+            string coreSummary = "",
+            WorldStability startStability = WorldStability.Unstable,
+            int[] stabilityCounts = null)
         {
+            StartStability = startStability;
+            StabilityCounts = stabilityCounts ?? new int[4];
             Mode = mode;
             Seed = seed;
             FocusSlotId = focusSlotId;
@@ -75,6 +79,12 @@ namespace CUBE.WorldSelect
 
         /// <summary>코어 인접 6면의 군계 요약.</summary>
         public string CoreSummary { get; }
+
+        /// <summary>시작 빛 아래 슬롯의 안정도.</summary>
+        public WorldStability StartStability { get; }
+
+        /// <summary>안정도별 슬롯 수(<see cref="WorldStability"/> 값 순서: 불안정, 부분 안정, 안정, 완전).</summary>
+        public int[] StabilityCounts { get; }
     }
 
     /// <summary>
@@ -84,6 +94,7 @@ namespace CUBE.WorldSelect
     public sealed class WorldSelectHud
     {
         private GUIStyle _style;
+        private GUIStyle _stabilityStyle;
 
         /// <summary>"Reset world seed (test)" 버튼이 눌렸다.</summary>
         public event Action ResetSeedClicked;
@@ -130,6 +141,30 @@ namespace CUBE.WorldSelect
             return ButtonRect(0).Contains(imguiPosition) || ButtonRect(1).Contains(imguiPosition) || ButtonRect(2).Contains(imguiPosition);
         }
 
+        // 디렉터 요청 2026-12-11: 큐브 화면 우측 상단에 안정도를 표시한다(시작 지역 등급 + 슬롯 분포).
+        private void DrawStabilityPanel(in WorldSelectHudState state)
+        {
+            const float width = 250f;
+            var panel = new Rect(Screen.width - width - 16f, 12f, width, 48f);
+            GUI.color = new Color(0f, 0f, 0f, 0.45f);
+            GUI.DrawTexture(panel, Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            if (_stabilityStyle == null)
+            {
+                _stabilityStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, richText = true, alignment = TextAnchor.UpperLeft };
+                _stabilityStyle.normal.textColor = new Color(0.88f, 0.9f, 1f);
+            }
+
+            string hex = ColorUtility.ToHtmlStringRGB(MinimapView.StabilityColor(state.StartStability));
+            int[] c = state.StabilityCounts;
+            int stable = c[(int)WorldStability.Stable] + c[(int)WorldStability.Perfect];
+            GUI.Label(
+                new Rect(panel.x + 8f, panel.y + 3f, panel.width - 16f, panel.height - 6f),
+                $"안정도  <b><color=#{hex}>{StabilityJudge.DisplayName(state.StartStability)}</color></b> <size=11>(시작 지역)</size>\n"
+                + $"<size=12>안정 {stable} · 부분 {c[(int)WorldStability.PartiallyStable]} · 불안정 {c[(int)WorldStability.Unstable]} / {FaceSlots.Count}</size>",
+                _stabilityStyle);
+        }
+
         private void DrawLabelsAndButtons(in WorldSelectHudState state)
         {
             if (_style == null)
@@ -163,6 +198,8 @@ namespace CUBE.WorldSelect
                 $"Project CUBE (9군계 프로토타입)   World seed: <b>{state.Seed}</b>\nAxis: <b>{state.SelectedAxis}</b>   Layer: <b>{state.SelectedLayer + 1}</b>   Moves: {state.MoveCount}   Placement: {placement}{extra}\n"
                 + "드래그: 층 회전   Enter / 배치 확정: 시작 위치로 탐험 시작   X/Y/Z 축, 1/2/3 층, Q/E 회전, N 새 게임, Space 벌려 보기",
                 _style);
+
+            DrawStabilityPanel(state);
 
             // 테스트 버튼(우측 하단): 탐험 시작 전에만 시드를 초기화할 수 있다. 탐험 중에는 잠긴다.
             bool wasEnabled = GUI.enabled;

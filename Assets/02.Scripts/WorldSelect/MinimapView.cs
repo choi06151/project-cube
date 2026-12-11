@@ -87,7 +87,28 @@ namespace CUBE.WorldSelect
             Fill(infoBar, PanelColor);
             string biomeName = BiomeMap.DisplayName(explorer.StandingBiome);
             string weatherName = WeatherMap.DisplayName(explorer.StandingWeather);
-            GUI.Label(infoBar, $"<b>{biomeName} · {weatherName}</b>", _label);
+            // 디렉터 요청 2026-12-11: 군계·날씨 옆에 현재 지역의 안정도를 함께 표시한다.
+            WorldStability stability = explorer.Biomes != null
+                ? StabilityJudge.Judge(explorer.Biomes, explorer.Placement, standing)
+                : WorldStability.Unstable;
+            string stabilityHex = ColorUtility.ToHtmlStringRGB(StabilityColor(stability));
+            GUI.Label(infoBar, $"<b>{biomeName} · {weatherName} · <color=#{stabilityHex}>{StabilityJudge.DisplayName(stability)}</color></b>", _label);
+        }
+
+        /// <summary>안정도 글자 색(어두운 패널 위). 큐브 화면 HUD 도 같은 색을 쓴다.</summary>
+        public static Color StabilityColor(WorldStability stability)
+        {
+            switch (stability)
+            {
+                case WorldStability.Perfect:
+                    return new Color(0.55f, 0.85f, 1f);
+                case WorldStability.Stable:
+                    return new Color(0.42f, 0.88f, 0.56f);
+                case WorldStability.PartiallyStable:
+                    return new Color(1f, 0.85f, 0.4f);
+                default:
+                    return new Color(1f, 0.5f, 0.45f);
+            }
         }
 
         // 면 좌표계(u = x, 높이 = y, v = z, 큐브 중심이 원점, 한 변 3)에서 normal 쪽 바깥면을 3×3 칸으로 칠한다.

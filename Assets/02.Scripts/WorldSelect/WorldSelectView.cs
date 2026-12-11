@@ -279,6 +279,21 @@ namespace CUBE.WorldSelect
             CubePlacement placement = _rig.Placement;
             string startSummary = string.Empty;
             string coreSummary = string.Empty;
+            WorldStability startStability = WorldStability.Unstable;
+            int[] stabilityCounts = null;
+            if (placement != null && _biomes != null)
+            {
+                WorldStability[] all = StabilityJudge.JudgeAll(_biomes, placement);
+                stabilityCounts = new int[4];
+                foreach (WorldStability s in all)
+                {
+                    stabilityCounts[(int)s]++;
+                }
+
+                int lightFace = FaceSlots.FaceOfNormal(ToInt3(StartLightView.FaceOf(_startLightData.Cell)));
+                startStability = StabilityJudge.Judge(_biomes, placement, placement.FaceSlotIdAt(_startLightData.Cell, lightFace));
+            }
+
             if (placement != null && _biomes != null && _weather != null)
             {
                 // 시작 빛이 비추는 슬롯(노출 면)의 군계.
@@ -303,7 +318,9 @@ namespace CUBE.WorldSelect
                 !_rig.IsAnimating && _drag.CurrentPhase == CubeDragController.Phase.None,
                 _flash,
                 startSummary,
-                coreSummary);
+                coreSummary,
+                startStability,
+                stabilityCounts);
         }
 
         private void FitCamera()
