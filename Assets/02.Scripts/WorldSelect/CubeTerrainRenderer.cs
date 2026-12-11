@@ -10,16 +10,14 @@ namespace CUBE.WorldSelect
     /// 원본 지형을 슬롯별 메시로 만든다. 메시는 슬롯의 원본 칸을 슬롯 로컬 좌표(한 변 1)에 놓은 것이라,
     /// 슬롯 Transform 을 옮기고 돌리면 지형이 함께 움직인다. 층을 돌릴 때 다시 만들지 않는다.
     /// </summary>
-    public sealed class CubeTerrainRenderer : IDisposable
+    public sealed partial class CubeTerrainRenderer : IDisposable
     {
         // 팔레트 번호. 풀 윗면은 지면 높이(골짜기 → 능선)로 나눠 멀리서도 지형의 흐름이 읽히게 한다.
         private const int ValleyGrass = 0;
         private const int PlainGrass = 1;
         private const int SlopeGrass = 2;
         private const int RidgeGrass = 3;
-        private const int SoilColor = 4;
-        private const int StoneColor = 5;
-        private const int RockColor = 6;
+        // 4·5·6 은 예전 공통 흙·돌·바위 자리(폐기, 사용하지 않는다). 절삭면은 군계별 지층색을 쓴다.
 
         private const int SnowColor = 7;
         private const int MouthDark = 8;
@@ -30,7 +28,18 @@ namespace CUBE.WorldSelect
         private const int LakeShoreColor = 12;
         // 9군계 프로토타입: 군계당 4단 표면색(인덱스 13 ~ 48, 총 36개).
         private const int BiomeBase = 13;
-        private const int TotalPaletteCount = BiomeBase + (BiomeMap.BiomeCount * 4);
+        // 군계별 3단 절삭면 지층색(군계당 5색: 표피·중간·중간 줄무늬·심층·심층 열맥/정동).
+        private const int StrataBase = BiomeBase + (BiomeMap.BiomeCount * 4);
+        // 지표 구역 윗면색(SurfaceZone 값 그대로 오프셋). 색이 없는 구역 자리는 비워 둔다.
+        private const int ZoneBase = StrataBase + (BiomeMap.BiomeCount * BiomePalette.StratumCount);
+        private const int ZoneCount = 21;
+        // 대형 상징물·시그니처 건물 복셀색(PropColor 값 그대로 오프셋).
+        private const int PropBase = ZoneBase + ZoneCount;
+        private const int TotalPaletteCount = PropBase + 40;
+
+        // 절삭면 층 두께(표본 칸 단위, 표본 한 칸 = 원본 stride 칸). PROVISIONAL(확정 아님): 표피 1, 중간 1, 심층 2+(절삭면에서 세 단이 한눈에 읽히도록 얇게).
+        private const int SkinLayers = 1;
+        private const int MidLayers = 1;
 
         // 굴 입구 표시: 입구에서 이 칸 수 안은 어두운 구멍색, 그 바깥 이 칸 수까지는 주황 테두리. 멀리서도 입구가 보이게 한다. PROVISIONAL(확정 아님).
         private const int MouthDarkRadius = 8;
@@ -38,9 +47,6 @@ namespace CUBE.WorldSelect
 
         // 에베레스트 높이의 이 백분율보다 위는 눈 색. PROVISIONAL(확정 아님).
         private const int SnowLinePercent = 55;
-
-        // 지면 아래 이 칸 수까지의 옆면은 흙, 더 깊으면 돌. PROVISIONAL(확정 아님).
-        private const int SoilDepth = 3;
 
         // PROVISIONAL(확정 아님): 기본 10색 + 9군계×4단 색.
         private static readonly Color[] BasePalette =
@@ -73,7 +79,6 @@ namespace CUBE.WorldSelect
         private readonly Mesh[] _meshes = new Mesh[CubePlacement.SlotCount];
         private readonly int[][] _usedColors = new int[CubePlacement.SlotCount][];
         private readonly Transform[] _slots;
-        private readonly List<GameObject> _landmarks = new();
 
         public CubeTerrainRenderer(Transform[] slots)
         {
@@ -96,6 +101,36 @@ namespace CUBE.WorldSelect
                 }
             }
 
+            for (int b = 0; b < BiomeMap.BiomeCount; b++)
+            {
+                for (int t = 0; t < BiomePalette.StratumCount; t++)
+                {
+                    int idx = StrataBase + (b * BiomePalette.StratumCount) + t;
+                    Color c = BiomePalette.Stratum((BiomeKind)b, t);
+                    bool glow = (BiomeKind)b == BiomeKind.Volcano && t == 4;
+                    _normal[idx] = CreateMaterial(shader, c, glow);
+                    _highlighted[idx] = CreateMaterial(shader, Color.Lerp(c, Color.white, 0.18f), glow);
+                }
+            }
+
+            for (int z = 0; z < ZoneCount; z++)
+            {
+                if (BiomePalette.TryZoneColor((SurfaceZone)z, out Color zoneColor, out bool glow))
+                {
+                    _normal[ZoneBase + z] = CreateMaterial(shader, zoneColor, glow);
+                    _highlighted[ZoneBase + z] = CreateMaterial(shader, Color.Lerp(zoneColor, Color.white, 0.18f), glow);
+                }
+            }
+
+            for (int p = 0; p < OverviewProps.Count; p++)
+            {
+                var propColor = (PropColor)p;
+                Color c = OverviewProps.ColorOf(propColor);
+                bool glow = OverviewProps.IsEmissive(propColor);
+                _normal[PropBase + p] = CreateMaterial(shader, c, glow);
+                _highlighted[PropBase + p] = CreateMaterial(shader, Color.Lerp(c, Color.white, 0.18f), glow);
+            }
+
             for (int id = 0; id < CubePlacement.SlotCount; id++)
             {
                 var child = new GameObject("Terrain");
@@ -106,51 +141,12 @@ namespace CUBE.WorldSelect
             }
         }
 
-        /// <summary>지형을 바꾼다(새 시드).</summary>
+        /// <summary>지형을 바꾼다(새 시드). 군계별 대형 상징물과 시그니처 건물도 슬롯 메시에 함께 만든다.</summary>
         public void Build(TerrainField terrain, BiomeMap biomes = null, SignatureBuildingPlan buildings = null)
         {
             for (int id = 0; id < CubePlacement.SlotCount; id++)
             {
-                BuildSlot(terrain, id, biomes);
-            }
-
-            BuildOverviewLandmarks(terrain, buildings);
-        }
-
-        private void BuildOverviewLandmarks(TerrainField terrain, SignatureBuildingPlan plan)
-        {
-            for (int i = 0; i < _landmarks.Count; i++)
-            {
-                if (_landmarks[i] != null)
-                {
-                    UnityEngine.Object.Destroy(_landmarks[i]);
-                }
-            }
-
-            _landmarks.Clear();
-            if (plan == null || _slots == null)
-            {
-                return;
-            }
-
-            int size = terrain.SlotSize;
-            for (int i = 0; i < plan.Buildings.Count; i++)
-            {
-                SignatureBuildingSpot spot = plan.Buildings[i];
-                Int3 origin = CubePlacement.OriginalPositionOf(spot.SlotId);
-                float lx = ((spot.SourceCell.X - (origin.X * size) + 0.5f) / size) - 0.5f;
-                float ly = ((spot.SourceCell.Y - (origin.Y * size) + 0.5f) / size) - 0.5f;
-                float lz = ((spot.SourceCell.Z - (origin.Z * size) + 0.5f) / size) - 0.5f;
-
-                // 큐브 월드 뷰에서 군계별 시그니처 건물 무리를 알아볼 수 있는 대표 큐브 실루엣(슬롯 자식 → 회전 동반).
-                GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                marker.name = $"OverviewLandmark_{spot.Biome}";
-                UnityEngine.Object.Destroy(marker.GetComponent<Collider>());
-                marker.transform.SetParent(_slots[spot.SlotId], false);
-                marker.transform.localPosition = new Vector3(lx, ly, lz);
-                marker.transform.localScale = new Vector3(0.14f, 0.14f, 0.14f);
-                marker.GetComponent<Renderer>().sharedMaterial = _highlighted[BiomeBase + ((int)spot.Biome * 4) + 3];
-                _landmarks.Add(marker);
+                BuildSlot(terrain, id, biomes, buildings);
             }
         }
 
@@ -181,33 +177,35 @@ namespace CUBE.WorldSelect
 
             for (int i = 0; i < TotalPaletteCount; i++)
             {
-                UnityEngine.Object.Destroy(_normal[i]);
-                UnityEngine.Object.Destroy(_highlighted[i]);
-            }
-
-            for (int i = 0; i < _landmarks.Count; i++)
-            {
-                if (_landmarks[i] != null)
+                if (_normal[i] != null)
                 {
-                    UnityEngine.Object.Destroy(_landmarks[i]);
+                    UnityEngine.Object.Destroy(_normal[i]);
+                    UnityEngine.Object.Destroy(_highlighted[i]);
                 }
             }
 
-            _landmarks.Clear();
         }
 
-        private static Material CreateMaterial(Shader shader, Color color)
+        private static Material CreateMaterial(Shader shader, Color color, bool emissive = false)
         {
             var material = new Material(shader);
             material.SetColor("_BaseColor", color);
             material.SetFloat("_Smoothness", 0f);
             material.SetFloat("_Metallic", 0f);
+            if (emissive)
+            {
+                // 자체 발광(용암·마그마 열맥): 조명과 무관하게 밝게 보이고 후처리 블룸을 받는다. PROVISIONAL(확정 아님).
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", color * 1.0f);
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            }
+
             return material;
         }
 
         // 여기서 slotId 는 작은 큐브(셀) 번호다. 군계는 칸마다 그 칸이 속한 슬롯(큰 면에 노출된 작은 큐브 면)의 것을 읽는다:
         // 꼭짓점 큐브처럼 한 큐브에 면이 여럿이면 면마다 군계가 달라 한 메시 안에서 색이 갈린다.
-        private void BuildSlot(TerrainField terrain, int slotId, BiomeMap biomes)
+        private void BuildSlot(TerrainField terrain, int slotId, BiomeMap biomes, SignatureBuildingPlan buildings)
         {
             int size = terrain.SlotSize;
             int stride = SlotScale.OverviewSampleStride(size);
@@ -297,12 +295,17 @@ namespace CUBE.WorldSelect
                             // 슬롯 경계 너머가 고체면 조립 상태에선 틈 안쪽에서만 보이는 면이다. 어두우면 지형을 따라 선이 그려져 보이므로 군계 기본색으로 둔다.
                             int faceColor = !inGrid && terrain.IsSolid(nextWorldCell)
                                 ? SurfaceColorForBiome(biome, 1)
-                                : ColorIndex(terrain, worldCell, direction, biome);
+                                : ColorIndex(terrain, worldCell, direction, biome, stride);
                             triangles[faceColor] ??= new List<int>();
                             AddFace(vertices, normals, triangles[faceColor], local, direction, gridSize);
                         }
                     }
                 }
+            }
+
+            if (biomes != null)
+            {
+                AddProps(terrain, biomes, buildings, slotId, solid, low, high, stride, gridSize, vertices, normals, triangles);
             }
 
             Mesh mesh = _meshes[slotId];
@@ -331,7 +334,7 @@ namespace CUBE.WorldSelect
         }
 
         // 고체 칸의 드러난 면 하나의 색. 그 면이 바라보는 빈칸이 속한 큐브 면의 바깥쪽이 "위"다.
-        private static int ColorIndex(TerrainField terrain, Int3 cell, Int3 direction, BiomeKind biome)
+        private static int ColorIndex(TerrainField terrain, Int3 cell, Int3 direction, BiomeKind biome, int stride)
         {
             int mouth = MouthColor(terrain, cell);
             if (mouth >= 0)
@@ -347,21 +350,23 @@ namespace CUBE.WorldSelect
 
             int surface = terrain.SurfaceDepthAt(cell);
             int belowSurface = depth - surface;
-            if (belowSurface > SoilDepth)
+            int layer = belowSurface / Math.Max(1, stride);
+
+            // 절삭면(드러난 옆면): 표피 → 중간층 → 심층. 공통 갈색 흙·회색 돌은 쓰지 않는다(2026-12-11 명세).
+            // 전체 화면에서는 맨 위 블록의 옆면(layer 0)이 군계 표면색이라, 두 칸 이상 드러난 곳(절벽·단면)부터 지층이 읽힌다.
+            if (layer >= SkinLayers + MidLayers)
             {
-                return StoneColor;
+                return StrataIndex(biome, StratumOf(biome, cell, layer, true));
             }
 
             if (surface < -terrain.RockRise)
             {
-                return RockColor;
+                return StrataIndex(biome, 3);
             }
 
-            // 전체 화면에서는 1칸 옆면이 화소보다 작아 흙색으로 칠하면 줄무늬가 된다. 맨 위 블록의 옆면은 군계 표면색으로 두고,
-            // 두 칸 이상 드러난 곳(절벽·단면)만 흙으로 읽히게 한다. 확대 화면은 한 칸 옆면도 흙이다.
-            if (belowSurface > 0 && !IsTop(terrain, cell + direction, direction))
+            if (layer >= SkinLayers && !IsTop(terrain, cell + direction, direction))
             {
-                return SoilColor;
+                return StrataIndex(biome, StratumOf(biome, cell, layer, false));
             }
 
             int waterDepth = terrain.WaterDepthAt(cell);
@@ -373,6 +378,18 @@ namespace CUBE.WorldSelect
             if (terrain.IsShoreAt(cell))
             {
                 return LakeShoreColor;
+            }
+
+            SurfaceZone zone = terrain.ZoneAt(cell);
+            if (biome == BiomeKind.Volcano && zone != SurfaceZone.LavaGroove && IsBridgingLava(terrain, cell, direction, stride))
+            {
+                // 표본 간격(stride)에 걸러져 용암 줄기가 끊기지 않게, 마주 보는 두 이웃 표본이 모두 용암이면 이 칸도 용암으로 잇는다.
+                zone = SurfaceZone.LavaGroove;
+            }
+
+            if (BiomePalette.TryZoneColor(zone, out _, out _))
+            {
+                return ZoneBase + (int)zone;
             }
 
             int elevation = terrain.ElevationAt(cell);
@@ -388,6 +405,54 @@ namespace CUBE.WorldSelect
             }
 
             return SurfaceColorForBiome(biome, elevation <= step * 3 ? 2 : 3);
+        }
+
+        // 면에 평행한 한 축의 앞뒤 이웃 표본이 모두 용암 홈이면 true(좁은 틈 때문에 줄기가 끊기는 것만 메운다).
+        private static bool IsBridgingLava(TerrainField terrain, Int3 cell, Int3 direction, int stride)
+        {
+            int s = Math.Max(1, stride);
+            var a = direction.X != 0 ? new Int3(0, s, 0) : new Int3(s, 0, 0);
+            var b = direction.Z != 0 ? new Int3(0, s, 0) : new Int3(0, 0, s);
+            return (terrain.ZoneAt(cell + a) == SurfaceZone.LavaGroove && terrain.ZoneAt(cell - a) == SurfaceZone.LavaGroove)
+                || (terrain.ZoneAt(cell + b) == SurfaceZone.LavaGroove && terrain.ZoneAt(cell - b) == SurfaceZone.LavaGroove);
+        }
+
+        private static int StrataIndex(BiomeKind biome, int stratum)
+        {
+            return StrataBase + ((int)biome * BiomePalette.StratumCount) + stratum;
+        }
+
+        private static int CellHash(Int3 cell, int stride)
+        {
+            unchecked
+            {
+                int s = Math.Max(1, stride);
+                return ((cell.X / s * 73856093) ^ (cell.Y / s * 19349663) ^ (cell.Z / s * 83492791)) & 0x7fffffff;
+            }
+        }
+
+        // 지층 번호: 0 표피, 1 중간, 2 중간 줄무늬/섬유, 3 심층, 4 심층 열맥/정동.
+        private static int StratumOf(BiomeKind biome, Int3 cell, int layer, bool deep)
+        {
+            int hash = CellHash(cell, 1);
+            if (!deep)
+            {
+                // 중간층 줄무늬는 깊이 번호로 정해 수평 띠가 이어지게 한다(무작위 점무늬 금지). 군계마다 띠 위치만 다르다.
+                int offset = biome switch { BiomeKind.Forest or BiomeKind.Mushroom => 1, BiomeKind.Crystal or BiomeKind.Volcano => 0, _ => 2 };
+                bool stripe = ((layer + offset) & 1) == 0;
+                return stripe ? 2 : 1;
+            }
+
+            bool vein = biome switch
+            {
+                // 화산 열맥은 무작위 점이 아니라 끊기지 않는 가로 띠 한 겹(절삭면에서 이어진 용암 균열).
+                BiomeKind.Volcano => layer == SkinLayers + MidLayers + 1,
+                BiomeKind.Crystal => (hash % 19) == 0,
+                BiomeKind.Mushroom => (hash % 13) == 0,
+                BiomeKind.Forest => (hash % 17) == 0,
+                _ => (hash % 23) == 0,
+            };
+            return vein ? 4 : 3;
         }
 
         private static int SurfaceColorForBiome(BiomeKind biome, int tier)

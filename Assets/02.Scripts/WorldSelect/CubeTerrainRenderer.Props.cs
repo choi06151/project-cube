@@ -1,0 +1,414 @@
+using System;
+using System.Collections.Generic;
+using CUBE.World;
+using UnityEngine;
+
+namespace CUBE.WorldSelect
+{
+    // 큐브 전체 뷰의 군계별 대형 상징물과 시그니처 건물을 슬롯 메시에 복셀로 얹는다.
+    // 상징물은 슬롯 메시의 일부라서 층을 돌리면 슬롯과 함께 움직이고, 하이라이트도 지형과 함께 바뀐다.
+    public sealed partial class CubeTerrainRenderer
+    {
+        // 큐브 바깥 면 가장자리에서 이 칸 수 안쪽에는 상징물을 두지 않는다(이웃 면의 상징물과 겹치지 않게). PROVISIONAL(확정 아님).
+        private const int PropEdgeMargin = 7;
+
+        // 건물 가까이(칸)에는 일반 상징물을 두지 않는다.
+        private const int BuildingClearRadius = 16;
+
+        private void AddProps(
+            TerrainField terrain,
+            BiomeMap biomes,
+            SignatureBuildingPlan buildings,
+            int slotId,
+            bool[] solid,
+            int[] low,
+            int[] high,
+            int stride,
+            int gridSize,
+            List<Vector3> vertices,
+            List<Vector3> normals,
+            List<int>[] triangles)
+        {
+            Int3 origin = CubePlacement.OriginalPositionOf(slotId);
+            int size = terrain.SlotSize;
+            var first = new Int3(origin.X * size, origin.Y * size, origin.Z * size);
+            int sampleOffset = stride / 2;
+
+            for (int dirIndex = 0; dirIndex < Directions.Length; dirIndex++)
+            {
+                Int3 d = Directions[dirIndex];
+                int axis = d.X != 0 ? 0 : d.Y != 0 ? 1 : 2;
+                int sign = d.X + d.Y + d.Z;
+                int originAxis = axis == 0 ? origin.X : axis == 1 ? origin.Y : origin.Z;
+                bool exposed = sign > 0 ? originAxis == CubePlacement.AxisLength - 1 : originAxis == 0;
+                if (!exposed)
+                {
+                    continue;
+                }
+
+                int t1 = axis == 0 ? 1 : 0;
+                int t2 = axis == 2 ? 1 : 2;
+                int[,] top = TopHeights(solid, low, high, axis, sign, t1, t2, gridSize);
+                var placed = new List<Vector2Int>();
+
+                // 시그니처 건물: 이 슬롯에 속한 건물 중 이 면에 놓이는 것.
+                if (buildings != null)
+                {
+                    for (int i = 0; i < buildings.Buildings.Count; i++)
+                    {
+                        SignatureBuildingSpot spot = buildings.Buildings[i];
+                        if (spot.SlotId != slotId || DominantFace(terrain, spot.SourceCell) != dirIndex)
+                        {
+                            continue;
+                        }
+
+                        int p = Mathf.Clamp((Component(spot.SourceCell, t1) - Component(first, t1)) / stride, 0, gridSize - 1);
+                        int q = Mathf.Clamp((Component(spot.SourceCell, t2) - Component(first, t2)) / stride, 0, gridSize - 1);
+                        if (top[p, q] == int.MinValue)
+                        {
+                            continue;
+                        }
+
+                        EmitShape(OverviewProps.Signature(spot.Biome), axis, sign, t1, t2, p + 0.5f, q + 0.5f, top[p, q], gridSize, vertices, normals, triangles);
+                        placed.Add(new Vector2Int(p, q));
+                    }
+                }
+
+                PlaceBiomeProps(terrain, biomes, slotId, dirIndex, axis, sign, t1, t2, top, first, stride, sampleOffset, gridSize, placed, vertices, normals, triangles);
+            }
+        }
+
+        private void PlaceBiomeProps(
+            TerrainField terrain,
+            BiomeMap biomes,
+            int slotId,
+            int dirIndex,
+            int axis,
+            int sign,
+            int t1,
+            int t2,
+            int[,] top,
+            Int3 first,
+            int stride,
+            int sampleOffset,
+            int gridSize,
+            List<Vector2Int> placed,
+            List<Vector3> vertices,
+            List<Vector3> normals,
+            List<int>[] triangles)
+        {
+            // 군계에 따라 버킷(상징물 사이 간격, 격자 칸)이 다르다. 한 면 슬롯 안에서 군계는 하나지만 꼭짓점·모서리 큐브는 면마다 다르다.
+            for (int pass = 0; pass < 1; pass++)
+            {
+                for (int bu = 0; bu * 8 < gridSize; bu++)
+                {
+                    for (int bv = 0; bv * 8 < gridSize; bv++)
+                    {
+                        // 가장 촘촘한 군계(숲, 8칸)를 기준 격자로 쓰고, 성긴 군계는 격자를 건너뛰어 간격을 넓힌다.
+                        int pa = (bu * 8) + 4;
+                        int qa = (bv * 8) + 4;
+                        if (pa < PropEdgeMargin || qa < PropEdgeMargin || pa >= gridSize - PropEdgeMargin || qa >= gridSize - PropEdgeMargin)
+                        {
+                            continue;
+                        }
+
+                        uint h = Hash(terrain.Seed, slotId, dirIndex, bu, bv);
+                        int jitter = (int)(h % 5u) - 2;
+                        int p = pa + jitter;
+                        int q = qa + (int)((h >> 5) % 5u) - 2;
+                        if (p < PropEdgeMargin || q < PropEdgeMargin || p >= gridSize - PropEdgeMargin || q >= gridSize - PropEdgeMargin)
+                        {
+                            continue;
+                        }
+
+                        int a = top[p, q];
+                        if (a == int.MinValue || !IsGentle(top, p, q, gridSize))
+                        {
+                            continue;
+                        }
+
+                        Int3 worldCell = WorldCellOf(first, stride, sampleOffset, axis, t1, t2, a, p, q);
+                        BiomeKind biome = terrain.BiomeAt(worldCell, biomes);
+                        SurfaceZone zone = terrain.ZoneAt(worldCell);
+                        if (!BiomeSpacing(biome, bu, bv, h, zone, out int spacing, out float chance))
+                        {
+                            continue;
+                        }
+
+                        // 간격: 격자(8칸)의 spacing/8 칸마다 하나만 후보로 삼는다.
+                        int step = Math.Max(1, spacing / 8);
+                        if ((bu % step) != 0 || (bv % step) != 0)
+                        {
+                            continue;
+                        }
+
+                        if (((h >> 10) % 1000u) / 1000f > chance)
+                        {
+                            continue;
+                        }
+
+                        if (NearAny(placed, p, q))
+                        {
+                            continue;
+                        }
+
+                        float variant = ((h >> 20) % 1000u) / 1000f;
+                        OverviewProps.Shape shape = ShapeFor(biome, zone, variant);
+                        if (shape == null)
+                        {
+                            continue;
+                        }
+
+                        EmitShape(shape, axis, sign, t1, t2, p + 0.5f, q + 0.5f, a, gridSize, vertices, normals, triangles);
+                        placed.Add(new Vector2Int(p, q));
+                    }
+                }
+            }
+        }
+
+        // 군계·구역별 상징물 간격(격자 칸, 8의 배수)과 놓일 확률. 상징물이 없는 군계/구역이면 false.
+        private static bool BiomeSpacing(BiomeKind biome, int bu, int bv, uint hash, SurfaceZone zone, out int spacing, out float chance)
+        {
+            spacing = 8;
+            chance = 0f;
+            switch (biome)
+            {
+                case BiomeKind.Forest:
+                    chance = zone == SurfaceZone.Grove ? 0.92f : 0f;
+                    spacing = 8;
+                    break;
+                case BiomeKind.Snow:
+                    chance = zone == SurfaceZone.PackedSnow ? 0f : 0.55f;
+                    spacing = 16;
+                    break;
+                case BiomeKind.Ice:
+                    chance = zone == SurfaceZone.SmoothIce ? 0.55f : 0f;
+                    spacing = 24;
+                    break;
+                case BiomeKind.Volcano:
+                    chance = zone == SurfaceZone.LavaGroove ? 0f : 0.5f;
+                    spacing = 24;
+                    break;
+                case BiomeKind.Desert:
+                    chance = zone == SurfaceZone.Sandstone ? 0.85f : 0.3f;
+                    spacing = zone == SurfaceZone.Sandstone ? 16 : 16;
+                    break;
+                case BiomeKind.Crystal:
+                    chance = zone == SurfaceZone.CrystalVein ? 0.95f : 0.28f;
+                    spacing = 16;
+                    break;
+                case BiomeKind.Mushroom:
+                    chance = zone == SurfaceZone.CapShelf ? 0.35f : 0.7f;
+                    spacing = 16;
+                    break;
+            }
+
+            return chance > 0f;
+        }
+
+        private static OverviewProps.Shape ShapeFor(BiomeKind biome, SurfaceZone zone, float variant)
+        {
+            return biome switch
+            {
+                BiomeKind.Forest => OverviewProps.ForestCanopy(variant),
+                BiomeKind.Snow => OverviewProps.SnowPine(variant),
+                BiomeKind.Ice => OverviewProps.IceRibs(variant),
+                BiomeKind.Volcano => OverviewProps.CraterCone(variant),
+                BiomeKind.Desert => zone == SurfaceZone.Sandstone ? OverviewProps.MesaPillar(variant) : OverviewProps.Cactus(variant),
+                BiomeKind.Crystal => OverviewProps.CrystalCluster(variant),
+                BiomeKind.Mushroom => OverviewProps.MushroomShelves(variant),
+                _ => null,
+            };
+        }
+
+        // 지면이 너무 가파르면(바위 절벽·계곡 벽) 상징물을 두지 않는다.
+        private static bool IsGentle(int[,] top, int p, int q, int gridSize)
+        {
+            int center = top[p, q];
+            int[] offsets = { -3, 3 };
+            foreach (int o in offsets)
+            {
+                int a = top[Math.Clamp(p + o, 0, gridSize - 1), q];
+                int b = top[p, Math.Clamp(q + o, 0, gridSize - 1)];
+                if (a == int.MinValue || b == int.MinValue || Math.Abs(a - center) > 2 || Math.Abs(b - center) > 2)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static bool NearAny(List<Vector2Int> placed, int p, int q)
+        {
+            foreach (Vector2Int other in placed)
+            {
+                int dp = other.x - p;
+                int dq = other.y - q;
+                if ((dp * dp) + (dq * dq) < BuildingClearRadius * BuildingClearRadius)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // 격자 단면의 바깥쪽에서 안쪽으로 훑어 처음 만나는 고체 칸의 축 번호(없으면 int.MinValue).
+        private static int[,] TopHeights(bool[] solid, int[] low, int[] high, int axis, int sign, int t1, int t2, int gridSize)
+        {
+            int dimX = high[0] - low[0];
+            int dimY = high[1] - low[1];
+            var result = new int[gridSize, gridSize];
+            var c = new int[3];
+            for (int p = 0; p < gridSize; p++)
+            {
+                for (int q = 0; q < gridSize; q++)
+                {
+                    result[p, q] = int.MinValue;
+                    c[t1] = p;
+                    c[t2] = q;
+                    int start = sign > 0 ? high[axis] - 1 : low[axis];
+                    int end = sign > 0 ? low[axis] - 1 : high[axis];
+                    for (int a = start; a != end; a -= sign)
+                    {
+                        c[axis] = a;
+                        if (solid[(c[0] - low[0]) + (dimX * ((c[1] - low[1]) + (dimY * (c[2] - low[2]))))])
+                        {
+                            result[p, q] = a;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        // 건물이 놓이는 큰 면: 원본 지형 칸이 큐브 중심에서 가장 멀리 벗어난 축과 부호. Directions 배열의 번호를 돌려준다.
+        private static int DominantFace(TerrainField terrain, Int3 cell)
+        {
+            float center = (terrain.WorldSize - 1) * 0.5f;
+            float dx = cell.X - center;
+            float dy = cell.Y - center;
+            float dz = cell.Z - center;
+            float ax = Math.Abs(dx);
+            float ay = Math.Abs(dy);
+            float az = Math.Abs(dz);
+            if (ax >= ay && ax >= az)
+            {
+                return dx >= 0f ? 0 : 1;
+            }
+
+            return ay >= az ? (dy >= 0f ? 2 : 3) : (dz >= 0f ? 4 : 5);
+        }
+
+        private static int Component(Int3 v, int axis)
+        {
+            return axis == 0 ? v.X : axis == 1 ? v.Y : v.Z;
+        }
+
+        private static Int3 WorldCellOf(Int3 first, int stride, int sampleOffset, int axis, int t1, int t2, int a, int p, int q)
+        {
+            var c = new int[3];
+            c[axis] = a;
+            c[t1] = p;
+            c[t2] = q;
+            return new Int3(
+                first.X + (c[0] * stride) + sampleOffset,
+                first.Y + (c[1] * stride) + sampleOffset,
+                first.Z + (c[2] * stride) + sampleOffset);
+        }
+
+        private static uint Hash(int seed, int slotId, int dirIndex, int bu, int bv)
+        {
+            unchecked
+            {
+                uint h = (uint)seed * 2654435761u;
+                h ^= (uint)(slotId + 1) * 40503u;
+                h = (h << 13) | (h >> 19);
+                h ^= (uint)(dirIndex + 3) * 69069u;
+                h *= 2246822519u;
+                h ^= (uint)(bu + 11) * 3266489917u;
+                h = (h << 11) | (h >> 21);
+                h ^= (uint)(bv + 17) * 668265263u;
+                h *= 374761393u;
+                h ^= h >> 15;
+                return h;
+            }
+        }
+
+        // 도형 복셀을 큰 면에 놓는다. top 은 지면 고체 칸의 축 번호이고, 복셀 (u, v, 0)이 그 바로 위에 선다.
+        private void EmitShape(
+            OverviewProps.Shape shape,
+            int axis,
+            int sign,
+            int t1,
+            int t2,
+            float centerP,
+            float centerQ,
+            int top,
+            int gridSize,
+            List<Vector3> vertices,
+            List<Vector3> normals,
+            List<int>[] triangles)
+        {
+            float cells = shape.CellsPerVoxel;
+            float plane = sign > 0 ? top + 1f : top;
+            foreach (KeyValuePair<int, PropColor> voxel in shape.Voxels)
+            {
+                OverviewProps.Shape.Unpack(voxel.Key, out int u, out int v, out int h);
+                int paletteIndex = PropBase + (int)voxel.Value;
+                for (int face = 0; face < 6; face++)
+                {
+                    int du = face == 0 ? 1 : face == 1 ? -1 : 0;
+                    int dv = face == 2 ? 1 : face == 3 ? -1 : 0;
+                    int dh = face == 4 ? 1 : face == 5 ? -1 : 0;
+                    if (shape.Has(u + du, v + dv, h + dh))
+                    {
+                        continue;
+                    }
+
+                    var center = new float[3];
+                    center[axis] = plane + (sign * (h + 0.5f) * cells);
+                    center[t1] = centerP + (u * cells);
+                    center[t2] = centerQ + (v * cells);
+
+                    var normalVector = new int[3];
+                    normalVector[axis] = sign * dh;
+                    normalVector[t1] = du;
+                    normalVector[t2] = dv;
+                    triangles[paletteIndex] ??= new List<int>();
+                    AddBoxFace(
+                        vertices,
+                        normals,
+                        triangles[paletteIndex],
+                        new Vector3(center[0], center[1], center[2]),
+                        cells * 0.5f,
+                        new Int3(normalVector[0], normalVector[1], normalVector[2]),
+                        gridSize);
+                }
+            }
+        }
+
+        private static void AddBoxFace(List<Vector3> vertices, List<Vector3> normals, List<int> triangles, Vector3 boxCenter, float half, Int3 direction, int size)
+        {
+            var normal = new Vector3(direction.X, direction.Y, direction.Z);
+            Vector3 side = direction.Y != 0 ? Vector3.right : Vector3.up;
+            Vector3 other = Vector3.Cross(normal, side);
+            Vector3 center = boxCenter + (normal * half);
+
+            int start = vertices.Count;
+            AddVertex(vertices, normals, center - (side * half) - (other * half), normal, size);
+            AddVertex(vertices, normals, center + (side * half) - (other * half), normal, size);
+            AddVertex(vertices, normals, center + (side * half) + (other * half), normal, size);
+            AddVertex(vertices, normals, center - (side * half) + (other * half), normal, size);
+            triangles.Add(start);
+            triangles.Add(start + 1);
+            triangles.Add(start + 2);
+            triangles.Add(start);
+            triangles.Add(start + 2);
+            triangles.Add(start + 3);
+        }
+    }
+}
