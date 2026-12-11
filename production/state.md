@@ -34,6 +34,7 @@
 - 2026-12-11 §64: **아이템 등장 시 등급 외곽선** 구현(바닥 무기·상자 보상 아이콘·작업장 5등급 견본). Unity `-Batch` PASS 종료 0 562/562 (`production/evidence/20261211-180326-project/results.xml`). 캡처 `production/evidence/20261211-grade-outline/`. 탐험 씬 캡처는 미검증. 상세는 §64.
 - 2026-12-11 §65: **주무기 54종 32×32 픽셀 후보 54/54 생성 완료(후보, 채택은 디렉터 결정).** 중지됐던 28종을 `sprite-gen pixel-draw --resume`(Claude 구독, 과금 $0)으로 이어서 생성했다. 현황 시트 `production/art/candidates/weapons-54/preview-54-status.png`(열어서 확인). 기획 문서는 `docs/design/주무기-{공격-모션,원화-제작명세,54종-생성-프롬프트}.md`. 인게임 반입·가독성은 미검증. 다음: 디렉터의 후보 검토·채택. 상세는 §65.
 - 2026-12-11 §66: **주무기 54종 원화 채택(디렉터) → 게임 목록 교체, 손에 들기, 고유 공격까지 구현 완료.** Unity `-Batch` PASS 종료 0 total=628 passed=628 failed=0 (`production/evidence/20261211-212919-weapons54/results.xml`). 캡처 `production/evidence/20261211-weapons54-play/`. 수치는 모두 PROVISIONAL. 상세는 §66.
+- 2026-12-11 §67: **바닥 주무기를 화면을 향해 세우고 발밑 그림자 추가 + 큐브 옆면 줍기 수정.** Unity `-Batch` PASS 종료 0 total=628 passed=628 failed=0 (`production/evidence/20261211-221548-weapon-pickup-upright/results.xml`). 캡처 `production/evidence/20261211-weapon-pickup-upright/`. 보기 좋은지는 디렉터 확인 대기. 상세는 §67.
 - 승인된 비용은 없음. 게임 기준은 `docs/PRD-prototype.md`, 작업 규칙은 `AGENTS.md`를 따른다.
 - 인계 시 이 요약을 갱신하고 기능별 증거는 아래 이력에 남긴다.
 
@@ -1161,3 +1162,20 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - **디렉터 확인 대기**: 작업장에서 써 보고 다시 그릴 무기·어색한 공격 고르기, 수치 조정, 커밋·푸시 여부.
 - Notion: https://app.notion.com/p/433e0826c84c8180a52ce12932caf96b . 커밋·푸시 안 함.
 - **다음 작업(디렉터 의견 2026-12-11)**: 손에 든 모습은 괜찮지만 **바닥에 놓인 무기가 납작하게 누워 보여 어색하다.** 원인: `WeaponPickup.Place` 가 그림을 `Quaternion.Euler(90,0,0)` 로 땅에 눕힌다. 방향: `WeaponZoneView.Upright` 처럼 화면을 향해 세우고 발밑 그림자를 둔다(등급 외곽선 유지). 이후 무기 전투 작업은 워크트리 `플레이어-무기-전투-작업`(브랜치 `choi06151/플레이어-무기-전투-작업`)에서 이어 간다.
+
+## 67. 바닥 주무기 세우기 + 큐브 옆면 줍기 수정 (2026-12-11, 시각 작업)
+
+§66의 "다음 작업"(디렉터 의견: 바닥 무기가 납작하게 누워 어색하다)을 처리했다.
+
+- **한 일**
+  1. `WeaponPickup`: 원화를 땅에 눕히지 않고 늘 화면을 보게 세운다. 칠해진 칸의 가운데 아래를 기준점에 맞추고(`SpriteFootprint`, 새 파일) 원화 폭에 비례한 둥근 그림자를 땅에 깐다. 등급 외곽선은 그대로다. 깊이 당김을 플레이어와 같은 0.4로 두어 몸 뒤의 무기는 가려지고 앞의 무기는 몸을 덮는다.
+  2. `WorldPickupField`·`CombatSession.TryPickUpReachable`: 윗면만 가정한 계산(`flat.y = 0`, XZ 스냅)을 땅 법선 기준으로 바꿨다. 옆면에서 시작 무기(가지·돌)가 엉뚱한 곳에 놓이고 줍지 못하던 문제(§58·§63에서 관찰)를 고쳤다.
+- **검증**: `verify.ps1 -Batch -Label weapon-pickup-upright` 종료 0, 628/628. `check-view-compile` PASS. 플레이 중 콘솔 오류 0, 경고는 이전부터 있던 `Graytail_HeroSprite` SRP Batcher뿐이다. 시각 작업이라 새 테스트는 없다.
+- **시각 증거** (`production/evidence/20261211-weapon-pickup-upright/`, 모두 열어서 확인): `workshop-54`(54종), `workshop-near-player`(몸과 앞뒤), `exploration`·`exploration-top-face`(윗면 포함 탐험 지형), `side-face-before-fix`(수정 전: 시작 무기 안 보임), `exploration-side-face`·`side-face-prompt`·`side-face-swap-drop`(수정 뒤: 배치·안내·교체 드롭).
+- **옆면 줍기 확인**: 서쪽 면에서 돌 줍기 → 가지로 교체 → 돌이 발밑에 떨어지고 다시 안내가 뜬다. 자동 조작이며 F 키 입력 대신 `TryPickUpReachable` 을 직접 불렀다.
+- **PROVISIONAL(확정 아님)**: 떠 있는 높이 0.12, 그림자 진하기 0.28·폭 비율 0.7, 깊이 당김 0.4.
+- **미검증**: ① 굴 안 바닥 무기 ② 큐브 모서리 바로 위에 놓인 무기 ③ 사람이 직접 움직이며 본 느낌. 재검증: `IntegratedCombatScene` Play → 굴·모서리로 걸어가 무기를 떨어뜨려 본다.
+- **남은 같은 종류의 문제(미수정)**: `BiomeEnemyField` 도 거리 계산에 `flat.y = 0` 을 쓰고 `SlotExplorer.SnapToGround` 는 윗면 좌표만 맞다. 전투 판정 전체가 XZ 평면(`CombatVector`) 기준이라 옆면 전투는 따로 확인해야 한다.
+- 이 워크트리에는 `Library` 가 없어 배치 캐시에서 복사해 에디터를 열었다(Git 제외 대상). 푸시 안 함.
+- Notion: https://app.notion.com/p/433e0826c84c81048114eec334f033d2 (비공개 초안)
+- **다음 명령**: 디렉터가 작업장(`CUBE/Open Combat Workshop`)에서 바닥 무기를 보고 의견 → 다음 후보는 옆면 적·공격 판정 점검.

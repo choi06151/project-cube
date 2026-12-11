@@ -446,9 +446,7 @@ namespace CUBE.Integrated
                 return false;
             }
 
-            Vector3 delta = entry.Ground - Player.Position;
-            delta.y = 0f;
-            if (!Weapon.TryPickUp(entry.Weapon, delta.magnitude, entry.Durability, out Weapon dropped, out int droppedDurability))
+            if (!Weapon.TryPickUp(entry.Weapon, Pickups.ReachableDistance, entry.Durability, out Weapon dropped, out int droppedDurability))
             {
                 return false;
             }

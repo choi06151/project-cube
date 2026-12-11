@@ -17,6 +17,7 @@ namespace CUBE.Integrated
 
         private readonly List<PickupEntry> _entries = new();
         private readonly HashSet<string> _takenIds = new();
+        private SlotExplorer _explorer;
         private Transform _parent;
         private Sprite _branchFallback;
         private int _dynamicId;
@@ -27,11 +28,20 @@ namespace CUBE.Integrated
             public Weapon Weapon;
             public int Durability = -1;
             public Vector3 Ground;
+
+            /// <summary>놓인 자리 땅의 바깥 방향. 큐브 윗면이 아니면 세계 위쪽과 다르다.</summary>
+            public Vector3 Up = Vector3.up;
             public WeaponPickup Actor;
             public bool AlwaysVisible;
         }
 
         public PickupEntry Reachable { get; private set; }
+
+        /// <summary><see cref="Reachable"/> 까지 땅을 따라 잰 거리.</summary>
+        public float ReachableDistance { get; private set; }
+
+        // 지금 딛고 있는 땅의 바깥 방향. 평지(작업장)에서는 세계 위쪽이다.
+        private Vector3 StandingUp => _explorer != null ? _explorer.SurfaceNormal : Vector3.up;
 
         public void ResetRun()
         {
@@ -43,15 +53,14 @@ namespace CUBE.Integrated
         public void EnterFace(SlotExplorer explorer, Transform parent, IReadOnlyList<WeaponSpawnSpot> plan, Sprite branchFallback, Vector3 starterOrigin, bool placeStarters)
         {
             ClearFace();
+            _explorer = explorer;
             _parent = parent;
             _branchFallback = branchFallback;
 
             if (placeStarters)
             {
-                Vector3 branchSpot = starterOrigin + (new Vector3(-1f, 0f, -1f).normalized * 2.0f);
-                Vector3 rockSpot = starterOrigin + (new Vector3(1f, 0f, -1f).normalized * 2.2f);
-                AddStarter("starter-branch", WeaponCatalog.ById("W002"), explorer != null ? explorer.SnapToGround(branchSpot) : branchSpot);
-                AddStarter("starter-rock", WeaponCatalog.ById("W001"), explorer != null ? explorer.SnapToGround(rockSpot) : rockSpot);
+                AddStarter("starter-branch", WeaponCatalog.ById("W002"), starterOrigin, new Vector3(-1f, 0f, -1f).normalized * 2.0f);
+                AddStarter("starter-rock", WeaponCatalog.ById("W001"), starterOrigin, new Vector3(1f, 0f, -1f).normalized * 2.2f);
             }
 
             if (explorer == null || plan == null)
@@ -77,6 +86,7 @@ namespace CUBE.Integrated
                             Id = spot.Id,
                             Weapon = weapon,
                             Ground = explorer.GroundPoint(u, feet, v),
+                            Up = explorer.GroundNormalAt(u, v),
                         });
                     }
                 }
@@ -96,6 +106,7 @@ namespace CUBE.Integrated
                 Weapon = weapon,
                 Durability = durability,
                 Ground = position,
+                Up = StandingUp,
                 AlwaysVisible = true,
             };
             Spawn(entry);
@@ -128,12 +139,12 @@ namespace CUBE.Integrated
         {
             Reachable = null;
             float nearest = float.MaxValue;
+            Vector3 up = StandingUp;
             for (int i = 0; i < _entries.Count; i++)
             {
                 PickupEntry entry = _entries[i];
-                Vector3 flat = entry.Ground - playerPosition;
-                flat.y = 0f;
-                float dist = flat.magnitude;
+                Vector3 offset = entry.Ground - playerPosition;
+                float dist = Vector3.ProjectOnPlane(offset, up).magnitude;
                 if (entry.Actor == null)
                 {
                     if (entry.AlwaysVisible || dist <= SpawnDistance)
@@ -152,12 +163,13 @@ namespace CUBE.Integrated
                 }
 
                 bool inReach = !playerDead && entry.Actor.Available && dist <= WeaponSlot.PickUpDistance
-                    && Mathf.Abs(entry.Ground.y - playerPosition.y) <= 1.5f;
+                    && Mathf.Abs(Vector3.Dot(offset, up)) <= 1.5f;
                 entry.Actor.SetHighlighted(false);
                 if (inReach && dist < nearest)
                 {
                     nearest = dist;
                     Reachable = entry;
+                    ReachableDistance = dist;
                 }
             }
 
@@ -175,14 +187,25 @@ namespace CUBE.Integrated
             }
 
             _entries.Clear();
+            _explorer = null;
             Reachable = null;
         }
 
-        private void AddStarter(string id, Weapon weapon, Vector3 position)
+        // offset 은 윗면 기준이다. 다른 면에서는 그 면의 땅을 따라 눕혀 같은 거리에 놓는다.
+        private void AddStarter(string id, Weapon weapon, Vector3 origin, Vector3 offset)
         {
             if (_takenIds.Contains(id) || weapon == null)
             {
                 return;
+            }
+
+            Vector3 up = StandingUp;
+            Vector3 position = origin + (Quaternion.FromToRotation(Vector3.up, up) * offset);
+            if (_explorer != null && _explorer.TryColumnNear(position, out int u, out int v)
+                && _explorer.TrySurfaceGroundPoint(u, v, out Vector3 ground))
+            {
+                position = ground;
+                up = _explorer.GroundNormalAt(u, v);
             }
 
             _entries.Add(new PickupEntry
@@ -190,6 +213,7 @@ namespace CUBE.Integrated
                 Id = id,
                 Weapon = weapon,
                 Ground = position,
+                Up = up,
                 AlwaysVisible = true,
             });
         }
@@ -198,7 +222,7 @@ namespace CUBE.Integrated
         {
             var actor = new GameObject($"Weapon_{entry.Weapon.Id}_{entry.Id}").AddComponent<WeaponPickup>();
             actor.transform.SetParent(_parent, false);
-            actor.transform.position = entry.Ground;
+            actor.transform.SetPositionAndRotation(entry.Ground, Quaternion.FromToRotation(Vector3.up, entry.Up));
             actor.Configure(entry.Weapon, _branchFallback, entry.Durability);
             actor.Place();
             entry.Actor = actor;
