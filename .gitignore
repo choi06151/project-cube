@@ -54,3 +54,6 @@ desktop.ini
 !tools/**/*.csproj
 tools/**/bin/
 tools/**/obj/
+
+# Unity profiler dumps (hundreds of MB)
+/ProfilerCaptures/
