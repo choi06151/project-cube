@@ -150,10 +150,7 @@ internal static class Program
                 int elevZ = z + step < size ? field.ElevationAt(SlotCellMapper.WorldCellToSourceCell(placement, new Int3(x, size - 1, z + step), field.SlotSize)) : elev;
                 double shade = Math.Max(0.65, Math.Min(1.25, 0.96 + ((elev - elevX) * 0.08) + ((elev - elevZ) * 0.06) + (elev * 0.012)));
 
-                int sx = Math.Min(source.X / field.SlotSize, 2);
-                int sy = Math.Min(source.Y / field.SlotSize, 2);
-                int sz = Math.Min(source.Z / field.SlotSize, 2);
-                BiomeKind biome = biomes != null ? biomes.OfSlot(CubePlacement.IdOf(new Int3(sx, sy, sz))) : BiomeKind.Grass;
+                BiomeKind biome = biomes != null ? field.BiomeAt(source, biomes) : BiomeKind.Grass;
 
                 (double R, double G, double B) col;
                 int water = field.WaterDepthAt(source);

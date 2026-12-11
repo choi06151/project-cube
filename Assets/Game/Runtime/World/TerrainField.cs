@@ -1000,13 +1000,19 @@ namespace CUBE.World
         /// <summary>
         /// 지하 동굴 망(처음 부를 때 한 번 만든다). 항상 하나로 이어져 있고 막힌 주머니가 없다.
         /// </summary>
-        public CaveNetwork Caves => _caves ??= new CaveNetwork(_seed, WorldSize, SlotSize, MaxRelief + CaveRoof, ReliefAt, DepthOf);
+        public CaveNetwork Caves => _caves ??= new CaveNetwork(_seed, WorldSize, SlotSize, MaxRelief + CaveRoof, ReliefAt, DepthOf, WaterDepthAt);
 
         /// <summary>던전으로 쓸 지하 방 목록.</summary>
         public IReadOnlyList<CaveRoom> CaveRooms => Caves.Rooms;
 
-        /// <summary>겉에서 굴로 들어가는 입구의 끝 칸(면마다 하나 이상).</summary>
+        /// <summary>겉에서 굴로 들어가는 모든 입구의 끝 칸(개미굴 입구가 먼저, 자연 동굴 입구가 뒤. 면마다 여럿).</summary>
         public IReadOnlyList<Int3> CaveEntrances => Caves.Entrances;
+
+        /// <summary>개미굴의 큰 입구만(순서가 <see cref="CaveRoom.ColonyId"/> 와 같다). 큐브 전체 화면은 이것만 표시한다.</summary>
+        public IReadOnlyList<Int3> ColonyEntrances => Caves.ColonyEntrances;
+
+        /// <summary>개미굴과 별개인 자연 동굴(작은 입구 + 얕은 동굴 층).</summary>
+        public IReadOnlyList<NaturalCave> NaturalCaves => Caves.NaturalCaves;
 
         /// <summary>그 칸의 굴 종류(통로·방). 굴이 아니면 <see cref="CaveKind.None"/>.</summary>
         public CaveKind CaveKindAt(Int3 cell)

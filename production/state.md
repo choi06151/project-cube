@@ -10,8 +10,17 @@
 - 2026-12-11 §50: 초원 풀·흙 재질 A/B 비교(F8) 후보와 증거를 `production/evidence/20261211-meadow-material-ab/` 에 남겼다. 채택은 디렉터 결정이다.
 - 2026-12-11 §51: **슬롯 = 노출 면 54개, 한 판 군계 6종×9슬롯, 섞인 시작 배치** 구현(확정 기획). Unity `-Batch` PASS 종료 0, total=374 passed=374 failed=0 (`production/evidence/20261211-101038-project/results.xml`). 상세는 §51.
 - 2026-12-11 청록 두건 탐험가 32×32 4방향×8프레임 걷기 시트 **후보**(절차 생성, 유료 도구 미사용): `production/art/candidates/explorer-hood/explorer_walk_sheet.png`(생성기 `gen_explorer.py`). Unity 미연결·화면 미검증, 채택은 디렉터 결정.
-- 2026-12-11 §54: **청록 두건 탐험가 36×4 플레이어 시트(`Assets/03.Art/Player/explorer_hood.png`) 연결·모션 구현 및 도트 결함(앞머리 1px 구멍·중복 망토 밑단·수직 주사선 틈) 수정 완료.** Unity `-Batch` PASS 종료 0 `total=419 passed=419 failed=0` (`production/evidence/20261211-113336-explorer-hood-final/results.xml`), 5동작 Unity 캡처(`production/evidence/explorer-hood-motion/unity-actions.png`) 육안 확인. 상세는 §54.
+- 2026-12-11 §55: **청록 두건 탐험가 전용 정면(`South`)·후면(`North`) 스프라이트 추가 및 36×4 시트(`Assets/03.Art/Player/explorer_hood.png`) 재생성 완료.** 144프레임 무결성(구멍·중복 밑단·상단 윤곽 잘림 0) 통과. Unity `-Batch` `20261211-132257-explorer-hood-front-back` PASS 종료 0(`460/460`), 상단 윤곽 보정(PNG만 수정) 후 `20261211-132817-explorer-hood-front-back2` 종료 1(`464/468`, 4 FAIL은 병행 작업의 미완료 `CaveDensityTests` TDD-RED, 플레이어·기존 테스트 0 FAIL). 4방향 Unity 캡처(`production/evidence/explorer-hood-motion/unity-4dir.png`) 육안 확인. 상세는 §55.
 - 2026-12-11 §52: **9군계 시각 정체성·발밑 기믹 1차 부분 완료.** 0단계 문서, 1단계 계산(지표 구역·고도) TDD, 3단계 순수 로직 TDD, 큐브 렌더러 군계별 3단 지층색·구역색·화산 발광 적용. **대형 상징물·시그니처 복합 아이콘·탐험 뷰(2단계)·기믹 런타임 연결은 미구현.** Unity `-Batch` PASS 종료 0 total=409 passed=409 failed=0 (`production/evidence/20261211-105915-project/results.xml`). 상세는 §52.
+- 2026-12-11 §56: **동굴 입구·지하 굴 밀도 확대(자연 동굴 추가).** 큰 면당 입구 11~12개, 슬롯마다 1개 이상, 막힌 주머니 0. Unity `-Batch` PASS 종료 0 total=468 passed=468 (`production/evidence/20261211-134805-project/results.xml`). Play 모드 화면 캡처는 미검증. 상세는 §56.
+- 2026-12-11 §57: **3D 캡슐 충돌 + 실제 물리 점프** 구현(`CapsuleMotor`, `AirbornePhysics`). Unity `-Batch` PASS 495/495, 게임 오류 0. 굴·모서리·턱 점프 시각 재현은 미검증. 상세는 §57.
+- 2026-12-11 **픽셀 캐릭터 실제 깊이 가림 + 전경 투명화(시각 작업, 부분 완료).** 오버레이 카메라·`SlotExplorer` Silhouette 제거, 주인공을 메인 패스 깊이 테스트로 그림(알파 0 플래그로 포스트 패스가 도트 선명도 유지). 나무는 통째 반투명(깊이 선기록 + 알파 블렌딩 복제), 지형·절벽·동굴은 원형 Bayer 디더 컷아웃(발밑 바닥·낮은 단 벽 보호).
+  - 새 파일: `Assets/03.Art/Resources/Graytail/GraytailHeroSprite.shader`, `Assets/03.Art/Runtime/HeroDepthOcclusion.cs`, `Assets/02.Scripts/WorldSelect/TreeFadeGroup.cs`, `TreeFadeMaterials.cs`. 수정: `GraytailAtmosphere.hlsl`, `VoxelDioramaGraytail.shader`, `GraytailBillboard.shader`, `GraytailScreenPost.shader`, `VoxelScreenPost.shader`, `DioramaPreviewController.cs`, `SlotExplorer.cs`, `MeadowBillboardField.cs`, `DetailWorld.cs`, `DetailWorld.Graytail.cs`, `docs/architecture.md`.
+  - **PROVISIONAL(확정 아님)**: `TreeFadeGroup` TargetAlpha 0.30·FadeRate 3.5·LeafSphereShare 0.5, `HeroDepthOcclusion` InnerRadius 1.15·OuterRadius 2.3·DepthBias 0.22·FloorTolerance 0.28·DotWorld 1/16·WallTolerance 0.6(키 배수; 낮은 단 벽을 뚫으면 껍데기 뒤 빈 배경이 비쳐 0.04→0.6으로 올림).
+  - 검증: `check-view-compile.ps1` PASS errors=0. `verify.ps1 -Batch` 종료 0, total=495 passed=495 failed=0(`production/evidence/20261211-151524-project/results.xml`). 새 FAIL 없음.
+  - 시각 증거(`production/evidence/2026-12-11-occlusion/`, 열어서 확인): A 열린 평지 `22-sceneA-final.png`(발밑 구멍 없음, 주인공 선명), B 나무 뒤 `14-treeB.png`(나무 통째 반투명, 주인공이 비쳐 보임).
+  - **미검증**: 장면 C(동굴 또는 높은 절벽 뒤 원형 Bayer 컷아웃 + 남은 점·바깥 지형의 가림). 에디터 자동화로 동굴 방에 닿지 못했다(순간이동은 지면으로 되돌아오고 키 입력 시뮬레이션이 이동을 만들지 못함). 재검증: 플레이 모드에서 동굴 입구(`terrain.NaturalCaves[i].Entrance`)로 걸어 들어가 캡처. 낮은 단 벽 컷아웃으로 껍데기 뒤 빈 공간이 보이는 문제는 높은 벽에서 남아 있을 수 있다. 콘솔 전후 오류 수 비교는 에디터 정지 상태라 이번 마무리에서 하지 않았다(작업 중 `Graytail_Billboard`/`HeroSprite` SRP Batcher 경고만 관찰).
+  - Notion 미반영: 이번 세션에서 현황 페이지를 만들지 않았다(미완료 장면 C 때문에 기능 완료 전). 커밋·푸시 안 함.
 - 승인된 비용은 없음. 게임 기준은 `docs/PRD-prototype.md`, 작업 규칙은 `AGENTS.md`를 따른다.
 - 인계 시 이 요약을 갱신하고 기능별 증거는 아래 이력에 남긴다.
 
@@ -883,3 +892,79 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - **미검증/미구현**: 설원 발자국(`DeepSnow` 시드 미확보, 코드만), 빙판 관성 실제 체감·캡처, 사구 미끄럼, 사막 날씨 연동, 적 은신 반투명 캡처, 증기 밀침 체감, 거울 반사 실전(코드만), 유빙·잔교 발판(미구현: 징검길만), 수정 광맥 방향이 '굴 방향'이 아니라 기둥 고정 각도, 기믹은 윗면(SurfaceNormal≈up) 슬롯에서만 생성, 플레이어가 서 있는 동안 적에게 맞아 쓰러지는 현상(5칸이 수 초 만에 소진, 이번 변경과의 관련 미확인), `WeatherKind.Rain` 외 낙뢰→수정 점등은 훅만(캡처 없음). 2단계(`DetailScatter` 등) 완료 기록은 state에 없음.
 - **PROVISIONAL**: 은신 몸집 ≤0.6·투명도 0.35·노출 2초, 징검길 72칸 주기·폭 4, 격자 간격 9, 기믹 확률, 증기 주기 6~14초, 용암 발광 0.8.
 - Notion 미반영(미실행), 커밋·푸시 안 함.
+
+## 54. 2단계 탐험 뷰 군계 전용 식생 + 1·3단계 마감 4건 (2026-12-11, 부분 완료)
+- 계산(TDD): `BiomeVegetationTests`(19), 호수 구불 둑길 테스트, `SignatureBuildingPlacementTests`(5) 추가·`required-tests.txt` 등록.
+  FAIL→PASS: `production/evidence/20261211-124101-logic-veg-red` → `...124351-logic-veg-green3-required`, `...124453-logic-sigcenter-red` → `...124538-logic-sigcenter-green`, 용암 밀도 `...124624-logic-lava-density`.
+  최종 `verify-logic` 460/460 PASS: `production/evidence/20261211-125823-logic-final-stage2`. `check-view-compile` PASS(errors=0).
+- 구현: `BiomeProp.cs`, `DetailScatter.Biomes.cs`, `DetailWorld.BiomeProps.cs`(군계별 대형 7종 + 소품 40종 + 3단 지층 단면), 초원 소품 색 바꾸기 제거(Grass/Forest만 기존 경로),
+  호수 둑길 구불+징검돌, 발밑 기믹 면 법선 배치, 수정 기둥 육각 프리즘·말불버섯 둥근 공, 용암 밀도 하향, 상징 건물 면 중앙 슬롯 우선.
+- 시각 확인(열어서 봄): `production/evidence/20261211-biome-vegetation/volcano.png`(현무암·흑요석 기둥·그을린 나무, 초원 덤불/버섯 없음; 초록 그림자 줄무늬 제거, 발광 세기 1.2→0.4),
+  `cube-overview-volcano-lake.png`(큐브 화산 면 용암망 감소, 호수 윗면).
+- **미검증**: 나머지 8군계 탐험 뷰 캡처, 호수 징검돌·수정 기둥·지층 단면 화면, 비상면 기믹 실플레이, `verify.ps1 -Batch`(편집기 잠금), 콘솔 오류 전후 비교, Notion 미반영(이번 세션 미작업).
+  재검증: 플레이 중 `ExitSlot` 후 `EnterSlot(int, Vector3)`로 슬롯 진입(두 번째 진입이 실패해 큐브 화면이 그대로였음, 원인 미확인).
+- PROVISIONAL: 소품·대형 확률표, 둑길 진폭, 용암 Bump 8200, 발광 0.4.
+
+## 55. 청록 두건 탐험가 전용 정면(South)·후면(North) 스프라이트 추가 및 시트 재생성 (2026-12-11)
+
+- **개요**: 기존 `explorer_hood.png`의 `South`(행 0)가 `East`(행 1) 좌우비대칭 시안을 그대로 쓰고, `North`(행 2)가 얼굴만 청록색으로 덮고 앞 칼라 사각형을 남기던 문제를 해결하기 위해 `production/art/candidates/explorer-hood/gen_explorer_hood_sheet.py`에 전용 24×30 정면(`FRONT_MAP`)·후면(`BACK_MAP`) 도트 원안을 구현하고 `Assets/03.Art/Player/explorer_hood.png`(2016×224, 36×4×56px, GUID `3db691c6a98b49c8b6b863143bb9e0aa`, `.meta` 불변)를 재생성했다(C# 코드 수정 없음).
+- **아트·동작 개선**:
+  - **정면(`South`, `explorer-hood-front.png`/`-x10.png`)**: 둥근 두건(상단 왼쪽 접힘 주름), 앞머리·얼굴 개구부, 중앙 민트 브로치, 좌우 대칭 망토와 양손 커프스, 정면 부츠.
+  - **후면(`North`, `explorer-hood-back.png`/`-x10.png`)**: 얼굴·브로치 제거, 등 위로 둥글게 덮여 내려오는 두건 꼬리(천 주름 음영), 연속된 자주색 등 망토·민트 안감·뒤꿈치 부츠. 유휴·걷기·점프 시 등 위에 밝은 손이 겹치지 않게 가장자리만 드러내고, 북향 공격 2~4프레임(`behind_body`)은 팔을 등 뒤로 감췄다.
+  - **상단 윤곽 보존**: `bob < 0` 또는 북향 돌진 시 두건 꼭대기(`v=3`)가 `y_cur < 0`으로 잘리던 현상을 `y >= 0` 보간으로 수정해 전 프레임의 둥근 두건 외곽선을 유지했다.
+  - **무결성 검증**: 144/144 프레임(28×28 기준) 알파 `{0,255}` 이진, 내부 투명 구멍 0개, 단일 4-연결 컴포넌트, 하단 수염 픽셀 0개 단언 통과.
+- **시각 증거(모두 열어 확인)**:
+  - 턴어라운드: `production/art/candidates/explorer-hood/explorer-4dir-turnaround-x10.png`, `explorer-hood-front.png`, `explorer-hood-front-x10.png`, `explorer-hood-back.png`, `explorer-hood-back-x10.png`
+  - 모션·Unity 캡처(`PlayerTestScene`, `512×480`, `ortho=4.286`, `zoom=2`, 임시 스크립트는 실행 직후 삭제): `production/evidence/explorer-hood-motion/poses.png`, `unity-4dir.png`(`front-idle`, `front-walk`, `back-idle`, `back-walk`, `east-run`, `west-dash`), `unity-actions.png`, `back-attack.png`, `actions.gif`, `back-actions.gif`, `render.log`(`exitCode=0`, 스크립트 오류 0).
+- **검증**:
+  - `tools\verify.ps1 -Batch -Label explorer-hood-front-back`: `PASS`, 종료 코드 `0`, `total=460 passed=460 failed=0 skipped=0 inconclusive=0`, `unityExit=0` (`production/evidence/20261211-132257-explorer-hood-front-back/results.xml`).
+  - 상단 윤곽 보정(PNG·생성기만 수정, C# 불변) 후 `tools\verify.ps1 -Batch -Label explorer-hood-front-back2`: 종료 코드 `1`, `total=468 passed=464 failed=4 skipped=0 inconclusive=0` (`production/evidence/20261211-132817-explorer-hood-front-back2/results.xml`). 4건 실패는 모두 병행 작업이 추가한 미완료 TDD-RED(`CUBE.Tests.EditMode.CaveDensityTests.*`)이며, 플레이어 테스트와 기존 460건은 전부 통과했다.
+  - Unity 라이브 에디터(`unity cmd "editor status"`, `"console status"`): `projectPath` 일치, `status=ready`, `playMode=stopped`, `compiling=false`, `compilationFailed=false`, `consoleErrors=0`, `consoleWarnings=0` (`groundTruth` 2026-12-11T04:33:36Z).
+- **미검증 및 재검증 방법**: `IntegratedCombatScene` 실제 PlayMode에서 새 정면·후면 포즈와 무기(`PlayerWeaponView`) 가지 장착·타격 프레임 육안 정렬(재검증: Play 진입 후 정면/후면 이동 및 좌클릭 공격 확인).
+- **Notion / Git**: Notion 미반영(세션 미수행). 커밋·푸시 안 함(디렉터 요청 없음, `AGENTS.md` §6).
+
+
+## 56. 동굴 입구·지하 굴 밀도 확대 — 자연 동굴 추가 (2026-12-11, 계산 작업 TDD, 시각은 부분 확인)
+
+- 요청: 면마다 동굴 입구·지하 굴이 너무 적음(큰 면 9슬롯에 개미굴 1~2개). 마인크래프트처럼 자주 만나게.
+- 구현(전부 PROVISIONAL, PRD 확정 아님): 개미굴 면당 2~3개(이전 1~2개) + **자연 동굴** 슬롯(3×3)마다 1개. 자연 동굴 = 걸어 내려가는 경사 입구(폭 5, 가로 2칸에 1칸) → 개미굴 첫 착지와 같은 깊이(`firstLanding`)의 얕은 층(평평한 바닥 타원 공동, 굽은 통로(ㄱ·Z자 + S자 굽이), 막다른 가지 1~2개, 모퉁이 공동, 일부 고리 통로). 통로는 최소 신장 트리로 개미굴 입구 경사 끝(뿌리)에 닿는 것만 판다.
+  - 입구 거르기: 호수 수면(`WaterDepthAt>0`)·가파른 지면·공중에 뜬 경사·다른 굴 위·다른 면 지각 침범 제외. 개미굴 입구에도 호수 검사 추가.
+  - API: `CaveNetwork.ColonyEntrances`(= ColonyId 순서), `NaturalCaves`, `Entrances`(= 전체, 개미굴 먼저), `OpenCellCount`, `CountCellsReachableFrom*`. `TerrainField.CaveEntrances`(전체)·`ColonyEntrances`·`NaturalCaves`. 큐브 화면(`CubeTerrainRenderer.MouthColor`)은 개미굴 입구만 표시, `DetailSurface` 는 이 면 입구만 미리 걸러 열마다 도는 수를 늘리지 않음.
+  - 수치 상수: `CaveNetwork.cs`(`ColoniesPerFaceBase=2`, `Extra=2`), `CaveNetwork.Natural.cs`(`NaturalMinCell=60`, 시도 60, 공동 반지름 6~9, 가지 확률 60%/35%, 굽이·고리 확률 등).
+- 측정(실제 스케일 396, 월드 1188³, 시드 5종): 면당 입구 **11~12개**(개미굴 2~3 + 자연 9), 슬롯마다 1개 이상, 막힌 주머니 0, 자연 동굴이 전부 개미굴 망에 연결. 동굴 빌드 시간 **약 220~470 ms**(이전 약 150~210 ms, 개미굴 수 증가 포함). 굴 칸 약 350만~430만. 스케일 132: 면당 9~12, 스케일 40: 면당 2~3(자연 1/면, 크기에 비례해 줄어듦).
+- 테스트(`CaveDensityTests`, 신규 8개, `tools/required-tests.txt` 추가): 
+  - FAIL 증거: `production/evidence/20261211-132518-logic-cave-density-red` (4개 FAIL: 면당 입구 수, 호수 위 입구, 작은 스케일, 걸어 내려가기)
+  - PASS 증거: `production/evidence/20261211-134700-logic-cave-density-green-final` (로직 dotnet 468/468, 필수 케이스 누락 0). 중간 기록: `...133157-...green1`, `...134014-...green2`, `...134303-...green3-required`.
+  - Unity `tools\verify.ps1 -Batch`: PASS 종료 0 total=468 passed=468 failed=0 (`production/evidence/20261211-134805-project/results.xml`).
+  - `tools\check-view-compile.ps1`: PASS errors=0.
+  - 기존 `CaveNetworkTests` 는 개미굴 인덱스를 `ColonyEntrances` 로 바꿨다. `tools/terrain-preview` 가 `BiomeMap.OfSlot` 삭제로 빌드 불가였던 것을 `field.BiomeAt` 로 고침.
+- 변경 파일: `Assets/Game/Runtime/World/{CaveNetwork.cs, CaveNetwork.Natural.cs(신규), NaturalCave.cs(신규), TerrainField.cs, CaveRoom.cs, DetailSurface.cs}`, `Assets/02.Scripts/WorldSelect/CubeTerrainRenderer.cs`, `Assets/Game/Tests/EditMode/{CaveNetworkTests.cs, CaveDensityTests.cs(신규)}`, `tools/required-tests.txt`, `tools/terrain-preview/Program.cs`, 신규 `.meta` 3개.
+- 시각 확인: 지형 데이터 단면 PNG를 열어 봄 — `production/evidence/20261211-cave-density/layer-seed12345-face4-depth41.png`(면당 입구 11개가 9슬롯에 고르게, 얕은 굴 층의 통로·공동·가지), `cut-slot132-12345.png`, `cut-slot40-12345.png`. 이것은 게임 화면이 아니라 `TerrainField` 데이터다.
+- **미검증**: Unity Play 모드의 큐브 화면·탐험 화면(자연 동굴 입구 파임, 반투명 지붕) 캡처와 전후 콘솔 오류 비교. 원인: 에디터가 컴파일/임포트 중이라 MCP `batch` 가 60초 시간 초과, 장면 조작은 하지 않음. 재검증: 에디터 안정 뒤 `WorldSelectScene` Play → 큐브 화면(개미굴 입구만 보이는지), 슬롯 확대 → 자연 입구로 걸어 들어가 `RoofGhost` 지붕 확인 → 콘솔 오류 수 비교. 입구 수 증가에 따른 `DetailWorld` 청크 생성 시간도 그때 프로파일.
+- 알려진 한계: 얕은 층의 통로가 직각이라 "구불구불"은 S자 굽이 수준이다(질감 개선은 후속). 개미굴과 겹칠 때는 가로질러만 허용한다.
+- 다음 명령: `tools\verify-logic.ps1`, 이후 Unity Play 캡처 재검증. Notion 현황 페이지는 이번에 만들지 않음(사용자 결정 대기, 미반영).
+
+## 57. 3D 캡슐 충돌 + 실제 물리 점프 (2026-12-11, 디렉터 지시, 부분 완료 — 시각 일부 미검증)
+
+- 바꾼 것: 2D 격자 4모서리 발자국(`FaceWalker`) 이동과 가짜 점프(`PlayerMotion.JumpOffset`)를 킨매틱 3D 캡슐(`CapsuleMotor`, `CharacterController` 미사용)과 `AirbornePhysics`(중력·점프·코요테·버퍼·낙하 높이)로 교체. `FaceWalker`는 `CaveMap`·스폰 탐색·`TrySetPosition`용으로만 남음.
+- 충돌: `DetailWorld.Collision.cs` — 청크별 MeshCollider(레이어 2)를 정규 좌표(`_collisionMode`, 컷어웨이 무시)로 한 번 굽고 `Physics.SyncTransforms`. 지붕 유령·풀·꽃·캐노피는 제외, 나무 기둥(박스)·바위·지형만 포함. 매 프레임 재굽기 없음(굴 깊이 구간이 바뀔 때만).
+- 계산 TDD: `AirbornePhysicsTests` 19케이스. FAIL 증거와 PASS는 `production/evidence/`의 `*-logic-*` 폴더 쌍. `required-tests.txt`에 16개 추가.
+- 검증: `verify-logic.ps1` PASS 495/495(`20261211-141725-logic-capsule-required`), `check-view-compile.ps1` PASS, `verify.ps1 -Batch` PASS 종료 0 total=495 passed=495 failed=0(`20261211-141913-project/results.xml`), 콘솔 게임 오류 0(오류 1건은 내 `wait` 도구 호출 형식 실수).
+- Unity Play(초원 슬롯 6, 에디터 직접 구동): 평지 걷기 7.3 단위 막힘 0·튀는 상승 0, `RequestJump` 상승 ≈1.8(정점 1.6 + 발 위치 보정)·공중 44프레임·착지 후 grounded, 덮개 통나무 대각선 비비기 후 겹침 없음(끝을 돌아 통과). 캡처: `production/evidence/2026-12-11-capsule/`.
+- **미검증(원인·재검증)**:
+  - ③ 걸어 못 오르는 턱 위로 점프 착지, ② 낮은 단차 자동 오르기의 실제 지형 사례, ④ 굴 안(반투명 지붕 아래) 이동·점프, ⑤ 큐브 모서리 건너기: 이번 세션에 대상 지형을 찾아 재현하지 못했다. 방법: Play에서 해당 슬롯으로 가 `explorer.WalkWorld`/`RequestJump`를 보내며 `Focus`·`IsGrounded`·콘솔을 관찰하고 `game_view`로 캡처.
+  - 점프 정점 캡처에서 플레이어가 나무 캐노피에 가려 보여 그림자·`AimIndicator`·스프라이트 높이를 눈으로 확인하지 못했다(기존 가림인지 구분 못함). 캐노피가 적은 슬롯에서 재확인 필요.
+  - `simulate_key`는 `wasPressedThisFrame`을 만들지 못해(Enter·Space 모두) 키보드 Space 점프는 직접 시험하지 못했고, `RequestJump` 호출 경로로 대신 확인했다. 입력 코드(`input.Jump = wasPressedThisFrame` → `RequestJump`)는 코드 검토만.
+  - 건물(`SignatureBuildingView`) 콜라이더(레이어 2) 미추가. `PlayerController`(구 평지 시험 장면) 점프는 컴파일만.
+- 한계: `Physics.ComputePenetration`은 비볼록 MeshCollider를 지원하지 않아 겹침 복구를 `CheckCapsule` + 위로 들어 올리기로 대신했다.
+- PROVISIONAL(확정 아님): 중력 32, 점프 정점 1.6, 최대 낙하 40, 코요테 0.08s, 점프 버퍼 0.1s, 자동 오르기 0.5, 캡슐 반지름 0.35·키 1.8·여유 0.03, 걷기 가능 법선 0.5, 충돌 반경(지표 2·지하 1청크), 굴 깊이 14*Refine·버킷 8*Refine, 단차 시각 보정 18/s·±1.5, 모서리 대역 48, 넘김 여유 0.25 블록. PRD에는 올리지 않음.
+- Notion: 이번에 반영하지 않음(현황 페이지 미작성, 사용자 결정 대기).
+- 다음 명령: Play에서 ②③④⑤ 재현·캡처, 건물 콜라이더, `docs/architecture.md`에 `CapsuleMotor`·`DetailWorld.Collision` 반영.
+
+## 58. 보물상자 옆면 거리·높이 계산 수정 + 오르막 속도 (2026-12-11, 시각 작업)
+
+- 상자: `ChestField.Tick` 이 `flat.y = 0` 으로 거리를 재서, 윗면이 아닌 면(예: 서쪽 면)에서는 y 가 면 위 좌표라 생성 범위와 열기 높이 차(`ReachHeight`)가 틀렸다. `SlotExplorer.SurfaceNormal` 기준 `ProjectOnPlane`/`Dot` 으로 바꿨다. (`BiomeEnemyField`·`WorldPickupField` 도 같은 `flat.y = 0` 패턴이라 옆면에서 같은 문제가 있을 수 있음 — 미수정, 미확인)
+- "맵에 안 뜸"의 주된 원인은 렌더 오류가 아니라 희소성이다: 계획 180~194개, 면당 지상 후보 약 31개, 생성 거리 36, 시작점 최근접 43~123칸. 표시 장치 없음. 개수·위치·표시 방식은 규칙이라 디렉터 결정 대기.
+- 오르막 가속: `CapsuleMotor.TryStepUp` 의 `forward = max(distance, Radius + Skin)` 이 단차마다 최소 0.38칸을 앞으로 보내던 것을 `distance` 로 제한, 착지 판정 법선을 `StandableNormal` 로 완화(PROVISIONAL). 실제 지형 오르기는 미검증.
+- 검증: `tools\check-view-compile.ps1` PASS. Unity Play(MCP, projectPath 일치): 윗면에서 상자 렌더 확인, 서쪽 면에서 생성·`Reachable=true`·"F - 보물상자 열기" 안내 확인. 증거 `production/evidence/20261211-chest-check/` (view2 윗면, view4-westface-reach 서쪽 면).
+- 미검증: `verify.ps1 -Batch` 미실행(이번 변경은 뷰 코드), 콘솔 오류 전후 비교 미수행, 던전 상자.

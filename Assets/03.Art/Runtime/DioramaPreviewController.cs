@@ -30,7 +30,6 @@ namespace CUBE.Art
 
         private const string ResourceRoot = "CalmDiorama/";
         private const int BlitQuadLayer = 30;
-        private const int HeroOverlayLayer = 31;
         // 군계 경계를 넘을 때 하늘·해 색이 따라가는 속도(1/초). PROVISIONAL(확정 아님).
         private const float AtmosphereBlendRate = 3f;
 
@@ -93,12 +92,11 @@ namespace CUBE.Art
         private Material _pixelPostMat;
         private Material _quadMat;
         private Camera _blitCamera;
-        private Camera _heroCamera;
+        private HeroDepthOcclusion _heroOcclusion;
+        private Shader _heroShader;
         private Transform _blitQuad;
         private int _savedCullingMask;
         private bool _cullingSaved;
-        private readonly List<GameObject> _heroLayerObjects = new();
-        private readonly List<int> _heroOriginalLayers = new();
 
         private GUIStyle _pillStyle;
 
@@ -112,6 +110,9 @@ namespace CUBE.Art
         private readonly Dictionary<BiomeKind, Texture2D[]> _gtTextureSets = new();
         // 초원 풀·흙 재질 후보(F8): false = 기존 v3(A), true = 후보 B. 초원 군계의 풀 윗면·풀 옆면·흙 텍스처 세 장만 바뀐다.
         private bool _meadowMaterialB;
+
+        // 초원을 빈터·나무 그늘·턱 아래로 나누는 바닥·식생 배치. 끄면 이전 배치다(전후 비교용). PROVISIONAL(확정 아님).
+        private bool _meadowPlaces = true;
         private Color _sunSetColor;
         private float _sunSetIntensity;
         private bool _sunSetByUs;
@@ -162,6 +163,7 @@ namespace CUBE.Art
             }
 
             _v3Rig?.Dispose();
+            _heroOcclusion?.Dispose();
             ReleasePixelPassResources();
         }
 
@@ -218,7 +220,12 @@ namespace CUBE.Art
 
                 if (_pixelPassActive)
                 {
-                    EnsureHeroSpritesOnOverlayLayer();
+                    // 플레이어는 메인 패스(깊이 포함)에 그려 앞 물체에 가려지고, 시안 v3 에서는 지형이 플레이어 주변을 도트 망점으로 비운다.
+                    _heroOcclusion ??= new HeroDepthOcclusion(_worldView.transform, _heroShader);
+                    _heroOcclusion.Tick(
+                        Camera.main,
+                        new Vector3(explorer.FaceNormal.X, explorer.FaceNormal.Y, explorer.FaceNormal.Z),
+                        _preset == PreviewPreset.MeadowV3);
                 }
 
                 if (_preset == PreviewPreset.MeadowV3 && _sun != null && _sunSetByUs)
@@ -409,7 +416,7 @@ namespace CUBE.Art
             }
 
             Camera mainCam = Camera.main;
-            if (mainCam == null || _blitCamera == null || _heroCamera == null)
+            if (mainCam == null || _blitCamera == null)
             {
                 return;
             }
@@ -420,16 +427,9 @@ namespace CUBE.Art
                 mainCam.targetTexture = _bgRT;
             }
 
-            // 화면 비율에 맞춰 배경 쿼드 크기를 맞추고, 캐릭터 카메라가 메인 카메라를 정확히 따라가게 한다.
+            // 화면 비율에 맞춰 배경 쿼드 크기를 맞춘다.
             float aspect = (float)Screen.width / Mathf.Max(1, Screen.height);
             _blitQuad.localScale = new Vector3(aspect, 1f, 1f);
-
-            _heroCamera.transform.SetPositionAndRotation(mainCam.transform.position, mainCam.transform.rotation);
-            _heroCamera.orthographic = mainCam.orthographic;
-            _heroCamera.orthographicSize = mainCam.orthographicSize;
-            _heroCamera.fieldOfView = mainCam.fieldOfView;
-            _heroCamera.nearClipPlane = mainCam.nearClipPlane;
-            _heroCamera.farClipPlane = mainCam.farClipPlane;
         }
 
         private void OnBeginCameraRendering(ScriptableRenderContext context, Camera renderingCamera)
@@ -500,6 +500,7 @@ namespace CUBE.Art
             _meadowLeaf = MeadowTextures.Leaf();
             _gtShader = Resources.Load<Shader>("Graytail/VoxelDioramaGraytail");
             _gtPostShader = Resources.Load<Shader>("Graytail/GraytailScreenPost");
+            _heroShader = Resources.Load<Shader>("Graytail/GraytailHeroSprite");
 
             if (_pastelGrass != null) _pastelGrass.filterMode = FilterMode.Point;
             if (_pastelDirt != null) _pastelDirt.filterMode = FilterMode.Point;
@@ -675,6 +676,7 @@ namespace CUBE.Art
             o.CustomShader = _gtShader;
             o.Graytail = true;
             o.LookBiome = biome;
+            o.MeadowPlaces = _meadowPlaces;
             o.PatchStrength = 0.55f;
             o.LipStrength = 0.85f;
             o.HighlightTint = look.Highlight;
@@ -753,6 +755,16 @@ namespace CUBE.Art
             if (_gtTextureSets.TryGetValue(BiomeKind.Grass, out Texture2D[] set) && set != null && set[0] != null)
             {
                 GraytailMeadowTextures.WriteGrassMaterial(set[0], set[1], set[2], GraytailBiomeLook.For(BiomeKind.Grass), candidateB);
+            }
+        }
+
+        /// <summary>초원을 빈터·나무 그늘·턱 아래로 나누는 배치를 켜고 끈다(같은 세션의 전후 비교용). 지형을 다시 그린다.</summary>
+        public void SetMeadowPlaces(bool enabled)
+        {
+            _meadowPlaces = enabled;
+            if (_appliedExplorer != null)
+            {
+                ApplyToExplorer(_appliedExplorer);
             }
         }
 
@@ -1036,17 +1048,15 @@ namespace CUBE.Art
                     _cullingSaved = true;
                 }
 
-                mainCam.cullingMask = _savedCullingMask & ~(1 << BlitQuadLayer) & ~(1 << HeroOverlayLayer);
+                mainCam.cullingMask = _savedCullingMask & ~(1 << BlitQuadLayer);
                 mainCam.targetTexture = _bgRT;
                 _blitCamera.enabled = true;
-                _heroCamera.enabled = true;
                 _pixelPassActive = true;
-                EnsureHeroSpritesOnOverlayLayer();
             }
             else
             {
                 _pixelPassActive = false;
-                RestoreHeroLayers();
+                _heroOcclusion?.Release();
                 if (mainCam != null)
                 {
                     mainCam.targetTexture = null;
@@ -1058,7 +1068,6 @@ namespace CUBE.Art
                 }
 
                 if (_blitCamera != null) _blitCamera.enabled = false;
-                if (_heroCamera != null) _heroCamera.enabled = false;
             }
         }
 
@@ -1104,24 +1113,9 @@ namespace CUBE.Art
                 quad.GetComponent<Renderer>().sharedMaterial = _quadMat;
                 _blitQuad = quad.transform;
 
-                var heroObj = new GameObject("CrispHeroOverlayCamera");
-                heroObj.transform.SetParent(transform, false);
-                _heroCamera = heroObj.AddComponent<Camera>();
-                _heroCamera.depth = 10f;
-                _heroCamera.cullingMask = 1 << HeroOverlayLayer;
-                _heroCamera.clearFlags = CameraClearFlags.Depth;
-                _heroCamera.allowHDR = false;
-                _heroCamera.allowMSAA = false;
-
-                // URP Overlay 카메라 스택으로 연결해 배경 쿼드 위에 원본 도트 캐릭터만 선명하게 합성한다.
-                UniversalAdditionalCameraData heroData = _heroCamera.GetUniversalAdditionalCameraData();
-                heroData.renderType = CameraRenderType.Overlay;
-                heroData.renderPostProcessing = false;
-
                 UniversalAdditionalCameraData blitData = _blitCamera.GetUniversalAdditionalCameraData();
                 blitData.renderType = CameraRenderType.Base;
                 blitData.renderPostProcessing = false;
-                blitData.cameraStack.Add(_heroCamera);
             }
         }
 
@@ -1153,45 +1147,6 @@ namespace CUBE.Art
             {
                 _quadMat.SetTexture("_BaseMap", _postRT);
             }
-        }
-
-        private void EnsureHeroSpritesOnOverlayLayer()
-        {
-            if (_worldView == null)
-            {
-                return;
-            }
-
-            Transform root = _worldView.transform;
-            MoveChildSpriteToOverlay(root.Find("DetailPlayer/Sprite"));
-            MoveChildSpriteToOverlay(root.Find("Explorer/Sprite"));
-        }
-
-        private void MoveChildSpriteToOverlay(Transform target)
-        {
-            if (target == null || target.gameObject.layer == HeroOverlayLayer)
-            {
-                return;
-            }
-
-            GameObject go = target.gameObject;
-            _heroLayerObjects.Add(go);
-            _heroOriginalLayers.Add(go.layer);
-            go.layer = HeroOverlayLayer;
-        }
-
-        private void RestoreHeroLayers()
-        {
-            for (int i = 0; i < _heroLayerObjects.Count; i++)
-            {
-                if (_heroLayerObjects[i] != null)
-                {
-                    _heroLayerObjects[i].layer = _heroOriginalLayers[i];
-                }
-            }
-
-            _heroLayerObjects.Clear();
-            _heroOriginalLayers.Clear();
         }
 
         private void ReleasePixelPassResources()

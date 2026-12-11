@@ -179,10 +179,9 @@ namespace CUBE.Tests
         }
 
         [Test]
-        public void Dash_goes_farther_and_jump_is_bolder_than_the_first_version()
+        public void Dash_goes_farther_than_the_first_version()
         {
             Assert.GreaterOrEqual(PlayerMotion.DashDistance, 12f);
-            Assert.GreaterOrEqual(PlayerMotion.JumpHeight, 2f);
         }
 
         [Test]

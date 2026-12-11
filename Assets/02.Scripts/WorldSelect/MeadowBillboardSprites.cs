@@ -18,6 +18,8 @@ namespace CUBE.WorldSelect
         private static readonly Dictionary<BiomeKind, Sprite[]> TuftCache = new();
         private static readonly Dictionary<BiomeKind, Sprite[]> FlowerCache = new();
         private static readonly Dictionary<BiomeKind, Sprite[]> BushCache = new();
+        private static readonly Dictionary<BiomeKind, Sprite[]> ShortTuftCache = new();
+        private static readonly Dictionary<BiomeKind, Sprite[]> TallTuftCache = new();
         private static Sprite _shadowBlob;
 
         // 빌보드를 만들 때 쓰는 군계 색. 시안 v3 가 서 있는 군계에 맞춰 바꾼다. 기본은 초원(원본 색).
@@ -35,6 +37,12 @@ namespace CUBE.WorldSelect
 
         /// <summary>풀 포기(3종). 피벗 아래 가운데.</summary>
         public static Sprite[] Tufts => Cached(TuftCache, BuildTufts);
+
+        /// <summary>빈터의 짧은 잔디(3종, 높이 약 0.35 월드). 바닥색에 가까워 발과 드롭을 가리지 않는다.</summary>
+        public static Sprite[] ShortTufts => Cached(ShortTuftCache, BuildShortTufts);
+
+        /// <summary>턱 아래의 긴 풀 포기(3종, 높이 약 1.2 월드).</summary>
+        public static Sprite[] TallTufts => Cached(TallTuftCache, BuildTallTufts);
 
         /// <summary>들꽃 다발(4색). 피벗 아래 가운데.</summary>
         public static Sprite[] Flowers => Cached(FlowerCache, BuildFlowers);
@@ -106,6 +114,56 @@ namespace CUBE.WorldSelect
                 }
 
                 canvas.ShadeBlades(random, look.BbDark, look.BbMid, look.BbLight, look.BbOutline);
+                result[i] = canvas.ToSprite(new Vector2(0.5f, 0f));
+            }
+
+            return result;
+        }
+
+        private static Sprite[] BuildShortTufts(GraytailBiomeLook look)
+        {
+            // 빌보드는 지면보다 햇빛 보정이 약해 같은 색이면 푸르고 어둡게 뜬다. 바닥 잔디보다 살짝 밝고 따뜻하게 맞춘다.
+            return BuildGrass(5000, 18, 7, 8, 3, 4, 0.90f, Warm(look.Top[2], 1.05f), Warm(look.Top[0], 1.16f), Warm(look.Top[1], 1.18f), Warm(look.Top[2], 0.92f));
+        }
+
+        private static Sprite[] BuildTallTufts(GraytailBiomeLook look)
+        {
+            return BuildGrass(6000, 26, 21, 9, 9, 11, 0.80f, look.BbDark, look.BbMid, look.BbLight, look.BbDark);
+        }
+
+        private static Color Warm(Color color, float gain)
+        {
+            return new Color(Mathf.Clamp01(color.r * gain * 1.08f), Mathf.Clamp01(color.g * gain), Mathf.Clamp01(color.b * gain * 0.82f), 1f);
+        }
+
+        // 잎끝이 휘는 풀 포기 3종. 1도트 잎이 온통 외곽선색이 되지 않게 가장자리 어둡기를 따로 받는다.
+        private static Sprite[] BuildGrass(int seed, int width, int height, int blades, int minBlade, int bladeRange, float edge, Color dark, Color mid, Color light, Color root)
+        {
+            var result = new Sprite[3];
+            for (int i = 0; i < result.Length; i++)
+            {
+                var canvas = new Canvas(width, height);
+                var random = new SeededRandom(seed + (i * 61));
+                for (int b = 0; b < blades + i; b++)
+                {
+                    int x = 3 + random.Next(width - 6);
+                    int tall = minBlade + random.Next(bladeRange);
+                    int lean = random.Next(7) - 3;
+                    for (int y = 0; y < tall; y++)
+                    {
+                        float t = y / (float)tall;
+                        // 밑동은 가운데로 모으고 끝에서 벌어지게 해 네모난 덩어리로 보이지 않게 한다.
+                        float spread = 0.55f + (0.45f * Mathf.Sqrt(t));
+                        int px = Mathf.RoundToInt((width * 0.5f) + ((x - (width * 0.5f)) * spread) + (lean * t * t));
+                        canvas.Set(px, y, 1);
+                        if (y < tall / 3)
+                        {
+                            canvas.Set(px + 1, y, 1);
+                        }
+                    }
+                }
+
+                canvas.ShadeBlades(random, dark, mid, light, root, edge);
                 result[i] = canvas.ToSprite(new Vector2(0.5f, 0f));
             }
 
@@ -326,7 +384,7 @@ namespace CUBE.WorldSelect
                 _colors = colors;
             }
 
-            public void ShadeBlades(SeededRandom random, Color dark, Color mid, Color light, Color outline)
+            public void ShadeBlades(SeededRandom random, Color dark, Color mid, Color light, Color outline, float edge = 0.62f)
             {
                 Color[] colors = new Color[_cells.Length];
                 for (int y = 0; y < _height; y++)
@@ -348,7 +406,7 @@ namespace CUBE.WorldSelect
                     }
                 }
 
-                _colors = DarkenEdges(colors, 0.62f);
+                _colors = DarkenEdges(colors, edge);
             }
 
             public void ShadeFlowers(Color stemDark, Color stemMid, Color petal, Color center, Color outline)

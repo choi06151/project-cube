@@ -67,19 +67,30 @@ namespace CUBE.World
             }
 
             var chosen = new List<SignatureBuildingSpot>(BiomeMap.BiomesPerRun);
-            var placedBiomes = new HashSet<BiomeKind>();
             int size = terrain.SlotSize;
 
-            // 슬롯(노출 면) 번호 순으로 훑어 그 판에 쓰이는 군계마다 첫 슬롯의 면 중심에 건물을 둔다.
+            // 군계마다 슬롯(노출 면)을 안쪽부터 고른다: 큰 면 중앙(작은 큐브가 면 1개 노출) → 모서리 변 가운데(2개) → 꼭짓점(3개).
+            // 큐브 뷰에서 꼭짓점·모서리에 걸리면 건물이 옆으로 잘려 작게 읽히기 때문이다. 같은 순위면 슬롯 번호가 앞선 쪽이다.
             // 건물은 그 슬롯이 속한 작은 큐브(spot.SlotId = 작은 큐브 번호)의 자식이라 층 회전 때 슬롯과 함께 움직인다.
+            var bestSlot = new Dictionary<BiomeKind, int>();
+            var order = new List<BiomeKind>();
             for (int faceSlotId = 0; faceSlotId < FaceSlots.Count; faceSlotId++)
             {
                 BiomeKind biome = biomes.OfFaceSlot(faceSlotId);
-                if (!placedBiomes.Add(biome))
+                if (!bestSlot.TryGetValue(biome, out int current))
                 {
-                    continue;
+                    bestSlot[biome] = faceSlotId;
+                    order.Add(biome);
                 }
+                else if (FaceSlots.ExposedCount(FaceSlots.CellOf(faceSlotId)) < FaceSlots.ExposedCount(FaceSlots.CellOf(current)))
+                {
+                    bestSlot[biome] = faceSlotId;
+                }
+            }
 
+            foreach (BiomeKind biome in order)
+            {
+                int faceSlotId = bestSlot[biome];
                 Int3 cell = FaceSlots.CellOf(faceSlotId);
                 int cellId = CubePlacement.IdOf(cell);
                 Int3 surfaceCell = FindSlotSurfaceCenter(terrain, cell, FaceSlots.FaceOf(faceSlotId), size);

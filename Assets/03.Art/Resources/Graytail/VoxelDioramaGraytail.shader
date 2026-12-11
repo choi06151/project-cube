@@ -18,6 +18,20 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
         _RimStrength ("Rim", Range(0, 0.3)) = 0.0
         _PatchStrength ("Big Patch Variation", Range(0, 1)) = 0.0
         _LipStrength ("Top Lip Line", Range(0, 1)) = 0.0
+        // 초원 장소(uv2: x 나무 그늘, y 턱 아래, z 빈터)의 바닥색. 비중이 0 인 면은 바뀌지 않는다.
+        _PlaceSoil ("Shade Soil", Color) = (0.39, 0.33, 0.24, 1)
+        _PlaceLeafA ("Leaf Litter Ochre", Color) = (0.47, 0.37, 0.22, 1)
+        _PlaceLeafB ("Leaf Litter Brown", Color) = (0.31, 0.25, 0.19, 1)
+        // 플레이어 주변 컷아웃(1 = 적용). 나무 메시는 통째 반투명 경로를 쓰므로 0 으로 둔다.
+        _OccCut ("Player Cutout", Float) = 1
+        // 나무 통째 반투명: 코드가 만든 사본 재질만 쓴다(Blend·깊이·색 마스크). 기본값은 불투명 한 패스.
+        _FadeAlpha ("Fade Alpha", Range(0, 1)) = 1
+        [HideInInspector] _SrcBlend ("Src Blend", Float) = 1
+        [HideInInspector] _DstBlend ("Dst Blend", Float) = 0
+        [HideInInspector] _ZWrite ("ZWrite", Float) = 1
+        [HideInInspector] _ColorMask ("Color Mask", Float) = 15
+        [HideInInspector] _OffsetFactor ("Offset Factor", Float) = 0
+        [HideInInspector] _OffsetUnits ("Offset Units", Float) = 0
     }
 
     SubShader
@@ -29,6 +43,10 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
             Cull Off
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite [_ZWrite]
+            ColorMask [_ColorMask]
+            Offset [_OffsetFactor], [_OffsetUnits]
 
             HLSLPROGRAM
             #pragma vertex vert
@@ -60,6 +78,11 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 half _RimStrength;
                 half _PatchStrength;
                 half _LipStrength;
+                half4 _PlaceSoil;
+                half4 _PlaceLeafA;
+                half4 _PlaceLeafB;
+                float _OccCut;
+                half _FadeAlpha;
                 // 이 재질이 입히는 큐브 면의 위쪽·오른쪽·앞쪽(월드 방향). 0 이면 +Y 면(위 = y, 평면 = x,z)으로 본다.
                 float4 _GtFaceUp;
                 float4 _GtFaceR;
@@ -72,6 +95,7 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
                 float2 info : TEXCOORD1;
+                float3 place : TEXCOORD2;
             };
 
             struct Varyings
@@ -82,7 +106,54 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 float2 uv : TEXCOORD2;
                 float2 faceUv : TEXCOORD3;
                 float2 info : TEXCOORD4;
+                float3 place : TEXCOORD5;
             };
+
+            // 초원 장소 바닥: 빈터는 완만히 밝아지고, 턱 아래는 짙은 풀, 나무 밑은 흙·낙엽이다. 경계는 도트 단위로 들쭉날쭉하게 끊는다.
+            half3 ApplyMeadowPlace(half3 albedo, float3 place, float2 plane)
+            {
+                float2 texel = floor(plane * 16.0);
+                float2 snapped = texel / 16.0;
+                float clump = GtValueNoise(snapped * 1.3 + 11.3) - 0.5;
+                float grain = GtHash21(texel * 0.73 + 5.1) - 0.5;
+
+                // 빈터: 8~12 월드에 걸쳐 밝고 마른 풀색으로 천천히 바뀌고, 무리 진 곳에만 2도트 잔디 잎이 선다.
+                float open = saturate(place.z);
+                float drift = GtValueNoise(snapped * 0.16 + 9.0);
+                albedo *= lerp(half3(1, 1, 1), half3(1.16, 1.08, 0.88), open * (0.25 + 0.75 * drift));
+                float2 bladeCell = floor(texel / float2(5.0, 4.0));
+                float2 bladeAt = texel - bladeCell * float2(5.0, 4.0);
+                float bladeRoll = GtHash21(bladeCell * 0.57 + 3.3);
+                float turf = GtValueNoise(snapped * 0.45 + 21.0);
+                if (bladeAt.x < 1.0 && bladeAt.y < 2.0 && bladeRoll < saturate((turf - 0.42) * 2.2) * 0.75)
+                {
+                    albedo *= bladeAt.y < 1.0 ? half3(0.84, 0.88, 0.82) : half3(1.13, 1.12, 1.02);
+                }
+
+                float foot = place.y > 0.02 ? place.y + clump * 0.5 + grain * 0.22 : 0.0;
+                half3 lush = albedo * half3(0.60, 0.80, 0.62);
+                albedo = lerp(albedo, lush, foot > 0.55 ? 1.0 : foot > 0.30 ? 0.45 : 0.0);
+
+                float shade = place.x > 0.02 ? place.x + clump * 0.42 + grain * 0.20 : 0.0;
+                albedo *= shade > 0.24 ? half3(0.86, 0.86, 0.80) : half3(1, 1, 1);
+                if (shade > 0.50)
+                {
+                    half3 soil = _PlaceSoil.rgb * (0.95 + 0.10 * step(0.0, clump));
+                    // 낙엽: 3x2 도트 칸 일부에만 한 잎. 흙과 명도를 가깝게 두어 작은 드롭과 겨루지 않게 한다.
+                    float2 leafCell = floor(texel / float2(3.0, 2.0));
+                    float leaf = GtHash21(leafCell * 0.61 + 2.7);
+                    float2 inCell = texel - leafCell * float2(3.0, 2.0);
+                    bool leafDot = inCell.x < 2.0 && inCell.y < (leaf > 0.95 ? 2.0 : 1.0);
+                    if (leafDot && leaf > 0.87)
+                    {
+                        soil = leaf > 0.935 ? _PlaceLeafA.rgb : _PlaceLeafB.rgb;
+                    }
+
+                    albedo = soil;
+                }
+
+                return albedo;
+            }
 
             Varyings vert(Attributes input)
             {
@@ -95,6 +166,7 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 output.faceUv = input.uv;
                 output.info = input.info;
+                output.place = input.place;
                 return output;
             }
 
@@ -114,6 +186,8 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                     faceF = _GtFaceF.xyz;
                 }
 
+                GtOcclusionCutout(input.positionWS, N, _OccCut);
+
                 bool isTop = dot(N, faceUp) > 0.5;
                 bool hasInfo = input.info.x > -0.5;
                 float3 pos = input.positionWS;
@@ -129,6 +203,11 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                     half3 cool = half3(0.94, 0.98, 0.93);
                     half3 warm = half3(1.07, 1.02, 0.86);
                     albedo *= lerp(half3(1, 1, 1), lerp(cool, warm, level), _PatchStrength);
+                }
+
+                if (isTop && dot(input.place, float3(1, 1, 1)) > 0.001)
+                {
+                    albedo = ApplyMeadowPlace(albedo, input.place, plane);
                 }
 
                 // 큰 블록 시험: 윗면은 월드 블록 칸(_VoxelStep)마다, 옆면은 면 UV 칸마다 어두운 경계선과 칸별 밝기 차이를 넣어 큐브로 읽히게 한다.
@@ -201,7 +280,7 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 // 국소 광원: 그늘 쪽 면에 따뜻한 주황빛이 번진다(색온도 대비).
                 float3 warm = GtWarmLights(pos, N);
                 color += albedo * warm * (0.55 + 0.45 * shade) + warm * 0.035;
-                return half4(color, 1.0);
+                return half4(color, _FadeAlpha);
             }
             ENDHLSL
         }

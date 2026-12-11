@@ -13,6 +13,19 @@ namespace CUBE.WorldSelect
         private const float MinimumAlpha = 0.28f;
 
         private readonly List<Entry> _entries = new();
+        private readonly List<TreeFadeGroup> _trees = new();
+
+        /// <summary>플레이어 몸통 중심(월드). 나무가 플레이어를 가리는지 볼 때 쓴다. 없으면 발 위치를 쓴다.</summary>
+        public static Vector3? HeroChest { get; set; }
+
+        /// <summary>플레이어 몸 크기(월드). 가림 판정 여유로 쓴다.</summary>
+        public static float HeroHeight { get; set; }
+
+        /// <summary>나무 한 그루를 등록한다. 플레이어를 가리면 통째로 반투명해진다.</summary>
+        public void RegisterTree(TreeFadeGroup tree)
+        {
+            _trees.Add(tree);
+        }
 
         /// <summary>플레이어 발 위치(월드). 이 값이 있으면 가리는 빌보드를 비운다.</summary>
         public static Vector3? FadeTarget { get; set; }
@@ -36,6 +49,7 @@ namespace CUBE.WorldSelect
             }
 
             Quaternion rotation = camera.transform.rotation;
+            TickTrees(camera);
             bool hasTarget = FadeTarget.HasValue;
             Vector3 targetViewport = hasTarget ? camera.WorldToViewportPoint(FadeTarget.Value) : Vector3.zero;
             float aspect = (float)Screen.width / Mathf.Max(1, Screen.height);
@@ -77,6 +91,36 @@ namespace CUBE.WorldSelect
                     entry.Alpha = alpha;
                     entry.Sprite.color = new Color(entry.Tint.r, entry.Tint.g, entry.Tint.b, alpha);
                 }
+            }
+        }
+
+        private void TickTrees(Camera camera)
+        {
+            if (_trees.Count == 0)
+            {
+                return;
+            }
+
+            Vector3? chest = HeroChest ?? FadeTarget;
+            Vector3 toCamera = Vector3.back;
+            if (chest.HasValue)
+            {
+                toCamera = camera.orthographic
+                    ? -camera.transform.forward
+                    : (camera.transform.position - chest.Value).normalized;
+            }
+
+            float pad = Mathf.Max(0.1f, HeroHeight) * 0.4f;
+            for (int i = _trees.Count - 1; i >= 0; i--)
+            {
+                TreeFadeGroup tree = _trees[i];
+                if (!tree.IsAlive)
+                {
+                    _trees.RemoveAt(i);
+                    continue;
+                }
+
+                tree.Tick(Time.deltaTime, chest.HasValue && tree.Occludes(chest.Value, toCamera, pad));
             }
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace CUBE.World
 {
@@ -277,6 +278,15 @@ namespace CUBE.World
             return _roundedSurface.MapPoint(_faceNormal, edgeU, normalOffset, edgeV).Position;
         }
 
+        /// <summary>
+        /// 화면에 보이는 연속 지면의 높이(블록, 면 기준면에서 바깥 방향). 윗면은 이 높이에 그려지므로, 눈에 보이는 턱을 찾을 때는
+        /// 열 높이(<see cref="HeightAt"/>)가 아니라 이 값을 읽는다(둥근 면의 투영 때문에 둘의 턱 위치가 몇 칸씩 어긋난다).
+        /// </summary>
+        public float GroundElevationAt(float u, float v)
+        {
+            return _roundedSurface.GroundElevation(_faceNormal, Math.Min(Math.Max(u, 0f), Width), Math.Min(Math.Max(v, 0f), Width));
+        }
+
         /// <summary>면 좌표에서 둥근 바깥 표면의 단위 법선을 구한다.</summary>
         public SurfaceVector3 SurfaceNormalAt(float u, float v)
         {
@@ -349,15 +359,22 @@ namespace CUBE.World
             return best;
         }
 
+        // 입구가 면마다 여럿이라(자연 동굴 포함) 이 면 것만 미리 걸러 둔다. 열마다 부르는 MouthDistanceSquared 의 반복 수를 줄인다.
         private Int3[] BuildMouthCells()
         {
-            var cells = new Int3[_terrain.CaveEntrances.Count];
-            for (int i = 0; i < cells.Length; i++)
+            int outer = _faceNormal.X + _faceNormal.Y + _faceNormal.Z > 0 ? _terrain.WorldSize - 1 : 0;
+            var cells = new List<Int3>();
+            foreach (Int3 entrance in _terrain.CaveEntrances)
             {
-                cells[i] = SlotCellMapper.SourceCellToWorldCell(_placement, _terrain.CaveEntrances[i], _terrain.SlotSize);
+                Int3 world = SlotCellMapper.SourceCellToWorldCell(_placement, entrance, _terrain.SlotSize);
+                int along = _faceNormal.X != 0 ? world.X : _faceNormal.Y != 0 ? world.Y : world.Z;
+                if (Math.Abs(along - outer) <= _terrain.MaxRelief + 4)
+                {
+                    cells.Add(world);
+                }
             }
 
-            return cells;
+            return cells.ToArray();
         }
 
         private bool CoarseSolid(int u, int h, int v)

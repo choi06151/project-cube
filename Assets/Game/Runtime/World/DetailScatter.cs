@@ -35,6 +35,13 @@ namespace CUBE.World
         Tall,
         Autumn,
         Blossom,
+        Willow,
+        Saguaro,
+        GiantMushroom,
+        CrystalSpire,
+        IceRib,
+        ObsidianPillar,
+        CharredSnag,
     }
 
     /// <summary>
@@ -42,7 +49,7 @@ namespace CUBE.World
     /// 슬롯을 돌려도 장식이 슬롯과 함께 움직인다. 큐브 화면과 장식까지 같을 필요는 없다(디렉터 결정 2026-12-09):
     /// 큐브는 큰 특징만 보이고 확대 화면이 더 다채롭다.
     /// </summary>
-    public sealed class DetailScatter
+    public sealed partial class DetailScatter
     {
         // PROVISIONAL(확정 아님): 지대 크기·확률은 모두 시험용 임시값이다.
         private const int RegionSize = 48;
@@ -140,46 +147,10 @@ namespace CUBE.World
         }
 
         /// <summary>실제 9군계(<see cref="BiomeKind"/>) 기준 나무 배치. 숲은 군락을 이루며 공터를 남기고, 초원은 드물게 배치한다. PROVISIONAL.</summary>
+        /// <summary>구역 정보 없이 그 군계의 기본 바닥 구역으로 본 나무 배치. 숲 군락·공터 규칙 확인용.</summary>
         public TreeKind TreeAt(Int3 source, BiomeKind slotBiome)
         {
-            int chance;
-            switch (slotBiome)
-            {
-                case BiomeKind.Forest:
-                    if (IsForestClearing(source))
-                    {
-                        return TreeKind.None;
-                    }
-
-                    bool inGrove = SmoothNoise1000(source, ForestGrovePeriod, SaltForestGrove) >= ForestGroveThreshold;
-                    chance = inGrove ? 84 : 36;
-                    break;
-                case BiomeKind.Grass:
-                    chance = 5;
-                    break;
-                case BiomeKind.Lake:
-                    chance = 7;
-                    break;
-                case BiomeKind.Snow:
-                    chance = 9;
-                    break;
-                default:
-                    return TreeKind.None;
-            }
-
-            if (Hash(source.X, source.Y, source.Z, SaltTree) % 100 >= chance)
-            {
-                return TreeKind.None;
-            }
-
-            int roll = Hash(source.X, source.Y, source.Z, SaltTreeKind) % 100;
-            return slotBiome switch
-            {
-                BiomeKind.Forest => roll < 45 ? TreeKind.Pine : roll < 80 ? TreeKind.Round : TreeKind.Tall,
-                BiomeKind.Snow => TreeKind.Pine,
-                BiomeKind.Lake => roll < 65 ? TreeKind.Round : TreeKind.Pine,
-                _ => roll < 70 ? TreeKind.Round : TreeKind.Tall,
-            };
+            return TreeAt(source, slotBiome, BiomeProps.BaseZone(slotBiome));
         }
 
         // 0..999 부드러운 3D 값 노이즈(공터·나무 군락 밀도용).

@@ -169,7 +169,7 @@ namespace CUBE.Tests.EditMode
                     Assert.IsTrue(kinds.Contains(kind), $"시드 {seed}: {kind} 방이 하나도 없다");
                 }
 
-                for (int colony = 0; colony < field.CaveEntrances.Count; colony++)
+                for (int colony = 0; colony < field.ColonyEntrances.Count; colony++)
                 {
                     int queens = 0;
                     foreach (CaveRoom room in rooms)
@@ -202,10 +202,10 @@ namespace CUBE.Tests.EditMode
             foreach (int seed in SampleSeeds)
             {
                 var field = new TerrainField(seed, Slot);
-                Assert.That(field.CaveEntrances.Count, Is.GreaterThanOrEqualTo(6), $"시드 {seed}: 개미굴 수");
-                for (int colony = 0; colony < field.CaveEntrances.Count; colony++)
+                Assert.That(field.ColonyEntrances.Count, Is.GreaterThanOrEqualTo(6), $"시드 {seed}: 개미굴 수");
+                for (int colony = 0; colony < field.ColonyEntrances.Count; colony++)
                 {
-                    Int3 entrance = field.CaveEntrances[colony];
+                    Int3 entrance = field.ColonyEntrances[colony];
                     CaveRoom queen = default;
                     foreach (CaveRoom room in field.CaveRooms)
                     {

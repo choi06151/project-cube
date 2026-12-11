@@ -7,6 +7,14 @@ Shader "CUBE/Comparison/GraytailBillboard"
         _MainTex ("Sprite", 2D) = "white" {}
         _SunTint ("Sun Tint", Color) = (1.08, 0.99, 0.82, 1)
         _ShadeTint ("Shade Tint", Color) = (0.50, 0.56, 0.66, 1)
+        // 나무 통째 반투명: 코드가 만든 사본 재질만 쓴다. _FadeBlend 1 = 버텍스 알파를 그대로 섞는다(디더 없음).
+        [HideInInspector] _FadeBlend ("Fade Blend", Float) = 0
+        [HideInInspector] _SrcBlend ("Src Blend", Float) = 1
+        [HideInInspector] _DstBlend ("Dst Blend", Float) = 0
+        [HideInInspector] _ZWrite ("ZWrite", Float) = 1
+        [HideInInspector] _ColorMask ("Color Mask", Float) = 15
+        [HideInInspector] _OffsetFactor ("Offset Factor", Float) = 0
+        [HideInInspector] _OffsetUnits ("Offset Units", Float) = 0
     }
 
     SubShader
@@ -18,7 +26,10 @@ Shader "CUBE/Comparison/GraytailBillboard"
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
             Cull Off
-            ZWrite On
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite [_ZWrite]
+            ColorMask [_ColorMask]
+            Offset [_OffsetFactor], [_OffsetUnits]
 
             HLSLPROGRAM
             #pragma vertex vert
@@ -34,6 +45,7 @@ Shader "CUBE/Comparison/GraytailBillboard"
                 float4 _MainTex_ST;
                 half4 _SunTint;
                 half4 _ShadeTint;
+                half _FadeBlend;
             CBUFFER_END
 
             struct Attributes
@@ -69,7 +81,10 @@ Shader "CUBE/Comparison/GraytailBillboard"
                 half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
                 clip(tex.a - 0.5);
                 float2 pixel = input.screenPos.xy / input.screenPos.w * _ScreenParams.xy;
-                clip(input.color.a - GtBayer4(pixel));
+                if (_FadeBlend < 0.5)
+                {
+                    clip(input.color.a - GtBayer4(pixel));
+                }
 
                 float3 pos = input.positionWS;
                 float cloud = GtCloudMask(pos);
@@ -77,7 +92,7 @@ Shader "CUBE/Comparison/GraytailBillboard"
                 half3 color = tex.rgb * input.color.rgb * light;
                 float3 warm = GtWarmLights(pos, float3(0, 0.6, 0.8));
                 color += tex.rgb * warm * 0.9 + warm * 0.03;
-                return half4(color, 1.0);
+                return half4(color, _FadeBlend > 0.5 ? input.color.a : 1.0);
             }
             ENDHLSL
         }

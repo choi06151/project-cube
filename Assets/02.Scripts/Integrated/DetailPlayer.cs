@@ -40,6 +40,12 @@ namespace CUBE.Integrated
         private WeatherKind _groundWeather = WeatherKind.Clear;
         private GroundEffect _groundEffect = GroundEffects.Evaluate(SurfaceZone.Plain, WeatherKind.Clear);
         private Vector2 _iceVelocity;
+        // 공중 표시: 스프라이트를 접은 자세로 그릴지, 발 아래 바닥까지의 높이(월드 단위), 평평한 방에서 스프라이트만 들어 올린 높이.
+        private bool _airborne;
+        private float _groundGap;
+        private float _spriteLift;
+        private readonly AirbornePhysics _flatAir = new();
+        private float _flatHeight;
 
         public DetailPlayer(Transform parent, Texture2D sheet)
         {
@@ -163,6 +169,11 @@ namespace CUBE.Integrated
             _motion = new PlayerMotion();
             _hasYaw = false;
             _pendingFallDamage = 0;
+            _flatAir.Reset(0f);
+            _flatHeight = 0f;
+            _spriteLift = 0f;
+            _groundGap = 0f;
+            _airborne = false;
             _renderer.color = Color.white;
         }
 
@@ -260,10 +271,18 @@ namespace CUBE.Integrated
                 }
             }
 
-            // 키보드를 넘기지 않아 탐험자는 입력을 읽지 않고 지형 스트리밍·굴 처리만 한다.
+            // 점프는 탐험자의 캡슐 물리가 받는다(실제 속도로 뛴다). 키보드를 넘기지 않아 입력은 여기서 전달한다.
+            if (Enabled && input.Jump)
+            {
+                explorer.RequestJump();
+            }
+
             explorer.Tick(deltaTime, null);
             Position = explorer.Focus;
             _up = explorer.SurfaceNormal;
+            _airborne = !explorer.IsGrounded;
+            _groundGap = explorer.AirHeight;
+            _spriteLift = 0f;
             _pendingFallDamage += explorer.TakeFallDamage();
             Render(camera);
         }
@@ -281,7 +300,17 @@ namespace CUBE.Integrated
                 Position = clampPosition != null ? clampPosition(next) : next;
             }
 
+            // 평평한 방: 지형 충돌이 없으므로 같은 수직 물리를 높이 하나로 적분한다(바닥 높이 0).
+            _flatHeight = Mathf.Max(0f, _flatHeight + _flatAir.Tick(deltaTime, _flatHeight <= 0.0001f, Enabled && input.Jump, false, _flatHeight));
+            if (_flatHeight <= 0.0001f && _flatAir.VerticalSpeed < 0f)
+            {
+                _flatAir.Reset(0f);
+            }
+
             _up = Vector3.up;
+            _airborne = _flatHeight > 0.1f;
+            _groundGap = _flatHeight;
+            _spriteLift = _flatHeight;
             Render(camera);
         }
 
@@ -347,14 +376,14 @@ namespace CUBE.Integrated
         public void Render(Camera camera)
         {
             int columns = _sprites.Length / PlayerSheet.Rows;
-            bool tucked = columns > PlayerSheet.Columns && _motion.JumpOffset > 0.1f && _motion.Action <= PlayerAction.Walk;
+            bool tucked = columns > PlayerSheet.Columns && _airborne && _motion.Action <= PlayerAction.Walk;
             int column = tucked ? PlayerSheet.Columns : PlayerSheet.Column(_motion.Action, _motion.Frame);
             _renderer.sprite = _sprites[((int)_motion.Facing * columns) + column];
             Quaternion view = camera.transform.rotation;
             _renderer.transform.rotation = view;
             // 직교 카메라라 화면 위치는 그대로이고, 기울인 스프라이트의 발 아래 픽셀이 바닥에 파묻히지 않는다.
-            // 점프는 서 있는 면의 바깥쪽(법선)으로 뛴다. 월드 위쪽으로 뛰면 옆면에서는 옆으로 뛴다.
-            _renderer.transform.position = Position + _up * _motion.JumpOffset + (view * (Vector3.back * DepthLift));
+            // 점프 높이는 캡슐의 실제 발 위치(Position)에 이미 들어 있다. 평평한 방만 _spriteLift 로 따로 든다.
+            _renderer.transform.position = Position + _up * _spriteLift + (view * (Vector3.back * DepthLift));
             _renderer.sortingOrder = GroundSorting.Order(Position, camera);
 
             if (_aimIndicator != null)
@@ -367,7 +396,8 @@ namespace CUBE.Integrated
 
                 if (flatAim.sqrMagnitude > 0.0001f)
                 {
-                    _aimIndicator.transform.position = Position + (_up * 0.08f);
+                    // 공중에서도 조준 화살표(그림자 역할)는 발 아래 바닥에 붙는다.
+                    _aimIndicator.transform.position = Position - (_up * (_groundGap - _spriteLift)) + (_up * 0.08f);
                     _aimIndicator.transform.rotation = Quaternion.LookRotation(flatAim.normalized, _up);
                 }
             }

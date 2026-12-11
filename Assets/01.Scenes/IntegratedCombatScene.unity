@@ -286,6 +286,7 @@ MonoBehaviour:
   _dragSlotsPerQuarterTurn: 1.8
   _playerSheet: {fileID: 2800000, guid: 3db691c6a98b49c8b6b863143bb9e0aa, type: 3}
   _detailExtensionBehaviour: {fileID: 868364410}
+  _startScrambled: 0
 --- !u!4 &868364409
 Transform:
   m_ObjectHideFlags: 0

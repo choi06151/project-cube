@@ -44,6 +44,7 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `CubeTerrainRenderer`, `BiomePalette` | `TerrainField`·`BiomeMap` 을 작은 큐브별 메시로 그리되 칸마다 `TerrainField.BiomeAt`(그 칸의 노출 면 슬롯 군계)로 색칠 |
 | `WeatherView` | 큐브 기반 4종 날씨 연출(비·바람 폭풍·번개 폭풍) 및 노출·낙뢰 이벤트 |
 | `SlotExplorer`, `DetailWorld`, `MinimapView` | 확대 화면의 캐릭터 이동·카메라 중심, 3군계 복셀 메시·굴, 미니맵 군계색 및 `군계 · 날씨` 표기 |
+| `TreeFadeGroup`, `TreeFadeMaterials`, `MeadowBillboardField` | 시안 v3 나무 한 그루(전용 메시 + 잎 빌보드)를 플레이어를 가릴 때 통째로 반투명화(깊이 선기록 + 알파 블렌딩 복제). 03.Art 의 `HeroDepthOcclusion` 이 플레이어 위치를 `MeadowBillboardField.HeroChest` 로 넘기고, 같은 클래스가 플레이어 스프라이트를 메인 패스(깊이 기록, 알파 0 표식)로 그리게 하며 지형 셰이더의 원형 Bayer 컷아웃 전역 값(`_GtOcc*`)을 넣는다 |
 
 ## 전투 (CUBE.Combat 계산 + CUBE.CombatView 화면)
 | 위치 | 하는 일 |
