@@ -1,7 +1,7 @@
 {
  "kind": "sprite-gen-pixel-draw-report",
- "status": "failed",
- "out_dir": "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest\\production\\art\\candidates\\weapons-54\\runs\\ice-3-epic",
+ "status": "ok",
+ "out_dir": "D:\\project-cube\\production\\art\\candidates\\weapons-54\\runs\\ice-3-epic",
  "source": "model",
  "model": "claude-opus-5-5",
  "auth_source": "claude-login",
@@ -29,101 +29,448 @@
   "poses": {},
   "duration_ms": 150
  },
- "chosen": null,
- "files": {},
- "pick": null,
+ "chosen": "c1",
+ "files": {
+  "grid": "grid.txt",
+  "palette": "palette.json",
+  "preview": "preview-x8.png",
+  "frames": {
+   "sprite": "frame-sprite.png"
+  }
+ },
+ "pick": {
+  "by": "vision",
+  "call": "pick",
+  "sheet": "pick-sheet.png",
+  "labels": {
+   "A": "c1",
+   "B": "c2"
+  },
+  "best": "c1",
+  "verdict": {
+   "candidates": [
+    {
+     "label": "A",
+     "subject_read": 4,
+     "craft": 4,
+     "consistency": 0,
+     "verdict": "ship",
+     "note": "Thick ice hex weight with a bright chipped bevel clearly separated from the broad front face and a readable recessed grip, though the central slot looks slightly like a screw or sign."
+    },
+    {
+     "label": "B",
+     "subject_read": 3,
+     "craft": 3,
+     "consistency": 0,
+     "verdict": "touch_up",
+     "note": "The bevel and volume read well, but the diagonal grey bar looks like a pasted-on stick and the stray crack pixels add noise to the front face."
+    }
+   ],
+   "best": "A",
+   "any_shippable": true
+  }
+ },
  "candidates": [
   {
    "id": "c1",
-   "status": "error",
-   "reason": "pixel-draw c1-gen1: the Claude subscription did not answer (success, HTTP 429): You've hit your 5-hour limit · resets 10:50pm (Asia/Seoul)",
-   "effort": null,
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
    "generations": [
     "c1-gen1"
    ],
    "redraws": [],
    "repairs": [],
-   "G1": null,
-   "gates": null,
-   "warnings": [],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [
+     "G8 the feet are not on the floor row (the safe area's bottom row): sprite 2 px above it"
+    ],
+    "info": [],
+    "G2": {
+     "ok": true,
+     "colors_used": 12,
+     "limit": 16,
+     "palette": "free:16",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 477,
+       "opaque_fraction": 0.4658,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 53.42,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": true,
+     "margin": [
+      3,
+      3
+     ],
+     "safe_area": [
+      26,
+      26
+     ],
+     "physical_cap": [
+      32,
+      29
+     ],
+     "safe_box": [
+      3,
+      3,
+      28,
+      28
+     ],
+     "floor_row": 28,
+     "over_cap": [],
+     "past_safe_area": [],
+     "off_floor": {
+      "sprite": -2
+     },
+     "frames": {
+      "sprite": {
+       "bbox": [
+        3,
+        3,
+        27,
+        28
+       ],
+       "size": [
+        25,
+        26
+       ],
+       "body_box": [
+        3,
+        5,
+        27,
+        26
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [
+    "G8 the feet are not on the floor row (the safe area's bottom row): sprite 2 px above it"
+   ],
    "info": [],
-   "files": {}
+   "files": {
+    "grid": "candidates/c1/grid.txt",
+    "palette": "candidates/c1/palette.json",
+    "preview": "candidates/c1/preview-x8.png",
+    "frames": {
+     "sprite": "candidates/c1/frame-sprite.png"
+    }
+   }
   },
   {
    "id": "c2",
-   "status": "error",
-   "reason": "pixel-draw c2-gen1: the Claude subscription did not answer (success, HTTP 429): You've hit your 5-hour limit · resets 10:50pm (Asia/Seoul)",
-   "effort": null,
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
    "generations": [
     "c2-gen1"
    ],
    "redraws": [],
    "repairs": [],
-   "G1": null,
-   "gates": null,
-   "warnings": [],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [
+     "G8 the feet are not on the floor row (the safe area's bottom row): sprite 2 px above it"
+    ],
+    "info": [],
+    "G2": {
+     "ok": true,
+     "colors_used": 14,
+     "limit": 16,
+     "palette": "free:16",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 472,
+       "opaque_fraction": 0.4609,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 53.91,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": true,
+     "margin": [
+      3,
+      3
+     ],
+     "safe_area": [
+      26,
+      26
+     ],
+     "physical_cap": [
+      32,
+      29
+     ],
+     "safe_box": [
+      3,
+      3,
+      28,
+      28
+     ],
+     "floor_row": 28,
+     "over_cap": [],
+     "past_safe_area": [],
+     "off_floor": {
+      "sprite": -2
+     },
+     "frames": {
+      "sprite": {
+       "bbox": [
+        3,
+        3,
+        27,
+        28
+       ],
+       "size": [
+        25,
+        26
+       ],
+       "body_box": [
+        3,
+        5,
+        27,
+        26
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [
+    "G8 the feet are not on the floor row (the safe area's bottom row): sprite 2 px above it"
+   ],
    "info": [],
-   "files": {}
+   "files": {
+    "grid": "candidates/c2/grid.txt",
+    "palette": "candidates/c2/palette.json",
+    "preview": "candidates/c2/preview-x8.png",
+    "frames": {
+     "sprite": "candidates/c2/frame-sprite.png"
+    }
+   }
   }
  ],
- "warnings": [],
+ "warnings": [
+  "G8 the feet are not on the floor row (the safe area's bottom row): sprite 2 px above it"
+ ],
  "info": [],
  "calls": [
   {
    "id": "c1-gen1",
    "purpose": "generate",
    "candidate": "c1",
-   "outcome": "error",
+   "outcome": "reply",
    "mode": "subscription",
    "auth_source": "claude-login",
    "model": "claude-opus-5-5",
    "effort": "high",
    "max_tokens": 32000,
    "request_id": null,
-   "message_id": null,
+   "message_id": "msg_011ChurfNg1RU7J6eZxPHoQM",
    "batch_id": null,
-   "stop_reason": null,
+   "stop_reason": "end_turn",
    "stop_details": null,
-   "usage": null,
-   "thinking_tokens": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1824,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 7584,
+    "output_tokens_details": {
+     "thinking_tokens": 6735
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1824,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 7584,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 1824,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1824
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 6735,
    "cost_usd": 0.0,
-   "seconds": null,
-   "finished_at": "2026-12-11T09:11:14+00:00",
-   "error": "pixel-draw c1-gen1: the Claude subscription did not answer (success, HTTP 429): You've hit your 5-hour limit · resets 10:50pm (Asia/Seoul)",
-   "billed": false
+   "seconds": 76.454,
+   "finished_at": "2026-12-11T11:27:48+00:00"
   },
   {
    "id": "c2-gen1",
    "purpose": "generate",
    "candidate": "c2",
-   "outcome": "error",
+   "outcome": "reply",
    "mode": "subscription",
    "auth_source": "claude-login",
    "model": "claude-opus-5-5",
    "effort": "high",
    "max_tokens": 32000,
    "request_id": null,
-   "message_id": null,
+   "message_id": "msg_011ChurfMhxtjGYaXCCtmZEv",
    "batch_id": null,
-   "stop_reason": null,
+   "stop_reason": "end_turn",
    "stop_details": null,
-   "usage": null,
-   "thinking_tokens": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1825,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 8978,
+    "output_tokens_details": {
+     "thinking_tokens": 8078
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1825,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 8978,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 1825,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1825
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 8078,
    "cost_usd": 0.0,
-   "seconds": null,
-   "finished_at": "2026-12-11T09:11:14+00:00",
-   "error": "pixel-draw c2-gen1: the Claude subscription did not answer (success, HTTP 429): You've hit your 5-hour limit · resets 10:50pm (Asia/Seoul)",
-   "billed": false
+   "seconds": 85.625,
+   "finished_at": "2026-12-11T11:27:57+00:00"
+  },
+  {
+   "id": "pick",
+   "purpose": "pick",
+   "candidate": null,
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "low",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011Churme96qg6YsHCygAwZi",
+   "batch_id": null,
+   "stop_reason": "tool_use",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 2674,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 288,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2674,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 288,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 2674,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2674
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 0,
+   "cost_usd": 0.0,
+   "seconds": 4.453,
+   "finished_at": "2026-12-11T11:28:01+00:00",
+   "image": "pick-sheet.png"
   }
  ],
  "batches": [],
  "usage": {
-  "input_tokens": 0,
-  "output_tokens": 0,
-  "thinking_tokens": 0,
-  "cache_creation_input_tokens": 0,
+  "input_tokens": 6,
+  "output_tokens": 16850,
+  "thinking_tokens": 14813,
+  "cache_creation_input_tokens": 6323,
   "cache_read_input_tokens": 0
  },
  "cost_usd": 0.0,
- "seconds": 1.578
+ "seconds": 90.125
 }

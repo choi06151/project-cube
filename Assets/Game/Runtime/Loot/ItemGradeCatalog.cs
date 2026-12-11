@@ -8,19 +8,10 @@ namespace CUBE.Loot
     /// </summary>
     public static class ItemGradeCatalog
     {
-        private const string BareHandsId = "W000";
         private const int FirstCommonWeapon = 1;
         private const int LastCommonWeapon = 9;
-        private const int LastOldWeapon = 27;
-
-        // 기존 27종 중 개편 54종(docs/design/군계별-주무기-개편안.md)과 이름·군계가 같은 무기만 연결한다.
-        // 나머지 군계 무기는 이름이 달라 같은 무기인지 확인되지 않았다.
-        private static readonly Dictionary<string, ItemGrade> WeaponGrades = new(StringComparer.Ordinal)
-        {
-            ["W010"] = ItemGrade.Common, // 초원 보리 도리깨
-            ["W016"] = ItemGrade.Common, // 빙판 유빙 송곳
-            ["W024"] = ItemGrade.Rare, // 수정 지대 종지기 음차
-        };
+        private const int LastBiomeWeapon = 54;
+        private const int GradesPerBiome = 5;
 
         private static Dictionary<string, ItemGrade> _itemGrades;
 
@@ -51,33 +42,26 @@ namespace CUBE.Loot
         public static bool TryGetWeaponGrade(string weaponId, out ItemGrade grade)
         {
             grade = ItemGrade.Common;
-            return weaponId != null && WeaponGrades.TryGetValue(weaponId, out grade);
+            if (WeaponGradeStatusOf(weaponId) != WeaponGradeStatus.Assigned)
+            {
+                return false;
+            }
+
+            // 군계 무기 번호는 개편안 표(docs/design/군계별-주무기-개편안.md) 순서라 군계마다 일반 → 신화가 되풀이된다.
+            grade = (ItemGrade)((NumberOf(weaponId) - LastCommonWeapon - 1) % GradesPerBiome);
+            return true;
         }
 
         /// <summary>등급선을 생략하는 이유를 작업장에 따로 보여 주기 위한 분류.</summary>
         public static WeaponGradeStatus WeaponGradeStatusOf(string weaponId)
         {
-            if (string.IsNullOrEmpty(weaponId) || weaponId == BareHandsId)
+            int number = NumberOf(weaponId);
+            if (number < FirstCommonWeapon || number > LastBiomeWeapon)
             {
                 return WeaponGradeStatus.NotAWeapon;
             }
 
-            if (WeaponGrades.ContainsKey(weaponId))
-            {
-                return WeaponGradeStatus.Assigned;
-            }
-
-            if (weaponId.Length != 4 || weaponId[0] != 'W' || !int.TryParse(weaponId.Substring(1), out int number))
-            {
-                return WeaponGradeStatus.NotAWeapon;
-            }
-
-            if (number >= FirstCommonWeapon && number <= LastCommonWeapon)
-            {
-                return WeaponGradeStatus.CommonUndecided;
-            }
-
-            return number > LastCommonWeapon && number <= LastOldWeapon ? WeaponGradeStatus.Unmapped : WeaponGradeStatus.NotAWeapon;
+            return number <= LastCommonWeapon ? WeaponGradeStatus.CommonUndecided : WeaponGradeStatus.Assigned;
         }
 
         /// <summary>안내 문구에 붙이는 등급 이름.</summary>
@@ -91,6 +75,13 @@ namespace CUBE.Loot
                 ItemGrade.Mythic => "신화",
                 _ => "일반",
             };
+        }
+
+        // "W012" → 12. 주무기 ID 모양이 아니면 0(맨손 W000 과 같다).
+        private static int NumberOf(string weaponId)
+        {
+            return weaponId != null && weaponId.Length == 4 && weaponId[0] == 'W'
+                && int.TryParse(weaponId.Substring(1), out int number) ? number : 0;
         }
     }
 }

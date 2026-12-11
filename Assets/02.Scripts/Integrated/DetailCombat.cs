@@ -219,7 +219,7 @@ namespace CUBE.Integrated
             _player.Body.color = PlayerHealth.IsDead ? Color.gray
                 : _playerFlash > 0f ? new Color(1f, 0.35f, 0.35f)
                 : Color.white;
-            _weaponView.Render(_player.Motion, _player.Body, _camera, _weapon.IsArmed);
+            _weaponView.Render(_player.Motion, _player.Body, _camera, _weapon.IsArmed ? _weapon.Current : null);
         }
 
         /// <summary>전투 안내·체력·내구도·적 체력 막대를 그린다(OnGUI 안에서 호출).</summary>

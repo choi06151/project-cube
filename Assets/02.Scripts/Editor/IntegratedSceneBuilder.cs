@@ -78,7 +78,6 @@ namespace CUBE.EditorTools
             SlimeCombatSceneBuilder.Assign(branch, "_sprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{Weapons}/weapon_branch.png"));
             var weaponView = new GameObject("PlayerWeapon").AddComponent<CUBE.CombatView.PlayerWeaponView>();
             weaponView.transform.SetParent(root.transform, false);
-            SlimeCombatSceneBuilder.Assign(weaponView, "_swingSheet", SlimeCombatSceneBuilder.PixelTexture($"{Weapons}/weapon_branch_swing.png"));
             SlimeCombatSceneBuilder.Assign(weaponView, "_arcTexture", SlimeCombatSceneBuilder.PixelTexture($"{Weapons}/swing_arc.png"));
             var sheet = AssetDatabase.LoadAssetAtPath<Texture2D>(SlimeCombatSceneBuilder.SheetPath);
             SlimeCombatSceneBuilder.Assign(weaponView, "_playerSheet", sheet);

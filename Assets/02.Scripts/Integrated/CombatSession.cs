@@ -14,7 +14,7 @@ namespace CUBE.Integrated
     /// 플레이어 전투 한 판: 무기 장착·공격·투척, 누적 아이템 효과, 적 진행·타격, 피격, 줍기·상자.
     /// 탐험(<see cref="IntegratedCombatController"/>)과 전투 작업장(<see cref="CUBE.Workshop.CombatWorkshop"/>)이 같은 이 코드를 쓴다.
     /// 지형·날씨·보스처럼 장소에 딸린 것은 호출하는 쪽이 <see cref="ICombatSurroundings"/> 와 매개변수로 넘긴다.
-    /// HUD 는 <c>CombatSession.Hud.cs</c>, 이벤트 기록은 <c>CombatSession.Log.cs</c> 에 있다.
+    /// 무기 고유 공격의 이음매는 <c>CombatSession.Arts.cs</c>, HUD 는 <c>CombatSession.Hud.cs</c>, 이벤트 기록은 <c>CombatSession.Log.cs</c> 에 있다.
     /// </summary>
     internal sealed partial class CombatSession
     {
@@ -47,6 +47,8 @@ namespace CUBE.Integrated
             _sprites = sprites;
             _surroundings = surroundings;
             Effects = new ItemEffectEngine(Items);
+            _arts = new WeaponArts(this);
+            _zoneView = new WeaponZoneView(host, GroundAt);
             Enemies.ConfigureTextures(sprites.Shadow, sprites.ArrowHead, sprites.ArrowShaft, sprites.Seed);
         }
 
@@ -99,7 +101,7 @@ namespace CUBE.Integrated
             Player = new DetailPlayer(_host, sheet);
             Player.Reset(position);
             WeaponView = Player.Body.transform.parent.gameObject.AddComponent<PlayerWeaponView>();
-            WeaponView.Configure(_sprites.BranchSwing, _sprites.SwingArc, sheet);
+            WeaponView.Configure(_sprites.SwingArc, sheet);
         }
 
         /// <summary>플레이어와 바닥에 놓인 것을 화면에서 치운다(아이템·장비·체력은 남는다).</summary>
@@ -116,11 +118,15 @@ namespace CUBE.Integrated
                 Player = null;
             }
 
+            _zoneView.Clear();
             WeaponView = null;
         }
 
+        /// <summary>날아가는 것과, 무기가 땅·적에게 남긴 것을 모두 지운다.</summary>
         public void ClearShots()
         {
+            _arts.Clear();
+            _hits.Clear();
             ClearEnemyShots();
             for (int i = 0; i < _playerShots.Count; i++)
             {
@@ -183,18 +189,24 @@ namespace CUBE.Integrated
             Vector3 position = Player.Position;
             CombatVector facing = AimOrFacingDirection(motion.Facing, camera);
             Weapon current = Weapon.Current;
-            if (current.AttackKind == WeaponAttackKind.Throw)
+
+            // 공격력 보너스는 여기서 한 번만 더한다(HUD 의 공격력 표시와 같은 값).
+            int damage = current.Damage + Effects.CurrentStats.AttackPower;
+            if (current.AttackKind == WeaponAttackKind.Melee)
+            {
+                _arts.Swing(current, Flat(position), facing, damage);
+            }
+            else if (!_arts.TryRecall(current, Flat(position), damage) && !IsFlying(current))
             {
                 Throw(position, facing, isWindStorm);
-                return;
             }
 
-            ResolveMelee(current, position, facing);
+            FlushHits();
         }
 
         /// <summary>던진 무기를 진행하고 맞은 대상에 피해·효과를 준다.</summary>
         /// <param name="windDirection">바람 방향. 바람이 없으면 0.</param>
-        public void TickPlayerShots(float deltaTime, Vector3 windDirection)
+        public void TickPlayerShots(float deltaTime, Vector3 windDirection, Camera camera)
         {
             Vector3 owner = Player.Position;
             CombatVector ownerFlat = Flat(owner);
@@ -203,8 +215,10 @@ namespace CUBE.Integrated
             {
                 PlayerProjectileView view = _playerShots[i];
                 PlayerProjectile projectile = view.Projectile;
+                CombatVector from = projectile.Position;
                 projectile.Tick(deltaTime, ownerFlat, wind);
-                view.Sync(owner, deltaTime);
+                _arts.TrackShot(projectile, from, ownerFlat);
+                view.Sync(owner, GroundAt(projectile.Position), camera, deltaTime);
                 if (projectile.Alive)
                 {
                     ResolveProjectileHits(projectile, owner.y);
@@ -212,11 +226,14 @@ namespace CUBE.Integrated
 
                 if (!projectile.Alive)
                 {
-                    FinishProjectile(projectile, owner.y);
+                    FinishProjectile(projectile);
                     view.Destroy();
                     _playerShots.RemoveAt(i);
                 }
             }
+
+            _arts.Tick(deltaTime, ownerFlat);
+            FlushHits();
         }
 
         /// <summary>적 발사체를 진행하고 쳐내기·엄폐·피격을 판정한다.</summary>
@@ -233,10 +250,10 @@ namespace CUBE.Integrated
 
             CombatVector playerPosition = Flat(Player.Position);
             PlayerMotion motion = Player.Motion;
-            bool deflecting = !PlayerHealth.IsDead && motion.Action == PlayerAction.Attack
+            Weapon weapon = Weapon.Current;
+            bool deflecting = !PlayerHealth.IsDead && !_arts.IsPlanted(weapon) && motion.Action == PlayerAction.Attack
                 && motion.Frame >= StrikeFrame && motion.Frame <= DeflectLastFrame;
             CombatVector facing = AimOrFacingDirection(motion.Facing, camera);
-            Weapon weapon = Weapon.Current;
             for (int i = _enemyShots.Count - 1; i >= 0; i--)
             {
                 ProjectileView shot = _enemyShots[i];
@@ -253,9 +270,15 @@ namespace CUBE.Integrated
                 {
                     LogDeflect(weapon);
                     WearWeapon();
+                    _enemyShots.RemoveAt(i);
+                    if (WeaponArts.Reflects(weapon))
+                    {
+                        ReflectShot(shot, weapon, facing);
+                        continue;
+                    }
+
                     shot.Knock(facing);
                     _knockedShots.Add(shot);
-                    _enemyShots.RemoveAt(i);
                     continue;
                 }
 
@@ -288,7 +311,10 @@ namespace CUBE.Integrated
                 }
 
                 EnemyActor enemy = entry.Actor;
-                enemy.Brain.Tick(deltaTime, PlayerHealth.IsDead ? null : playerPosition);
+
+                // 미끼가 들리는 적은 플레이어 대신 그쪽으로 몰려가 헛치게 된다.
+                CombatVector? target = PlayerHealth.IsDead ? null : _arts.LureFor(enemy.Brain.Position) ?? playerPosition;
+                enemy.Brain.Tick(deltaTime, target);
                 enemy.Brain.Confine(new CombatVector(entry.Ground.x, entry.Ground.z), BiomeEnemyField.DefaultConfineRadius);
                 if (enemy.Brain.TryTakeShot(out Projectile shot))
                 {
@@ -312,7 +338,8 @@ namespace CUBE.Integrated
                 : _playerFlash > 0f ? new Color(1f, 0.35f, 0.35f)
                 : Player.GroundEffect.BurnPerSecond > 0f ? new Color(1f, 0.55f + (0.15f * Mathf.Sin(Time.time * 18f)), 0.4f)
                 : Color.white;
-            WeaponView.Render(Player.Motion, Player.Body, camera, Weapon.IsArmed && Weapon.Current.Id == "W002");
+            WeaponView.Render(Player.Motion, Player.Body, camera, HeldWeapon());
+            _zoneView.Render(_arts.Zones, camera);
         }
 
         // ── 피해·회복 ──
@@ -339,7 +366,7 @@ namespace CUBE.Integrated
                     isShard: true,
                     overrideRange: 3.5f,
                     overrideSpeed: 10f);
-                AddPlayerShot(shard, Player.Position.y);
+                AddPlayerShot(shard);
                 LogItem("021", $"{source}에게 피격", "공격자 쪽으로 파편 1발");
             }
 
@@ -402,7 +429,7 @@ namespace CUBE.Integrated
                 EnemySnapshot before = Snapshot(entry);
                 if (entry.Actor.Brain.TakeDamage(damage, center))
                 {
-                    LogHit(source, entry, before);
+                    LogHit(source, entry, before, entry.Actor.Brain.Health.Current);
                     Enemies.NotifyDamaged(entry);
                 }
             }
@@ -429,6 +456,7 @@ namespace CUBE.Integrated
             Pickups.MarkTaken(entry);
             if (dropped != null)
             {
+                _arts.Cancel(dropped);
                 Pickups.DropWeapon(dropped, droppedDurability, Player.Position);
             }
 
@@ -440,6 +468,7 @@ namespace CUBE.Integrated
         /// <summary>바닥을 거치지 않고 바로 든다. 들고 있던 무기는 사라진다. 작업장의 공격감 비교용이다.</summary>
         public void EquipNow(Weapon weapon)
         {
+            _arts.Cancel(Weapon.Current);
             if (weapon == null || weapon == CUBE.Combat.Weapon.BareHands)
             {
                 Weapon.Clear();
@@ -495,104 +524,13 @@ namespace CUBE.Integrated
                 facing,
                 thrown.Damage + Effects.CurrentStats.AttackPower,
                 Effects.ExtraThrowBounces(),
-                Effects.ExtraThrowPierces() + InnatePierces(thrown),
+                Effects.ExtraThrowPierces() + WeaponArts.InnatePierces(thrown),
                 generation);
-            AddPlayerShot(projectile, position.y);
+            AddPlayerShot(projectile);
             LogThrow(thrown, isWindStorm);
-        }
-
-        private void ResolveMelee(Weapon weapon, Vector3 worldOrigin, CombatVector facing)
-        {
-            CombatVector origin = Flat(worldOrigin);
-
-            // 공격력 보너스는 여기서 한 번만 더한다(HUD 의 공격력 표시와 같은 값).
-            int damage = weapon.Damage + Effects.CurrentStats.AttackPower;
-            bool landed = false;
-            if (_surroundings == null || !_surroundings.ReplacesFieldEnemies)
+            if (thrown.ConsumeKind == WeaponConsumeKind.ShotWear && !Weapon.IsArmed)
             {
-                foreach (BiomeEnemyField.SpawnEntry entry in Enemies.Entries)
-                {
-                    if (IsAlive(entry) && MeleeStrike.InArc(
-                        origin, facing, weapon.Range, weapon.HalfAngleDegrees, entry.Actor.Brain.Position, entry.Actor.BodyRadius))
-                    {
-                        landed |= StrikeEnemy(weapon, entry, damage, origin, facing);
-                    }
-                }
-            }
-
-            if (_surroundings != null && _surroundings.TryStrikeMelee(worldOrigin, origin, facing, weapon, damage))
-            {
-                landed = true;
-            }
-
-            if (landed)
-            {
-                WearWeapon();
-            }
-        }
-
-        private bool StrikeEnemy(Weapon weapon, BiomeEnemyField.SpawnEntry entry, int damage, CombatVector origin, CombatVector facing)
-        {
-            EnemyBrain brain = entry.Actor.Brain;
-            EnemySnapshot before = Snapshot(entry);
-            MeleeItemBonus bonus = Effects.EvaluateMeleeHit(brain.Status.IsStaggered, entry.CombatId);
-            if (!brain.TakeDamage(damage, origin))
-            {
-                return false;
-            }
-
-            ApplyMeleeEffects(weapon, bonus, brain, origin, facing);
-            LogHit(weapon.DisplayName, entry, before);
-            Enemies.NotifyDamaged(entry);
-            int healthBefore = PlayerHealth.Current;
-            if (bonus.HealAmount > 0)
-            {
-                PlayerHealth.TryHeal(bonus.HealAmount);
-            }
-
-            LogMeleeItems(entry, bonus, healthBefore);
-            return true;
-        }
-
-        private static void ApplyMeleeEffects(Weapon weapon, MeleeItemBonus bonus, EnemyBrain brain, CombatVector origin, CombatVector facing)
-        {
-            CombatVector away = (brain.Position - origin).Normalized;
-            if (away.Length < 0.01f)
-            {
-                away = facing;
-            }
-
-            switch (weapon.EffectKind)
-            {
-                case WeaponEffectKind.Knockback:
-                    brain.ApplyPush(away * weapon.EffectStrength);
-                    break;
-                case WeaponEffectKind.SidePush:
-                    brain.ApplyPush(new CombatVector(-facing.Z, facing.X) * weapon.EffectStrength);
-                    break;
-                case WeaponEffectKind.Pull:
-                    brain.ApplyPush(away * (-weapon.EffectStrength));
-                    break;
-                case WeaponEffectKind.Stagger:
-                case WeaponEffectKind.RippleStagger:
-                    brain.Status.ApplyStagger(weapon.EffectStrength);
-                    break;
-                case WeaponEffectKind.Root:
-                    brain.Status.ApplyRoot(weapon.EffectStrength);
-                    break;
-                case WeaponEffectKind.RippleSlow:
-                    brain.Status.ApplySlow(weapon.EffectStrength);
-                    break;
-            }
-
-            if (bonus.ExtraKnockback > 0f)
-            {
-                brain.ApplyPush(away * bonus.ExtraKnockback);
-            }
-
-            if (bonus.RootSeconds > 0f)
-            {
-                brain.Status.ApplyRoot(bonus.RootSeconds);
+                BreakWeapon(thrown);
             }
         }
 
@@ -613,7 +551,8 @@ namespace CUBE.Integrated
                         continue;
                     }
 
-                    StrikeEnemyWithProjectile(projectile, entry);
+                    _arts.ShotHit(projectile, new WeaponTarget(entry.CombatId, entry.Actor.Brain, entry.Actor.BodyRadius));
+                    LogProjectileItems(projectile, entry);
                     if (!projectile.Alive)
                     {
                         return;
@@ -624,99 +563,40 @@ namespace CUBE.Integrated
             _surroundings?.StrikeProjectile(projectile, groundY);
         }
 
-        private void StrikeEnemyWithProjectile(PlayerProjectile projectile, BiomeEnemyField.SpawnEntry entry)
-        {
-            EnemyBrain brain = entry.Actor.Brain;
-            EnemySnapshot before = Snapshot(entry);
-            if (!brain.TakeDamage(projectile.Damage, projectile.Position))
-            {
-                return;
-            }
-
-            switch (projectile.Weapon.EffectKind)
-            {
-                case WeaponEffectKind.Slow:
-                    brain.Status.ApplySlow(projectile.Weapon.EffectStrength);
-                    break;
-                case WeaponEffectKind.WetSplash:
-                    brain.Status.ApplyWet(projectile.Weapon.EffectStrength);
-                    break;
-                case WeaponEffectKind.Root:
-                    brain.Status.ApplyRoot(projectile.Weapon.EffectStrength);
-                    break;
-            }
-
-            LogHit(projectile.IsShard ? "파편" : projectile.Weapon.DisplayName, entry, before);
-            LogProjectileItems(projectile, entry);
-            Enemies.NotifyDamaged(entry);
-        }
-
-        private void FinishProjectile(PlayerProjectile projectile, float groundY)
+        private void FinishProjectile(PlayerProjectile projectile)
         {
             if (projectile.ReturnedToOwner)
             {
                 Weapon.CompleteReturn(projectile.ThrowGeneration);
             }
 
-            if (projectile.IsShard)
+            _arts.ShotEnded(projectile);
+            if (!projectile.IsShard && Effects.ThrowImpactShardCount() > 0)
             {
-                return;
-            }
-
-            WeaponEffectKind kind = projectile.Weapon.EffectKind;
-            if (kind == WeaponEffectKind.WetSplash)
-            {
-                SplashWet(projectile);
-            }
-
-            bool weaponShards = kind == WeaponEffectKind.RicochetShards || kind == WeaponEffectKind.Shards;
-            if (!weaponShards && Effects.ThrowImpactShardCount() <= 0)
-            {
-                return;
-            }
-
-            SpawnShards(projectile.Weapon, projectile.Position, groundY);
-            if (!weaponShards)
-            {
+                SpawnItemShards(projectile.Weapon, projectile.Position);
                 LogItem("002", $"{projectile.Weapon.DisplayName} 착탄", "파편 3발 방사");
             }
         }
 
-        private void SplashWet(PlayerProjectile projectile)
-        {
-            int count = 0;
-            foreach (BiomeEnemyField.SpawnEntry entry in Enemies.Entries)
-            {
-                if (IsAlive(entry) && (entry.Actor.Brain.Position - projectile.Position).Length <= projectile.Weapon.EffectRadius)
-                {
-                    entry.Actor.Brain.Status.ApplyWet(projectile.Weapon.EffectStrength);
-                    count++;
-                }
-            }
-
-            LogSplash(projectile.Weapon, count);
-        }
-
-        private void SpawnShards(Weapon source, CombatVector origin, float groundY)
+        private void SpawnItemShards(Weapon source, CombatVector origin)
         {
             for (int k = 0; k < 3; k++)
             {
                 float radians = k * (Mathf.PI * 2f / 3f);
-                var shard = new PlayerProjectile(
+                AddPlayerShot(new PlayerProjectile(
                     source,
                     origin,
                     new CombatVector(Mathf.Cos(radians), Mathf.Sin(radians)),
                     damage: 1,
                     isShard: true,
                     overrideRange: 2.8f,
-                    overrideSpeed: 9f);
-                AddPlayerShot(shard, groundY);
+                    overrideSpeed: 9f));
             }
         }
 
-        private void AddPlayerShot(PlayerProjectile projectile, float groundY)
+        private void AddPlayerShot(PlayerProjectile projectile)
         {
-            _playerShots.Add(new PlayerProjectileView(projectile, _host, groundY));
+            _playerShots.Add(new PlayerProjectileView(projectile, _host));
         }
 
         private void WearWeapon()
@@ -724,10 +604,16 @@ namespace CUBE.Integrated
             Weapon worn = Weapon.Current;
             if (Weapon.RegisterHit())
             {
-                ShowBroken();
-                WeaponView.Break();
-                LogBroken(worn);
+                BreakWeapon(worn);
             }
+        }
+
+        private void BreakWeapon(Weapon worn)
+        {
+            _arts.Cancel(worn);
+            ShowBroken();
+            WeaponView.Break();
+            LogBroken(worn);
         }
 
         private CombatVector AimOrFacingDirection(PlayerFacing facing, Camera camera)
@@ -748,8 +634,6 @@ namespace CUBE.Integrated
                 _ => up * -1f,
             };
         }
-
-        private static int InnatePierces(Weapon weapon) => weapon.EffectKind == WeaponEffectKind.Pierce ? 2 : 0;
 
         private static bool IsAlive(BiomeEnemyField.SpawnEntry entry) => entry.Actor != null && !entry.Actor.Brain.Health.IsDead;
 

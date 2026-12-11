@@ -66,11 +66,16 @@ namespace CUBE.Tests
             Assert.That(ItemGradeCatalog.TryGetItemGrade(id, out _), Is.False);
         }
 
-        // 기존 27종 중 개편 54종과 이름·군계가 같은 것만 연결한다.
+        // 군계별 5종은 개편안 표 순서대로 일반·고급·영웅·전설·신화다.
         [TestCase("W010", ItemGrade.Common)]
-        [TestCase("W016", ItemGrade.Common)]
-        [TestCase("W024", ItemGrade.Rare)]
-        public void ConfirmedWeapon_HasTheRevampGrade(string id, ItemGrade expected)
+        [TestCase("W011", ItemGrade.Rare)]
+        [TestCase("W012", ItemGrade.Epic)]
+        [TestCase("W013", ItemGrade.Legendary)]
+        [TestCase("W014", ItemGrade.Mythic)]
+        [TestCase("W025", ItemGrade.Common)]
+        [TestCase("W046", ItemGrade.Rare)]
+        [TestCase("W054", ItemGrade.Mythic)]
+        public void BiomeWeapon_HasTheRevampGrade(string id, ItemGrade expected)
         {
             Assert.That(ItemGradeCatalog.TryGetWeaponGrade(id, out ItemGrade grade), Is.True);
             Assert.That(grade, Is.EqualTo(expected));
@@ -86,17 +91,9 @@ namespace CUBE.Tests
             Assert.That(ItemGradeCatalog.WeaponGradeStatusOf(id), Is.EqualTo(WeaponGradeStatus.CommonUndecided));
         }
 
-        [TestCase("W011")]
-        [TestCase("W017")]
-        [TestCase("W027")]
-        public void OldBiomeWeaponWithoutIdentity_IsUnmapped(string id)
-        {
-            Assert.That(ItemGradeCatalog.TryGetWeaponGrade(id, out _), Is.False);
-            Assert.That(ItemGradeCatalog.WeaponGradeStatusOf(id), Is.EqualTo(WeaponGradeStatus.Unmapped));
-        }
-
         [TestCase(null)]
         [TestCase("W000")]
+        [TestCase("W055")]
         public void BareHands_HasNoGrade(string id)
         {
             Assert.That(ItemGradeCatalog.TryGetWeaponGrade(id, out _), Is.False);
@@ -114,7 +111,7 @@ namespace CUBE.Tests
                 assigned += status == WeaponGradeStatus.Assigned ? 1 : 0;
             }
 
-            Assert.That(assigned, Is.EqualTo(3));
+            Assert.That(assigned, Is.EqualTo(45));
         }
 
         [TestCase(ItemGrade.Common, "일반")]

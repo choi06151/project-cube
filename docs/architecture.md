@@ -27,9 +27,11 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `BiomeKind`, `BiomeMap`, `WeatherKind`, `WeatherMap`, `RunPhase`, `CoreEntrancePlan`, `SignatureBuildingPlan`, `CaveRoomThemePlan` | 군계 배정(후보 9종 중 6종을 면 슬롯 54개에 배정, 슬롯 고유), 월드 고정 날씨 4종, 런 단계, 지하 코어 입구·시그니처 건물 9종·지하 던전 6종 테마 계획 |
 | `MeadowPlaces`, `MeadowBlend`, `MeadowPlace`, `MeadowCover`, `DetailScatter.Meadow` | 초원을 빈터·나무 그늘·턱 아래로 나누는 비중과 장소별 작은 식생. 나무 거리와 **보이는 지면 높이**(`DetailSurface.GroundElevationAt`)만 읽는다. 열 높이(`HeightAt`)는 화면의 턱 위치와 몇 칸 어긋나므로 쓰지 않는다 |
 | `Player/*` | 플레이어 동작 상태 계산 |
-| `Combat/Weapon*`, `PlayerProjectile`, `EnemyStatus`, `PlayerStats`, `ItemEffectEngine`, `MinibossBrain`, `CoreBossEncounter`, `BossHazardShape` | 주무기 도감 27종, 투척·도탄·관통·회수, 적 상태이상, 스탯 4종·누적 아이템 효과 10종, 9군계 중간보스, 최종 코어 보스 9군계 판 합성('여섯잎 심장') |
+| `Combat/Weapon*`, `PlayerProjectile`, `EnemyStatus`, `PlayerStats`, `ItemEffectEngine`, `MinibossBrain`, `CoreBossEncounter`, `BossHazardShape` | 주무기 도감 54종, 투척·도탄·관통·회수, 적 상태이상, 스탯 4종·누적 아이템 효과 10종, 9군계 중간보스, 최종 코어 보스 9군계 판 합성('여섯잎 심장') |
+| `WeaponArts`(`.Melee`, `.Shots`), `WeaponZone`, `WeaponZoneKind`, `WeaponTarget`, `IWeaponField` | **주무기 고유 공격의 규칙 전부**: 휘두름·투척물·남는 구역(꽂은 깃발·미끼·실·표식). 엔진 없이 돌고 `WeaponArtsTests` 가 검사한다. 적·땅 높이·피해는 `IWeaponField` 로만 주고받는다 |
 | `Loot/ThreeBiomeCatalogData`, `WeaponSpawnPlanner`, `ChestPlanner` | 9군계 180종 + 공용 100종(280종) 카탈로그, 군계별 상자·주무기 배치 계획 |
-| `Loot/ItemGrade`, `ItemGradeCatalog`(`ItemGradeData`), `WeaponGradeStatus`, `GradeOutlineMask` | 아이템·주무기 ID별 5등급(도감 표에서 옮김, 주무기는 개편안과 같은 무기로 확인된 3종만), 등급선 1도트가 들어갈 칸 계산(바깥과 이어진 투명 칸만, 사방 1칸 여백) |
+| `Loot/ItemGrade`, `ItemGradeCatalog`(`ItemGradeData`), `WeaponGradeStatus`, `GradeOutlineMask` | 아이템·주무기 ID별 5등급(도감 표에서 옮김, 주무기는 번호 순서로 54종 모두), 등급선 1도트가 들어갈 칸 계산(바깥과 이어진 투명 칸만, 사방 1칸 여백) |
+| `Loot/WeaponSpawnWeights` | 주무기 등급별 출현 가중치(PROVISIONAL) |
 
 ## CUBE.WorldSelect (화면)
 `WorldSelectView`(MonoBehaviour)는 진행자이고 일은 아래 조각이 나눠 맡는다. 서로 직접 부르지 않고 `WorldSelectView` 를 통해 연결한다.
@@ -63,12 +65,13 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `ProjectileView` | 날아가는 발사체 표시 |
 | `GradePalette`, `GradeOutlineSprites` | 등급 → 색(한 곳), 등급선을 입힌 표시 스프라이트 캐시(원본 프레임·등급·색마다 한 번 생성, 캐시가 소유). `WeaponPickup.Place`·`ChestActor.BeginOpen` 이 쓴다 |
 | `Weapon`, `WeaponSlot` (Runtime) · `PlayerWeaponView`, `WeaponPickup` | 주무기 수치와 줍기 규칙 · 손에 쥔 모습과 바닥의 무기 |
+| `WeaponHoldCatalog`(`WeaponHold`, `WeaponHoldStyle`), `RotatedWeaponSprites`, `WeaponZoneView`, `PlayerProjectileView`, `PixelShapes` | 무기마다 쥐는 자리·자세, 15° 단위로 돌려 구운 원화, 고유 공격 구역과 날아가는 무기의 화면 표시(판정 없음), 코드로 만든 도트 도형 |
 | `CombatArena` | 시험 장면 진행자(플레이어 타격 → 발사체 → 적 진행·타격, 발사체 목록 관리). asmdef 없음(Assembly-CSharp, `PlayerController` 재사용) |
 
 ### 공용 전투 본체와 전투 작업장 (2026-12-11)
 | 위치 | 하는 일 |
 |---|---|
-| `Integrated/CombatSession`(`.Hud`, `.Log`) | **탐험과 작업장이 같이 쓰는 전투 본체**: 무기·투척·누적 아이템 효과·적 진행과 타격·피격·줍기·상자·전투 HUD·이벤트(`Logged`). 무기·아이템·적 동작을 고칠 때는 여기를 고친다 |
+| `Integrated/CombatSession`(`.Arts`, `.Hud`, `.Log`) | **탐험과 작업장이 같이 쓰는 전투 본체**: 무기·투척·누적 아이템 효과·적 진행과 타격·피격·줍기·상자·전투 HUD·이벤트(`Logged`). 무기·아이템·적 동작을 고칠 때는 여기를 고친다 |
 | `Integrated/ICombatSurroundings` | 장소가 더하는 대상(중간보스·코어 심장)과 엄폐물. 탐험의 `IntegratedCombatController` 만 구현한다 |
 | `Workshop/CombatWorkshop` | 평지 작업장 진행자. 시작 조건·소환·재시작만 다루고 전투 규칙은 갖지 않는다 |
 | `Workshop/WorkshopPanel`, `WorkshopMarker`, `CatalogIdAttribute` | 접이식 패널(IMGUI) · Scene 뷰 지점 · Inspector 카탈로그 선택 |

@@ -16,10 +16,11 @@ namespace CUBE.Workshop
     /// 전투 작업장 진행자. 월드 생성·큐브 회전 없이 평지에서 바로 싸운다.
     /// 공격·피격·아이템·적 규칙은 모두 탐험과 같은 <see cref="CombatSession"/> 이 하고, 여기서는 시작 조건과 소환·재시작만 다룬다.
     /// </summary>
-    public sealed class CombatWorkshop : MonoBehaviour
+    public sealed class CombatWorkshop : MonoBehaviour, ICombatSurroundings
     {
         // PROVISIONAL(확정 아님): 벽 여유, 여럿을 놓을 때의 간격, 기록 줄 수, 카메라 화면 반높이에 맞춘 시험값.
         private const float ArenaMargin = 0.6f;
+        private const float ArenaWallHeight = 10f;
         private const float FloorWeaponSpacing = 1.3f;
         private const float EnemySpacing = 1.8f;
         private const int EnemiesPerRing = 6;
@@ -60,7 +61,6 @@ namespace CUBE.Workshop
         [SerializeField] private Texture2D _arrowShaftTexture;
         [SerializeField] private Texture2D _seedTexture;
         [SerializeField] private Sprite _branchSprite;
-        [SerializeField] private Texture2D _branchSwingSheet;
         [SerializeField] private Texture2D _swingArcTexture;
 
         private readonly List<CombatEvent> _events = new();
@@ -122,7 +122,6 @@ namespace CUBE.Workshop
             Texture2D arrowShaft,
             Texture2D seed,
             Sprite branch,
-            Texture2D branchSwing,
             Texture2D swingArc)
         {
             _playerSheet = playerSheet;
@@ -131,7 +130,6 @@ namespace CUBE.Workshop
             _arrowShaftTexture = arrowShaft;
             _seedTexture = seed;
             _branchSprite = branch;
-            _branchSwingSheet = branchSwing;
             _swingArcTexture = swingArc;
         }
 
@@ -149,9 +147,9 @@ namespace CUBE.Workshop
                     ArrowShaft = _arrowShaftTexture,
                     Seed = _seedTexture,
                     Branch = _branchSprite,
-                    BranchSwing = _branchSwingSheet,
                     SwingArc = _swingArcTexture,
-                });
+                },
+                this);
             _session.Logged += Remember;
             _session.ResetRun();
             _session.CreatePlayer(StartPosition, _playerSheet);
@@ -204,7 +202,7 @@ namespace CUBE.Workshop
             _session.Chests.Tick(deltaTime, _camera, position, dead);
             _session.Enemies.Tick(deltaTime, position, rainExposed: false);
             _session.TickPlayerAttack(_camera, WindStorm);
-            _session.TickPlayerShots(deltaTime, WindStorm ? Vector3.right : Vector3.zero);
+            _session.TickPlayerShots(deltaTime, WindStorm ? Vector3.right : Vector3.zero, _camera);
             _session.TickEnemyShots(deltaTime, _camera);
             _session.TickEnemies(deltaTime, _camera);
             _session.PresentPlayer(_camera, isWet: false);
@@ -606,6 +604,24 @@ namespace CUBE.Workshop
         }
 
         private static string BiomeOf(ItemDefinition item) => item.BiomeId ?? BiomeMap.IdOf(BiomeKind.Grass);
+
+        bool ICombatSurroundings.ReplacesFieldEnemies => false;
+
+        bool ICombatSurroundings.TryStrikeMelee(Vector3 worldOrigin, CombatVector origin, CombatVector facing, float range, int damage) => false;
+
+        void ICombatSurroundings.StrikeProjectile(PlayerProjectile projectile, float groundY)
+        {
+        }
+
+        bool ICombatSurroundings.BlocksEnemyShot(Projectile shot) => false;
+
+        // 바닥 가장자리를 벽으로 친다. 도탄·벽 박기 무기를 평지에서도 시험할 수 있다.
+        float ICombatSurroundings.GroundHeightAt(CombatVector point, float level)
+        {
+            return point.X > _arena.min.x && point.X < _arena.max.x && point.Z > _arena.min.z && point.Z < _arena.max.z
+                ? level
+                : level + ArenaWallHeight;
+        }
 
         private string Describe(WorkshopEnemyGroup group)
         {

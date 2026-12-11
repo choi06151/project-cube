@@ -15,8 +15,6 @@ namespace CUBE.Integrated
 
         public Sprite Branch { get; set; }
 
-        public Texture2D BranchSwing { get; set; }
-
         public Texture2D SwingArc { get; set; }
     }
 }

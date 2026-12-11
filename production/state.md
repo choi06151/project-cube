@@ -32,7 +32,8 @@
 - 2026-12-11 §62: **초원 나무 그늘 가독성 조명 + 환경 VFX(풀 바람·랜턴 날벌레)**. Unity `-Batch` PASS 종료 0 519/519 (`production/evidence/20261211-171032-shade-vfx/results.xml`). 캡처 `production/evidence/20261211-shade-vfx/`.
 - 2026-12-11 §63: **전투 작업장(`CombatWorkshop`) 완료 — 브랜치 `combat-workshop` 을 `main` 에 병합함(2026-12-11).** 탐험과 작업장이 `CombatSession` 을 공유한다. Unity `-Batch` 종료 1, total=513 passed=512 failed=1(실패는 기준 스냅샷에 있던 작업 중 초원 테스트). 상세는 §63.
 - 2026-12-11 §64: **아이템 등장 시 등급 외곽선** 구현(바닥 무기·상자 보상 아이콘·작업장 5등급 견본). Unity `-Batch` PASS 종료 0 562/562 (`production/evidence/20261211-180326-project/results.xml`). 캡처 `production/evidence/20261211-grade-outline/`. 탐험 씬 캡처는 미검증. 상세는 §64.
-- 2026-12-11 §65: **주무기 54종 원화 기획·프롬프트 정리 및 32×32 픽셀 후보 생성 중지(26/54 완료, 28/54 미생성).** `docs/design/주무기-{공격-모션,원화-제작명세,54종-생성-프롬프트}.md` 작성, 신화 조형 예시 `caldera-heartweight` 후보 2종 및 `weapons-54` 프롬프트·스펙 54종 분리 완료. `sprite-gen pixel-draw`(Claude 구독, 비용 0)로 23종 완료 + 후보 통과 후 pick 단계 429로 멈춘 3종(`forest-5-mythic`, `ice-1-common`, `ice-2-rare`) 수동 선택 완료 = 총 26종 후보(`preview-54-status.png` 육안 확인). 나머지 28종은 구독 사용량 한도(Codex 20:21, Claude/서드파티 5시간 한도 22:50경 해제) 도달로 중지. 모두 후보이며 채택은 디렉터 결정. 상세는 §65.
+- 2026-12-11 §65: **주무기 54종 32×32 픽셀 후보 54/54 생성 완료(후보, 채택은 디렉터 결정).** 중지됐던 28종을 `sprite-gen pixel-draw --resume`(Claude 구독, 과금 $0)으로 이어서 생성했다. 현황 시트 `production/art/candidates/weapons-54/preview-54-status.png`(열어서 확인). 기획 문서는 `docs/design/주무기-{공격-모션,원화-제작명세,54종-생성-프롬프트}.md`. 인게임 반입·가독성은 미검증. 다음: 디렉터의 후보 검토·채택. 상세는 §65.
+- 2026-12-11 §66: **주무기 54종 원화 채택(디렉터) → 게임 목록 교체, 손에 들기, 고유 공격까지 구현 완료.** Unity `-Batch` PASS 종료 0 total=628 passed=628 failed=0 (`production/evidence/20261211-212919-weapons54/results.xml`). 캡처 `production/evidence/20261211-weapons54-play/`. 수치는 모두 PROVISIONAL. 상세는 §66.
 - 승인된 비용은 없음. 게임 기준은 `docs/PRD-prototype.md`, 작업 규칙은 `AGENTS.md`를 따른다.
 - 인계 시 이 요약을 갱신하고 기능별 증거는 아래 이력에 남긴다.
 
@@ -1080,7 +1081,9 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - Notion: https://app.notion.com/p/433e0826c84c81f39a26de456c624567 (프로젝트 허브 아래). 커밋·푸시 안 함.
 - 다음 명령: 디렉터의 색·두께 검토 → 탐험 씬 상자·바닥 무기 캡처(미검증 ①②).
 
-## 65. 주무기 54종 원화 기획·프롬프트 및 32×32 픽셀 후보 생성 (2026-12-11, 한도 도달로 중지: 26/54 완료)
+## 65. 주무기 54종 원화 기획·프롬프트 및 32×32 픽셀 후보 생성 (2026-12-11, 54/54 후보 생성 완료)
+
+> 아래 26/54 중지 기록은 당시 기준이다. 최신 상태는 이 절 끝의 "재개 결과"를 본다.
 
 기준: `docs/design/주무기-공격-모션.md`, `docs/design/주무기-원화-제작명세.md`, `docs/design/주무기-54종-생성-프롬프트.md`.
 
@@ -1124,3 +1127,37 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
       .\.agents\skills\sprite-gen\.venv\Scripts\sprite-gen.exe pixel-draw --spec $_.FullName --out-dir "production\art\candidates\weapons-54\runs\$n"
     }
   ```
+
+### 재개 결과 (2026-12-11 20:28~20:45, 54/54 완료)
+
+- 한도가 예정(22:50)보다 일찍 풀려 있어 남은 28종을 3개씩 병렬로 생성했다. 28종 모두 종료 코드 0, `report.json` status `ok`, `auth_source` `claude-login`, `cost_usd` 0.
+- 위 재개 명령(런 폴더 삭제 후 재생성) 대신 `--out-dir runs/<slug> --resume`을 썼다. 오류로 끝난 호출만 다시 요청하므로 폴더를 지우지 않아도 된다.
+- `.agents/skills/sprite-gen/.venv`는 깃에 올라가지 않는다. 새 컴퓨터에서는 그 폴더에서 `python -m venv .venv` 후 `.venv\Scripts\python -m pip install -e .`로 만든다.
+- 확인: 54종 모두 `frame-sprite.png` 32×32. `preview-54-status.png`를 54칸으로 다시 만들어 열어 보고, 새 28종을 명세의 형태·정지 자세와 대조했다(`lake-2-rare`, `snowfield-5-mythic`은 확대 확인).
+- `forest-5-mythic`, `ice-1-common`, `ice-2-rare`는 기존 수동 선택(`manual-pick.json`)을 유지했다.
+- 변경 파일: `production/art/candidates/weapons-54/`(runs 28종, 현황 시트), `production/state.md`. `Assets/`·C# 변경 없음.
+- **미검증**: `Assets/03.Art/` 반입, 등급 외곽선(§64)·전투 작업장(§63) 장착 가독성. 채택 뒤 작업장 화면 캡처로 확인한다. `verify.ps1 -Batch`는 코드·에셋 변경이 없어 생략했다.
+- **디렉터 결정 대기**: 54종 후보 채택 여부와 다시 그릴 무기.
+- Notion: https://app.notion.com/p/433e0826c84c81d7a03eec362a1976e2 (프로젝트 허브 아래). 커밋·푸시 안 함.
+
+## 66. 주무기 54종 게임 적용: 목록 교체 · 손에 들기 · 고유 공격 (2026-12-11, 계산 TDD + 시각 확인)
+
+기준: `docs/design/군계별-주무기-개편안.md`, `docs/design/주무기-공격-모션.md`. 현행 목록은 `docs/design/주무기-도감.md` 의 "게임에 들어간 54종".
+
+- **디렉터 결정**: §65의 54종 후보를 채택했다("일단 채택하자"). 목록 교체·손에 들기·고유 공격 세 단계를 모두 승인했고, 개편안에 없는 이전 군계 무기 15종은 뺐다.
+- **한 일**
+  1. 목록 교체: 카탈로그 27 → 54종, 원화 `Assets/03.Art/Resources/Weapons/W001~W054.png`, 등급 54종 매핑. 번호가 바뀐 것: 유빙 송곳 W016 → W025, 종지기 음차 W024 → W046.
+  2. 손에 들기: 54종 모두 원화를 손에 쥔다(휘두름·찌르기·겨눔·들기 네 자세, 4방향). 던졌거나 땅에 꽂은 무기는 손에서 사라진다.
+  3. 고유 공격: 군계 무기 45종의 공격을 순수 로직(`WeaponArts`)으로 만들고 탐험·작업장이 공유하는 `CombatSession.Arts.cs` 로 연결했다. 새 소모 방식 "발사 마모"(쏠 때마다 1).
+  - 같이 고친 것: 위쪽을 보고 공격할 때 무기가 등 앞에 그려지던 문제(몸이 깊이를 쓰는 셰이더라 sortingOrder 가 듣지 않았다).
+- **TDD 증거**: RED `production/evidence/20261211-210433-logic-weapons54-red`(49 실패/628) → GREEN `20261211-211027-logic-weapons54-green`(로직 dotnet 검증 628/628).
+- **마지막 통과 검사**: `verify.ps1 -Batch -Label weapons54` 종료 0, total=628 passed=628 failed=0 (`production/evidence/20261211-212919-weapons54/results.xml`). `check-view-compile` PASS. 필수 목록에 `WeaponArtsTests` 51개 추가.
+- **콘솔**: 작업 뒤 컴파일 오류 0, 작업장·탐험 플레이 중 오류 0. 시작 때 있던 11건은 구현 중간 상태의 컴파일 오류로 해소됐다. 경고 1건(`Graytail_HeroSprite` SRP Batcher)은 이전부터 있던 것이다.
+- **시각 증거** (`production/evidence/20261211-weapons54-play/`, 모두 열어서 확인): `common-a/b`, 군계별 9장(`grass`~`mushroom`), 방향별 `facing-90/180/270`, `reflect`(탄 반사), `special`·`special2`(실 잇기·수정·공명), `exploration`(실제 지형). 행은 무기 번호 순서, 열은 시간 순서다.
+- **주요 파일**: `Assets/Game/Runtime/Combat/Weapon{Arts,Arts.Melee,Arts.Shots,Zone,ZoneKind,Target,Catalog,EffectKind,ConsumeKind,Slot}.cs`, `IWeaponField.cs`, `PlayerProjectile.cs`, `Loot/WeaponSpawnWeights.cs`, `Assets/02.Scripts/Combat/{PlayerWeaponView,PlayerProjectileView,WeaponZoneView,WeaponHold*,RotatedWeaponSprites,PixelShapes,WeaponVisualCatalog}.cs`, `Assets/02.Scripts/Integrated/{CombatSession*,ICombatSurroundings,IntegratedCombatController}.cs`, `Assets/02.Scripts/Workshop/*`, 장면 생성기 4개.
+- **PROVISIONAL(확정 아님)**: 54종의 피해·사거리·내구도·속도·효과 시간, 등급별 출현 가중치(공용 50, 일반 50/희귀 30/영웅 15/전설 6/신화 1), 쥐는 위치·찌르는 길이·효과 색과 크기, 거울 방패가 되돌린 탄의 피해 2·사거리 9.
+- **알려진 한계**: 중간보스·코어 보스에게는 피해만 들어가고 밀기·고정·둔화·표식 같은 부가 효과는 걸리지 않는다. 예전 나뭇가지 휘두름 시트(`weapon_branch_swing.png`)는 쓰지 않지만 파일은 지우지 않았다.
+- **미검증**: ① 사람이 직접 조작한 손맛·밸런스(캡처는 자동 조작) ② 굴 안과 보스전에서의 고유 공격 화면 ③ 벽이 필요한 효과(투창·송곳 고정, 당구추·접시 도탄)와 빈별의 삼각금 3점 완성 순간의 화면. ③은 로직 테스트만 통과했다. 재검증: 작업장(`CUBE/Open Combat Workshop`)에서 바닥 가장자리를 벽 삼아 던지고, 탐험에서 F8 보스전으로 확인한다.
+- **디렉터 확인 대기**: 작업장에서 써 보고 다시 그릴 무기·어색한 공격 고르기, 수치 조정, 커밋·푸시 여부.
+- Notion: https://app.notion.com/p/433e0826c84c8180a52ce12932caf96b . 커밋·푸시 안 함.
+- **다음 작업(디렉터 의견 2026-12-11)**: 손에 든 모습은 괜찮지만 **바닥에 놓인 무기가 납작하게 누워 보여 어색하다.** 원인: `WeaponPickup.Place` 가 그림을 `Quaternion.Euler(90,0,0)` 로 땅에 눕힌다. 방향: `WeaponZoneView.Upright` 처럼 화면을 향해 세우고 발밑 그림자를 둔다(등급 외곽선 유지). 이후 무기 전투 작업은 워크트리 `플레이어-무기-전투-작업`(브랜치 `choi06151/플레이어-무기-전투-작업`)에서 이어 간다.

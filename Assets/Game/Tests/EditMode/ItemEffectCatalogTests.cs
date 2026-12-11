@@ -79,18 +79,12 @@ namespace CUBE.Tests
         }
 
         [Test]
-        public void WeaponEffectSupport_NamesTheEffectsThatDoNothingYet()
+        public void WeaponEffectSupport_EveryCatalogWeaponWorks()
         {
             foreach (Weapon weapon in WeaponCatalog.All)
             {
-                bool missing = weapon.EffectKind == WeaponEffectKind.DelayedOuterArc
-                    || weapon.EffectKind == WeaponEffectKind.Decoy
-                    || weapon.EffectKind == WeaponEffectKind.Stealth
-                    || weapon.EffectKind == WeaponEffectKind.Light;
-                Assert.AreEqual(missing, WeaponEffectSupport.StatusOf(weapon.EffectKind) == ItemEffectStatus.NotImplemented, weapon.Id);
+                Assert.AreEqual(ItemEffectStatus.Implemented, WeaponEffectSupport.StatusOf(weapon.EffectKind), weapon.Id);
             }
-
-            Assert.AreEqual(ItemEffectStatus.NotConnected, WeaponEffectSupport.StatusOf(WeaponEffectKind.Ricochet));
         }
 
         // 아이템 하나만 든 엔진을 같은 상황(보행·바람·피격·적중·낙하)에 통과시켜 나온 값을 한 줄로 만든다.

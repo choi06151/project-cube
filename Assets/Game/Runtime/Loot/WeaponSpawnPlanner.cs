@@ -26,7 +26,7 @@ namespace CUBE.Loot
     }
 
     /// <summary>
-    /// 시드 기반으로 26개 바깥 슬롯 지상에 주무기(공용 9종 + 해당 슬롯 군계 2종)를 결정 배치한다.
+    /// 시드 기반으로 26개 바깥 슬롯 지상에 주무기(공용 9종 + 해당 슬롯 군계 5종, 등급이 높을수록 드물게)를 결정 배치한다.
     /// </summary>
     public static class WeaponSpawnPlanner
     {
@@ -61,7 +61,7 @@ namespace CUBE.Loot
                         // 무기 풀은 놓인 칸이 속한 슬롯(노출 면)의 군계를 따른다.
                         string biomeId = biomes != null ? BiomeMap.IdOf(terrain.BiomeAt(cell, biomes)) : "grass";
                         List<Weapon> pool = WeaponCatalog.PoolForBiome(biomeId);
-                        Weapon chosen = pool[random.Next(pool.Count)];
+                        Weapon chosen = WeaponSpawnWeights.Pick(pool, random.Next(WeaponSpawnWeights.Total(pool)));
                         spots.Add(new WeaponSpawnSpot($"wpn-{id}-{k}", cell, chosen.Id, id));
                     }
                 }

@@ -180,7 +180,7 @@ namespace CUBE.Workshop
             CombatSession session = _workshop.Session;
             Weapon weapon = session.Weapon.Current;
             PlayerStats stats = session.Effects.CurrentStats;
-            string durability = weapon.ConsumeKind == WeaponConsumeKind.HitWear ? $" · 내구도 {session.Weapon.Durability}/{weapon.MaxDurability}" : string.Empty;
+            string durability = weapon.MaxDurability > 0 ? $" · 내구도 {session.Weapon.Durability}/{weapon.MaxDurability}" : string.Empty;
             string shield = session.Effects.ShieldLayers > 0 ? $" · 보호막 {session.Effects.ShieldLayers}" : string.Empty;
             string text = $"<b>무기</b>  {weapon.Id} {weapon.DisplayName}{durability}\n"
                 + $"<b>스탯</b>  체력 {session.PlayerHealth.Current}/{session.PlayerHealth.Max}{shield} · 공격력 {weapon.Damage + stats.AttackPower}"
@@ -224,9 +224,7 @@ namespace CUBE.Workshop
             DrawRows(new Rect(rect.x, rect.y + 34f, rect.width, rect.height - 34f), _weapons.Count, (row, i) =>
             {
                 Weapon weapon = _weapons[i];
-                string note = WeaponEffectSupport.NoteOf(weapon.EffectKind);
-                string detail = note.Length > 0 ? note : WeaponCatalog.DescriptionOf(weapon);
-                DrawName(row, 226f, $"{weapon.Id} {weapon.DisplayName}  {WeaponGradeTag(weapon)}  {Tag(WeaponEffectSupport.StatusOf(weapon.EffectKind))}", detail);
+                DrawName(row, 226f, $"{weapon.Id} {weapon.DisplayName}  {WeaponGradeTag(weapon)}  {Tag(WeaponEffectSupport.StatusOf(weapon.EffectKind))}", WeaponCatalog.DescriptionOf(weapon));
                 if (GUI.Button(new Rect(row.xMax - 220f, row.y + 6f, 72f, 32f), "즉시 장착", _button))
                 {
                     _workshop.EquipNow(weapon.Id);
@@ -518,7 +516,6 @@ namespace CUBE.Workshop
             {
                 WeaponGradeStatus.Assigned when ItemGradeCatalog.TryGetWeaponGrade(weapon.Id, out ItemGrade grade) => GradePalette.RichName(grade),
                 WeaponGradeStatus.CommonUndecided => "<color=#ffb870>공용 등급 미정</color>",
-                WeaponGradeStatus.Unmapped => "<color=#ffb870>구 ID 미매핑</color>",
                 _ => string.Empty,
             };
         }

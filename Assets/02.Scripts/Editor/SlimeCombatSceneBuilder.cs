@@ -102,7 +102,6 @@ namespace CUBE.EditorTools
             branch.transform.position = BranchStart;
             Assign(branch, "_sprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{WeaponFolder}/weapon_branch.png"));
             var weaponView = new GameObject("PlayerWeapon").AddComponent<PlayerWeaponView>();
-            Assign(weaponView, "_swingSheet", PixelTexture($"{WeaponFolder}/weapon_branch_swing.png"));
             Assign(weaponView, "_arcTexture", PixelTexture($"{WeaponFolder}/swing_arc.png"));
             Assign(weaponView, "_playerSheet", AssetDatabase.LoadAssetAtPath<Texture2D>(SheetPath));
 

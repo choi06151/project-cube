@@ -124,7 +124,7 @@ namespace CUBE.CombatView
             _playerSprite.color = PlayerHealth.IsDead ? Color.gray
                 : _playerFlash > 0f ? new Color(1f, 0.35f, 0.35f)
                 : Color.white;
-            _weaponView.Render(_player.Motion, _playerSprite, _camera, _weapon.IsArmed);
+            _weaponView.Render(_player.Motion, _playerSprite, _camera, _weapon.IsArmed ? _weapon.Current : null);
         }
 
         /// <summary>플레이어와 적을 처음 상태로 되돌린다.</summary>
