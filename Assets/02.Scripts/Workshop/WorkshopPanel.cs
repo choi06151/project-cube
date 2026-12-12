@@ -19,7 +19,7 @@ namespace CUBE.Workshop
         private const float MinScale = 0.72f;
         private const float Width = 560f;
         private const float Margin = 10f;
-        private const float RowHeight = 46f;
+        private const float RowHeight = 62f;
         private const float EventsHeight = 250f;
         private const string SearchName = "WorkshopSearch";
 
@@ -180,11 +180,11 @@ namespace CUBE.Workshop
             CombatSession session = _workshop.Session;
             Weapon weapon = session.Weapon.Current;
             PlayerStats stats = session.Effects.CurrentStats;
-            string durability = weapon.ConsumeKind == WeaponConsumeKind.HitWear ? $" · 내구도 {session.Weapon.Durability}/{weapon.MaxDurability}" : string.Empty;
-            string shield = session.Effects.ShieldLayers > 0 ? $" · 보호막 {session.Effects.ShieldLayers}" : string.Empty;
+            string durability = weapon.MaxDurability > 0 ? $" · 내구도 {session.Weapon.Durability}/{weapon.MaxDurability}" : string.Empty;
+            string shield = session.ShieldText.Length > 0 ? $" · {session.ShieldText}" : string.Empty;
             string text = $"<b>무기</b>  {weapon.Id} {weapon.DisplayName}{durability}\n"
                 + $"<b>스탯</b>  체력 {session.PlayerHealth.Current}/{session.PlayerHealth.Max}{shield} · 공격력 {weapon.Damage + stats.AttackPower}"
-                + $" · 이동 {stats.MoveSpeed:0.00}배 · 공속 {stats.AttackSpeed:0.00}배(동작 미적용)\n"
+                + $" · 이동 {stats.MoveSpeed:0.00}배 · 공속 {stats.AttackSpeed:0.00}배\n"
                 + $"<b>누적 {session.Items.Count}종</b>  {ItemNames(session)}\n"
                 + $"<b>적</b>  {EnemyStates(session)}";
             float height = _small.CalcHeight(new GUIContent(text), width);
@@ -224,9 +224,7 @@ namespace CUBE.Workshop
             DrawRows(new Rect(rect.x, rect.y + 34f, rect.width, rect.height - 34f), _weapons.Count, (row, i) =>
             {
                 Weapon weapon = _weapons[i];
-                string note = WeaponEffectSupport.NoteOf(weapon.EffectKind);
-                string detail = note.Length > 0 ? note : WeaponCatalog.DescriptionOf(weapon);
-                DrawName(row, 226f, $"{weapon.Id} {weapon.DisplayName}  {WeaponGradeTag(weapon)}  {Tag(WeaponEffectSupport.StatusOf(weapon.EffectKind))}", detail);
+                DrawName(row, 226f, $"{weapon.Id} {weapon.DisplayName}  {WeaponGradeTag(weapon)}  {Tag(WeaponEffectSupport.StatusOf(weapon.EffectKind))}", WeaponCatalog.DescriptionOf(weapon));
                 if (GUI.Button(new Rect(row.xMax - 220f, row.y + 6f, 72f, 32f), "즉시 장착", _button))
                 {
                     _workshop.EquipNow(weapon.Id);
@@ -336,16 +334,50 @@ namespace CUBE.Workshop
         private void DrawConditions(Rect rect)
         {
             float y = rect.y;
-            string wind = _workshop.WindStorm ? "바람 폭풍: 켜짐 (누르면 끔)" : "바람 폭풍: 꺼짐 (누르면 켬)";
-            if (GUI.Button(new Rect(rect.x, y, rect.width, 32f), wind, _button))
+            float half = (rect.width - 4f) / 2f;
+            if (GUI.Button(new Rect(rect.x, y, half, 32f), _workshop.WindStorm ? "바람 폭풍: 켜짐" : "바람 폭풍: 꺼짐", _button))
             {
                 _workshop.SetWindStorm(!_workshop.WindStorm);
             }
 
+            if (GUI.Button(new Rect(rect.x + half + 4f, y, half, 32f), _workshop.Rain ? "비: 켜짐 (플레이어 젖음)" : "비: 꺼짐", _button))
+            {
+                _workshop.SetRain(!_workshop.Rain);
+            }
+
             y += 36f;
-            GUI.Label(new Rect(rect.x, y, rect.width, 40f), "종이 풍차(020)·바람개비 방패(076)의 발동 조건이다. 바람 세기·방향만 만들고 날씨 그림은 나오지 않는다.", _small);
+            if (GUI.Button(new Rect(rect.x, y, rect.width, 32f), _workshop.BlocksOn ? "벽·기둥·턱: 있음" : "벽·기둥·턱: 없음 (빈 평지)", _button))
+            {
+                _workshop.SetBlocks(!_workshop.BlocksOn);
+            }
+
+            y += 36f;
+            GUI.Label(new Rect(rect.x, y, rect.width, 24f), "벽 도탄·벽 충돌·엄폐·턱에서 뛰어내리기를 시험한다.", _small);
+            y += 28f;
+            GUI.Label(new Rect(rect.x, y, rect.width, 40f), "바람은 020·076, 비는 034·038·067 의 발동 조건이다. 조건만 만들고 날씨 그림은 나오지 않는다.", _small);
             y += 44f;
-            float half = (rect.width - 4f) / 2f;
+            if (GUI.Button(new Rect(rect.x, y, half, 32f), "적 모두 적시기 (10초)", _button))
+            {
+                _workshop.WetEnemies();
+            }
+
+            if (GUI.Button(new Rect(rect.x + half + 4f, y, half, 32f), "보호막 1겹 받기", _button))
+            {
+                _workshop.GiveShield();
+            }
+
+            y += 36f;
+            if (GUI.Button(new Rect(rect.x, y, half, 32f), "체력 2로 (낮은 체력)", _button))
+            {
+                _workshop.LowerHealthTo(2);
+            }
+
+            if (GUI.Button(new Rect(rect.x + half + 4f, y, half, 32f), "체력 1로 (빈사)", _button))
+            {
+                _workshop.LowerHealthTo(1);
+            }
+
+            y += 40f;
             if (GUI.Button(new Rect(rect.x, y, half, 32f), "6칸에서 낙하 (피해 1)", _button))
             {
                 _workshop.DropPlayer(6f);
@@ -357,7 +389,7 @@ namespace CUBE.Workshop
             }
 
             y += 36f;
-            GUI.Label(new Rect(rect.x, y, rect.width, 24f), "건초 베개(106)의 발동 조건이다.", _small);
+            GUI.Label(new Rect(rect.x, y, rect.width, 24f), "강한 착지(005·069·098·106)의 발동 조건이다.", _small);
             y += 34f;
             if (GUI.Button(new Rect(rect.x, y, rect.width, 32f), "지금 장비·아이템·적을 시작 조건으로 쓰기", _button))
             {
@@ -435,7 +467,7 @@ namespace CUBE.Workshop
         private void DrawName(Rect row, float buttonsWidth, string title, string detail)
         {
             GUI.Label(new Rect(row.x, row.y + 2f, row.width - buttonsWidth, 21f), title, _label);
-            GUI.Label(new Rect(row.x, row.y + 21f, row.width - buttonsWidth, 24f), detail, _detail);
+            GUI.Label(new Rect(row.x, row.y + 22f, row.width - buttonsWidth, 38f), detail, _detail);
         }
 
         private void Filter()
@@ -518,7 +550,6 @@ namespace CUBE.Workshop
             {
                 WeaponGradeStatus.Assigned when ItemGradeCatalog.TryGetWeaponGrade(weapon.Id, out ItemGrade grade) => GradePalette.RichName(grade),
                 WeaponGradeStatus.CommonUndecided => "<color=#ffb870>공용 등급 미정</color>",
-                WeaponGradeStatus.Unmapped => "<color=#ffb870>구 ID 미매핑</color>",
                 _ => string.Empty,
             };
         }
@@ -565,7 +596,7 @@ namespace CUBE.Workshop
             _title = new GUIStyle(GUI.skin.label) { fontSize = 19, fontStyle = FontStyle.Bold };
             _label = new GUIStyle(GUI.skin.label) { fontSize = 15, richText = true, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip, wordWrap = false };
             _small = new GUIStyle(GUI.skin.label) { fontSize = 13, richText = true, wordWrap = true };
-            _detail = new GUIStyle(_small) { wordWrap = false, clipping = TextClipping.Clip, alignment = TextAnchor.MiddleLeft };
+            _detail = new GUIStyle(_small) { clipping = TextClipping.Clip, alignment = TextAnchor.UpperLeft };
             _button = new GUIStyle(GUI.skin.button) { fontSize = 14 };
             _field = new GUIStyle(GUI.skin.textField) { fontSize = 15, alignment = TextAnchor.MiddleLeft };
         }

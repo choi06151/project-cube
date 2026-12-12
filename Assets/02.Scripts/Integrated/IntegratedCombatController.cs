@@ -22,6 +22,11 @@ namespace CUBE.Integrated
         // PROVISIONAL(확정 아님): 시작 자리로 찾는 평지 한 변.
         private const int FlatSpotSize = 12;
 
+        // 투척물의 중복 타격을 막는 번호. 일반 적의 CombatId 와 겹치지 않게 음수를 쓴다.
+        private const int CoreTargetId = -9999;
+        private const int MinibossTargetId = -8888;
+        private const float ArenaWallHeight = 10f;
+
         [SerializeField] private Texture2D _playerSheet;
         [SerializeField] private Texture2D _slimeSheet;
         [SerializeField] private Texture2D _slimeFlashSheet;
@@ -32,7 +37,6 @@ namespace CUBE.Integrated
         [SerializeField] private Texture2D _arrowShaftTexture;
         [SerializeField] private Texture2D _seedTexture;
         [SerializeField] private Sprite _branchSprite;
-        [SerializeField] private Texture2D _branchSwingSheet;
         [SerializeField] private Texture2D _swingArcTexture;
 
         private readonly MinibossEncounterView _miniboss = new();
@@ -72,7 +76,6 @@ namespace CUBE.Integrated
                 ArrowShaft = _arrowShaftTexture,
                 Seed = _seedTexture,
                 Branch = _branchSprite,
-                BranchSwing = _branchSwingSheet,
                 SwingArc = _swingArcTexture,
             },
             this);
@@ -128,7 +131,6 @@ namespace CUBE.Integrated
             Texture2D arrowShaftTexture,
             Texture2D seedTexture,
             Sprite branchSprite,
-            Texture2D branchSwingSheet,
             Texture2D swingArcTexture)
         {
             _playerSheet = playerSheet;
@@ -141,7 +143,6 @@ namespace CUBE.Integrated
             _arrowShaftTexture = arrowShaftTexture;
             _seedTexture = seedTexture;
             _branchSprite = branchSprite;
-            _branchSwingSheet = branchSwingSheet;
             _swingArcTexture = swingArcTexture;
         }
 
@@ -194,6 +195,7 @@ namespace CUBE.Integrated
             }
 
             _combat.TickTimers(deltaTime);
+            deltaTime = _combat.AdvanceFeel(deltaTime);
             Vector3 surfaceNormal = _coreArena.IsInBossArena ? Vector3.up : explorer.SurfaceNormal;
             PlayerInput input = CombatInput.Read(keyboard, Mouse.current, _combat.Player.Position, surfaceNormal, camera, out Vector3 worldAim);
             bool isWind = !_coreArena.IsInBossArena && explorer.StandingWeather == WeatherKind.WindStorm && !explorer.IsUnderRoof;
@@ -202,14 +204,17 @@ namespace CUBE.Integrated
             if (_coreArena.IsInBossArena)
             {
                 TickCoreBossMode(input, camera, deltaTime);
+                _combat.ShakeCamera(camera);
             }
             else
             {
                 TickExplorationMode(explorer, input, keyboard, camera, deltaTime);
             }
 
-            _combat.PresentPlayer(camera, _playerWetRemaining > 0f);
+            _combat.PresentPlayer(camera);
         }
+
+        public void CameraPlaced(Camera camera) => _combat?.ShakeCamera(camera);
 
         public void ExitSlot()
         {
@@ -329,6 +334,7 @@ namespace CUBE.Integrated
             WeatherView weather = _worldView != null ? _worldView.WeatherFx : null;
             bool rainExposed = weather != null && weather.IsExposedToRain && !ground.RainBlocked;
             _playerWetRemaining = rainExposed ? 3.0f : Mathf.Max(0f, _playerWetRemaining - deltaTime);
+            _combat.SetWeather(_playerWetRemaining > 0f, rainExposed);
 
             Vector3 position = player.Position;
             if (keyboard != null && keyboard.fKey.wasPressedThisFrame && !_combat.PlayerHealth.IsDead)
@@ -346,7 +352,7 @@ namespace CUBE.Integrated
             _caveExploration.Tick(position);
 
             _combat.TickPlayerAttack(camera, explorer.StandingWeather == WeatherKind.WindStorm);
-            _combat.TickPlayerShots(deltaTime, weather != null ? weather.CurrentWindDirection : Vector3.zero);
+            _combat.TickPlayerShots(deltaTime, weather != null ? weather.CurrentWindDirection : Vector3.zero, camera);
             _combat.TickEnemyShots(deltaTime, camera);
             _combat.TickEnemies(deltaTime, camera);
             CheckDefeat();
@@ -358,7 +364,7 @@ namespace CUBE.Integrated
             player.TickFlatArena(input, deltaTime, camera, _coreArena.ClampPlayerToArena);
             _coreArena.TickArena(deltaTime, camera, player.Position, _combat.PlayerHealth.IsDead, () => DamagePlayerFromBoss("여섯잎 심장"));
             _combat.TickPlayerAttack(camera, isWindStorm: false);
-            _combat.TickPlayerShots(deltaTime, Vector3.zero);
+            _combat.TickPlayerShots(deltaTime, Vector3.zero, camera);
             CheckDefeat();
 
             if (_coreArena.Encounter != null && _coreArena.Encounter.IsDefeated && _worldView != null)
@@ -414,34 +420,53 @@ namespace CUBE.Integrated
 
         bool ICombatSurroundings.ReplacesFieldEnemies => _coreArena.IsInBossArena;
 
-        bool ICombatSurroundings.TryStrikeMelee(Vector3 worldOrigin, CombatVector origin, CombatVector facing, Weapon weapon, int damage)
+        bool ICombatSurroundings.TryStrikeMelee(Vector3 worldOrigin, CombatVector origin, CombatVector facing, float range, int damage)
         {
             if (_coreArena.IsInBossArena)
             {
-                Vector3 strikePoint = worldOrigin + (new Vector3(facing.X, 0f, facing.Z) * (weapon.Range * 0.7f));
-                return _coreArena.TryDamageHeart(strikePoint, weapon.Range * 0.6f, damage);
+                Vector3 strikePoint = worldOrigin + (new Vector3(facing.X, 0f, facing.Z) * (range * 0.7f));
+                return _coreArena.TryDamageHeart(strikePoint, range * 0.6f, damage);
             }
 
-            return StrikeMiniboss(origin + (facing * (weapon.Range * 0.7f)), weapon.Range * 0.65f, damage);
+            return StrikeMiniboss(origin + (facing * (range * 0.7f)), range * 0.65f, damage);
         }
 
         void ICombatSurroundings.StrikeProjectile(PlayerProjectile projectile, float groundY)
         {
-            if (_coreArena.IsInBossArena)
+            // 뚫고 지나가거나 제자리에 머무는 투척물이 같은 보스를 프레임마다 다시 때리지 않게 먼저 확인한다.
+            int bossId = _coreArena.IsInBossArena ? CoreTargetId : MinibossTargetId;
+            if (projectile.HasHit(bossId))
             {
-                Vector3 hitWorld = new(projectile.Position.X, groundY, projectile.Position.Z);
-                if (_coreArena.TryDamageHeart(hitWorld, projectile.Radius + 0.4f, projectile.Damage))
-                {
-                    projectile.TryRegisterTargetHit(9999);
-                }
+                return;
             }
-            else if (StrikeMiniboss(projectile.Position, projectile.Radius + 0.3f, projectile.Damage))
+
+            bool struck = _coreArena.IsInBossArena
+                ? _coreArena.TryDamageHeart(
+                    new Vector3(projectile.Position.X, groundY, projectile.Position.Z), projectile.Radius + 0.4f, projectile.Damage)
+                : StrikeMiniboss(projectile.Position, projectile.Radius + 0.3f, projectile.Damage);
+            if (struck)
             {
-                projectile.TryRegisterTargetHit(8888);
+                projectile.TryRegisterTargetHit(bossId);
             }
         }
 
         bool ICombatSurroundings.BlocksEnemyShot(Projectile shot) => _gimmicks.FilterEnemyShot(shot);
+
+        float ICombatSurroundings.GroundHeightAt(CombatVector point, float level)
+        {
+            var world = new Vector3(point.X, level, point.Z);
+            if (_coreArena.IsInBossArena)
+            {
+                Vector3 inside = _coreArena.ClampPlayerToArena(world);
+                return Mathf.Approximately(inside.x, world.x) && Mathf.Approximately(inside.z, world.z) ? level : level + ArenaWallHeight;
+            }
+
+            // 지붕 아래에서는 면의 높이가 머리 위 산의 높이라 벽 판정에 쓸 수 없다.
+            return _explorer == null || _explorer.IsUnderRoof ? level : _explorer.SnapToGround(world).y;
+        }
+
+        // 탐험의 적은 평지에만 놓이고 지형 벽을 따로 보지 않는다.
+        CombatVector ICombatSurroundings.StopAtWalls(CombatVector from, CombatVector to, float radius) => to;
 
         private bool StrikeMiniboss(CombatVector point, float radius, int damage)
         {

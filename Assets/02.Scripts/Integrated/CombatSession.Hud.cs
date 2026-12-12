@@ -31,7 +31,7 @@ namespace CUBE.Integrated
             HeartHud.Draw(PlayerHealth.Current, PlayerHealth.Max);
             ItemStackHud.Draw(Items);
             PlayerStats stats = Effects.CurrentStats;
-            string shield = Effects.ShieldLayers > 0 ? $"  보호막 {Effects.ShieldLayers}" : string.Empty;
+            string shield = ShieldText.Length > 0 ? $"  {ShieldText}" : string.Empty;
             string text = $"체력 {PlayerHealth.Current}/{PlayerHealth.Max}{shield}\n"
                 + $"공격력 {Weapon.Current.Damage + stats.AttackPower}  이속 {stats.MoveSpeed:0.00}x  공속 {stats.AttackSpeed:0.00}x";
             EquipSlotHud.Draw(

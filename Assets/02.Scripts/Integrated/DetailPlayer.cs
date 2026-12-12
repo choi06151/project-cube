@@ -1,4 +1,5 @@
 using System;
+using CUBE.Combat;
 using CUBE.CombatView;
 using CUBE.Player;
 using CUBE.World;
@@ -47,6 +48,13 @@ namespace CUBE.Integrated
         private readonly AirbornePhysics _flatAir = new();
         private float _flatHeight;
         private float _flatPeak;
+
+        // PROVISIONAL(확정 아님): 맞았을 때 밀리는 거리(월드)와 찌그러짐. 조작은 끊지 않는다.
+        private const float FlinchDistance = 0.45f;
+        private const float FlinchSeconds = 0.12f;
+        private const float FlinchSquash = 0.16f;
+        private const float FlinchSquashSeconds = 0.28f;
+        private readonly HitReaction _flinch = new();
 
         public DetailPlayer(Transform parent, Texture2D sheet)
         {
@@ -154,6 +162,12 @@ namespace CUBE.Integrated
             set => _root.SetActive(value);
         }
 
+        /// <summary>맞아서 <paramref name="push"/> 쪽으로 조금 밀리며 움찔한다. 0 벡터면 제자리에서 움찔한다.</summary>
+        public void Flinch(CombatVector push)
+        {
+            _flinch.Trigger(push, FlinchDistance, FlinchSeconds, FlinchSquash, FlinchSquashSeconds);
+        }
+
         /// <summary>착지하며 쌓인 낙하 피해(하트 수)를 꺼낸다. 한 번 꺼내면 비운다.</summary>
         public int TakeFallDamage()
         {
@@ -170,6 +184,7 @@ namespace CUBE.Integrated
             _motion = new PlayerMotion();
             _hasYaw = false;
             _pendingFallDamage = 0;
+            _flinch.Clear();
             _flatAir.Reset(0f);
             _flatHeight = 0f;
             _flatPeak = 0f;
@@ -247,9 +262,18 @@ namespace CUBE.Integrated
                 }
             }
 
-            if (ExternalPush.sqrMagnitude > 0.0001f && deltaTime > 0f)
+            Vector3 push = ExternalPush;
+            if (deltaTime > 0f)
             {
-                Vector3 pushWorld = Vector3.ProjectOnPlane(ExternalPush, explorer.SurfaceNormal);
+                CombatVector flinch = _flinch.Advance(deltaTime);
+
+                // 탐험의 걷는 거리는 블록 단위라 월드 거리를 블록 크기로 나눈다.
+                push += new Vector3(flinch.X, 0f, flinch.Z) / (deltaTime * SlotScale.BlockSize);
+            }
+
+            if (push.sqrMagnitude > 0.0001f && deltaTime > 0f)
+            {
+                Vector3 pushWorld = Vector3.ProjectOnPlane(push, explorer.SurfaceNormal);
                 Vector3 right = Vector3.ProjectOnPlane(ToVector(explorer.FaceRight), explorer.SurfaceNormal).normalized;
                 Vector3 forward = Vector3.ProjectOnPlane(ToVector(explorer.FaceForward), explorer.SurfaceNormal).normalized;
                 var pushDir = new Vector2(Vector3.Dot(pushWorld, right), Vector3.Dot(pushWorld, forward));
@@ -301,9 +325,28 @@ namespace CUBE.Integrated
             _flatAir.Reset(_flatHeight);
         }
 
+        /// <summary>평평한 공간에서 넘어갈 수 있는 윗면 높이(월드). 서 있으면 한 단을 걸어 오르고, 떠 있으면 발보다 낮은 곳만 넘는다.</summary>
+        public float FlatReach => Position.y + _flatHeight + (_flatHeight <= 0.0001f ? AirbornePhysics.StepUpHeight : 0f);
+
+        // 바닥이 달라져도 발의 실제 높이는 그대로다. 걸어서 넘는 한 단만 바로 붙는다.
+        private void StandOn(float floor)
+        {
+            float change = floor - Position.y;
+            if (Mathf.Approximately(change, 0f))
+            {
+                return;
+            }
+
+            bool walking = _flatHeight <= 0.0001f && AirbornePhysics.CanAutoStep(Mathf.Abs(change));
+            Position += Vector3.up * change;
+            _flatHeight = walking ? 0f : Mathf.Max(0f, _flatHeight - change);
+            _flatPeak = walking ? 0f : Mathf.Max(0f, _flatPeak - change);
+        }
+
         /// <summary>평평한 공간(코어 보스방·전투 작업장)에서의 이동·렌더.</summary>
+        /// <param name="floorUnder">그 자리에서 딛는 바닥 높이(월드). 생략하면 바닥이 어디나 같은 높이다.</param>
         /// <param name="distanceScale">동작 거리에 곱하는 값. 탐험 지형과 같은 빠르기는 <c>SlotScale.BlockSize</c> 다.</param>
-        public void TickFlatArena(PlayerInput input, float deltaTime, Camera camera, Func<Vector3, Vector3> clampPosition, float distanceScale = 1f)
+        public void TickFlatArena(PlayerInput input, float deltaTime, Camera camera, Func<Vector3, Vector3> clampPosition, float distanceScale = 1f, Func<Vector3, float> floorUnder = null)
         {
             FollowCameraYaw(camera);
             _motion.Tick(Enabled ? input : default, deltaTime);
@@ -316,7 +359,19 @@ namespace CUBE.Integrated
                 Position = clampPosition != null ? clampPosition(next) : next;
             }
 
-            // 평평한 방: 지형 충돌이 없으므로 같은 수직 물리를 높이 하나로 적분한다(바닥 높이 0).
+            CombatVector flinch = _flinch.Advance(deltaTime);
+            if (flinch.Length > 0f)
+            {
+                Vector3 pushed = Position + new Vector3(flinch.X, 0f, flinch.Z);
+                Position = clampPosition != null ? clampPosition(pushed) : pushed;
+            }
+
+            if (floorUnder != null)
+            {
+                StandOn(floorUnder(Position));
+            }
+
+            // 평평한 방: 지형 충돌이 없으므로 같은 수직 물리를 발밑 바닥에서 뜬 높이 하나로 적분한다.
             _flatHeight = Mathf.Max(0f, _flatHeight + _flatAir.Tick(deltaTime, _flatHeight <= 0.0001f, Enabled && input.Jump, false, _flatHeight));
             _flatPeak = Mathf.Max(_flatPeak, _flatHeight);
             if (_flatHeight <= 0.0001f && _flatAir.VerticalSpeed < 0f)
@@ -405,6 +460,7 @@ namespace CUBE.Integrated
             _renderer.sprite = _sprites[((int)_motion.Facing * columns) + column];
             Quaternion view = camera.transform.rotation;
             _renderer.transform.rotation = view;
+            _renderer.transform.localScale = new Vector3(_flinch.ScaleXZ, _flinch.ScaleY, 1f);
             // 직교 카메라라 화면 위치는 그대로이고, 기울인 스프라이트의 발 아래 픽셀이 바닥에 파묻히지 않는다.
             // 점프 높이는 캡슐의 실제 발 위치(Position)에 이미 들어 있다. 평평한 방만 _spriteLift 로 따로 든다.
             _renderer.transform.position = Position + _up * _spriteLift + (view * (Vector3.back * DepthLift));

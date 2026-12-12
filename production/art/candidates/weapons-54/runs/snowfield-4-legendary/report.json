@@ -1,7 +1,7 @@
 {
  "kind": "sprite-gen-pixel-draw-report",
- "status": "failed",
- "out_dir": "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest\\production\\art\\candidates\\weapons-54\\runs\\snowfield-4-legendary",
+ "status": "ok",
+ "out_dir": "D:\\project-cube\\production\\art\\candidates\\weapons-54\\runs\\snowfield-4-legendary",
  "source": "model",
  "model": "claude-opus-5-5",
  "auth_source": "claude-login",
@@ -29,101 +29,462 @@
   "poses": {},
   "duration_ms": 150
  },
- "chosen": null,
- "files": {},
- "pick": null,
+ "chosen": "c1",
+ "files": {
+  "grid": "grid.txt",
+  "palette": "palette.json",
+  "preview": "preview-x8.png",
+  "frames": {
+   "sprite": "frame-sprite.png"
+  }
+ },
+ "pick": {
+  "by": "vision",
+  "call": "pick",
+  "sheet": "pick-sheet.png",
+  "labels": {
+   "A": "c2",
+   "B": "c1"
+  },
+  "best": "c1",
+  "verdict": {
+   "candidates": [
+    {
+     "label": "A",
+     "subject_read": 4,
+     "craft": 3,
+     "consistency": 0,
+     "verdict": "touch_up",
+     "note": "Clear bell body with crown loop, gold band, jagged mouth and black clapper, but the shaft crossing behind the bell looks disconnected and the broken rim is cluttered."
+    },
+    {
+     "label": "B",
+     "subject_read": 4,
+     "craft": 4,
+     "consistency": 0,
+     "verdict": "touch_up",
+     "note": "Clean, cohesive silhouette with a gold broken rim and visible black clapper on a solid grip, though the bitten mouth reads slightly like an axe or wrench and the handle is short."
+    }
+   ],
+   "best": "B",
+   "any_shippable": true
+  }
+ },
  "candidates": [
   {
    "id": "c1",
-   "status": "error",
-   "reason": "pixel-draw c1-gen1: the Claude subscription did not answer (success, HTTP 429): You've hit your 5-hour limit · resets 10:50pm (Asia/Seoul)",
-   "effort": null,
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
    "generations": [
     "c1-gen1"
    ],
    "redraws": [],
    "repairs": [],
-   "G1": null,
-   "gates": null,
-   "warnings": [],
-   "info": [],
-   "files": {}
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [
+     "G8 the feet are not on the floor row (the safe area's bottom row): sprite 7 px above it"
+    ],
+    "info": [
+     "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): sprite:28x26"
+    ],
+    "G2": {
+     "ok": true,
+     "colors_used": 15,
+     "limit": 16,
+     "palette": "free:16",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 304,
+       "opaque_fraction": 0.2969,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 70.31,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": true,
+     "margin": [
+      3,
+      3
+     ],
+     "safe_area": [
+      26,
+      26
+     ],
+     "physical_cap": [
+      32,
+      29
+     ],
+     "safe_box": [
+      3,
+      3,
+      28,
+      28
+     ],
+     "floor_row": 28,
+     "over_cap": [],
+     "past_safe_area": [
+      "sprite"
+     ],
+     "off_floor": {
+      "sprite": -7
+     },
+     "frames": {
+      "sprite": {
+       "bbox": [
+        2,
+        3,
+        29,
+        28
+       ],
+       "size": [
+        28,
+        26
+       ],
+       "body_box": [
+        3,
+        4,
+        29,
+        21
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [
+    "G8 the feet are not on the floor row (the safe area's bottom row): sprite 7 px above it"
+   ],
+   "info": [
+    "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): sprite:28x26"
+   ],
+   "files": {
+    "grid": "candidates/c1/grid.txt",
+    "palette": "candidates/c1/palette.json",
+    "preview": "candidates/c1/preview-x8.png",
+    "frames": {
+     "sprite": "candidates/c1/frame-sprite.png"
+    }
+   }
   },
   {
    "id": "c2",
-   "status": "error",
-   "reason": "pixel-draw c2-gen1: the Claude subscription did not answer (success, HTTP 429): You've hit your 5-hour limit · resets 10:50pm (Asia/Seoul)",
-   "effort": null,
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
    "generations": [
     "c2-gen1"
    ],
    "redraws": [],
    "repairs": [],
-   "G1": null,
-   "gates": null,
-   "warnings": [],
-   "info": [],
-   "files": {}
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [
+     "G8 the feet are not on the floor row (the safe area's bottom row): sprite 1 px above it"
+    ],
+    "info": [
+     "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): sprite:28x27"
+    ],
+    "G2": {
+     "ok": true,
+     "colors_used": 15,
+     "limit": 16,
+     "palette": "free:16",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 365,
+       "opaque_fraction": 0.3564,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 64.36,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": true,
+     "margin": [
+      3,
+      3
+     ],
+     "safe_area": [
+      26,
+      26
+     ],
+     "physical_cap": [
+      32,
+      29
+     ],
+     "safe_box": [
+      3,
+      3,
+      28,
+      28
+     ],
+     "floor_row": 28,
+     "over_cap": [],
+     "past_safe_area": [
+      "sprite"
+     ],
+     "off_floor": {
+      "sprite": -1
+     },
+     "frames": {
+      "sprite": {
+       "bbox": [
+        2,
+        2,
+        29,
+        28
+       ],
+       "size": [
+        28,
+        27
+       ],
+       "body_box": [
+        5,
+        3,
+        27,
+        27
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [
+    "G8 the feet are not on the floor row (the safe area's bottom row): sprite 1 px above it"
+   ],
+   "info": [
+    "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): sprite:28x27"
+   ],
+   "files": {
+    "grid": "candidates/c2/grid.txt",
+    "palette": "candidates/c2/palette.json",
+    "preview": "candidates/c2/preview-x8.png",
+    "frames": {
+     "sprite": "candidates/c2/frame-sprite.png"
+    }
+   }
   }
  ],
- "warnings": [],
- "info": [],
+ "warnings": [
+  "G8 the feet are not on the floor row (the safe area's bottom row): sprite 7 px above it"
+ ],
+ "info": [
+  "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): sprite:28x26"
+ ],
  "calls": [
   {
    "id": "c1-gen1",
    "purpose": "generate",
    "candidate": "c1",
-   "outcome": "error",
+   "outcome": "reply",
    "mode": "subscription",
    "auth_source": "claude-login",
    "model": "claude-opus-5-5",
    "effort": "high",
    "max_tokens": 32000,
    "request_id": null,
-   "message_id": null,
+   "message_id": "msg_011ChusfWdMZieMdEZHPz4gT",
    "batch_id": null,
-   "stop_reason": null,
+   "stop_reason": "end_turn",
    "stop_details": null,
-   "usage": null,
-   "thinking_tokens": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1840,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 12677,
+    "output_tokens_details": {
+     "thinking_tokens": 11835
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1840,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 12677,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 1840,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1840
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 11835,
    "cost_usd": 0.0,
-   "seconds": null,
-   "finished_at": "2026-12-11T09:11:53+00:00",
-   "error": "pixel-draw c1-gen1: the Claude subscription did not answer (success, HTTP 429): You've hit your 5-hour limit · resets 10:50pm (Asia/Seoul)",
-   "billed": false
+   "seconds": 118.906,
+   "finished_at": "2026-12-11T11:41:39+00:00"
   },
   {
    "id": "c2-gen1",
    "purpose": "generate",
    "candidate": "c2",
-   "outcome": "error",
+   "outcome": "reply",
    "mode": "subscription",
    "auth_source": "claude-login",
    "model": "claude-opus-5-5",
    "effort": "high",
    "max_tokens": 32000,
    "request_id": null,
-   "message_id": null,
+   "message_id": "msg_011ChusfWm3bktL5X8E9ECHR",
    "batch_id": null,
-   "stop_reason": null,
+   "stop_reason": "end_turn",
    "stop_details": null,
-   "usage": null,
-   "thinking_tokens": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1841,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 16952,
+    "output_tokens_details": {
+     "thinking_tokens": 16009
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1841,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 16952,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 1841,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1841
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 16009,
    "cost_usd": 0.0,
-   "seconds": null,
-   "finished_at": "2026-12-11T09:11:53+00:00",
-   "error": "pixel-draw c2-gen1: the Claude subscription did not answer (success, HTTP 429): You've hit your 5-hour limit · resets 10:50pm (Asia/Seoul)",
-   "billed": false
+   "seconds": 165.375,
+   "finished_at": "2026-12-11T11:42:26+00:00"
+  },
+  {
+   "id": "pick",
+   "purpose": "pick",
+   "candidate": null,
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "low",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChussgzXh68QMeoTptEQ1",
+   "batch_id": null,
+   "stop_reason": "tool_use",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1967,
+    "cache_read_input_tokens": 724,
+    "output_tokens": 305,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1967,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 305,
+      "cache_read_input_tokens": 724,
+      "cache_creation_input_tokens": 1967,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1967
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 0,
+   "cost_usd": 0.0,
+   "seconds": 4.453,
+   "finished_at": "2026-12-11T11:42:30+00:00",
+   "image": "pick-sheet.png"
   }
  ],
  "batches": [],
  "usage": {
-  "input_tokens": 0,
-  "output_tokens": 0,
-  "thinking_tokens": 0,
-  "cache_creation_input_tokens": 0,
-  "cache_read_input_tokens": 0
+  "input_tokens": 6,
+  "output_tokens": 29934,
+  "thinking_tokens": 27844,
+  "cache_creation_input_tokens": 5648,
+  "cache_read_input_tokens": 724
  },
  "cost_usd": 0.0,
- "seconds": 1.625
+ "seconds": 169.875
 }

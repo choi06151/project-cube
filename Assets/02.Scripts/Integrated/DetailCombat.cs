@@ -44,7 +44,7 @@ namespace CUBE.Integrated
         private readonly List<ProjectileView> _knocked = new();
         private Vector3 _center;
         private float _playerFlash;
-        private bool _wasSwinging;
+        private int _swing;
         private float _breakMessage;
 
         public DetailCombat(DetailPlayer player, Camera camera, EnemyActor[] enemies, WeaponPickup branch, PlayerWeaponView weaponView)
@@ -100,7 +100,7 @@ namespace CUBE.Integrated
 
             _knocked.Clear();
             _weapon.Clear();
-            _wasSwinging = false;
+            _swing = 0;
             _breakMessage = 0f;
             _weaponView.Clear();
             _branch.Place();
@@ -179,12 +179,13 @@ namespace CUBE.Integrated
 
             PlayerMotion motion = _player.Motion;
             bool swinging = motion.Action == PlayerAction.Attack;
-            if (swinging && !_wasSwinging)
+            if (swinging && motion.AttackCount != _swing)
             {
                 _weapon.BeginSwing();
             }
 
-            _wasSwinging = swinging;
+            _swing = swinging ? motion.AttackCount : 0;
+
             int fallDamage = _player.TakeFallDamage();
             if (fallDamage > 0 && !PlayerHealth.IsDead)
             {
@@ -219,7 +220,7 @@ namespace CUBE.Integrated
             _player.Body.color = PlayerHealth.IsDead ? Color.gray
                 : _playerFlash > 0f ? new Color(1f, 0.35f, 0.35f)
                 : Color.white;
-            _weaponView.Render(_player.Motion, _player.Body, _camera, _weapon.IsArmed);
+            _weaponView.Render(_player.Motion, _player.Body, _camera, _weapon.IsArmed ? _weapon.Current : null);
         }
 
         /// <summary>전투 안내·체력·내구도·적 체력 막대를 그린다(OnGUI 안에서 호출).</summary>

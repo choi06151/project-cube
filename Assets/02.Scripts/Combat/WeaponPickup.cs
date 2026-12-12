@@ -6,18 +6,29 @@ namespace CUBE.CombatView
 {
     /// <summary>
     /// 바닥에 놓인 주무기. 줍기 판정은 <see cref="CombatArena"/> 또는 통합 진행자가 한다.
+    /// 그림은 화면을 보고 서고 발밑에 그림자를 둔다(땅에 눕히면 납작하게 눌려 무슨 무기인지 읽히지 않는다).
+    /// 큐브 옆면에서는 땅의 바깥 방향이 세계 위쪽이 아니므로, 놓는 쪽이 이 오브젝트의 위쪽을 땅 법선에 맞춘다.
     /// 등급이 있는 무기는 놓이는 순간부터 등급선을 입힌 그림(<see cref="GradeOutlineSprites"/>)으로 보인다.
     /// </summary>
     public sealed class WeaponPickup : MonoBehaviour
     {
         // PROVISIONAL(확정 아님)
-        private const float Lift = 0.03f;
+        private const float HoverHeight = 0.12f;
+        private const float ShadowLift = 0.015f;
+        private const float ShadowAlpha = 0.28f;
+        private const float ShadowWidthShare = 0.7f;
+
+        // 플레이어(DetailPlayer)와 같은 값이어야 몸과 겹칠 때 깊이로 앞뒤가 맞는다.
+        private const float DepthLift = 0.4f;
 
         [SerializeField] private Sprite _sprite;
 
         private static readonly Color HighlightColor = new(1f, 0.93f, 0.45f, 1f); // PROVISIONAL(확정 아님)
 
         private SpriteRenderer _renderer;
+        private SpriteRenderer _shadow;
+        private Camera _camera;
+        private SpriteFootprint _footprint;
         private GameObject _cubeFallback;
         private Material _cubeMaterial;
         private ItemGrade? _previewGrade;
@@ -73,16 +84,19 @@ namespace CUBE.CombatView
             {
                 if (_renderer == null)
                 {
-                    var child = new GameObject("Sprite");
-                    child.transform.SetParent(transform, false);
-                    child.transform.SetPositionAndRotation(transform.position + Vector3.up * Lift, Quaternion.Euler(90f, 0f, 0f));
-                    _renderer = child.AddComponent<SpriteRenderer>();
-                    _renderer.sortingOrder = GroundSorting.GroundLayer + 3;
+                    _renderer = Child("Sprite");
+                    _shadow = Child("Shadow");
+                    _shadow.color = new Color(0f, 0f, 0f, ShadowAlpha);
+                    _shadow.sortingOrder = GroundSorting.GroundLayer;
                 }
 
                 // 같은 픽업을 다른 무기로 다시 놓을 수 있으므로 매번 지금 무기의 표시 그림을 넣는다.
                 _renderer.sprite = GradeOutlineSprites.ForWeapon(_sprite, Weapon.Id, _previewGrade);
-                _renderer.enabled = true;
+                _footprint = SpriteFootprint.Of(_sprite);
+                _shadow.sprite = PixelShapes.Ball(
+                    Mathf.Max(4, Mathf.RoundToInt(_footprint.Width * ShadowWidthShare * WeaponVisualCatalog.PixelsPerUnit)));
+                SetSpriteVisible(true);
+                Stand();
                 if (_cubeFallback != null)
                 {
                     _cubeFallback.SetActive(false);
@@ -91,10 +105,7 @@ namespace CUBE.CombatView
                 return;
             }
 
-            if (_renderer != null)
-            {
-                _renderer.enabled = false;
-            }
+            SetSpriteVisible(false);
 
             if (_cubeFallback == null)
             {
@@ -117,10 +128,7 @@ namespace CUBE.CombatView
 
         public void Take()
         {
-            if (_renderer != null)
-            {
-                _renderer.enabled = false;
-            }
+            SetSpriteVisible(false);
 
             if (_cubeFallback != null)
             {
@@ -128,6 +136,50 @@ namespace CUBE.CombatView
             }
 
             SetHighlighted(false);
+        }
+
+        private void LateUpdate()
+        {
+            if (_renderer != null && _renderer.enabled)
+            {
+                Stand();
+            }
+        }
+
+        // 화면이 돌아도 늘 정면을 보게 세운다. 칠해진 부분의 가운데 아래가 그림자 위에 온다.
+        private void Stand()
+        {
+            Vector3 ground = transform.position;
+            _shadow.transform.SetPositionAndRotation(ground + (transform.up * ShadowLift), transform.rotation * Quaternion.Euler(90f, 0f, 0f));
+            if (_camera == null)
+            {
+                _camera = Camera.main;
+                if (_camera == null)
+                {
+                    return;
+                }
+            }
+
+            Quaternion view = _camera.transform.rotation;
+            var offset = new Vector3(-_footprint.CenterX, -_footprint.Bottom, -DepthLift);
+            _renderer.transform.SetPositionAndRotation(ground + (transform.up * HoverHeight) + (view * offset), view);
+            _renderer.sortingOrder = GroundSorting.Order(ground, _camera);
+        }
+
+        private void SetSpriteVisible(bool visible)
+        {
+            if (_renderer != null)
+            {
+                _renderer.enabled = visible;
+                _shadow.enabled = visible;
+            }
+        }
+
+        private SpriteRenderer Child(string childName)
+        {
+            var child = new GameObject(childName);
+            child.transform.SetParent(transform, false);
+            return child.AddComponent<SpriteRenderer>();
         }
 
         private void OnDestroy()

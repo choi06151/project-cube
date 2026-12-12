@@ -1,16 +1,17 @@
 using System.Collections.Generic;
+using CUBE.Combat;
 using CUBE.Player;
 using UnityEngine;
 
 namespace CUBE.CombatView
 {
     /// <summary>
-    /// 휘두르는 손(오른손)에 나뭇가지를 쥐여 그린다. 플레이어 시트와 <c>PlayerController</c> 는 그대로 두고,
-    /// 프레임별 손 위치에 가지를 얹은 뒤 손 부분을 한 번 더 덮어 쥔 것처럼 보이게 한다.
+    /// 휘두르는 손(오른손)에 주무기를 쥐여 그린다. 플레이어 시트와 <c>PlayerController</c> 는 그대로 두고,
+    /// 프레임별 손 위치에 무기를 얹은 뒤 손 부분을 한 번 더 덮어 쥔 것처럼 보이게 한다.
+    /// 쥐는 자리와 움직임은 <see cref="WeaponHoldCatalog"/>, 돌린 그림은 <see cref="RotatedWeaponSprites"/> 가 준다.
     /// </summary>
     public sealed class PlayerWeaponView : MonoBehaviour
     {
-        private const int SwingCell = 57;
         private const int HandPatch = 12;
         private const float PixelsPerUnit = 28f;
         private const float FeetPivotPixels = 6f;
@@ -18,6 +19,12 @@ namespace CUBE.CombatView
         private const int LastArcFrame = 3;
         // 발보다 아래로 뻗는 가지·궤적이 바닥에 잘리지 않게 카메라 쪽으로 더 당긴다(직교 카메라라 화면 위치는 같고, 앞뒤는 sortingOrder 가 정한다).
         private const float GroundClearance = 2f;
+
+        // 몸은 깊이를 쓰는 전용 셰이더라 sortingOrder 만 낮춰서는 가려지지 않는다. 몸 너머에 있을 때는 실제로 몸보다 멀리 둔다.
+        private const float BehindClearance = -0.12f;
+
+        // PROVISIONAL(확정 아님): 몸 너머로 뻗은 손은 화면에서 더 위에 있다. 무기 끝이 머리 위로 보일 만큼 올린 도트 수.
+        private const float BehindLift = 20f;
         private const float PieceSeconds = 0.55f;
         private const float PieceGravity = 7f;
 
@@ -44,14 +51,25 @@ namespace CUBE.CombatView
             new[] { 90, 45, 180, 225, 225, 135 },
         };
 
+        // 바라보는 쪽(화면 반시계 각도). 행 = PlayerFacing(S, E, N, W).
+        private static readonly int[] FacingAngle = { 270, 0, 90, 180 };
+
+        // PROVISIONAL(확정 아님): 찌르거나 내밀 때 손에서 앞으로 나가는 도트 수(공격 프레임별). 음수는 당김.
+        private static readonly float[] ThrustReach = { -3f, -5f, 8f, 6f, 2f, 0f };
+
         // 궤적 그림은 동쪽용이라 방향만큼 돌린다.
         private static readonly float[] ArcRotation = { 270f, 0f, 90f, 180f };
 
-        [SerializeField] private Texture2D _swingSheet;
         [SerializeField] private Texture2D _arcTexture;
         [SerializeField] private Texture2D _playerSheet;
 
-        private Sprite[] _angles;
+        private bool _built;
+        private Weapon _shown;
+        private Material _plainMaterial;
+        private Material _flashMaterial;
+
+        // 몸이 찌그러질 때 손과 무기가 몸에서 떨어지지 않게 같은 배율로 옮긴다.
+        private Vector3 _bodyScale = Vector3.one;
         private SpriteRenderer _weapon;
         private SpriteRenderer _hand;
         private SpriteRenderer _arc;
@@ -63,9 +81,8 @@ namespace CUBE.CombatView
         private float _pieceTime;
 
         /// <summary>런타임 통합 장면에서 도트 무기 에셋을 연결한다.</summary>
-        public void Configure(Texture2D swingSheet, Texture2D arcTexture, Texture2D playerSheet)
+        public void Configure(Texture2D arcTexture, Texture2D playerSheet)
         {
-            _swingSheet = swingSheet;
             _arcTexture = arcTexture;
             _playerSheet = playerSheet;
         }
@@ -97,13 +114,15 @@ namespace CUBE.CombatView
             }
         }
 
-        /// <summary>마지막으로 그린 손 위치에서 가지가 두 동강 나 튄다.</summary>
+        /// <summary>마지막으로 그린 손 위치에서 들고 있던 무기가 두 동강 나 튄다.</summary>
         public void Break()
         {
-            if (_angles == null)
+            if (!_built || _shown == null)
             {
                 return;
             }
+
+            SplitPieces(WeaponVisualCatalog.IconOf(_shown));
 
             _breakOrigin = _weapon.transform.position;
             _pieceTime = 0f;
@@ -111,6 +130,24 @@ namespace CUBE.CombatView
             {
                 piece.enabled = true;
             }
+        }
+
+        /// <summary>맞은 순간 무기와 손을 몸과 같은 색으로 물들인다. 알파가 0 이면 평소대로 그린다.</summary>
+        public void SetFlash(Color color)
+        {
+            if (!_built)
+            {
+                Build();
+            }
+
+            bool on = color.a > 0f && _flashMaterial != null;
+            if (on)
+            {
+                HitFlashMaterial.SetColor(_flashMaterial, color);
+            }
+
+            _weapon.sharedMaterial = on ? _flashMaterial : _plainMaterial;
+            _hand.sharedMaterial = on ? _flashMaterial : _plainMaterial;
         }
 
         /// <summary>튀는 조각을 지운다.</summary>
@@ -123,16 +160,17 @@ namespace CUBE.CombatView
         }
 
         /// <summary>플레이어 스프라이트를 배치한 뒤에 호출한다.</summary>
-        public void Render(PlayerMotion motion, SpriteRenderer body, Camera camera, bool armed)
+        /// <param name="held">손에 있는 무기. 맨손이거나 무기가 손을 떠나 있으면 null.</param>
+        public void Render(PlayerMotion motion, SpriteRenderer body, Camera camera, Weapon held)
         {
-            if (_angles == null)
+            if (!_built)
             {
                 Build();
             }
 
             FlyPieces(body, camera.transform.rotation);
 
-            bool visible = armed && motion.Action <= PlayerAction.Attack;
+            bool visible = held != null && motion.Action <= PlayerAction.Attack;
             bool attacking = motion.Action == PlayerAction.Attack;
             _weapon.enabled = visible;
             _arc.enabled = visible && attacking && motion.Frame >= FirstArcFrame && motion.Frame <= LastArcFrame;
@@ -142,22 +180,50 @@ namespace CUBE.CombatView
                 return;
             }
 
+            _shown = held;
+            WeaponHold hold = WeaponHoldCatalog.Of(held);
+            _arc.enabled &= hold.Style == WeaponHoldStyle.Swing;
             int facing = (int)motion.Facing;
             int frame = motion.Frame;
             bool tucked = body.sprite.rect.xMin == PlayerSheet.Columns * PlayerSheet.FrameSize;
             Vector2 hand = tucked ? HandPixel(PlayerAction.Idle, facing, 3) : HandPixel(motion.Action, facing, frame);
-            int angle = attacking ? AttackAngle[facing][frame] : RestAngle[facing];
+            int angle = RestAngle[facing];
+            bool mirrored = motion.Facing == PlayerFacing.West;
+            if (attacking)
+            {
+                angle = hold.Style == WeaponHoldStyle.Swing ? AttackAngle[facing][frame] : FacingAngle[facing];
 
-            // 등을 보이고 내려칠 때는 가지가 몸 너머(카메라 반대쪽)에 있다.
+                // 북쪽을 볼 때는 오른쪽에서 왼쪽으로 휘둘러 날이 반대를 본다.
+                mirrored |= hold.Style == WeaponHoldStyle.Swing && motion.Facing == PlayerFacing.North;
+                if (hold.Style != WeaponHoldStyle.Swing)
+                {
+                    float radians = angle * Mathf.Deg2Rad;
+                    hand += new Vector2(Mathf.Cos(radians), -Mathf.Sin(radians)) * ThrustReach[frame];
+                }
+            }
+
+            if (hold.Style == WeaponHoldStyle.Carry)
+            {
+                // 방패·공·그물은 기울이지 않는다.
+                angle = mirrored ? 180 : 0;
+            }
+
+            // 등을 보이고 내려칠 때는 무기가 몸 너머(카메라 반대쪽)에 있다.
             bool behind = attacking && motion.Facing == PlayerFacing.North && frame >= 2 && frame <= 4;
-            Quaternion view = camera.transform.rotation;
+            if (behind)
+            {
+                hand.y -= BehindLift;
+            }
 
-            _weapon.sprite = _angles[angle / 45];
+            Quaternion view = camera.transform.rotation;
+            _bodyScale = body.transform.localScale;
+
+            _weapon.sprite = RotatedWeaponSprites.Get(held, angle, mirrored);
             _weapon.color = body.color;
             _weapon.sortingOrder = body.sortingOrder + (behind ? -1 : 1);
-            _weapon.transform.SetPositionAndRotation(World(body.transform.position, view, hand), view);
+            _weapon.transform.SetPositionAndRotation(World(body.transform.position, view, hand, behind ? BehindClearance : GroundClearance), view);
 
-            if (!behind)
+            if (!behind && hold.Style != WeaponHoldStyle.Carry)
             {
                 ShowHand(body, view, hand);
             }
@@ -167,9 +233,14 @@ namespace CUBE.CombatView
                 _arc.sortingOrder = body.sortingOrder + (motion.Facing == PlayerFacing.North ? -2 : 3);
                 _arc.color = new Color(1f, 1f, 1f, frame == FirstArcFrame ? 1f : 0.55f);
                 _arc.transform.SetPositionAndRotation(
-                    World(body.transform.position, view, new Vector2(28f, 36f)),
+                    World(body.transform.position, view, new Vector2(28f, behind ? 36f - BehindLift : 36f), behind ? BehindClearance : GroundClearance),
                     view * Quaternion.Euler(0f, 0f, ArcRotation[facing]));
             }
+        }
+
+        private void OnDestroy()
+        {
+            Destroy(_flashMaterial);
         }
 
         private void FlyPieces(SpriteRenderer body, Quaternion view)
@@ -201,13 +272,13 @@ namespace CUBE.CombatView
             }
         }
 
-        private Vector3 World(Vector3 feet, Quaternion view, Vector2 pixel)
+        private Vector3 World(Vector3 feet, Quaternion view, Vector2 pixel, float clearance)
         {
             const int Size = PlayerSheet.FrameSize;
             return feet + view * new Vector3(
-                (pixel.x - Size * 0.5f) / PixelsPerUnit * transform.lossyScale.x,
-                (Size - FeetPivotPixels - pixel.y) / PixelsPerUnit * transform.lossyScale.x,
-                -GroundClearance);
+                (pixel.x - Size * 0.5f) / PixelsPerUnit * transform.lossyScale.x * _bodyScale.x,
+                (Size - FeetPivotPixels - pixel.y) / PixelsPerUnit * transform.lossyScale.x * _bodyScale.y,
+                -clearance);
         }
 
         private void ShowHand(SpriteRenderer body, Quaternion view, Vector2 hand)
@@ -233,36 +304,39 @@ namespace CUBE.CombatView
             _hand.color = body.color;
             _hand.sortingOrder = body.sortingOrder + 2;
             var center = new Vector2(left + HandPatch * 0.5f, top + HandPatch * 0.5f);
-            _hand.transform.SetPositionAndRotation(World(body.transform.position, view, center), view);
+            _hand.transform.SetPositionAndRotation(World(body.transform.position, view, center, GroundClearance), view);
         }
 
         private void Build()
         {
-            _angles = new Sprite[8];
-            for (int i = 0; i < _angles.Length; i++)
-            {
-                var rect = new Rect(i * SwingCell, 0f, SwingCell, SwingCell);
-                _angles[i] = Sprite.Create(
-                    _swingSheet, rect, new Vector2(0.5f, 0.5f), PixelsPerUnit, 0, SpriteMeshType.FullRect);
-            }
-
-            // 45도 그림을 손잡이 쪽과 끝 쪽으로 나눠 부러진 조각으로 쓴다.
-            Rect[] halves = { new Rect(SwingCell + 22f, 22f, 15f, 15f), new Rect(SwingCell + 34f, 35f, 19f, 19f) };
+            _built = true;
             _pieceVelocity = new[] { new Vector2(-1.6f, 1.8f), new Vector2(1.9f, 2.8f) };
-            for (int i = 0; i < halves.Length; i++)
+            for (int i = 0; i < _pieceVelocity.Length; i++)
             {
-                SpriteRenderer piece = Child("BrokenPiece");
-                piece.sprite = Sprite.Create(
-                    _swingSheet, halves[i], new Vector2(0.5f, 0.5f), PixelsPerUnit, 0, SpriteMeshType.FullRect);
-                _pieces.Add(piece);
+                _pieces.Add(Child("BrokenPiece"));
             }
 
             _weapon = Child("Weapon");
             _hand = Child("WeaponHand");
+            _plainMaterial = _weapon.sharedMaterial;
+            _flashMaterial = HitFlashMaterial.Create();
             _arc = Child("SwingArc");
             _arc.sprite = Sprite.Create(
                 _arcTexture, new Rect(0f, 0f, _arcTexture.width, _arcTexture.height), new Vector2(0.5f, 0.5f),
                 PixelsPerUnit, 0, SpriteMeshType.FullRect);
+        }
+
+        // 원화를 손잡이 쪽(아래)과 끝 쪽(위)으로 나눠 부러진 조각으로 쓴다.
+        private void SplitPieces(Sprite icon)
+        {
+            Rect whole = icon.rect;
+            for (int i = 0; i < _pieces.Count; i++)
+            {
+                Destroy(_pieces[i].sprite);
+                var half = new Rect(whole.x, whole.y + (i * whole.height * 0.5f), whole.width, whole.height * 0.5f);
+                _pieces[i].sprite = Sprite.Create(
+                    icon.texture, half, new Vector2(0.5f, 0.5f), PixelsPerUnit, 0, SpriteMeshType.FullRect);
+            }
         }
 
         private SpriteRenderer Child(string name)

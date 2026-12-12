@@ -1,7 +1,7 @@
 {
  "kind": "sprite-gen-pixel-draw-report",
- "status": "failed",
- "out_dir": "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest\\production\\art\\candidates\\weapons-54\\runs\\snowfield-3-epic",
+ "status": "ok",
+ "out_dir": "D:\\project-cube\\production\\art\\candidates\\weapons-54\\runs\\snowfield-3-epic",
  "source": "model",
  "model": "claude-opus-5-5",
  "auth_source": "claude-login",
@@ -29,101 +29,442 @@
   "poses": {},
   "duration_ms": 150
  },
- "chosen": null,
- "files": {},
- "pick": null,
+ "chosen": "c2",
+ "files": {
+  "grid": "grid.txt",
+  "palette": "palette.json",
+  "preview": "preview-x8.png",
+  "frames": {
+   "sprite": "frame-sprite.png"
+  }
+ },
+ "pick": {
+  "by": "vision",
+  "call": "pick",
+  "sheet": "pick-sheet.png",
+  "labels": {
+   "A": "c2",
+   "B": "c1"
+  },
+  "best": "c2",
+  "verdict": {
+   "candidates": [
+    {
+     "label": "A",
+     "subject_read": 3,
+     "craft": 4,
+     "consistency": 0,
+     "verdict": "touch_up",
+     "note": "Clean white fur pouch with a vivid blue core and two attached cords with a finger loop, though the cords are stiff and the core reads a bit like an eye or gem."
+    },
+    {
+     "label": "B",
+     "subject_read": 3,
+     "craft": 3,
+     "consistency": 0,
+     "verdict": "touch_up",
+     "note": "The fur opening over the blue core is readable, but the right cord ends in an abruptly cut stump, the left cord barely joins the pouch, and the outline is broken."
+    }
+   ],
+   "best": "A",
+   "any_shippable": true
+  }
+ },
  "candidates": [
   {
    "id": "c1",
-   "status": "error",
-   "reason": "pixel-draw c1-gen1: the Claude subscription did not answer (success, HTTP 429): You've hit your 5-hour limit · resets 10:50pm (Asia/Seoul)",
-   "effort": null,
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
    "generations": [
     "c1-gen1"
    ],
    "redraws": [],
    "repairs": [],
-   "G1": null,
-   "gates": null,
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [],
+    "G2": {
+     "ok": true,
+     "colors_used": 14,
+     "limit": 16,
+     "palette": "free:16",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 461,
+       "opaque_fraction": 0.4502,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 54.98,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      3,
+      3
+     ],
+     "safe_area": [
+      26,
+      26
+     ],
+     "physical_cap": [
+      32,
+      29
+     ],
+     "safe_box": [
+      3,
+      3,
+      28,
+      28
+     ],
+     "floor_row": 28,
+     "over_cap": [],
+     "past_safe_area": [],
+     "off_floor": {},
+     "frames": {
+      "sprite": {
+       "bbox": [
+        3,
+        3,
+        27,
+        28
+       ],
+       "size": [
+        25,
+        26
+       ],
+       "body_box": [
+        4,
+        3,
+        27,
+        28
+       ]
+      }
+     }
+    }
+   },
    "warnings": [],
    "info": [],
-   "files": {}
+   "files": {
+    "grid": "candidates/c1/grid.txt",
+    "palette": "candidates/c1/palette.json",
+    "preview": "candidates/c1/preview-x8.png",
+    "frames": {
+     "sprite": "candidates/c1/frame-sprite.png"
+    }
+   }
   },
   {
    "id": "c2",
-   "status": "error",
-   "reason": "pixel-draw c2-gen1: the Claude subscription did not answer (success, HTTP 429): You've hit your 5-hour limit · resets 10:50pm (Asia/Seoul)",
-   "effort": null,
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
    "generations": [
     "c2-gen1"
    ],
    "redraws": [],
    "repairs": [],
-   "G1": null,
-   "gates": null,
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [
+     "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): sprite:28x26"
+    ],
+    "G2": {
+     "ok": true,
+     "colors_used": 14,
+     "limit": 16,
+     "palette": "free:16",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 491,
+       "opaque_fraction": 0.4795,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 52.05,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      3,
+      3
+     ],
+     "safe_area": [
+      26,
+      26
+     ],
+     "physical_cap": [
+      32,
+      29
+     ],
+     "safe_box": [
+      3,
+      3,
+      28,
+      28
+     ],
+     "floor_row": 28,
+     "over_cap": [],
+     "past_safe_area": [
+      "sprite"
+     ],
+     "off_floor": {},
+     "frames": {
+      "sprite": {
+       "bbox": [
+        2,
+        3,
+        29,
+        28
+       ],
+       "size": [
+        28,
+        26
+       ],
+       "body_box": [
+        3,
+        4,
+        28,
+        28
+       ]
+      }
+     }
+    }
+   },
    "warnings": [],
-   "info": [],
-   "files": {}
+   "info": [
+    "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): sprite:28x26"
+   ],
+   "files": {
+    "grid": "candidates/c2/grid.txt",
+    "palette": "candidates/c2/palette.json",
+    "preview": "candidates/c2/preview-x8.png",
+    "frames": {
+     "sprite": "candidates/c2/frame-sprite.png"
+    }
+   }
   }
  ],
  "warnings": [],
- "info": [],
+ "info": [
+  "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): sprite:28x26"
+ ],
  "calls": [
   {
    "id": "c1-gen1",
    "purpose": "generate",
    "candidate": "c1",
-   "outcome": "error",
+   "outcome": "reply",
    "mode": "subscription",
    "auth_source": "claude-login",
    "model": "claude-opus-5-5",
    "effort": "high",
    "max_tokens": 32000,
    "request_id": null,
-   "message_id": null,
+   "message_id": "msg_011ChuseSBgYBq8RZvvfuoai",
    "batch_id": null,
-   "stop_reason": null,
+   "stop_reason": "end_turn",
    "stop_details": null,
-   "usage": null,
-   "thinking_tokens": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1833,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 6946,
+    "output_tokens_details": {
+     "thinking_tokens": 6055
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1833,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 6946,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 1833,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1833
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 6055,
    "cost_usd": 0.0,
-   "seconds": null,
-   "finished_at": "2026-12-11T09:11:52+00:00",
-   "error": "pixel-draw c1-gen1: the Claude subscription did not answer (success, HTTP 429): You've hit your 5-hour limit · resets 10:50pm (Asia/Seoul)",
-   "billed": false
+   "seconds": 68.391,
+   "finished_at": "2026-12-11T11:40:34+00:00"
   },
   {
    "id": "c2-gen1",
    "purpose": "generate",
    "candidate": "c2",
-   "outcome": "error",
+   "outcome": "reply",
    "mode": "subscription",
    "auth_source": "claude-login",
    "model": "claude-opus-5-5",
    "effort": "high",
    "max_tokens": 32000,
    "request_id": null,
-   "message_id": null,
+   "message_id": "msg_011ChuseSDB57Vc54e2SZMaz",
    "batch_id": null,
-   "stop_reason": null,
+   "stop_reason": "end_turn",
    "stop_details": null,
-   "usage": null,
-   "thinking_tokens": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1832,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 8063,
+    "output_tokens_details": {
+     "thinking_tokens": 7141
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1832,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 8063,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 1832,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1832
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 7141,
    "cost_usd": 0.0,
-   "seconds": null,
-   "finished_at": "2026-12-11T09:11:52+00:00",
-   "error": "pixel-draw c2-gen1: the Claude subscription did not answer (success, HTTP 429): You've hit your 5-hour limit · resets 10:50pm (Asia/Seoul)",
-   "billed": false
+   "seconds": 73.906,
+   "finished_at": "2026-12-11T11:40:40+00:00"
+  },
+  {
+   "id": "pick",
+   "purpose": "pick",
+   "candidate": null,
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "low",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChusjtaKi2K6LCsqyYKax",
+   "batch_id": null,
+   "stop_reason": "tool_use",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1959,
+    "cache_read_input_tokens": 724,
+    "output_tokens": 291,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1959,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 291,
+      "cache_read_input_tokens": 724,
+      "cache_creation_input_tokens": 1959,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1959
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 0,
+   "cost_usd": 0.0,
+   "seconds": 4.75,
+   "finished_at": "2026-12-11T11:40:45+00:00",
+   "image": "pick-sheet.png"
   }
  ],
  "batches": [],
  "usage": {
-  "input_tokens": 0,
-  "output_tokens": 0,
-  "thinking_tokens": 0,
-  "cache_creation_input_tokens": 0,
-  "cache_read_input_tokens": 0
+  "input_tokens": 6,
+  "output_tokens": 15300,
+  "thinking_tokens": 13196,
+  "cache_creation_input_tokens": 5624,
+  "cache_read_input_tokens": 724
  },
  "cost_usd": 0.0,
- "seconds": 1.594
+ "seconds": 78.688
 }

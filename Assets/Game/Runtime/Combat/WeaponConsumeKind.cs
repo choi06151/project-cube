@@ -14,5 +14,8 @@ namespace CUBE.Combat
 
         /// <summary>무마모·회수: 던진 물체가 돌아와야 다시 던진다(감긴 줄돌).</summary>
         Returnable = 3,
+
+        /// <summary>발사 마모: 활·총처럼 손에 남고, 빗나가도 한 발마다 1 닳는다.</summary>
+        ShotWear = 4,
     }
 }

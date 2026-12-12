@@ -32,7 +32,7 @@ namespace CUBE.Tests
         public void WeaponsAndItems_ProvideNonEmptyDescriptionsForHud()
         {
             Assert.IsNotEmpty(WeaponCatalog.DescriptionOf(WeaponCatalog.ById("W001")));
-            Assert.IsNotEmpty(WeaponCatalog.DescriptionOf(WeaponCatalog.ById("W027")));
+            Assert.IsNotEmpty(WeaponCatalog.DescriptionOf(WeaponCatalog.ById("W054")));
             Assert.IsNotEmpty(ThreeBiomeCatalogData.DescriptionOf("001"));
             Assert.IsNotEmpty(ThreeBiomeCatalogData.DescriptionOf("G001"));
             Assert.IsNotEmpty(ThreeBiomeCatalogData.DescriptionOf("180"));

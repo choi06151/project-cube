@@ -41,16 +41,16 @@ namespace CUBE.Integrated
         }
 
         // 때리기 전과 후의 실제 값을 비교해 적는다(무기 설명을 옮겨 적지 않는다).
-        private void LogHit(string attack, BiomeEnemyField.SpawnEntry entry, EnemySnapshot before)
+        private void LogHit(string attack, BiomeEnemyField.SpawnEntry entry, EnemySnapshot before, int healthAfter)
         {
-            if (Logged == null)
+            if (Logged == null || entry.Actor == null)
             {
                 return;
             }
 
             EnemyBrain brain = entry.Actor.Brain;
-            string text = $"{attack} → {entry.Label} · 피해 {before.Health - brain.Health.Current} · 체력 {before.Health} → {brain.Health.Current}";
-            if (brain.Health.IsDead)
+            string text = $"{attack} → {entry.Label} · 피해 {before.Health - healthAfter} · 체력 {before.Health} → {healthAfter}";
+            if (healthAfter <= 0)
             {
                 Log(CombatEventKind.Hit, text + " · 처치");
                 return;
@@ -110,7 +110,7 @@ namespace CUBE.Integrated
             LogAttackPower();
 
             // 무기 자체 관통을 다 쓴 다음의 관통이 아이템 몫이다.
-            if (projectile.Alive && Effects.ExtraThrowPierces() > 0 && projectile.PiercesUsed > InnatePierces(projectile.Weapon))
+            if (projectile.Alive && Effects.ExtraThrowPierces() > 0 && projectile.PiercesUsed > WeaponArts.InnatePierces(projectile.Weapon))
             {
                 LogItem("G001", "투척 적중", $"{entry.Label}을(를) 뚫고 계속 날아감");
             }
@@ -121,6 +121,15 @@ namespace CUBE.Integrated
             if (Effects.CurrentStats.AttackPower > 0)
             {
                 LogItem("G098", "공격 적중", $"피해 +{Effects.CurrentStats.AttackPower}");
+            }
+        }
+
+        private void LogBounce(PlayerProjectile projectile)
+        {
+            // 무기 자체 도탄을 다 쓴 다음의 도탄이 아이템 몫이다.
+            if (Effects.ExtraThrowBounces() > 0 && projectile.BouncesUsed > projectile.Weapon.InnateBounces)
+            {
+                LogItem("001", "투척물이 벽에 부딪힘", "한 번 더 튕겨 날아감");
             }
         }
 
@@ -142,19 +151,11 @@ namespace CUBE.Integrated
             }
         }
 
-        private void LogSplash(Weapon weapon, int count)
-        {
-            if (Logged != null && count > 0)
-            {
-                Log(CombatEventKind.Hit, $"{weapon.DisplayName} 물 튐 → 적 {count}마리 젖음 {weapon.EffectStrength:0.0}초");
-            }
-        }
-
         private void LogDeflect(Weapon weapon)
         {
             if (Logged != null)
             {
-                Log(CombatEventKind.Hit, $"{weapon.DisplayName} → 적 탄을 쳐냄");
+                Log(CombatEventKind.Hit, $"{weapon.DisplayName} → 적 탄을 {(WeaponArts.Reflects(weapon) ? "되돌림" : "쳐냄")}");
             }
         }
 
@@ -190,7 +191,7 @@ namespace CUBE.Integrated
                 return;
             }
 
-            string durability = Weapon.Current.ConsumeKind == WeaponConsumeKind.HitWear
+            string durability = Weapon.Current.MaxDurability > 0
                 ? $" (내구도 {Weapon.Durability}/{Weapon.Current.MaxDurability})"
                 : string.Empty;
             string swap = dropped != null ? $" · {dropped.DisplayName} 내려놓음" : string.Empty;

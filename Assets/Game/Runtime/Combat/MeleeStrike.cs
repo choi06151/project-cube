@@ -16,7 +16,14 @@ namespace CUBE.Combat
                 return false;
             }
 
-            if (_struck || frame < strikeFrame)
+            if (frame < strikeFrame)
+            {
+                // 다음 휘두름이 쉬는 프레임 없이 이어지면 준비 프레임으로 돌아온 것으로 알아챈다.
+                _struck = false;
+                return false;
+            }
+
+            if (_struck)
             {
                 return false;
             }

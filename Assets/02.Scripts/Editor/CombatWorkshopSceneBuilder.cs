@@ -17,6 +17,7 @@ namespace CUBE.EditorTools
     {
         private const string ScenePath = "Assets/01.Scenes/CombatWorkshop.unity";
         private const string FloorMaterialPath = "Assets/01.Scenes/CombatWorkshopFloor.mat";
+        private const string BlockMaterialPath = "Assets/01.Scenes/CombatWorkshopBlocks.mat";
 
         // PROVISIONAL(확정 아님): 전투 공간 한 변(월드 단위). 적이 움직이는 범위(반경 9)와 대시 거리(7)를 담는다.
         private const float ArenaSize = 40f;
@@ -39,6 +40,28 @@ namespace CUBE.EditorTools
             }
 
             FramePoints();
+        }
+
+        /// <summary>작업장 씬에 벽·기둥·턱 기본 배치를 더한다. 이미 있으면 디렉터가 고친 배치를 지우지 않도록 선택만 한다.</summary>
+        [MenuItem("CUBE/Add Workshop Walls")]
+        public static void AddBlocks()
+        {
+            CombatWorkshop workshop = Object.FindFirstObjectByType<CombatWorkshop>();
+            if (workshop == null)
+            {
+                Debug.LogWarning("[CombatWorkshop] 먼저 CUBE/Open Combat Workshop 으로 작업장 씬을 연다.");
+                return;
+            }
+
+            if (workshop.HasBlockRoot)
+            {
+                Debug.Log("[CombatWorkshop] 벽·기둥·턱이 이미 있다.");
+                return;
+            }
+
+            CreateBlocks(workshop);
+            EditorUtility.SetDirty(workshop);
+            EditorSceneManager.MarkSceneDirty(workshop.gameObject.scene);
         }
 
         // 2D 모드의 Scene 뷰에서는 지점이 한 줄로 겹쳐 보이므로 비스듬히 내려다보게 맞춘다.
@@ -76,6 +99,7 @@ namespace CUBE.EditorTools
                 Marker(points, "EnemySpawn_B", WorkshopMarkerKind.EnemySpawn, new Vector3(7f, 0f, -3f)),
                 Marker(points, "EnemySpawn_C", WorkshopMarkerKind.EnemySpawn, new Vector3(-3f, 0f, 7f)),
             };
+            CreateBlocks(workshop);
             workshop.Configure(floor, start, drop, spawns, new List<WorkshopEnemyGroup> { new("bison", 1, 0) });
 
             // 통합 전투 장면과 같은 그림(IntegratedCombatSceneBuilder 와 같은 경로).
@@ -86,7 +110,6 @@ namespace CUBE.EditorTools
                 SlimeCombatSceneBuilder.PixelTexture("Assets/03.Art/Slime/arrow_shaft.png"),
                 SlimeCombatSceneBuilder.PixelTexture("Assets/03.Art/Flower/seed.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>("Assets/03.Art/Weapons/weapon_branch.png"),
-                SlimeCombatSceneBuilder.PixelTexture("Assets/03.Art/Weapons/weapon_branch_swing.png"),
                 SlimeCombatSceneBuilder.PixelTexture("Assets/03.Art/Weapons/swing_arc.png"));
 
             RenderSettings.ambientMode = AmbientMode.Flat;
@@ -133,6 +156,59 @@ namespace CUBE.EditorTools
             Renderer renderer = floor.GetComponent<Renderer>();
             renderer.sharedMaterial = material;
             return renderer;
+        }
+
+        // PROVISIONAL(확정 아님): 시작점·스폰 지점을 비운 시험 배치. 높이가 다른 상자를 겹쳐 반듯한 도형으로 보이지 않게 한다.
+        private static void CreateBlocks(CombatWorkshop workshop)
+        {
+            var root = new GameObject("Blocks (벽·기둥·턱, Scene 뷰에서 옮기기)").transform;
+            root.SetParent(workshop.transform, false);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(BlockMaterialPath);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(0.5f, 0.42f, 0.32f) };
+                AssetDatabase.CreateAsset(material, BlockMaterialPath);
+            }
+
+            // ㄱ자 벽: 적을 몰아넣고 구석에서 튕긴다.
+            Box(root, material, "CornerWall", 2f, 10f, 8.5f, 9.5f, 2f);
+            Box(root, material, "CornerWall", 9f, 10f, 1.5f, 9.5f, 2f);
+            Box(root, material, "CornerWall", 7.5f, 10f, 8f, 10.5f, 2.5f);
+            Box(root, material, "CornerWall", 3f, 5f, 9f, 10f, 2.5f);
+            Box(root, material, "CornerWall", 9.5f, 10.5f, 3f, 5f, 2.5f);
+            Box(root, material, "CornerWall", 1.5f, 2.5f, 8.5f, 9.5f, 1f);
+            Box(root, material, "CornerWall", 8.5f, 9.5f, 1f, 2f, 1f);
+
+            // 기둥: 엄폐와 도탄.
+            Box(root, material, "Pillar_A", -4.5f, -3f, 2.5f, 4f, 2f);
+            Box(root, material, "Pillar_A", -5f, -4f, 3f, 3.5f, 1f);
+            Box(root, material, "Pillar_B", 3.5f, 4.5f, -2.5f, -1f, 2f);
+            Box(root, material, "Pillar_B", 4f, 5f, -2f, -1.5f, 1.5f);
+            Box(root, material, "Pillar_C", -8.5f, -7f, 6f, 7f, 2.5f);
+
+            // 계단 턱: 0.5 씩은 걸어 오르고 1 은 뛰어오른다.
+            Box(root, material, "Ledge", -10f, -5f, -8.5f, -3f, 0.5f);
+            Box(root, material, "Ledge", -9f, -5f, -7f, -3f, 1f);
+            Box(root, material, "Ledge", -8f, -5f, -6f, -3f, 1.5f);
+            Box(root, material, "Ledge", -7f, -5.5f, -3f, -2.5f, 1f);
+            Box(root, material, "Ledge", -10.5f, -10f, -7f, -5f, 0.5f);
+
+            // 걸어서는 못 오르는 높은 단.
+            Box(root, material, "HighLedge", 1f, 4.5f, -10f, -7f, 1f);
+            Box(root, material, "HighLedge", 1.5f, 4f, -10.5f, -8f, 1.5f);
+            Box(root, material, "HighLedge", 4f, 5f, -9.5f, -8f, 0.5f);
+            workshop.ConfigureBlocks(root);
+        }
+
+        private static void Box(Transform parent, Material material, string name, float minX, float maxX, float minZ, float maxZ, float top)
+        {
+            GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            box.name = name;
+            Object.DestroyImmediate(box.GetComponent<Collider>());
+            box.transform.SetParent(parent, false);
+            box.transform.localScale = new Vector3(maxX - minX, top, maxZ - minZ);
+            box.transform.localPosition = new Vector3((minX + maxX) / 2f, top / 2f, (minZ + maxZ) / 2f);
+            box.GetComponent<Renderer>().sharedMaterial = material;
         }
 
         private static Transform Marker(Transform parent, string name, WorkshopMarkerKind kind, Vector3 position)

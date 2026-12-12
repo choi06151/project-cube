@@ -1,0 +1,2 @@
+W002 walls=True damage=0; W002 walls=False damage=1; W003 walls=True damage=0; W003 walls=False damage=1; W005 walls=True damage=0; W005 walls=False damage=1; W010 walls=True damage=0; W010 walls=False damage=1; W024 walls=True damage=0; W024 walls=False damage=1; 
+bison and player on opposite sides of wall: shots=0 playerHits=0 enemyInsideBlock=0/2171 enemyHp=8/8

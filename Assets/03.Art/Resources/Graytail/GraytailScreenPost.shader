@@ -78,14 +78,30 @@ Shader "CUBE/Comparison/GraytailScreenPost"
                 return SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, saturate(uv)).rgb;
             }
 
+            // 필름 같은 대비와 색 분리(감마 공간), 비네트.
+            float3 Grade(float3 col, float2 uv)
+            {
+                float3 g = pow(max(col * _Exposure, 0.0), 1.0 / 2.2);
+                g = (g - 0.5) * _Contrast + 0.5;
+                float lum = dot(g, float3(0.299, 0.587, 0.114));
+                g = lerp(lum.xxx, g, _Saturation);
+                g *= lerp(_ShadowTone.rgb, _HighlightTone.rgb, smoothstep(0.18, 0.78, lum));
+                col = pow(saturate(g), 2.2);
+
+                float2 q = (uv - 0.5) * float2(1.0, 0.9);
+                float vig = smoothstep(0.30, 0.78, length(q));
+                return col * (1.0 - vig * _Vignette);
+            }
+
             half4 frag(Varyings input) : SV_Target
             {
                 float2 uv = input.uv;
-                // 플레이어 픽셀(알파 0 표식)은 보정 없이 그대로 통과시켜 원본 도트 선명도를 지킨다.
+                // 플레이어 픽셀(알파 0 표식)은 흐림·블룸만 건너뛰어 도트 선명도를 지킨다.
+                // 색 보정까지 건너뛰면 무기·지형과 대비가 달라 플레이어만 뿌옇게 뜬다.
                 half4 raw = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, saturate(uv));
                 if (raw.a < 0.5)
                 {
-                    return half4(raw.rgb, 1.0);
+                    return half4(Grade(raw.rgb, uv), 1.0);
                 }
 
                 float3 center = Src(uv);
@@ -121,19 +137,7 @@ Shader "CUBE/Comparison/GraytailScreenPost"
                 wide /= bloomTaps;
                 col += max(wide - 0.62, 0.0) * _Bloom * float3(1.0, 0.92, 0.80);
 
-                // 필름 같은 대비와 색 분리(감마 공간).
-                float3 g = pow(max(col * _Exposure, 0.0), 1.0 / 2.2);
-                g = (g - 0.5) * _Contrast + 0.5;
-                float lum = dot(g, float3(0.299, 0.587, 0.114));
-                g = lerp(lum.xxx, g, _Saturation);
-                g *= lerp(_ShadowTone.rgb, _HighlightTone.rgb, smoothstep(0.18, 0.78, lum));
-                col = pow(saturate(g), 2.2);
-
-                // 비네트.
-                float2 q = (uv - 0.5) * float2(1.0, 0.9);
-                float vig = smoothstep(0.30, 0.78, length(q));
-                col *= 1.0 - vig * _Vignette;
-                return half4(col, 1.0);
+                return half4(Grade(col, uv), 1.0);
             }
             ENDHLSL
         }

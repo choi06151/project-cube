@@ -31,9 +31,13 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `TerrainField.Ponds` | 초원·숲 면에 가끔 생기는 작은 얕은 연못(깊이 1~2, 얕은 물 규칙 그대로). 면 격자 칸마다 하나 이하로, 평평하고 수레길·면 경계에서 먼 곳에만 판다. 물높이는 둑의 가장 낮은 땅과 같아 넘치지 않는다 |
 | `MeadowPlaces`, `MeadowBlend`, `MeadowPlace`, `MeadowCover`, `DetailScatter.Meadow` | 초원을 빈터·나무 그늘·턱 아래로 나누는 비중과 장소별 작은 식생. 나무 거리와 **보이는 지면 높이**(`DetailSurface.GroundElevationAt`)만 읽는다. 열 높이(`HeightAt`)는 화면의 턱 위치와 몇 칸 어긋나므로 쓰지 않는다 |
 | `Player/*` | 플레이어 동작 상태 계산 |
-| `Combat/Weapon*`, `PlayerProjectile`, `EnemyStatus`, `PlayerStats`, `ItemEffectEngine`, `MinibossBrain`, `CoreBossEncounter`, `BossHazardShape` | 주무기 도감 27종, 투척·도탄·관통·회수, 적 상태이상, 스탯 4종·누적 아이템 효과 10종, 9군계 중간보스, 최종 코어 보스 9군계 판 합성('여섯잎 심장') |
+| `Combat/Weapon*`, `PlayerProjectile`, `EnemyStatus`, `PlayerStats`, `ItemEffectEngine`, `MinibossBrain`, `CoreBossEncounter`, `BossHazardShape` | 주무기 도감 54종, 투척·도탄·관통·회수, 적 상태이상, 스탯 4종·누적 아이템 효과 10종, 9군계 중간보스, 최종 코어 보스 9군계 판 합성('여섯잎 심장') |
+| `WeaponArts`(`.Melee`, `.Shots`), `WeaponZone`, `WeaponZoneKind`, `WeaponTarget`, `IWeaponField` | **주무기 고유 공격의 규칙 전부**: 휘두름·투척물·남는 구역(꽂은 깃발·미끼·실·표식). 엔진 없이 돌고 `WeaponArtsTests` 가 검사한다. 적·땅 높이·피해는 `IWeaponField` 로만 주고받는다 |
+| `FieldArts` | `WeaponArts` 와 `ItemArts` 의 공통 바탕: 남는 구역, 예약된 타격, 미끼, 범위 찾기, 벽까지 밀기 |
+| `ItemArts`(`.Melee`, `.Shots`, `.Body`), `IItemField`, `TargetState` | **누적 아이템의 전투 반응**: 휘두름·적중·헛침·투척·처치·피격·회복·착지에 반응해 땅이나 적에게 하는 일. 새 아이템은 여기에 효과를, `ItemArtsTests` 에 상황 하나를, `ItemEffectCatalog`·`ThreeBiomeCatalogData` 에 조건과 설명을 적는다. 전투 본체와는 `CombatSession.Items.cs` 가 잇는다. 늘 켜져 있는 값(관통 수·이동 속도·보호막 겹)은 `ItemEffectEngine` 에 둔다 |
 | `Loot/ThreeBiomeCatalogData`, `WeaponSpawnPlanner`, `ChestPlanner` | 9군계 180종 + 공용 100종(280종) 카탈로그, 군계별 상자·주무기 배치 계획 |
-| `Loot/ItemGrade`, `ItemGradeCatalog`(`ItemGradeData`), `WeaponGradeStatus`, `GradeOutlineMask` | 아이템·주무기 ID별 5등급(도감 표에서 옮김, 주무기는 개편안과 같은 무기로 확인된 3종만), 등급선 1도트가 들어갈 칸 계산(바깥과 이어진 투명 칸만, 사방 1칸 여백) |
+| `Loot/ItemGrade`, `ItemGradeCatalog`(`ItemGradeData`), `WeaponGradeStatus`, `GradeOutlineMask` | 아이템·주무기 ID별 5등급(도감 표에서 옮김, 주무기는 번호 순서로 54종 모두), 등급선 1도트가 들어갈 칸 계산(바깥과 이어진 투명 칸만, 사방 1칸 여백) |
+| `Loot/WeaponSpawnWeights` | 주무기 등급별 출현 가중치(PROVISIONAL) |
 
 ## CUBE.WorldSelect (화면)
 `WorldSelectView`(MonoBehaviour)는 진행자이고 일은 아래 조각이 나눠 맡는다. 서로 직접 부르지 않고 `WorldSelectView` 를 통해 연결한다.
@@ -66,13 +70,14 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `SpriteSheetAppearance`, `ScreenFacing`, `GroundSorting` | 2D 도트 외형 공용(4방향 + 예고 바닥 화살표), 화면 방향 계산, 스프라이트 앞뒤 정렬. 슬라임만 `SwitchableAppearance` 로 3D 복셀 외형(`SlimeAppearance`)과 V 키 비교 |
 | `ProjectileView` | 날아가는 발사체 표시 |
 | `GradePalette`, `GradeOutlineSprites` | 등급 → 색(한 곳), 등급선을 입힌 표시 스프라이트 캐시(원본 프레임·등급·색마다 한 번 생성, 캐시가 소유). `WeaponPickup.Place`·`ChestActor.BeginOpen` 이 쓴다 |
-| `Weapon`, `WeaponSlot` (Runtime) · `PlayerWeaponView`, `WeaponPickup` | 주무기 수치와 줍기 규칙 · 손에 쥔 모습과 바닥의 무기 |
+| `Weapon`, `WeaponSlot` (Runtime) · `PlayerWeaponView`, `WeaponPickup` | 주무기 수치와 줍기 규칙 · 손에 쥔 모습과 바닥의 무기(화면을 보고 서며, 놓는 쪽이 오브젝트 위쪽을 땅 법선에 맞춘다. `SpriteFootprint` 로 발밑을 잰다) |
+| `WeaponHoldCatalog`(`WeaponHold`, `WeaponHoldStyle`), `RotatedWeaponSprites`, `WeaponZoneView`, `PlayerProjectileView`, `PixelShapes` | 무기마다 쥐는 자리·자세, 15° 단위로 돌려 구운 원화, 고유 공격 구역과 날아가는 무기의 화면 표시(판정 없음), 코드로 만든 도트 도형 |
 | `CombatArena` | 시험 장면 진행자(플레이어 타격 → 발사체 → 적 진행·타격, 발사체 목록 관리). asmdef 없음(Assembly-CSharp, `PlayerController` 재사용) |
 
 ### 공용 전투 본체와 전투 작업장 (2026-12-11)
 | 위치 | 하는 일 |
 |---|---|
-| `Integrated/CombatSession`(`.Hud`, `.Log`) | **탐험과 작업장이 같이 쓰는 전투 본체**: 무기·투척·누적 아이템 효과·적 진행과 타격·피격·줍기·상자·전투 HUD·이벤트(`Logged`). 무기·아이템·적 동작을 고칠 때는 여기를 고친다 |
+| `Integrated/CombatSession`(`.Arts`, `.Hud`, `.Log`) | **탐험과 작업장이 같이 쓰는 전투 본체**: 무기·투척·누적 아이템 효과·적 진행과 타격·피격·줍기·상자·전투 HUD·이벤트(`Logged`). 무기·아이템·적 동작을 고칠 때는 여기를 고친다 |
 | `Integrated/ICombatSurroundings` | 장소가 더하는 대상(중간보스·코어 심장)과 엄폐물. 탐험의 `IntegratedCombatController` 만 구현한다 |
 | `Workshop/CombatWorkshop` | 평지 작업장 진행자. 시작 조건·소환·재시작만 다루고 전투 규칙은 갖지 않는다 |
 | `Workshop/WorkshopPanel`, `WorkshopMarker`, `CatalogIdAttribute` | 접이식 패널(IMGUI) · Scene 뷰 지점 · Inspector 카탈로그 선택 |
@@ -81,6 +86,9 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `WorldSelect/IDetailCameraTarget` | 확대 화면 카메라가 따라가는 대상(탐험 지형·작업장 평지가 같은 카메라를 쓴다) |
 
 작업장 씬은 `Assets/01.Scenes/CombatWorkshop.unity`, 메뉴 `CUBE/Open Combat Workshop`.
+
+작업장의 벽·기둥·턱: 씬 `Blocks` 아래 상자 → `Combat/ArenaBlocks`(순수 로직, 0.5 칸 높이 지도·미끄러짐·탄 차단) → `03.Art/Runtime/ArenaBlockMesh`(탐험 지형 셰이더용 메시).
+적이 걷다가 벽에 멈추는 것은 `ICombatSurroundings.StopAtWalls` 로 묻는다(탐험은 아직 막지 않는다). 근접·몸 공격이 벽에 막히는지는 `FieldArts.IsWalledOff` 하나로 정하며 탐험과 작업장이 같다.
 
 새 일반 적 = 이동·공격 구현(필요할 때만) + `EnemyActor` 하위 클래스 + 도트 시트(같은 열 구성이면 `SpriteSheetAppearance` 그대로). 새로운 종류의 행동(후퇴·발사체처럼)이 필요할 때만 `EnemyBrain` 을 테스트 먼저 넓히고, 안 쓰는 적은 영향이 없게 한다(`RetreatDistance` 0).
 

@@ -24,6 +24,7 @@ namespace CUBE.Combat
         private CombatVector _sweepFrom;
         private CombatVector _sweepTo;
         private bool _hasSweep;
+        private bool _attackFinished;
         private float _retreatTime;
         private Projectile _pendingShot;
 
@@ -71,6 +72,12 @@ namespace CUBE.Combat
         public float PhaseTime { get; private set; }
 
         public float Height { get; private set; }
+
+        /// <summary>방금 몸 공격을 끝까지 했지만 아무도 맞히지 못하고 숨을 고르는 중인가. 탄을 쏘는 적은 해당하지 않는다.</summary>
+        public bool JustWhiffed => Phase == EnemyPhase.Recover && _attackFinished && _hitTargets.Count == 0 && !(_attack is IProjectileAttack);
+
+        /// <summary>마지막 <see cref="Tick"/> 에 몸 공격이 지나갔는가. 공격의 마지막 순간은 <see cref="Phase"/> 가 이미 회복이라 단계로는 알 수 없다.</summary>
+        public bool IsStriking => _hasSweep;
 
         /// <summary>피격 표시가 남은 시간(초).</summary>
         public float HitFlashRemaining { get; private set; }
@@ -164,6 +171,7 @@ namespace CUBE.Combat
                         }
 
                         Height = 0f;
+                        _attackFinished = true;
                         Enter(EnemyPhase.Recover);
                         break;
 
@@ -201,6 +209,17 @@ namespace CUBE.Combat
 
             Position += offset;
             _attackOrigin += offset;
+        }
+
+        /// <summary>벽에 막혀 <paramref name="position"/> 에서 멈췄다. 배회 중이면 벽 너머의 목적지를 버리고 잠시 뒤 새로 고른다.</summary>
+        public void StopAtWall(CombatVector position)
+        {
+            Position = position;
+            if (Phase == EnemyPhase.Wander && _hasWanderGoal)
+            {
+                _hasWanderGoal = false;
+                _wanderPause = Stats.WanderPauseSeconds;
+            }
         }
 
         /// <summary>이번 공격에서 발사한 것이 있으면 한 번만 넘겨준다.</summary>
@@ -361,6 +380,7 @@ namespace CUBE.Combat
             Facing = AttackDirection;
             _movement.Reset();
             _hasWanderGoal = false;
+            _attackFinished = false;
             Height = 0f;
             Enter(EnemyPhase.Telegraph);
         }

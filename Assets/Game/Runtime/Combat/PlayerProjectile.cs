@@ -11,6 +11,7 @@ namespace CUBE.Combat
     {
         private const float DefaultRadius = 0.25f;
         private readonly HashSet<int> _hitTargets = new();
+        private float _hoverRemaining;
 
         public PlayerProjectile(
             Weapon weapon,
@@ -26,6 +27,7 @@ namespace CUBE.Combat
         {
             Weapon = weapon ?? throw new ArgumentNullException(nameof(weapon));
             Position = origin;
+            Origin = origin;
             Direction = direction.Normalized;
             if (Direction.Length < 0.0001f)
             {
@@ -41,9 +43,16 @@ namespace CUBE.Combat
             IsShard = isShard;
             Radius = isShard ? 0.16f : DefaultRadius;
             Alive = true;
+            if (weapon.EffectKind == WeaponEffectKind.HoverReturn && !isShard)
+            {
+                _hoverRemaining = weapon.EffectStrength;
+            }
         }
 
         public Weapon Weapon { get; }
+
+        /// <summary>던진 자리.</summary>
+        public CombatVector Origin { get; }
 
         public CombatVector Position { get; private set; }
 
@@ -57,14 +66,21 @@ namespace CUBE.Combat
 
         public float Traveled { get; private set; }
 
-        public float Radius { get; }
+        /// <summary>맞는 폭(m). 날아가며 벌어지는 그물은 도중에 커진다.</summary>
+        public float Radius { get; internal set; }
 
         public int RemainingBounces { get; private set; }
+
+        /// <summary>지금까지 벽에서 튕긴 횟수.</summary>
+        public int BouncesUsed { get; private set; }
 
         public int RemainingPierces { get; private set; }
 
         /// <summary>지금까지 대상을 뚫고 지나간 횟수.</summary>
         public int PiercesUsed { get; private set; }
+
+        /// <summary>지금까지 맞힌 대상 수(뚫은 것과 멈춘 것 모두).</summary>
+        public int HitCount { get; private set; }
 
         public int ThrowGeneration { get; }
 
@@ -113,6 +129,15 @@ namespace CUBE.Combat
             {
                 if (Weapon.ConsumeKind == WeaponConsumeKind.Returnable && !IsShard)
                 {
+                    if (_hoverRemaining > 0f)
+                    {
+                        // 일식환은 끝에서 제자리에 머문 뒤에야 돌아온다.
+                        Position -= Direction * Math.Min(move, Traveled - MaxRange);
+                        Traveled = MaxRange;
+                        _hoverRemaining -= deltaTime;
+                        return;
+                    }
+
                     Returning = true;
                     _hitTargets.Clear();
                 }
@@ -122,6 +147,36 @@ namespace CUBE.Combat
                 }
             }
         }
+
+        /// <summary>남은 사거리를 줄이거나(양수) 늘린다(음수). 비탈을 구르는 수레날이 쓴다.</summary>
+        public void Spend(float distance)
+        {
+            Traveled = Math.Max(0f, Traveled + distance);
+        }
+
+        /// <summary>벽에 닿았다. 회수형은 거기서 돌아서고, 도탄이 남았으면 튕기고, 아니면 멈춘다.</summary>
+        /// <param name="contact">벽 바로 앞 자리.</param>
+        /// <returns>튕겨서 계속 날아가면 true.</returns>
+        public bool HitWall(CombatVector contact, CombatVector surfaceNormal)
+        {
+            Position = contact;
+            if (Weapon.ConsumeKind == WeaponConsumeKind.Returnable && !IsShard)
+            {
+                Traveled = Math.Max(Traveled, MaxRange);
+                return false;
+            }
+
+            return TryBounce(surfaceNormal);
+        }
+
+        /// <summary>이 대상은 맞히지 않는다(파편이 방금 맞은 적에게서 튀어나올 때).</summary>
+        public void Ignore(int targetId)
+        {
+            _hitTargets.Add(targetId);
+        }
+
+        /// <summary>이번에 이미 맞힌(또는 무시하는) 대상인가.</summary>
+        public bool HasHit(int targetId) => _hitTargets.Contains(targetId);
 
         /// <summary>벽/지형에 부딪혔을 때 도탄 가능하면 방향을 반사하고 true.</summary>
         public bool TryBounce(CombatVector surfaceNormal)
@@ -141,6 +196,7 @@ namespace CUBE.Combat
             float dot = (Direction.X * n.X) + (Direction.Z * n.Z);
             Direction = new CombatVector(Direction.X - (2f * dot * n.X), Direction.Z - (2f * dot * n.Z)).Normalized;
             RemainingBounces--;
+            BouncesUsed++;
             return true;
         }
 
@@ -152,9 +208,11 @@ namespace CUBE.Combat
                 return false;
             }
 
+            HitCount++;
             if (Weapon.ConsumeKind == WeaponConsumeKind.Returnable && !IsShard)
             {
-                Returning = true;
+                // 일식환은 오가는 길 모두 뚫고 지나간다.
+                Returning |= Weapon.EffectKind != WeaponEffectKind.HoverReturn;
                 return true;
             }
 
@@ -167,6 +225,16 @@ namespace CUBE.Combat
 
             Alive = false;
             return true;
+        }
+
+        /// <summary>날아가던 방향을 튼다.</summary>
+        public void Turn(CombatVector direction)
+        {
+            CombatVector turned = direction.Normalized;
+            if (turned.Length > 0.0001f)
+            {
+                Direction = turned;
+            }
         }
 
         /// <summary>외부에서 즉시 소멸시킨다.</summary>

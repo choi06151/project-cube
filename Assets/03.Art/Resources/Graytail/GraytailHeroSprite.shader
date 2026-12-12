@@ -36,6 +36,9 @@ Shader "CUBE/Comparison/GraytailHeroSprite"
                 float4 _MainTex_ST;
             CBUFFER_END
 
+            // 맞은 순간 물들일 색(알파 = 정도). 전투 코드가 정한다(CombatSession.PresentPlayer).
+            float4 _CubeHeroFlash;
+
             struct Attributes
             {
                 float4 positionOS : POSITION;
@@ -55,7 +58,8 @@ Shader "CUBE/Comparison/GraytailHeroSprite"
                 Varyings output;
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.uv = TRANSFORM_TEX(input.uv, _MainTex);
-                output.color = input.color;
+                // SpriteRenderer.color(그늘·랜턴 조명, 피격 빨강)는 정점 색이 아니라 이 값으로 들어온다. 빼면 무기·손만 물들고 몸은 그대로다.
+                output.color = input.color * unity_SpriteColor;
                 return output;
             }
 
@@ -63,7 +67,7 @@ Shader "CUBE/Comparison/GraytailHeroSprite"
             {
                 half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
                 clip(c.a - 0.5);
-                return half4(c.rgb, 0.0);
+                return half4(lerp(c.rgb, _CubeHeroFlash.rgb, _CubeHeroFlash.a), 0.0);
             }
             ENDHLSL
         }

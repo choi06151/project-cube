@@ -12,11 +12,12 @@ namespace CUBE.Tests
         public void EveryItemThatChangesTheEngine_IsListed_AndNothingElseIs()
         {
             string baseline = Fingerprint(null);
+            var handled = new HashSet<string>(ItemArts.ItemIds);
             var changing = new List<string>();
             var listed = new List<string>();
             foreach (ItemDefinition item in ThreeBiomeCatalogData.Catalog.All)
             {
-                if (Fingerprint(item.Id) != baseline)
+                if (Fingerprint(item.Id) != baseline || handled.Contains(item.Id))
                 {
                     changing.Add(item.Id);
                 }
@@ -31,13 +32,28 @@ namespace CUBE.Tests
         }
 
         [Test]
-        public void ItemsWhoseValueIsNeverApplied_AreMarkedNotConnected()
+        public void ImplementedItems_HaveACondition_AndOthersStayNotImplemented()
         {
-            Assert.AreEqual(ItemEffectStatus.NotConnected, ItemEffectCatalog.Of("001").Status);
-            Assert.AreEqual(ItemEffectStatus.NotConnected, ItemEffectCatalog.Of("G019").Status);
+            Assert.AreEqual(ItemEffectStatus.Implemented, ItemEffectCatalog.Of("001").Status);
+            Assert.AreEqual(ItemEffectStatus.Implemented, ItemEffectCatalog.Of("G019").Status);
             Assert.AreEqual(ItemEffectStatus.Implemented, ItemEffectCatalog.Of("025").Status);
-            Assert.AreEqual(ItemEffectStatus.NotImplemented, ItemEffectCatalog.Of("013").Status);
+            Assert.AreEqual(ItemEffectStatus.Implemented, ItemEffectCatalog.Of("013").Status);
+            Assert.AreEqual(ItemEffectStatus.NotImplemented, ItemEffectCatalog.Of("008").Status);
             Assert.IsNotEmpty(ItemEffectCatalog.Of("025").Condition);
+        }
+
+        [Test]
+        public void EveryWorkingItem_HasItsOwnDescription()
+        {
+            string fallback = ThreeBiomeCatalogData.DescriptionOf("008");
+            string shared = fallback.Substring(fallback.IndexOf("누적 효과", System.StringComparison.Ordinal));
+            foreach (ItemDefinition item in ThreeBiomeCatalogData.Catalog.All)
+            {
+                if (ItemEffectCatalog.Of(item.Id).Status == ItemEffectStatus.Implemented)
+                {
+                    StringAssert.DoesNotContain(shared, ThreeBiomeCatalogData.DescriptionOf(item.Id), item.Id);
+                }
+            }
         }
 
         [Test]
@@ -79,18 +95,12 @@ namespace CUBE.Tests
         }
 
         [Test]
-        public void WeaponEffectSupport_NamesTheEffectsThatDoNothingYet()
+        public void WeaponEffectSupport_EveryCatalogWeaponWorks()
         {
             foreach (Weapon weapon in WeaponCatalog.All)
             {
-                bool missing = weapon.EffectKind == WeaponEffectKind.DelayedOuterArc
-                    || weapon.EffectKind == WeaponEffectKind.Decoy
-                    || weapon.EffectKind == WeaponEffectKind.Stealth
-                    || weapon.EffectKind == WeaponEffectKind.Light;
-                Assert.AreEqual(missing, WeaponEffectSupport.StatusOf(weapon.EffectKind) == ItemEffectStatus.NotImplemented, weapon.Id);
+                Assert.AreEqual(ItemEffectStatus.Implemented, WeaponEffectSupport.StatusOf(weapon.EffectKind), weapon.Id);
             }
-
-            Assert.AreEqual(ItemEffectStatus.NotConnected, WeaponEffectSupport.StatusOf(WeaponEffectKind.Ricochet));
         }
 
         // 아이템 하나만 든 엔진을 같은 상황(보행·바람·피격·적중·낙하)에 통과시켜 나온 값을 한 줄로 만든다.

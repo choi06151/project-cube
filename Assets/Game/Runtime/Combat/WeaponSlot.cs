@@ -16,7 +16,7 @@ namespace CUBE.Combat
         public int Durability { get; private set; }
 
         /// <summary>HUD 내구도 막대 비율(0~1). 막대를 숨겨야 하는 무기는 음수.</summary>
-        public float DurabilityFraction => Current.ConsumeKind == WeaponConsumeKind.HitWear && Current.MaxDurability > 0
+        public float DurabilityFraction => Wears(Current)
             ? (float)Durability / Current.MaxDurability
             : -1f;
 
@@ -51,7 +51,7 @@ namespace CUBE.Combat
             return true;
         }
 
-        /// <summary>투척 무기를 던진다. 일회 투척은 즉시 맨손이 되고, 회수형은 돌아올 때까지 잠긴다.</summary>
+        /// <summary>투척 무기를 던진다. 일회 투척과 마지막 발을 쏜 발사형은 즉시 맨손이 되고, 회수형은 돌아올 때까지 잠긴다.</summary>
         public bool TryConsumeThrow(out Weapon thrown, out int generation)
         {
             thrown = null;
@@ -62,7 +62,18 @@ namespace CUBE.Combat
             }
 
             thrown = Current;
-            if (Current.ConsumeKind == WeaponConsumeKind.SingleThrow)
+            if (Current.ConsumeKind == WeaponConsumeKind.HitWear)
+            {
+                // 거꾸로 뜨는 등대: 닻을 던지는 것은 공짜고 거둘 때 맞히면 닳는다(RegisterHit).
+                return true;
+            }
+
+            if (Current.ConsumeKind == WeaponConsumeKind.ShotWear && --Durability > 0)
+            {
+                return true;
+            }
+
+            if (Current.ConsumeKind == WeaponConsumeKind.SingleThrow || Current.ConsumeKind == WeaponConsumeKind.ShotWear)
             {
                 Current = Weapon.BareHands;
                 Durability = 0;
@@ -112,7 +123,7 @@ namespace CUBE.Combat
             }
 
             Current = weapon;
-            Durability = weapon.ConsumeKind == WeaponConsumeKind.HitWear
+            Durability = Wears(weapon)
                 ? (incomingDurability > 0 && incomingDurability <= weapon.MaxDurability ? incomingDurability : weapon.MaxDurability)
                 : 0;
             IsAwaitingReturn = false;
@@ -127,6 +138,12 @@ namespace CUBE.Combat
             Durability = 0;
             IsAwaitingReturn = false;
             ThrowGeneration++;
+        }
+
+        private static bool Wears(Weapon weapon)
+        {
+            return weapon.MaxDurability > 0
+                && (weapon.ConsumeKind == WeaponConsumeKind.HitWear || weapon.ConsumeKind == WeaponConsumeKind.ShotWear);
         }
     }
 }

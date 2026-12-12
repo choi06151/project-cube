@@ -70,7 +70,6 @@ namespace CUBE.EditorTools
                 SlimeCombatSceneBuilder.PixelTexture("Assets/03.Art/Slime/arrow_shaft.png"),
                 SlimeCombatSceneBuilder.PixelTexture("Assets/03.Art/Flower/seed.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>("Assets/03.Art/Weapons/weapon_branch.png"),
-                SlimeCombatSceneBuilder.PixelTexture("Assets/03.Art/Weapons/weapon_branch_swing.png"),
                 SlimeCombatSceneBuilder.PixelTexture("Assets/03.Art/Weapons/swing_arc.png"));
             view.SetDetailExtension(controller);
             EditorSceneManager.MarkSceneDirty(scene);

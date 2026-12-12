@@ -16,10 +16,18 @@ namespace CUBE.Workshop
     /// 전투 작업장 진행자. 월드 생성·큐브 회전 없이 평지에서 바로 싸운다.
     /// 공격·피격·아이템·적 규칙은 모두 탐험과 같은 <see cref="CombatSession"/> 이 하고, 여기서는 시작 조건과 소환·재시작만 다룬다.
     /// </summary>
-    public sealed class CombatWorkshop : MonoBehaviour
+    public sealed class CombatWorkshop : MonoBehaviour, ICombatSurroundings
     {
         // PROVISIONAL(확정 아님): 벽 여유, 여럿을 놓을 때의 간격, 기록 줄 수, 카메라 화면 반높이에 맞춘 시험값.
         private const float ArenaMargin = 0.6f;
+        private const float ArenaWallHeight = 10f;
+        private const float PlayerBodyRadius = 0.3f;
+        private const float PlayerFootRadius = 0.15f;
+        private const float PlacedBodyRadius = 0.6f;
+        private const float EnemyShotAltitude = 0.55f;
+        private const float PlayerViewHeight = 1.2f;
+        private const float HiddenSampleSpacing = 0.25f;
+        private const float HiddenSearchDistance = 6f;
         private const float FloorWeaponSpacing = 1.3f;
         private const float EnemySpacing = 1.8f;
         private const int EnemiesPerRing = 6;
@@ -27,6 +35,8 @@ namespace CUBE.Workshop
         private const float GradeSampleSpacing = 2.0f;
         private const float GradeSampleDistance = 2.5f;
         private const float GradeSampleLabelDrop = 1.0f;
+        private const float WetSecondsAfterRain = 3f;
+        private const float WetEnemySeconds = 10f;
 
         [Header("시작 조건 (씬을 저장하면 유지된다)")]
         [Tooltip("손에 들고 시작할 무기. 맨손(W000)이면 바닥에서 주워 시작한다.")]
@@ -52,6 +62,9 @@ namespace CUBE.Workshop
         [SerializeField] private Transform _itemDrop;
         [SerializeField] private List<Transform> _enemySpawns = new();
 
+        [Tooltip("벽·기둥·턱. 이 아래의 상자를 옮기고 늘리고 복제하면 Play 때 0.5 칸 블록으로 바뀐다. 윗면 높이만 쓰므로 떠 있는 상자는 바닥까지 채워진다.")]
+        [SerializeField] private Transform _blockRoot;
+
         [Header("연결 (보통 바꾸지 않는다)")]
         [SerializeField] private Renderer _floor;
         [SerializeField] private Texture2D _playerSheet;
@@ -60,7 +73,6 @@ namespace CUBE.Workshop
         [SerializeField] private Texture2D _arrowShaftTexture;
         [SerializeField] private Texture2D _seedTexture;
         [SerializeField] private Sprite _branchSprite;
-        [SerializeField] private Texture2D _branchSwingSheet;
         [SerializeField] private Texture2D _swingArcTexture;
 
         private readonly List<CombatEvent> _events = new();
@@ -76,9 +88,11 @@ namespace CUBE.Workshop
         private Camera _camera;
         private Texture2D _chestSheet;
         private Bounds _arena;
+        private ArenaBlocks _blocks;
         private ChestOpener _biomeOpener;
         private WorkshopSetup _setupOverride;
         private int _serial;
+        private float _wetRemaining;
 
         /// <summary>최근 전투 이벤트(오래된 것부터).</summary>
         public IReadOnlyList<CombatEvent> Events => _events;
@@ -91,6 +105,12 @@ namespace CUBE.Workshop
 
         /// <summary>바람 폭풍 조건(종이 풍차·바람개비 방패)을 켰는가.</summary>
         public bool WindStorm { get; private set; }
+
+        /// <summary>벽·기둥·턱이 서 있는가.</summary>
+        public bool BlocksOn { get; private set; }
+
+        /// <summary>비 조건을 켰는가. 켜면 플레이어가 젖고, 끄면 잠시 뒤 마른다.</summary>
+        public bool Rain { get; private set; }
 
         /// <summary>패널에서 정한 시작 조건을 쓰는 중인가(아니면 Inspector 값).</summary>
         public bool UsesPanelSetup => _setupOverride != null;
@@ -114,6 +134,15 @@ namespace CUBE.Workshop
             _enemies = enemies;
         }
 
+        /// <summary>에디터의 씬 생성기가 벽·기둥·턱 묶음을 연결한다.</summary>
+        public void ConfigureBlocks(Transform blockRoot)
+        {
+            _blockRoot = blockRoot;
+        }
+
+        /// <summary>벽·기둥·턱 묶음이 연결돼 있는가.</summary>
+        public bool HasBlockRoot => _blockRoot != null;
+
         /// <summary>에디터의 씬 생성기가 통합 장면과 같은 그림을 연결한다.</summary>
         public void ConfigureArt(
             Texture2D playerSheet,
@@ -122,7 +151,6 @@ namespace CUBE.Workshop
             Texture2D arrowShaft,
             Texture2D seed,
             Sprite branch,
-            Texture2D branchSwing,
             Texture2D swingArc)
         {
             _playerSheet = playerSheet;
@@ -131,7 +159,6 @@ namespace CUBE.Workshop
             _arrowShaftTexture = arrowShaft;
             _seedTexture = seed;
             _branchSprite = branch;
-            _branchSwingSheet = branchSwing;
             _swingArcTexture = swingArc;
         }
 
@@ -149,9 +176,9 @@ namespace CUBE.Workshop
                     ArrowShaft = _arrowShaftTexture,
                     Seed = _seedTexture,
                     Branch = _branchSprite,
-                    BranchSwing = _branchSwingSheet,
                     SwingArc = _swingArcTexture,
-                });
+                },
+                this);
             _session.Logged += Remember;
             _session.ResetRun();
             _session.CreatePlayer(StartPosition, _playerSheet);
@@ -161,6 +188,7 @@ namespace CUBE.Workshop
             _cameraRig.ApplyDetailLook();
             _look = new FlatArenaLook(transform, _floor);
             _look.Enable(_camera);
+            BuildBlocks();
             _panel = new WorkshopPanel(this);
             RestartBattle();
         }
@@ -189,8 +217,11 @@ namespace CUBE.Workshop
             }
 
             _session.TickTimers(deltaTime);
+            deltaTime = _session.AdvanceFeel(deltaTime);
+            _wetRemaining = Rain ? WetSecondsAfterRain : Mathf.Max(0f, _wetRemaining - deltaTime);
+            _session.SetWeather(_wetRemaining > 0f, Rain);
             _session.ApplyInput(input, aim, WindStorm, deltaTime);
-            _session.Player.TickFlatArena(input, deltaTime, _camera, ClampToArena, SlotScale.BlockSize);
+            _session.Player.TickFlatArena(input, deltaTime, _camera, MovePlayer, SlotScale.BlockSize, PlayerFloorAt);
             _session.ApplyFall(_session.Player.TakeFallDamage());
 
             bool dead = _session.PlayerHealth.IsDead;
@@ -204,15 +235,16 @@ namespace CUBE.Workshop
             _session.Chests.Tick(deltaTime, _camera, position, dead);
             _session.Enemies.Tick(deltaTime, position, rainExposed: false);
             _session.TickPlayerAttack(_camera, WindStorm);
-            _session.TickPlayerShots(deltaTime, WindStorm ? Vector3.right : Vector3.zero);
+            _session.TickPlayerShots(deltaTime, WindStorm ? Vector3.right : Vector3.zero, _camera);
             _session.TickEnemyShots(deltaTime, _camera);
             _session.TickEnemies(deltaTime, _camera);
-            _session.PresentPlayer(_camera, isWet: false);
+            _session.PresentPlayer(_camera);
 
             float orbit = playKeys == null ? 0f : (playKeys.qKey.isPressed ? 1f : 0f) - (playKeys.eKey.isPressed ? 1f : 0f);
-            _cameraRig.AdvanceDetail(deltaTime, orbit, _cameraTarget);
+            _cameraRig.AdvanceDetail(Time.deltaTime, orbit, _cameraTarget);
             _cameraRig.ShowDetail(1f, _cameraTarget);
-            _look.Tick(_camera, position);
+            _session.ShakeCamera(_camera);
+            _look.Tick(_camera, position, IsPlayerHidden());
         }
 
         private void LateUpdate()
@@ -245,6 +277,8 @@ namespace CUBE.Workshop
             _events.Clear();
             _serial = 0;
             WindStorm = false;
+            Rain = false;
+            _wetRemaining = 0f;
             ClearGradeSamples();
             _session.ResetRun();
             _session.Player.Reset(StartPosition);
@@ -346,7 +380,7 @@ namespace CUBE.Workshop
                 var grade = (ItemGrade)i;
                 var sample = new GameObject($"GradeSample_{weapon.Id}_{grade}").AddComponent<WeaponPickup>();
                 sample.transform.SetParent(transform, false);
-                sample.transform.position = ClampToArena(center + (right * (GradeSampleSpacing * (i - 2))));
+                sample.transform.position = PlaceOnFloor(center + (right * (GradeSampleSpacing * (i - 2))));
                 sample.Configure(weapon, _branchSprite);
                 sample.PreviewGrade(grade);
                 sample.Place();
@@ -396,6 +430,55 @@ namespace CUBE.Workshop
         {
             WindStorm = on;
             _session.Log(CombatEventKind.Workshop, on ? "바람 폭풍 켬" : "바람 폭풍 끔");
+        }
+
+        /// <summary>벽·기둥·턱을 세우고 치운다.</summary>
+        public void SetBlocks(bool on)
+        {
+            ShowBlocks(on);
+            Vector3 position = _session.Player.Position;
+            var standing = new CombatVector(position.x, position.z);
+            if (BlocksOn && !_blocks.IsOpen(standing, PlayerBodyRadius, _session.Player.FlatReach - _arena.max.y))
+            {
+                // 서 있던 자리에 벽이 생기면 벽 속에 갇히므로 옆으로 옮긴다.
+                _session.Player.Reset(PlaceOnFloor(position));
+            }
+
+            _session.Log(CombatEventKind.Workshop, on ? "벽·기둥·턱 세움" : "벽·기둥·턱 치움 (빈 평지)");
+        }
+
+        /// <summary>비 조건을 켜고 끈다.</summary>
+        public void SetRain(bool on)
+        {
+            Rain = on;
+            _session.Log(CombatEventKind.Workshop, on ? "비 켬 · 플레이어 젖음" : $"비 끔 · {WetSecondsAfterRain:0}초 뒤 마름");
+        }
+
+        /// <summary>지금 있는 적을 모두 적신다.</summary>
+        public void WetEnemies()
+        {
+            foreach (BiomeEnemyField.SpawnEntry entry in _session.Enemies.Entries)
+            {
+                if (entry.Actor != null && !entry.Actor.Brain.Health.IsDead)
+                {
+                    entry.Actor.Brain.Status.ApplyWet(WetEnemySeconds);
+                }
+            }
+
+            _session.Log(CombatEventKind.Workshop, $"적 모두 젖음 {WetEnemySeconds:0}초");
+        }
+
+        /// <summary>체력을 <paramref name="health"/> 로 깎는다. 체력이 낮아야 켜지는 아이템을 바로 시험한다.</summary>
+        public void LowerHealthTo(int health)
+        {
+            _session.RestoreHealth();
+            _session.DamageDirect(_session.PlayerHealth.Max - health, "작업장 설정");
+        }
+
+        /// <summary>보호막이 없으면 한 겹 준다.</summary>
+        public void GiveShield()
+        {
+            _session.Log(CombatEventKind.Workshop, _session.Effects.GrantShield() ? "보호막 1겹 부여" : "보호막이 이미 있음");
         }
 
         /// <summary>플레이어를 <paramref name="height"/> 칸 위에서 떨어뜨린다.</summary>
@@ -448,7 +531,7 @@ namespace CUBE.Workshop
             return index >= 0 && index < _enemySpawns.Count && _enemySpawns[index] != null ? _enemySpawns[index].name : "-";
         }
 
-        private Vector3 StartPosition => OnFloor(_playerStart.position);
+        private Vector3 StartPosition => PlaceOnFloor(_playerStart.position);
 
         private Vector3 DropPosition => OnFloor(_itemDrop.position);
 
@@ -535,7 +618,7 @@ namespace CUBE.Workshop
             {
                 Vector3 ground = OnFloor(_enemySpawns[point].position + RingOffset(_usedAtPoint[point]++));
                 int number = CountOf(spec) + 1;
-                _session.Enemies.AddAt($"workshop-{++_serial}", spec, ClampToArena(ground), number > 1 ? $"{spec.Name} {number}" : spec.Name);
+                _session.Enemies.AddAt($"workshop-{++_serial}", spec, PlaceOnFloor(ground), number > 1 ? $"{spec.Name} {number}" : spec.Name);
             }
         }
 
@@ -562,7 +645,7 @@ namespace CUBE.Workshop
                 return;
             }
 
-            _session.Pickups.DropWeapon(weapon, -1, ClampToArena(position));
+            _session.Pickups.DropWeapon(weapon, -1, PlaceOnFloor(position));
         }
 
         private void ClearGradeSamples()
@@ -597,7 +680,7 @@ namespace CUBE.Workshop
             _session.Chests.EnterFlatArena(transform, _chestSheet);
             Vector3 ground = DropPosition + (ViewBasis.Right(_camera) * -2f);
             var spot = new ChestSpot($"workshop-chest-{++_serial}", default, ChestPlace.Surface, "workshop", biomeId);
-            _session.Chests.AddAt(spot, ClampToArena(ground), opener);
+            _session.Chests.AddAt(spot, PlaceOnFloor(ground), opener);
         }
 
         private ChestOpener OpenerFor(ItemDefinition item)
@@ -606,6 +689,134 @@ namespace CUBE.Workshop
         }
 
         private static string BiomeOf(ItemDefinition item) => item.BiomeId ?? BiomeMap.IdOf(BiomeKind.Grass);
+
+        bool ICombatSurroundings.ReplacesFieldEnemies => false;
+
+        bool ICombatSurroundings.TryStrikeMelee(Vector3 worldOrigin, CombatVector origin, CombatVector facing, float range, int damage) => false;
+
+        void ICombatSurroundings.StrikeProjectile(PlayerProjectile projectile, float groundY)
+        {
+        }
+
+        bool ICombatSurroundings.BlocksEnemyShot(Projectile shot)
+        {
+            return BlocksOn && shot.HasSweep && _blocks.BlocksFlight(shot.SweepFrom, shot.Position, EnemyShotAltitude);
+        }
+
+        // 바닥 가장자리도 벽으로 친다.
+        float ICombatSurroundings.GroundHeightAt(CombatVector point, float level)
+        {
+            return point.X > _arena.min.x && point.X < _arena.max.x && point.Z > _arena.min.z && point.Z < _arena.max.z
+                ? _arena.max.y + BlockHeightAt(point)
+                : level + ArenaWallHeight;
+        }
+
+        // 적 그림은 서 있는 높이가 고정이라 턱에도 올라가지 않는다.
+        CombatVector ICombatSurroundings.StopAtWalls(CombatVector from, CombatVector to, float radius)
+        {
+            return BlocksOn ? _blocks.Slide(from, to, Mathf.Min(radius, PlacedBodyRadius), 0f) : to;
+        }
+
+        // 씬의 상자를 탐험 지형과 같은 크기의 칸으로 바꾼다.
+        private void BuildBlocks()
+        {
+            const float Cell = SlotScale.BlockSize;
+            _blocks = new ArenaBlocks(
+                _arena.min.x, _arena.min.z, Mathf.CeilToInt(_arena.size.x / Cell), Mathf.CeilToInt(_arena.size.z / Cell), Cell);
+            if (_blockRoot == null)
+            {
+                return;
+            }
+
+            foreach (Renderer box in _blockRoot.GetComponentsInChildren<Renderer>())
+            {
+                Bounds bounds = box.bounds;
+                _blocks.Raise(new CombatVector(bounds.min.x, bounds.min.z), new CombatVector(bounds.max.x, bounds.max.z), bounds.max.y - _arena.max.y);
+                box.enabled = false;
+            }
+
+            _look.BuildBlocks(_blocks);
+            ShowBlocks(true);
+        }
+
+        private void ShowBlocks(bool on)
+        {
+            BlocksOn = on && _blockRoot != null;
+            _look.ShowBlocks(BlocksOn);
+        }
+
+        // 탐험처럼 늘 비우면 얇은 벽은 앞에 서기만 해도 속이 뚫려 보인다. 몸의 어느 쪽이든 실제로 가려질 때만 비운다.
+        private bool IsPlayerHidden()
+        {
+            if (!BlocksOn)
+            {
+                return false;
+            }
+
+            Transform view = _camera.transform;
+            Vector3 feet = _session.Player.Position;
+            for (int side = -1; side <= 1; side++)
+            {
+                for (float up = HiddenSampleSpacing; up <= PlayerViewHeight; up += HiddenSampleSpacing)
+                {
+                    if (IsBehindBlock(feet + (view.right * (side * PlayerBodyRadius)) + (Vector3.up * up), -view.forward))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private bool IsBehindBlock(Vector3 point, Vector3 towardCamera)
+        {
+            for (float distance = HiddenSampleSpacing; distance <= HiddenSearchDistance; distance += HiddenSampleSpacing)
+            {
+                Vector3 at = point + (towardCamera * distance);
+                if (_arena.max.y + _blocks.HeightAt(new CombatVector(at.x, at.z)) > at.y)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private float BlockHeightAt(CombatVector point) => BlocksOn ? _blocks.HeightAt(point) : 0f;
+
+        private Vector3 MovePlayer(Vector3 wanted)
+        {
+            Vector3 from = _session.Player.Position;
+            Vector3 inside = ClampToArena(wanted);
+            if (BlocksOn)
+            {
+                CombatVector reached = _blocks.Slide(
+                    new CombatVector(from.x, from.z), new CombatVector(inside.x, inside.z), PlayerBodyRadius, _session.Player.FlatReach - _arena.max.y);
+                inside = new Vector3(reached.X, inside.y, reached.Z);
+            }
+
+            return new Vector3(inside.x, from.y, inside.z);
+        }
+
+        private float PlayerFloorAt(Vector3 position)
+        {
+            float reach = _session.Player.FlatReach - _arena.max.y;
+            return _arena.max.y + (BlocksOn ? _blocks.FloorUnder(new CombatVector(position.x, position.z), PlayerFootRadius, reach) : 0f);
+        }
+
+        // 새로 놓는 것이 벽 속에 들어가지 않게 가장 가까운 빈 바닥에 놓는다.
+        private Vector3 PlaceOnFloor(Vector3 position)
+        {
+            Vector3 inside = ClampToArena(position);
+            if (!BlocksOn)
+            {
+                return inside;
+            }
+
+            CombatVector open = _blocks.NearestOpen(new CombatVector(inside.x, inside.z), PlacedBodyRadius, 0f);
+            return new Vector3(open.X, inside.y, open.Z);
+        }
 
         private string Describe(WorkshopEnemyGroup group)
         {
