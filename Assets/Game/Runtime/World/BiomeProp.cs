@@ -75,6 +75,29 @@ namespace CUBE.World
         MushroomChanterelle,
         MushroomVein,
         MushroomBark,
+
+        // 지형 자리(CoverPlace)를 채우는 추가 소품. 위쪽 번호 규칙(군계당 네 개)을 깨지 않게 맨 뒤에 둔다.
+        // 호수: 물가 덤불 / 떠밀려 온 나무 / 물 위 이끼 바위. 빙판: 턱에서 떨어진 얼음 무더기.
+        LakeBush,
+        LakeDriftwood,
+        LakeRock,
+        IceRubble,
+
+        // 설원: 눈 덮인 덤불 / 눈 모자 바위. 사막: 부채선인장 / 줄무늬 사암 바위.
+        SnowBush,
+        SnowRock,
+        DesertPear,
+        DesertRock,
+
+        // 화산·수정 추가: 식은 용암 바위 / 낮은 수정 다발·결정 박힌 모암
+        VolcanoRock,
+        CrystalCluster,
+        CrystalRock,
+
+        // 초원·숲 연못: 물가 갈대 / 수련. 버섯 숲: 갓 위의 흰 혹(광대버섯 갓처럼 보이게)
+        PondReed,
+        PondLily,
+        MushroomCapWart,
     }
 
     /// <summary><see cref="BiomeProp"/> 와 <see cref="TreeKind"/> 에 대한 순수 분류 규칙.</summary>
@@ -87,6 +110,25 @@ namespace CUBE.World
             if (value <= 0)
             {
                 return BiomeKind.Grass;
+            }
+
+            if (value >= (int)BiomeProp.LakeBush)
+            {
+                switch (prop)
+                {
+                    case BiomeProp.IceRubble: return BiomeKind.Ice;
+                    case BiomeProp.SnowBush:
+                    case BiomeProp.SnowRock: return BiomeKind.Snow;
+                    case BiomeProp.DesertPear:
+                    case BiomeProp.DesertRock: return BiomeKind.Desert;
+                    case BiomeProp.VolcanoRock: return BiomeKind.Volcano;
+                    case BiomeProp.CrystalCluster:
+                    case BiomeProp.CrystalRock: return BiomeKind.Crystal;
+                    case BiomeProp.PondReed:
+                    case BiomeProp.PondLily: return BiomeKind.Grass;
+                    case BiomeProp.MushroomCapWart: return BiomeKind.Mushroom;
+                    default: return BiomeKind.Lake;
+                }
             }
 
             if (value >= (int)BiomeProp.MushroomSporeMoss)
@@ -130,8 +172,21 @@ namespace CUBE.World
                 {
                     case BiomeProp.MushroomSporeMoss: return PropSeries.Grass;
                     case BiomeProp.MushroomLaceFlower: return PropSeries.Flower;
+                    case BiomeProp.SnowBush:
+                    case BiomeProp.LakeBush:
+                    case BiomeProp.PondReed: return PropSeries.Grass;
+                    case BiomeProp.PondLily: return PropSeries.Flower;
+                    case BiomeProp.DesertPear: return PropSeries.Flower;
                     case BiomeProp.MushroomVein:
-                    case BiomeProp.MushroomBark: return PropSeries.Ground;
+                    case BiomeProp.MushroomBark:
+                    case BiomeProp.LakeDriftwood:
+                    case BiomeProp.LakeRock:
+                    case BiomeProp.SnowRock:
+                    case BiomeProp.DesertRock:
+                    case BiomeProp.VolcanoRock:
+                    case BiomeProp.CrystalCluster:
+                    case BiomeProp.CrystalRock:
+                    case BiomeProp.IceRubble: return PropSeries.Ground;
                     default: return PropSeries.Fungus;
                 }
             }

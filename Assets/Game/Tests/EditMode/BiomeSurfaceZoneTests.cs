@@ -26,8 +26,9 @@ namespace CUBE.Tests.EditMode
 
         private static readonly Dictionary<BiomeKind, SurfaceZone[]> Allowed = new()
         {
-            { BiomeKind.Grass, new[] { SurfaceZone.Plain, SurfaceZone.CartPath } },
-            { BiomeKind.Forest, new[] { SurfaceZone.Grove, SurfaceZone.Clearing } },
+            // 초원·숲의 얕은 물은 작은 연못이다(디렉터 결정 2026-12-12).
+            { BiomeKind.Grass, new[] { SurfaceZone.Plain, SurfaceZone.CartPath, SurfaceZone.ShallowWater } },
+            { BiomeKind.Forest, new[] { SurfaceZone.Grove, SurfaceZone.Clearing, SurfaceZone.ShallowWater } },
             { BiomeKind.Snow, new[] { SurfaceZone.PackedSnow, SurfaceZone.DeepSnow } },
             { BiomeKind.Ice, new[] { SurfaceZone.SmoothIce, SurfaceZone.Crevasse, SurfaceZone.FrostRim } },
             { BiomeKind.Volcano, new[] { SurfaceZone.Basalt, SurfaceZone.LavaGroove } },

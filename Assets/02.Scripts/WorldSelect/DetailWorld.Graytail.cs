@@ -113,11 +113,11 @@ namespace CUBE.WorldSelect
 
             for (int i = 0; i < 3; i++)
             {
-                foreach (int index in new[] { CompGrass + i, CompTreeShadow + i })
+                foreach (int index in new[] { CompGrass + i, CompTreeShadow + i, CompPale + i })
                 {
                     Material top = _materials[index];
                     top.SetFloat("_VoxelStep", BlockSize);
-                    top.SetFloat("_PatchStrength", comparison.PatchStrength);
+                    top.SetFloat("_PatchStrength", index == CompPale + i ? 0f : comparison.PatchStrength);
                     top.SetFloat("_LipStrength", comparison.LipStrength);
                     top.SetFloat("_SideBottomAO", comparison.ContactAO);
                 }
@@ -298,7 +298,7 @@ namespace CUBE.WorldSelect
                 {
                     if (tree != null)
                     {
-                        UnityEngine.Object.Destroy(tree);
+                        DestroyFadeTree(tree);
                     }
                 }
 
@@ -321,6 +321,13 @@ namespace CUBE.WorldSelect
             _billboards.Remove(key);
         }
 
+        // 메시는 오브젝트를 지워도 남으므로 함께 지운다.
+        private static void DestroyFadeTree(GameObject tree)
+        {
+            UnityEngine.Object.Destroy(tree.GetComponent<MeshFilter>().sharedMesh);
+            UnityEngine.Object.Destroy(tree);
+        }
+
         private void ClearAllBillboards()
         {
             foreach (List<GameObject> trees in _fadeTreeObjects.Values)
@@ -329,7 +336,7 @@ namespace CUBE.WorldSelect
                 {
                     if (tree != null)
                     {
-                        UnityEngine.Object.Destroy(tree);
+                        DestroyFadeTree(tree);
                     }
                 }
             }
@@ -349,8 +356,36 @@ namespace CUBE.WorldSelect
             _billboards.Clear();
         }
 
+        // 나무 한 그루 전용 빌더를 비우고 청크 빌더의 UV·색 설정을 물려준다.
+        private MeshBuilder BeginFadeTree(MeshBuilder chunkBuilder)
+        {
+            _treeBuilder.Clear();
+            _treeBuilder.UvScale = chunkBuilder.UvScale;
+            _treeBuilder.BlockUvFirst = chunkBuilder.BlockUvFirst;
+            _treeBuilder.BlockUvLast = chunkBuilder.BlockUvLast;
+            _treeBuilder.UseSecondUv = chunkBuilder.UseSecondUv;
+            _treeBuilder.ColorOffset = chunkBuilder.ColorOffset;
+            return _treeBuilder;
+        }
+
+        // 복셀 나무: 모양이 종류마다 달라 가림 판정 구를 실제 면에서 얻는다.
+        private void FinishBlockFadeTree(MeshBuilder treeBuilder)
+        {
+            var group = new TreeFadeGroup();
+            BuildFadeMesh(treeBuilder, group);
+            treeBuilder.AddSpheresTo(group, 2f * TreeScale * BlockSize);
+        }
+
         // 나무 전용 메시를 만들고 줄기 가림 판정 구 3개를 정한다(수관은 잎 빌보드가 등록될 때 잎마다 구를 더한다). 구 크기는 블록 단위 시험값. PROVISIONAL(확정 아님).
         private void FinishFadeTree(MeshBuilder treeBuilder, TreeFadeGroup group, int u, int v, int ground, float trunkTop)
+        {
+            BuildFadeMesh(treeBuilder, group);
+            group.AddSphere(ToPosition(u + 2f, ground + 2f, v + 2f), 2.8f * BlockSize);
+            group.AddSphere(ToPosition(u + 2f, ground + 5f, v + 2f), 2.8f * BlockSize);
+            group.AddSphere(ToPosition(u + 2f, ground + trunkTop + 1.5f, v + 2f), 3.2f * BlockSize);
+        }
+
+        private void BuildFadeMesh(MeshBuilder treeBuilder, TreeFadeGroup group)
         {
             var go = new GameObject("FadeTree");
             go.transform.SetParent(_root, false);
@@ -366,9 +401,6 @@ namespace CUBE.WorldSelect
 
             renderer.sharedMaterials = materials;
             group.SetMesh(renderer);
-            group.AddSphere(ToPosition(u + 2f, ground + 2f, v + 2f), 2.8f * BlockSize);
-            group.AddSphere(ToPosition(u + 2f, ground + 5f, v + 2f), 2.8f * BlockSize);
-            group.AddSphere(ToPosition(u + 2f, ground + trunkTop + 1.5f, v + 2f), 3.2f * BlockSize);
             _fadeTreeBuffer.Add(go);
             _fadeTreeGroupBuffer.Add(group);
         }
@@ -387,13 +419,7 @@ namespace CUBE.WorldSelect
 
             // 줄기·수관 심은 청크 메시가 아니라 이 나무 전용 메시에 담는다.
             MeshBuilder chunkBuilder = builder;
-            builder = _treeBuilder;
-            builder.Clear();
-            builder.UvScale = chunkBuilder.UvScale;
-            builder.BlockUvFirst = chunkBuilder.BlockUvFirst;
-            builder.BlockUvLast = chunkBuilder.BlockUvLast;
-            builder.UseSecondUv = chunkBuilder.UseSecondUv;
-            builder.ColorOffset = chunkBuilder.ColorOffset;
+            builder = BeginFadeTree(chunkBuilder);
             var fadeGroup = new TreeFadeGroup();
 
             bool shaped = UseShapedLandmarks;

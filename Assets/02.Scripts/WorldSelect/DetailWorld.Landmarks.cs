@@ -91,7 +91,7 @@ namespace CUBE.WorldSelect
             int mid = PC(PropColor.BasaltLight);
             int cap = PC(PropColor.AshGray);
             int ember = PC(PropColor.Ember);
-            float tall = 11f + ((hash >> 5) % 3);
+            float tall = 7f + ((hash >> 5) % 8);
 
             // 주 기둥(충돌 줄기 자리): 깨진 윗단 = 한 단 높은 반쪽 + 낮은 반쪽, 그 단면에 붉은 틈.
             Column(builder, u, v, ground, C, C, 3.2f, tall - 2.2f, dark, mid);
@@ -112,7 +112,10 @@ namespace CUBE.WorldSelect
 
             // 주 기둥과 큰 옆 기둥 사이 갈라진 세로 틈: 위로 갈수록 가늘다.
             MeadowBox(builder, u, v, ground, C - (1.55f * m), 2.4f, C + 0.5f, new Vector3(0.22f, 3.2f, 0.22f), ember);
-            MeadowBox(builder, u, v, ground, C - (1.55f * m), 4.6f, C + 0.5f, new Vector3(0.14f, 1.4f, 0.14f), ember);
+            if (tall > 9f)
+            {
+                MeadowBox(builder, u, v, ground, C - (1.55f * m), 4.6f, C + 0.5f, new Vector3(0.14f, 1.4f, 0.14f), ember);
+            }
 
             // 기슭 파편: 굴러 떨어진 덩어리. 하나만 깨진 면에 불씨가 남는다.
             for (int i = 0; i < 6; i++)

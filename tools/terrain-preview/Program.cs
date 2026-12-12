@@ -17,6 +17,8 @@ internal static class Program
         bool cut = false;
         bool useBiomes = false;
         bool topDown = false;
+        bool faces = false;
+        string candidates = string.Empty;
         string output = "terrain-preview.png";
         string rotate = string.Empty;
         for (int i = 0; i < args.Length; i++)
@@ -30,6 +32,8 @@ internal static class Program
                 case "--cut": cut = true; break;
                 case "--biomes": useBiomes = true; break;
                 case "--top": topDown = true; break;
+                case "--faces": faces = true; useBiomes = true; break;
+                case "--set": candidates = args[++i]; break;
                 case "--rotate": rotate = args[++i]; break;
                 default:
                     Console.Error.WriteLine($"알 수 없는 옵션: {args[i]}");
@@ -37,13 +41,20 @@ internal static class Program
             }
         }
 
-        BiomeMap biomes = useBiomes ? BiomeMap.ForSeed(seed) : null;
+        BiomeMap biomes = !useBiomes ? null
+            : candidates.Length == 0 ? BiomeMap.ForSeed(seed)
+            : BiomeMap.ForSeed(seed, Array.ConvertAll(candidates.Split(','), Enum.Parse<BiomeKind>));
         var field = new TerrainField(seed, slot, biomes);
         CubePlacement placement = CubePlacement.CreateInitial();
         foreach (string move in rotate.Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             string[] part = move.Split(',');
             placement = placement.RotateLayer(Enum.Parse<Axis>(part[0]), int.Parse(part[1]), int.Parse(part[2]));
+        }
+
+        if (faces)
+        {
+            return RenderFaces(field, placement, seed, output);
         }
 
         if (topDown)
@@ -126,6 +137,96 @@ internal static class Program
         File.WriteAllBytes(output, EncodePng(pixels, width, height));
         Console.WriteLine($"seed={seed} slot={slot} cut={cut} rotate=[{rotate}] -> {Path.GetFullPath(output)} ({width}x{height})");
         return 0;
+    }
+
+    // 큰 면 여섯을 위에서 내려다본 모습으로 3×2 로 펼친다(높이 음영 + 지표 구역색, 흰 점선 = 슬롯 경계).
+    private static int RenderFaces(TerrainField field, CubePlacement placement, int seed, string output)
+    {
+        const int Face = 396;
+        const int Gap = 12;
+        int width = (Face * 3) + (Gap * 4);
+        int height = (Face * 2) + (Gap * 3);
+        var pixels = new byte[width * height * 3];
+        double step = field.WorldSize / (double)Face;
+        int last = field.WorldSize - 1;
+        for (int face = 0; face < 6; face++)
+        {
+            int left = Gap + ((face % 3) * (Face + Gap));
+            int top = Gap + ((face / 3) * (Face + Gap));
+            var heights = new int[Face + 1, Face + 1];
+            Int3 SourceAt(int px, int py)
+            {
+                int u = Math.Min(last, (int)((px + 0.5) * step));
+                int v = Math.Min(last, (int)((py + 0.5) * step));
+                int along = (face % 2) == 0 ? 0 : last;
+                Int3 world = (face / 2) == 0 ? new Int3(along, u, v) : (face / 2) == 1 ? new Int3(v, along, u) : new Int3(u, v, along);
+                return SlotCellMapper.WorldCellToSourceCell(placement, world, field.SlotSize);
+            }
+
+            for (int x = 0; x <= Face; x++)
+            {
+                for (int y = 0; y <= Face; y++)
+                {
+                    heights[x, y] = field.ElevationAt(SourceAt(x, y));
+                }
+            }
+
+            for (int x = 0; x < Face; x++)
+            {
+                for (int y = 0; y < Face; y++)
+                {
+                    Int3 source = SourceAt(x, y);
+                    (double R, double G, double B) color = ZoneColor(field, source);
+                    int elevation = heights[x, y];
+                    double shade = 0.86 + (elevation * 0.012) + ((elevation - heights[x + 1, y]) * 0.10) + ((elevation - heights[x, y + 1]) * 0.07);
+                    shade = Math.Max(0.45, Math.Min(1.35, shade));
+                    bool seam = (x % (Face / 3) == 0 && x > 0 && y % 6 < 2) || (y % (Face / 3) == 0 && y > 0 && x % 6 < 2);
+                    int index = (((top + y) * width) + left + x) * 3;
+                    pixels[index] = (byte)(seam ? 255 : Math.Min(255, color.R * shade * 255));
+                    pixels[index + 1] = (byte)(seam ? 255 : Math.Min(255, color.G * shade * 255));
+                    pixels[index + 2] = (byte)(seam ? 255 : Math.Min(255, color.B * shade * 255));
+                }
+            }
+        }
+
+        string directory = Path.GetDirectoryName(Path.GetFullPath(output));
+        Directory.CreateDirectory(directory);
+        File.WriteAllBytes(output, EncodePng(pixels, width, height));
+        Console.WriteLine($"faces seed={seed} slot={field.SlotSize} biomes=[{string.Join(", ", field.Biomes.FaceBiomes)}] -> {Path.GetFullPath(output)}");
+        return 0;
+    }
+
+    private static (double R, double G, double B) ZoneColor(TerrainField field, Int3 source)
+    {
+        if (field.IsCausewayAt(source))
+        {
+            return (0.72, 0.74, 0.62);
+        }
+
+        return field.ZoneAt(source) switch
+        {
+            SurfaceZone.CartPath => (0.84, 0.70, 0.42),
+            SurfaceZone.Grove => (0.24, 0.48, 0.28),
+            SurfaceZone.Clearing => (0.62, 0.62, 0.34),
+            SurfaceZone.PackedSnow => (0.72, 0.78, 0.90),
+            SurfaceZone.DeepSnow => (0.92, 0.94, 0.98),
+            SurfaceZone.SmoothIce => (0.55, 0.82, 0.92),
+            SurfaceZone.Crevasse => (0.10, 0.22, 0.42),
+            SurfaceZone.FrostRim => (0.90, 0.96, 1.00),
+            SurfaceZone.Basalt => (0.34, 0.28, 0.30),
+            SurfaceZone.LavaGroove => (1.00, 0.48, 0.10),
+            SurfaceZone.Shore => field.IsShoreAt(source) ? (0.86, 0.80, 0.60) : (0.46, 0.68, 0.46),
+            SurfaceZone.ShallowWater => (0.44, 0.80, 0.84),
+            SurfaceZone.DeepWater => (0.16, 0.40, 0.62),
+            SurfaceZone.DuneWindward => (0.93, 0.78, 0.52),
+            SurfaceZone.DuneSlip => (0.82, 0.62, 0.40),
+            SurfaceZone.Sandstone => (0.70, 0.40, 0.26),
+            SurfaceZone.HostRock => (0.52, 0.48, 0.50),
+            SurfaceZone.CrystalVein => (0.74, 0.54, 0.96),
+            SurfaceZone.MyceliumFloor => (0.40, 0.30, 0.36),
+            SurfaceZone.CapShelf => (0.82, 0.48, 0.44),
+            _ => (0.56, 0.78, 0.44),
+        };
     }
 
     // 윗면(+Y) 탑다운 지형·군계·수면·숲 식생 미리보기(396칸 슬롯 3×3 전체를 594×594로 축소 표시).

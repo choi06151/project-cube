@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace CUBE.WorldSelect
 {
@@ -23,8 +24,17 @@ namespace CUBE.WorldSelect
         private const int PrepassQueue = 2460;
         private const int ColorQueue = 3000;
 
+        private static readonly int FadeAlphaId = Shader.PropertyToID("_FadeAlpha");
+        private static readonly int ColorMaskId = Shader.PropertyToID("_ColorMask");
+
         private static readonly Dictionary<Material, Material> Prepasses = new();
         private static readonly Dictionary<Material, Material> Colors = new();
+
+        /// <summary>농도 속성이 따로 있는 시안 셰이더인가. 아니면 URP Lit 으로 보고 바탕색 알파를 농도로 쓴다.</summary>
+        public static bool HasFadeAlpha(Material material)
+        {
+            return material.HasProperty(FadeAlphaId);
+        }
 
         /// <summary>원본 재질의 사본을 돌려준다.</summary>
         public static Material For(Material source, Mode mode)
@@ -37,6 +47,13 @@ namespace CUBE.WorldSelect
             }
 
             copy.CopyPropertiesFromMaterial(source);
+            // 시안 셰이더(지형·잎 빌보드)는 색 마스크가 있고 URP Lit 에는 없다.
+            if (!source.HasProperty(ColorMaskId))
+            {
+                ConfigureLit(copy, mode);
+                return copy;
+            }
+
             if (mode == Mode.Prepass)
             {
                 copy.SetFloat("_ColorMask", 0f);
@@ -61,6 +78,25 @@ namespace CUBE.WorldSelect
             }
 
             return copy;
+        }
+
+        // URP Lit 에는 색 마스크가 없어, 선기록은 "새 색 0 + 있던 색 1" 블렌딩으로 색을 남기지 않는다.
+        // 알파는 두 단계 모두 있던 값을 지킨다(플레이어 표식).
+        private static void ConfigureLit(Material copy, Mode mode)
+        {
+            bool color = mode == Mode.Color;
+            copy.SetFloat("_SrcBlend", (float)(color ? BlendMode.SrcAlpha : BlendMode.Zero));
+            copy.SetFloat("_DstBlend", (float)(color ? BlendMode.OneMinusSrcAlpha : BlendMode.One));
+            copy.SetFloat("_SrcBlendAlpha", (float)BlendMode.Zero);
+            copy.SetFloat("_DstBlendAlpha", (float)BlendMode.One);
+            copy.SetFloat("_ZWrite", color ? 0f : 1f);
+            if (color)
+            {
+                copy.SetFloat("_Surface", 1f);
+                copy.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            }
+
+            copy.renderQueue = color ? ColorQueue : PrepassQueue;
         }
 
         /// <summary>원본 재질 배열의 사본 배열.</summary>

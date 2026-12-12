@@ -345,7 +345,8 @@ namespace CUBE.WorldSelect
             int depth = terrain.DepthOf(cell);
             if (depth < -(terrain.EverestHeight * SnowLinePercent / 100))
             {
-                return SnowColor; // 에베레스트 위쪽만 눈(보통 능선은 이 높이에 못 미친다)
+                // 화산 꼭대기는 눈 대신 재(중간층 회색)다. 탐험 화면과 같다.
+                return biome == BiomeKind.Volcano ? StrataIndex(biome, 2) : SnowColor; // 에베레스트 위쪽만 눈(보통 능선은 이 높이에 못 미친다)
             }
 
             int surface = terrain.SurfaceDepthAt(cell);

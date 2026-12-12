@@ -42,6 +42,7 @@ namespace CUBE.World
         IceRib,
         ObsidianPillar,
         CharredSnag,
+        SandstonePillar,
     }
 
     /// <summary>

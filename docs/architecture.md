@@ -19,12 +19,16 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | 파일 | 하는 일 |
 |---|---|
 | `TerrainField` | 시드로 만든 큐브 원본 3D 지형(고체 여부, 지면 깊이, 동굴: `CaveNetwork` 가 판 항상 이어진 망 + 던전 방 `CaveRooms`). 상자 겉 `MinRelief`칸은 항상 빈 공간 |
+| `TerrainField.Faces.cs`, `TerrainField.Zones.cs` | 군계 적용 지형. 큰 면 하나를 면 좌표의 노이즈로 한 풍경으로 만들고(슬롯 번호를 읽지 않음), 지표 구역도 같은 함수에서 읽는다 |
 | `CubePlacement`, `SlotPose`, `Orientation`, `SlotCellMapper` | 작은 큐브(셀) 27개 배치(코드의 기존 "슬롯 번호" 0~26), 층 회전·복원, 월드 칸 ↔ 원본 칸 |
 | `FaceSlots`, `FaceSlotPose`, `LayerMove`, `RunLayout` | **슬롯 = 노출 면 54개**(번호 0~53), 회전 뒤 위치·방향(`CubePlacement.GetFaceSlotPose`), 한 판의 군계 6종 배정 + 섞인 시작 배치(`RunLayout.ForSeed`) |
 | `StartLight` | 시드로 정하는 시작 빛 칸(보이는 면만) |
 | `GameRun` | 탐험 시작 뒤 시드 초기화 잠금 |
 | `FaceFrame`, `FaceWalker`, `DetailSurface` | 한 바깥면을 바닥으로 보는 좌표계, 걷기 판정, 확대 화면 지형(열 단위 지연 캐시) |
 | `BiomeKind`, `BiomeMap`, `WeatherKind`, `WeatherMap`, `RunPhase`, `CoreEntrancePlan`, `SignatureBuildingPlan`, `CaveRoomThemePlan` | 군계 배정(후보 9종 중 6종을 면 슬롯 54개에 배정, 슬롯 고유), 월드 고정 날씨 4종, 런 단계, 지하 코어 입구·시그니처 건물 9종·지하 던전 6종 테마 계획 |
+| `GroundTone`, `DetailScatter.GroundToneAt` | 넓은 한 색 바닥(매끈한 얼음·깊은 물·깊은 눈·흘러내린 모래·현무암·모암·초원 풀밭·숲 바닥·균사 바닥)의 무늬. 색만 나누고 구역·기믹은 바꾸지 않는다 |
+| `CoverPlace`, `TerrainField.Cover`, `DetailScatter.Cover` | 아홉 군계 식생이 읽는 지형 자리(물가·연못가·둑·턱 발치·물틈 가장자리·용암 곁·광맥·버섯 갓)와 자리별 배치. 이웃을 원본 지형에서 읽으므로 층을 돌려도 식생이 슬롯과 함께 움직인다. 모양은 뷰의 `DetailWorld.Cover` |
+| `TerrainField.Ponds` | 초원·숲 면에 가끔 생기는 작은 얕은 연못(깊이 1~2, 얕은 물 규칙 그대로). 면 격자 칸마다 하나 이하로, 평평하고 수레길·면 경계에서 먼 곳에만 판다. 물높이는 둑의 가장 낮은 땅과 같아 넘치지 않는다 |
 | `MeadowPlaces`, `MeadowBlend`, `MeadowPlace`, `MeadowCover`, `DetailScatter.Meadow` | 초원을 빈터·나무 그늘·턱 아래로 나누는 비중과 장소별 작은 식생. 나무 거리와 **보이는 지면 높이**(`DetailSurface.GroundElevationAt`)만 읽는다. 열 높이(`HeightAt`)는 화면의 턱 위치와 몇 칸 어긋나므로 쓰지 않는다 |
 | `Player/*` | 플레이어 동작 상태 계산 |
 | `Combat/Weapon*`, `PlayerProjectile`, `EnemyStatus`, `PlayerStats`, `ItemEffectEngine`, `MinibossBrain`, `CoreBossEncounter`, `BossHazardShape` | 주무기 도감 27종, 투척·도탄·관통·회수, 적 상태이상, 스탯 4종·누적 아이템 효과 10종, 9군계 중간보스, 최종 코어 보스 9군계 판 합성('여섯잎 심장') |
@@ -50,7 +54,7 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `DetailWorld.MeadowLedges` | 초원 턱 벽·디딤면에 잔디·흙·돌 구간(uv3, 계산은 Runtime `MeadowLedges`). 높이·충돌 불변 |
 | `MeadowBillboardField`(돌풍), 03.Art `LanternMoths`·`MeadowV3Rig`(그늘 조명 `_GtShadeLift`) | 시안 v3 환경 연출: 풀 무리 돌풍 흔들림, 켜진 랜턴 날벌레, 그늘 가독성 조명. 날씨 효과(`WeatherView`)와 별개 |
 | `DetailWorld.Landmarks` | 대표 환경 모델: 초원 나무 밑동·뿌리·수관 덩어리(시안 v3 나무 경로, `TreeFadeGroup` 그대로), 화산 현무암 기둥(`ObsidianPillar`). 충돌은 기존 줄기 상자 |
-| `TreeFadeGroup`, `TreeFadeMaterials`, `MeadowBillboardField` | 시안 v3 나무 한 그루(전용 메시 + 잎 빌보드)를 플레이어를 가릴 때 통째로 반투명화(깊이 선기록 + 알파 블렌딩 복제). 03.Art 의 `HeroDepthOcclusion` 이 플레이어 위치를 `MeadowBillboardField.HeroChest` 로 넘기고, 같은 클래스가 플레이어 스프라이트를 메인 패스(깊이 기록, 알파 0 표식)로 그리게 하며 지형 셰이더의 원형 Bayer 컷아웃 전역 값(`_GtOcc*`)을 넣는다 |
+| `TreeFadeGroup`, `TreeFadeMaterials`, `MeadowBillboardField` | 모든 군계의 나무·대형 오브젝트 한 그루(전용 메시, 초원·숲은 잎 빌보드 포함)를 플레이어를 가릴 때 통째로 반투명화(깊이 선기록 + 알파 블렌딩 복제). 03.Art 의 `HeroDepthOcclusion` 이 플레이어 위치를 `MeadowBillboardField.HeroChest` 로 넘기고, 같은 클래스가 플레이어 스프라이트를 메인 패스(깊이 기록, 알파 0 표식)로 그리게 하며 지형 셰이더의 원형 Bayer 컷아웃 전역 값(`_GtOcc*`)을 넣는다 |
 
 ## 전투 (CUBE.Combat 계산 + CUBE.CombatView 화면)
 | 위치 | 하는 일 |

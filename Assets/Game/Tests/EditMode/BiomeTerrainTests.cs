@@ -90,68 +90,52 @@ namespace CUBE.Tests.EditMode
         [Test]
         public void LakeSlots_HaveContiguousFlatWaterSurface_AndReadableShoreline_VaryingBySeed()
         {
+            // 2026-12-11 디렉터 결정(면 단위 지형)으로 기준이 바뀌었다: 슬롯마다 절반 이상 물이던 작은 호수 9개 대신,
+            // 면 하나에 큰 호수 하나가 여러 슬롯에 걸친다. 그래서 물 비율·이어짐·물가는 면 전체로 잰다.
             var waterFingerprints = new HashSet<string>();
 
             foreach (int seed in SampleSeeds)
             {
                 BiomeMap biomes = BiomeMap.ForSeed(seed, TerrainSix);
                 var field = new TerrainField(seed, SlotScale.DefaultSlotCells, biomes);
-                int checkedLakes = 0;
-
-                for (int slotId = 0; slotId < FaceSlots.Count; slotId++)
+                int lakeFace = -1;
+                for (int face = 0; face < FaceSlots.FaceCount; face++)
                 {
-                    if (biomes.OfFaceSlot(slotId) != BiomeKind.Lake)
-                    {
-                        continue;
-                    }
+                    lakeFace = biomes.FaceBiomes[face] == BiomeKind.Lake ? face : lakeFace;
+                }
 
-                    FaceFrame frame = FrameOfSlot(field, slotId, out int u0, out int v0);
-                    int step = 4;
-                    int grid = field.SlotSize / step;
-                    var waterMask = new bool[grid * grid];
-                    int waterCount = 0;
-                    int shoreCount = 0;
-
-                    for (int gu = 0; gu < grid; gu++)
+                FaceFrame frame = FaceFrame.ForNormal(FaceSlots.Normal(lakeFace), field.WorldSize);
+                const int Step = 6;
+                int grid = field.WorldSize / Step;
+                var waterMask = new bool[grid * grid];
+                int waterCount = 0;
+                int shoreCount = 0;
+                for (int gu = 0; gu < grid; gu++)
+                {
+                    for (int gv = 0; gv < grid; gv++)
                     {
-                        for (int gv = 0; gv < grid; gv++)
+                        Int3 cell = frame.ToWorldCell(new Int3(gu * Step, field.WorldSize - 1, gv * Step));
+                        if (field.IsWaterAt(cell))
                         {
-                            Int3 cell = frame.ToWorldCell(new Int3(u0 + (gu * step), field.WorldSize - 1, v0 + (gv * step)));
-                            if (field.IsWaterAt(cell))
-                            {
-                                waterMask[(gu * grid) + gv] = true;
-                                waterCount++;
-                                Assert.AreEqual(
-                                    TerrainField.LakeWaterElevation,
-                                    field.ElevationAt(cell),
-                                    $"시드 {seed} 슬롯 {slotId}: 호수 수면 높이가 일정하지 않다");
-                            }
-                            else if (field.IsShoreAt(cell))
-                            {
-                                shoreCount++;
-                            }
+                            waterMask[(gu * grid) + gv] = true;
+                            waterCount++;
+                            Assert.AreEqual(TerrainField.LakeWaterElevation, field.ElevationAt(cell), $"시드 {seed}: 호수 수면 높이가 일정하지 않다");
                         }
-                    }
-
-                    checkedLakes++;
-                    double waterShare = waterCount / (double)(grid * grid);
-                    int largestPool = LargestComponent(waterMask, grid);
-                    double contiguousRatio = waterCount > 0 ? largestPool / (double)waterCount : 0.0;
-
-                    Assert.That(waterShare, Is.InRange(0.50, 0.85), $"시드 {seed} 슬롯 {slotId}: 호수 수면 비율(2026-12-11 명세: 슬롯 절반 이상, 이전 상한 0.55 폐기)");
-                    Assert.That(contiguousRatio, Is.GreaterThanOrEqualTo(0.85), $"시드 {seed} 슬롯 {slotId}: 호수 수면이 하나로 이어지지 않았다");
-                    Assert.That(shoreCount, Is.GreaterThanOrEqualTo(12), $"시드 {seed} 슬롯 {slotId}: 물가(기슭)가 부족하다");
-
-                    if (checkedLakes == 1)
-                    {
-                        waterFingerprints.Add($"{waterCount}:{largestPool}:{shoreCount}");
+                        else if (field.IsShoreAt(cell))
+                        {
+                            shoreCount++;
+                        }
                     }
                 }
 
-                Assert.That(checkedLakes, Is.GreaterThanOrEqualTo(2), $"시드 {seed}: 호수 슬롯이 2개 이상이어야 한다");
+                int largestPool = LargestComponent(waterMask, grid);
+                Assert.That(waterCount / (double)(grid * grid), Is.InRange(0.32, 0.62), $"시드 {seed}: 호수 면의 수면 비율");
+                Assert.That(largestPool / (double)waterCount, Is.GreaterThanOrEqualTo(0.97), $"시드 {seed}: 호수 수면이 하나로 이어지지 않았다");
+                Assert.That(shoreCount, Is.GreaterThanOrEqualTo(100), $"시드 {seed}: 물가(기슭)가 부족하다");
+                waterFingerprints.Add($"{waterCount}:{shoreCount}");
             }
 
-            Assert.That(waterFingerprints.Count, Is.GreaterThanOrEqualTo(2), "시드가 달라도 호수 형태·크기가 같다");
+            Assert.That(waterFingerprints.Count, Is.EqualTo(SampleSeeds.Length), "시드가 달라도 호수 형태·크기가 같다");
         }
 
         [Test]

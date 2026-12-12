@@ -104,7 +104,7 @@ namespace CUBE.World
                 case BiomeKind.Lake:
                     return zone != SurfaceZone.ShallowWater || prop == BiomeProp.LakeReed || prop == BiomeProp.LakeLily;
                 case BiomeKind.Desert:
-                    return zone != SurfaceZone.Sandstone || prop == BiomeProp.DesertBone;
+                    return zone != SurfaceZone.Sandstone || prop == BiomeProp.DesertBone || prop == BiomeProp.DesertRock;
                 default:
                     return true;
             }
@@ -120,7 +120,7 @@ namespace CUBE.World
             switch (biome)
             {
                 case BiomeKind.Forest:
-                    if (IsForestClearing(source))
+                    if (zone == SurfaceZone.Clearing || IsForestClearing(source))
                     {
                         return TreeKind.None;
                     }

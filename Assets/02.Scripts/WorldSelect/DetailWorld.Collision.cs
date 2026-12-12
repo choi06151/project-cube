@@ -354,7 +354,7 @@ namespace CUBE.WorldSelect
             {
                 BiomeKind slot = SlotBiomeAt(source);
                 SurfaceZone zone = _surface.ZoneAt(u, v);
-                BiomeProp prop = _scatter.PropAt(source, slot, zone);
+                BiomeProp prop = _scatter.PropAt(source, slot, zone, _surface.CoverPlaceAt(u, v));
                 if (prop != BiomeProp.None && !UseMeadow(u, v, source))
                 {
                     return;
@@ -362,7 +362,7 @@ namespace CUBE.WorldSelect
 
                 kind = prop != BiomeProp.None ? LegacyKindOf(prop) : Decoration.None;
                 bool treeBiome = slot == BiomeKind.Grass || slot == BiomeKind.Forest;
-                if (kind == Decoration.None && treeBiome && zone != SurfaceZone.CartPath)
+                if (kind == Decoration.None && treeBiome && zone != SurfaceZone.CartPath && !IsPondSide(u, v))
                 {
                     kind = _scatter.DecorationAt(source, biome);
                 }

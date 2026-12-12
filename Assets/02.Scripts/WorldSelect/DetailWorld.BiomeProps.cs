@@ -22,11 +22,18 @@ namespace CUBE.WorldSelect
             // 설원
             SnowStraw, SnowdropWhite, RowanRed, GrayLichen, SnowLump, FrostStone,
             // 빙판
-            FrostWhite, IceShard, IceCrack, KelpRed, IceRibA, IceRibB,
+            FrostWhite, IceShard, IceCrack, KelpRed, KelpTip, IceRibA, IceRibB,
             // 화산
             FireMoss, AshLichen, Sulfur, Obsidian, Pumice, AshGray, Ember, Charred, ObsidianLight, Basalt, BasaltLight,
             // 호수
-            ReedTan, Cattail, PadGreen, LilyPink, BlueShroom, Pebble, Shell, WillowLeaf, WillowDark, Driftwood,
+            ReedTan, Cattail, PadGreen, LilyPink, BlueShroom, Pebble, Shell, WillowLeaf, WillowDark, Driftwood, SedgeGreen, IrisYellow, BushGreen, BushLight, RockMoss,
+            // 넓은 바닥 무늬(GroundTone)
+            IcePale, IceDeep, IceSeam, WaterShelf, WaterAbyss, WaterRipple,
+            SnowHollow, SnowRipple, SandPale, SandCoarse, SandRipple,
+            // 설원·사막 추가 소품
+            SnowStone, SandstoneBand, SandstoneDark, PearGreen,
+            // 화산 고지대를 덮는 재(3단 명암, 순서 고정), 화산·수정 추가 소품
+            AshCap, AshCapLight, AshCapDark, MossRust, HostStone, HostStoneLight,
             // 사막
             AgaveBlue, DryGrass, BarrelGreen, CactusFlower, Tumbleweed, Bone, SandChip, SaguaroGreen, SaguaroDark,
             // 수정
@@ -77,6 +84,7 @@ namespace CUBE.WorldSelect
                 case PropColor.IceShard: return new Color(0.62f, 0.88f, 0.98f);
                 case PropColor.IceCrack: return new Color(0.96f, 0.99f, 1.00f);
                 case PropColor.KelpRed: return new Color(0.42f, 0.10f, 0.20f);
+                case PropColor.KelpTip: return new Color(0.62f, 0.26f, 0.32f);
                 case PropColor.IceRibA: return new Color(0.58f, 0.84f, 0.92f);
                 case PropColor.IceRibB: return new Color(0.82f, 0.95f, 0.99f);
 
@@ -101,6 +109,32 @@ namespace CUBE.WorldSelect
                 case PropColor.Shell: return new Color(0.96f, 0.90f, 0.78f);
                 case PropColor.WillowLeaf: return new Color(0.64f, 0.78f, 0.42f);
                 case PropColor.WillowDark: return new Color(0.46f, 0.62f, 0.34f);
+                case PropColor.SedgeGreen: return new Color(0.50f, 0.62f, 0.30f);
+                case PropColor.IrisYellow: return new Color(0.98f, 0.82f, 0.22f);
+                case PropColor.BushGreen: return new Color(0.28f, 0.48f, 0.27f);
+                case PropColor.BushLight: return new Color(0.40f, 0.60f, 0.32f);
+                case PropColor.RockMoss: return new Color(0.38f, 0.50f, 0.32f);
+                case PropColor.IcePale: return new Color(0.69f, 0.89f, 0.97f);
+                case PropColor.IceDeep: return new Color(0.46f, 0.75f, 0.90f);
+                case PropColor.IceSeam: return new Color(0.34f, 0.62f, 0.80f);
+                case PropColor.WaterShelf: return new Color(0.28f, 0.60f, 0.74f);
+                case PropColor.WaterAbyss: return new Color(0.17f, 0.42f, 0.60f);
+                case PropColor.WaterRipple: return new Color(0.38f, 0.66f, 0.80f);
+                case PropColor.SnowHollow: return new Color(0.70f, 0.79f, 0.93f);
+                case PropColor.SnowRipple: return new Color(0.64f, 0.74f, 0.90f);
+                case PropColor.SandPale: return new Color(0.92f, 0.77f, 0.50f);
+                case PropColor.SandCoarse: return new Color(0.83f, 0.62f, 0.34f);
+                case PropColor.SandRipple: return new Color(0.74f, 0.52f, 0.27f);
+                case PropColor.SnowStone: return new Color(0.46f, 0.50f, 0.58f);
+                case PropColor.SandstoneBand: return new Color(0.80f, 0.50f, 0.30f);
+                case PropColor.SandstoneDark: return new Color(0.60f, 0.33f, 0.22f);
+                case PropColor.AshCap: return new Color(0.34f, 0.31f, 0.32f);
+                case PropColor.AshCapLight: return new Color(0.37f, 0.34f, 0.35f);
+                case PropColor.AshCapDark: return new Color(0.31f, 0.28f, 0.29f);
+                case PropColor.MossRust: return new Color(0.43f, 0.23f, 0.15f);
+                case PropColor.HostStone: return new Color(0.36f, 0.34f, 0.42f);
+                case PropColor.HostStoneLight: return new Color(0.50f, 0.47f, 0.58f);
+                case PropColor.PearGreen: return new Color(0.46f, 0.62f, 0.34f);
                 case PropColor.Driftwood: return new Color(0.56f, 0.46f, 0.36f);
 
                 case PropColor.AgaveBlue: return new Color(0.46f, 0.64f, 0.52f);
@@ -229,158 +263,46 @@ namespace CUBE.WorldSelect
                     B(0.70f, 0.08f, 0.30f, 0.10f, 0.10f, 0.14f, PropColor.ConeBrown);
                     break;
 
-                // 설원
-                case BiomeProp.SnowReed:
-                    B(ou, 0.26f, ov, 0.06f, 0.52f, 0.06f, PropColor.SnowStraw);
-                    B(ou + 0.12f, 0.20f, ov + 0.08f, 0.06f, 0.40f, 0.06f, PropColor.SnowStraw);
-                    B(ou - 0.10f, 0.22f, ov + 0.12f, 0.06f, 0.44f, 0.06f, PropColor.SnowStraw);
-                    break;
-                case BiomeProp.SnowDrop:
-                    if (pick < 2)
-                    {
-                        B(ou, 0.12f, ov, 0.05f, 0.24f, 0.05f, PropColor.GrayLichen);
-                        B(ou, 0.27f, ov, 0.14f, 0.12f, 0.14f, PropColor.SnowdropWhite);
-                    }
-                    else
-                    {
-                        B(ou, 0.15f, ov, 0.34f, 0.30f, 0.30f, PropColor.FernDark);
-                        B(ou - 0.06f, 0.34f, ov, 0.08f, 0.08f, 0.08f, PropColor.RowanRed);
-                        B(ou + 0.07f, 0.32f, ov + 0.05f, 0.08f, 0.08f, 0.08f, PropColor.RowanRed);
-                    }
-
-                    break;
-                case BiomeProp.SnowLichen:
-                    B(0.5f, 0.11f, 0.5f, 0.34f, 0.22f, 0.30f, PropColor.FrostStone);
-                    B(0.5f, 0.24f, 0.5f, 0.26f, 0.04f, 0.22f, PropColor.GrayLichen);
-                    break;
-                case BiomeProp.SnowBall:
-                    if (pick < 2)
-                    {
-                        B(0.46f, 0.13f, 0.5f, 0.30f, 0.26f, 0.30f, PropColor.SnowLump);
-                        B(0.62f, 0.09f, 0.42f, 0.18f, 0.18f, 0.18f, PropColor.SnowLump);
-                    }
-                    else
-                    {
-                        B(0.5f, 0.12f, 0.5f, 0.34f, 0.24f, 0.30f, PropColor.FrostStone);
-                    }
-
-                    break;
-
-                // 빙판
+                // 빙판·호수·설원·사막·화산·수정: 자리마다 크기·방향이 달라 따로 그린다(DetailWorld.Cover.cs).
                 case BiomeProp.IceFrostFlower:
-                    B(0.5f, 0.05f, 0.5f, 0.44f, 0.06f, 0.07f, PropColor.FrostWhite);
-                    B(0.5f, 0.05f, 0.5f, 0.07f, 0.06f, 0.44f, PropColor.FrostWhite);
-                    B(0.5f, 0.12f, 0.5f, 0.16f, 0.10f, 0.16f, PropColor.IceRibB);
-                    break;
                 case BiomeProp.IceShard:
-                    B(0.5f, 0.16f, 0.5f, 0.18f, 0.32f, 0.16f, PropColor.IceShard);
-                    B(0.54f, 0.38f, 0.5f, 0.10f, 0.14f, 0.09f, PropColor.IceRibB);
-                    B(0.68f, 0.07f, 0.40f, 0.10f, 0.14f, 0.08f, PropColor.IceShard);
-                    break;
                 case BiomeProp.IceCrack:
-                    B(0.5f, 0.015f, 0.5f, 0.84f, 0.03f, 0.05f, PropColor.IceCrack);
-                    B(0.52f, 0.015f, 0.5f, 0.05f, 0.03f, 0.50f, PropColor.IceCrack);
-                    B(0.30f, 0.02f, 0.66f, 0.08f, 0.04f, 0.08f, PropColor.IceCrack);
-                    break;
                 case BiomeProp.PolarKelp:
-                    B(0.42f, 0.22f, 0.5f, 0.09f, 0.44f, 0.09f, PropColor.KelpRed);
-                    B(0.54f, 0.16f, 0.44f, 0.09f, 0.32f, 0.09f, PropColor.KelpRed);
-                    B(0.50f, 0.18f, 0.60f, 0.09f, 0.36f, 0.09f, PropColor.KelpRed);
-                    break;
-
-                // 화산
-                case BiomeProp.VolcanoFireMoss:
-                    B(0.5f, 0.05f, 0.5f, 0.36f, 0.10f, 0.34f, PropColor.FireMoss);
-                    B(0.42f, 0.14f, 0.46f, 0.10f, 0.12f, 0.10f, PropColor.FireMoss);
-                    B(0.60f, 0.12f, 0.56f, 0.09f, 0.10f, 0.09f, PropColor.AshLichen);
-                    break;
-                case BiomeProp.VolcanoSulfur:
-                    B(0.46f, 0.09f, 0.5f, 0.18f, 0.18f, 0.18f, PropColor.Sulfur);
-                    B(0.60f, 0.07f, 0.44f, 0.12f, 0.14f, 0.12f, PropColor.Sulfur);
-                    B(0.50f, 0.24f, 0.52f, 0.10f, 0.12f, 0.10f, PropColor.Sulfur);
-                    break;
-                case BiomeProp.VolcanoObsidian:
-                    B(0.46f, 0.17f, 0.5f, 0.18f, 0.34f, 0.14f, PropColor.Obsidian);
-                    B(0.66f, 0.11f, 0.44f, 0.26f, 0.22f, 0.24f, PropColor.Pumice);
-                    break;
-                case BiomeProp.VolcanoAsh:
-                    B(0.5f, 0.06f, 0.5f, 0.62f, 0.12f, 0.52f, PropColor.AshGray);
-                    B(0.46f, 0.14f, 0.5f, 0.34f, 0.08f, 0.28f, PropColor.AshLichen);
-                    B(0.60f, 0.40f + ((hash % 5) * 0.04f), 0.42f, 0.05f, 0.05f, 0.05f, PropColor.Ember);
-                    break;
-
-                // 호수
+                case BiomeProp.IceRubble:
                 case BiomeProp.LakeReed:
-                    B(ou, 0.46f, ov, 0.07f, 0.92f, 0.07f, PropColor.ReedTan);
-                    B(ou + 0.14f, 0.38f, ov + 0.06f, 0.07f, 0.76f, 0.07f, PropColor.ReedTan);
-                    B(ou - 0.10f, 0.42f, ov + 0.12f, 0.07f, 0.84f, 0.07f, PropColor.ReedTan);
-                    B(ou + 0.14f, 0.82f, ov + 0.06f, 0.11f, 0.20f, 0.11f, PropColor.Cattail);
-                    break;
                 case BiomeProp.LakeLily:
-                    B(0.5f, 0.02f, 0.5f, 0.50f, 0.04f, 0.50f, PropColor.PadGreen);
-                    B(0.5f, 0.08f, 0.5f, 0.15f, 0.10f, 0.15f, PropColor.LilyPink);
-                    break;
                 case BiomeProp.LakeMossShroom:
-                    Mushroom(0.5f, 0.5f, 0.9f, PropColor.BlueShroom, PropColor.StemCream, PropColor.BlueShroom, false);
-                    break;
                 case BiomeProp.LakePebble:
-                    B(0.42f, 0.10f, 0.5f, 0.22f, 0.20f, 0.20f, PropColor.Pebble);
-                    B(0.62f, 0.07f, 0.42f, 0.14f, 0.14f, 0.14f, PropColor.Pebble);
-                    B(0.54f, 0.04f, 0.66f, 0.12f, 0.08f, 0.10f, PropColor.Shell);
-                    break;
-
-                // 사막
+                case BiomeProp.LakeBush:
+                case BiomeProp.LakeDriftwood:
+                case BiomeProp.LakeRock:
+                case BiomeProp.SnowReed:
+                case BiomeProp.SnowDrop:
+                case BiomeProp.SnowLichen:
+                case BiomeProp.SnowBall:
+                case BiomeProp.SnowBush:
+                case BiomeProp.SnowRock:
                 case BiomeProp.DesertAgave:
-                    PropColor blade = pick < 2 ? PropColor.AgaveBlue : PropColor.DryGrass;
-                    B(0.5f, 0.22f, 0.5f, 0.10f, 0.44f, 0.10f, blade);
-                    B(0.38f, 0.16f, 0.5f, 0.10f, 0.32f, 0.10f, blade);
-                    B(0.62f, 0.16f, 0.5f, 0.10f, 0.32f, 0.10f, blade);
-                    B(0.5f, 0.16f, 0.38f, 0.10f, 0.32f, 0.10f, blade);
-                    B(0.5f, 0.16f, 0.62f, 0.10f, 0.32f, 0.10f, blade);
-                    break;
                 case BiomeProp.DesertBarrel:
-                    B(0.5f, 0.15f, 0.5f, 0.34f, 0.30f, 0.34f, PropColor.BarrelGreen);
-                    B(0.5f, 0.34f, 0.5f, 0.14f, 0.08f, 0.14f, pick < 2 ? PropColor.CactusFlower : PropColor.Dandelion);
-                    break;
                 case BiomeProp.DesertTumbleweed:
-                    B(0.5f, 0.17f, 0.5f, 0.34f, 0.30f, 0.34f, PropColor.Tumbleweed);
-                    B(0.5f, 0.17f, 0.5f, 0.22f, 0.40f, 0.22f, PropColor.SandChip);
-                    B(0.5f, 0.17f, 0.5f, 0.42f, 0.18f, 0.18f, PropColor.Tumbleweed);
-                    break;
                 case BiomeProp.DesertBone:
-                    if (pick < 2)
-                    {
-                        B(0.5f, 0.05f, 0.5f, 0.56f, 0.08f, 0.09f, PropColor.Bone);
-                        B(0.24f, 0.07f, 0.5f, 0.11f, 0.12f, 0.14f, PropColor.Bone);
-                        B(0.76f, 0.07f, 0.5f, 0.11f, 0.12f, 0.14f, PropColor.Bone);
-                    }
-                    else
-                    {
-                        B(0.5f, 0.04f, 0.5f, 0.42f, 0.07f, 0.30f, PropColor.SandChip);
-                        B(0.64f, 0.07f, 0.40f, 0.20f, 0.07f, 0.16f, PropColor.SandChip);
-                    }
-
-                    break;
-
-                // 수정
+                case BiomeProp.DesertPear:
+                case BiomeProp.DesertRock:
+                case BiomeProp.VolcanoFireMoss:
+                case BiomeProp.VolcanoSulfur:
+                case BiomeProp.VolcanoObsidian:
+                case BiomeProp.VolcanoAsh:
+                case BiomeProp.VolcanoRock:
                 case BiomeProp.CrystalSprout:
-                    PropColor tone = pick < 2 ? PropColor.Amethyst : PropColor.MintCrystal;
-                    B(0.42f, 0.15f, 0.5f, 0.12f, 0.30f, 0.12f, tone);
-                    B(0.56f, 0.10f, 0.44f, 0.10f, 0.20f, 0.10f, tone);
-                    B(0.50f, 0.07f, 0.60f, 0.09f, 0.14f, 0.09f, PropColor.QuartzWhite);
-                    break;
                 case BiomeProp.CrystalBell:
-                    B(0.5f, 0.15f, 0.5f, 0.05f, 0.30f, 0.05f, PropColor.MicaGravel);
-                    B(0.5f, 0.34f, 0.5f, 0.20f, 0.16f, 0.20f, PropColor.QuartzWhite);
-                    break;
                 case BiomeProp.CrystalLichen:
-                    B(0.5f, 0.03f, 0.5f, 0.42f, 0.06f, 0.40f, PropColor.MineralLichen);
-                    B(0.40f, 0.08f, 0.56f, 0.12f, 0.08f, 0.12f, PropColor.MineralLichen);
-                    break;
                 case BiomeProp.CrystalShard:
-                    B(0.5f, 0.06f, 0.5f, 0.26f, 0.12f, 0.20f, PropColor.ShardClear);
-                    B(0.30f, 0.04f, 0.62f, 0.10f, 0.08f, 0.10f, PropColor.MicaGravel);
-                    B(0.68f, 0.04f, 0.38f, 0.10f, 0.08f, 0.10f, PropColor.MicaGravel);
+                case BiomeProp.CrystalCluster:
+                case BiomeProp.CrystalRock:
+                case BiomeProp.PondReed:
+                case BiomeProp.PondLily:
+                case BiomeProp.MushroomCapWart:
+                    AddCoverProp(builder, u, v, height, prop, hash);
                     break;
 
                 // 버섯 숲
@@ -471,19 +393,12 @@ namespace CUBE.WorldSelect
                 }
 
                 case TreeKind.Saguaro:
-                {
-                    int body = PC(PropColor.SaguaroGreen);
-                    int shade = PC(PropColor.SaguaroDark);
-                    FillVoxels(voxels, 0, 1, 0, 6, 0, 1, body);
-                    voxels[new Vector3Int(0, 7, 0)] = PC(PropColor.CactusFlower);
-                    voxels[new Vector3Int(1, 6, 1)] = shade;
-                    // 양팔: 한 팔은 낮게 뻗어 위로, 반대 팔은 더 낮게.
-                    FillVoxels(voxels, -1, -1, 3, 3, 0, 0, shade);
-                    FillVoxels(voxels, -1, -1, 4, 5, 0, 0, body);
-                    FillVoxels(voxels, 2, 2, 2, 2, 1, 1, shade);
-                    FillVoxels(voxels, 2, 2, 3, 4, 1, 1, body);
+                    BuildSaguaro(voxels, hash);
                     break;
-                }
+
+                case TreeKind.SandstonePillar:
+                    BuildSandstonePillar(voxels, hash);
+                    break;
 
                 case TreeKind.GiantMushroom:
                 {
@@ -500,42 +415,12 @@ namespace CUBE.WorldSelect
                 }
 
                 case TreeKind.CrystalSpire:
-                {
-                    int violet = PC(PropColor.SpireViolet);
-                    int lilac = PC(PropColor.SpireLilac);
-                    int mint = PC(PropColor.SpireMint);
-                    // 서로 다른 각도로 묶인 프리즘 기둥: 위로 갈수록 한 칸씩 기울어 뾰족하게 솟는다.
-                    FillVoxels(voxels, 0, 0, 0, 2, 0, 0, violet);
-                    FillVoxels(voxels, 1, 1, 3, 5, 0, 0, violet);
-                    voxels[new Vector3Int(1, 6, 0)] = lilac;
-                    FillVoxels(voxels, 1, 1, 0, 1, 1, 1, mint);
-                    FillVoxels(voxels, 1, 1, 2, 3, 1, 1, mint);
-                    voxels[new Vector3Int(1, 4, 1)] = lilac;
-                    FillVoxels(voxels, 0, 0, 0, 1, 1, 1, lilac);
-                    voxels[new Vector3Int(-1, 1, 1)] = mint;
-                    voxels[new Vector3Int(-1, 0, 1)] = violet;
-                    voxels[new Vector3Int(2, 0, 0)] = lilac;
-                    voxels[new Vector3Int(2, 1, 0)] = mint;
+                    BuildCrystalSpire(voxels, hash);
                     break;
-                }
 
                 case TreeKind.IceRib:
-                {
-                    int a = PC(PropColor.IceRibA);
-                    int b = PC(PropColor.IceRibB);
-                    // 비스듬히 치켜든 유빙 갈빗대: 두 칸 폭의 판이 위로 갈수록 +x 쪽으로 기운다.
-                    for (int y = 0; y <= 6; y++)
-                    {
-                        int x = y / 2;
-                        FillVoxels(voxels, x, x, y, y, 0, 1, (y & 1) == 0 ? a : b);
-                    }
-
-                    FillVoxels(voxels, 0, 1, 0, 0, 0, 1, a);
-                    voxels[new Vector3Int(3, 7, 0)] = b;
-                    voxels[new Vector3Int(2, 0, -1)] = b;
-                    voxels[new Vector3Int(2, 1, -1)] = a;
+                    BuildIceRib(voxels, hash);
                     break;
-                }
 
                 case TreeKind.ObsidianPillar:
                 {
@@ -550,20 +435,8 @@ namespace CUBE.WorldSelect
                 }
 
                 case TreeKind.CharredSnag:
-                {
-                    int bark = PC(PropColor.Charred);
-                    int ember = PC(PropColor.Ember);
-                    FillVoxels(voxels, 0, 1, 0, 4, 0, 1, bark);
-                    voxels[new Vector3Int(0, 5, 0)] = bark;
-                    voxels[new Vector3Int(0, 6, 0)] = ember;
-                    FillVoxels(voxels, -1, -1, 3, 4, 0, 0, bark);
-                    voxels[new Vector3Int(-2, 4, 0)] = bark;
-                    voxels[new Vector3Int(-2, 5, 0)] = ember;
-                    FillVoxels(voxels, 2, 2, 2, 3, 1, 1, bark);
-                    voxels[new Vector3Int(3, 3, 1)] = bark;
-                    voxels[new Vector3Int(3, 4, 1)] = ember;
+                    BuildCharredSnag(voxels, hash);
                     break;
-                }
             }
         }
 

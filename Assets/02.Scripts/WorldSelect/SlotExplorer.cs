@@ -41,6 +41,9 @@ namespace CUBE.WorldSelect
         /// <summary>PROVISIONAL: relative size of the player and the orthographic view during exploration.</summary>
         public const float ExplorationScale = 0.8f;
 
+        // PROVISIONAL(확정 아님): 진입 자리를 찾는 간격(원본 칸).
+        private const int SpawnSearchStep = 6;
+
         private const float HeroScale = DetailWorld.PropWorld * ExplorationScale;
         // 디렉터 확정(2026-12-10): 슬롯이 3배 넓어져도 이동 속도는 유지한다(17.6 상세 블록/초 = 8.8 월드 단위/초, 396칸 기준 평탄 45초).
         private const float WalkBlocksPerSecond = SlotScale.ExplorerWalkBlocksPerSecond;
@@ -612,8 +615,10 @@ namespace CUBE.WorldSelect
         /// <summary>걷기 판정을 거쳐 평탄 전투 지면으로 옮긴다.</summary>
         public bool TrySetPosition(Vector3 position)
         {
-            float u = (position.x / DetailWorld.BlockSize) + (_surface.Width * 0.5f);
-            float v = (position.z / DetailWorld.BlockSize) + (_surface.Width * 0.5f);
+            // 윗면이 아닌 면에서는 월드 x·z 가 면 좌표가 아니므로, 지금 자리에서 이 면의 좌표로 되돌려 읽는다.
+            float u = _u;
+            float v = _v;
+            _world.ProjectCanonical(position, ref u, ref v, out _);
             if (!_walker.TryStand(u, v, _feet, out int feet)
                 && (!_walker.TryFindSurface(Mathf.FloorToInt(u), Mathf.FloorToInt(v), out int surfaceFeet)
                     || !_walker.TryStand(u, v, surfaceFeet, out feet)))
@@ -1143,8 +1148,39 @@ namespace CUBE.WorldSelect
             _u = center.X + 0.5f;
             _v = center.Z + 0.5f;
             _feet = _surface.HeightAt(center.X, center.Z);
-            FindStandingSpot(center.X, center.Z, 20 * DetailWorld.Refine);
+            FindSafeColumn(center.X, center.Z, (size / 2) - SpawnSearchStep, out int safeU, out int safeV);
+            FindStandingSpot(safeU, safeV, 20 * DetailWorld.Refine);
             FinishSpawn();
+        }
+
+        // 면 규모 지형에서는 슬롯 가운데가 깊은 물·물틈·용암일 수 있다. 같은 슬롯에서 가장 가까운 안전한 열을 찾고, 없으면 가운데를 쓴다.
+        private void FindSafeColumn(int centerU, int centerV, int maxRadiusCells, out int safeU, out int safeV)
+        {
+            int step = SpawnSearchStep * DetailWorld.Refine;
+            for (int ring = 0; ring * SpawnSearchStep <= maxRadiusCells; ring++)
+            {
+                for (int i = -ring; i <= ring; i++)
+                {
+                    for (int j = -ring; j <= ring; j++)
+                    {
+                        if (Mathf.Max(Mathf.Abs(i), Mathf.Abs(j)) != ring)
+                        {
+                            continue;
+                        }
+
+                        safeU = centerU + (i * step);
+                        safeV = centerV + (j * step);
+                        GroundEffect effect = GroundEffects.Evaluate(_surface.ZoneAt(safeU, safeV), WeatherKind.Clear);
+                        if (!effect.Blocked && effect.BurnPerSecond <= 0f)
+                        {
+                            return;
+                        }
+                    }
+                }
+            }
+
+            safeU = centerU;
+            safeV = centerV;
         }
 
         private bool FindStandingSpot(int centerU, int centerV, int maxRadius)

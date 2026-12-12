@@ -98,7 +98,9 @@ namespace CUBE.WorldSelect
         private const int CompBark = CompGrassSide + 3;
         private const int CompLeaf = CompBark + 3;
         private const int CompRock = CompLeaf + 3;
-        private const int TotalPaletteCount = CompRock + 3;
+        // 넓은 바닥의 밝은 무늬(화산재·모암 자갈, 3단). 바닥 텍스처를 밝히고 큰 얼룩 물들임을 끈 것이다.
+        private const int CompPale = CompRock + 3;
+        private const int TotalPaletteCount = CompPale + 3;
         // 시안 v3 는 군계마다 시안 재질(CompGrass 이후 전부) 한 벌을 따로 쓴다. 군계 b 의 색 번호 = 시안 색 번호 + (b + 1) * CompCount.
         private const int CompCount = TotalPaletteCount - CompGrass;
         private const int ExtendedPaletteCount = TotalPaletteCount + (CompCount * BiomeMap.BiomeCount);
@@ -334,6 +336,10 @@ namespace CUBE.WorldSelect
 
                         _materials = _biomeSets[b];
                         ApplyComparisonMaterials(comparison.ForBiome(look));
+                        for (int i = 0; i < 3; i++)
+                        {
+                            _materials[CompPale + i].SetColor("_BaseColor", PaleTint((BiomeKind)b) * (0.97f + (i * 0.03f)));
+                        }
                     }
 
                     _materials = baseMaterials;
@@ -344,6 +350,12 @@ namespace CUBE.WorldSelect
             {
                 _signatures[key] = -1;
             }
+        }
+
+        // 밝은 무늬의 물들임. 화산재는 바닥의 붉은 기를 빼고, 모암 자갈은 조금만 밝힌다.
+        private static Color PaleTint(BiomeKind biome)
+        {
+            return biome == BiomeKind.Volcano ? new Color(0.98f, 1.28f, 1.34f) : new Color(1.17f, 1.17f, 1.15f);
         }
 
         // 지금 _materials 에 비교 시안 재질을 설정한다.
@@ -360,6 +372,7 @@ namespace CUBE.WorldSelect
             {
                 ConfigureComparisonMaterial(_materials[CompGrass + i], targetShader, comparison.GrassTexture, tierTints[i], voxelStep, comparison.BaseWorldHeight);
                 ConfigureComparisonMaterial(_materials[CompTreeShadow + i], targetShader, comparison.GrassTexture, shadowTints[i], voxelStep, comparison.BaseWorldHeight);
+                ConfigureComparisonMaterial(_materials[CompPale + i], targetShader, comparison.GrassTexture, tierTints[i], voxelStep, comparison.BaseWorldHeight);
                 ConfigureComparisonMaterial(_materials[CompDirt + i], targetShader, comparison.DirtTexture, dirtTints[i], voxelStep, comparison.BaseWorldHeight);
             }
 
@@ -835,7 +848,7 @@ namespace CUBE.WorldSelect
                     if (_biomes != null)
                     {
                         BiomeKind slotBiome = SlotBiomeAt(source);
-                        kind = _scatter.TreeAt(source, slotBiome, _surface.ZoneAt(u, v));
+                        kind = _scatter.TreeAt(source, slotBiome, _surface.ZoneAt(u, v), _surface.CoverPlaceAt(u, v));
                     }
                     else
                     {
@@ -1003,20 +1016,27 @@ namespace CUBE.WorldSelect
         // 구역에 따른 윗면 색 번호. 구역 색이 없으면 -1.
         private int ZoneTopColor(int u, int v, int waterDepth)
         {
-            switch (_surface.ZoneAt(u, v))
+            SurfaceZone zone = _surface.ZoneAt(u, v);
+            switch (zone)
             {
                 case SurfaceZone.CartPath: return ZoneBase;
-                case SurfaceZone.DeepSnow: return ZoneBase + 1;
-                case SurfaceZone.SmoothIce: return ZoneBase + 2;
+                case SurfaceZone.DeepSnow: return ToneColor(u, v, zone, waterDepth, ZoneBase + 1);
+                case SurfaceZone.SmoothIce: return ToneColor(u, v, zone, waterDepth, ZoneBase + 2);
                 case SurfaceZone.Crevasse: return ZoneBase + 3;
                 case SurfaceZone.FrostRim: return ZoneBase + 4;
                 case SurfaceZone.LavaGroove: return ZoneLava;
-                case SurfaceZone.DuneSlip: return ZoneBase + 7;
+                case SurfaceZone.DuneSlip: return ToneColor(u, v, zone, waterDepth, ZoneBase + 7);
                 case SurfaceZone.CrystalVein: return ZoneBase + 8;
                 case SurfaceZone.CapShelf: return ZoneBase + 9;
                 case SurfaceZone.ShallowWater:
+                    if (_biomes != null && SlotBiomeAt(_surface.SourceColumn(u, v)) != BiomeKind.Lake)
+                    {
+                        // 초원·숲 연못: 밝은 호수 여울색 대신 가장자리는 물결빛, 가운데는 한 단 짙은 물빛.
+                        return PC(waterDepth <= 1 ? PropColor.WaterRipple : PropColor.WaterShelf);
+                    }
+
                     return _surface.Terrain.IsCausewayStoneAt(_surface.SourceColumn(u, v)) ? ZoneBase + 10 : WaterShallow;
-                case SurfaceZone.DeepWater: return waterDepth > 0 ? WaterDeep : -1;
+                case SurfaceZone.DeepWater: return waterDepth > 0 ? ToneColor(u, v, zone, waterDepth, WaterDeep) : -1;
                 default: return -1;
             }
         }
@@ -1183,15 +1203,20 @@ namespace CUBE.WorldSelect
             int height = _surface.HeightAt(u, v);
             Int3 source = _surface.SourceColumn(u, v);
             Biome biome = _scatter.BiomeAt(source);
+
+            // 화산 고지대는 눈 대신 재가 덮는다. 바위도 바닥과 같은 현무암이라 소품을 받는다.
+            bool volcano = _biomes != null && SlotBiomeAt(source) == BiomeKind.Volcano;
+            int snow = volcano ? PC(PropColor.AshCap) : Snow;
             bool rocky = height > _surface.RockHeight;
             int above = height - _surface.Width;
             int everest = _surface.MaxHeight - _surface.Width - 1;
             bool snowy = above > everest * 55 / 100;
             int waterDepth = _surface.WaterDepthAt(u, v);
-            bool isShore = waterDepth == 0 && _surface.IsShoreAt(u, v);
+            // 연못 물가는 모래톱이 아니라 젖은 풀땅이다(모래 기슭은 호수 면만).
+            bool isShore = waterDepth == 0 && _surface.IsShoreAt(u, v) && (_biomes == null || SlotBiomeAt(source) == BiomeKind.Lake);
             int surfaceColor = MouthColorAt(u, v) is int mouth
                 ? mouth
-                : snowy ? Snow : rocky ? Rock : SurfaceColorFor(source, biome, InTreeShadow(u, v));
+                : snowy ? snow : rocky ? Rock : SurfaceColorFor(source, biome, InTreeShadow(u, v));
 
             var drops = new int[Sides.Length];
             int depth = 1;
@@ -1225,7 +1250,7 @@ namespace CUBE.WorldSelect
                         continue;
                     }
 
-                    int color = snowy ? Snow + Shade(u, h, v)
+                    int color = snowy ? snow + Shade(u, h, v)
                         : rocky ? Rock + Shade(u, h, v)
                         : _biomes != null ? StratumColor(SlotBiomeAt(source), k, h)
                         : k < SoilDepth ? Dirt + (h % 3)
@@ -1234,7 +1259,7 @@ namespace CUBE.WorldSelect
                 }
             }
 
-            if (!rocky && !IsTrunk(u, v))
+            if ((!rocky || volcano) && !IsTrunk(u, v))
             {
                 AddDecoration(builder, u, v, height, source, biome);
             }
@@ -1259,28 +1284,38 @@ namespace CUBE.WorldSelect
             Int3 source = _surface.SourceColumn(u, v);
             Biome biome = _scatter.BiomeAt(source);
             BiomeKind columnBiome = _biomes == null ? BiomeKind.Grass : SlotBiomeAt(source);
+            // 화산 고지대는 눈 대신 재가 덮는다. 바위도 바닥과 같은 현무암이라 소품을 받는다.
+            bool volcano = columnBiome == BiomeKind.Volcano;
+            int snow = volcano ? PC(PropColor.AshCap) : Snow;
             // 큐브 화면과 같은 기준: 높이 솟은 능선 꼭대기만 바위다.
             bool rocky = height > _surface.RockHeight;
             int above = height - _surface.Width;
             int everest = _surface.MaxHeight - _surface.Width - 1;
             bool snowy = above > everest * 55 / 100;
             int waterDepth = _surface.WaterDepthAt(u, v);
-            bool isShore = waterDepth == 0 && _surface.IsShoreAt(u, v);
+            bool pondShore = waterDepth == 0 && columnBiome != BiomeKind.Lake && _surface.IsShoreAt(u, v);
+            bool isShore = waterDepth == 0 && !pondShore && _surface.IsShoreAt(u, v);
             int surfaceColor = MouthColorAt(u, v) is int mouth
                 ? mouth
-                : snowy ? Snow : rocky ? Rock : SurfaceColorFor(source, biome, InTreeShadow(u, v));
+                : snowy ? snow : rocky ? Rock : SurfaceColorFor(source, biome, InTreeShadow(u, v));
 
             bool useComparison = _comparisonOverride != null
                 && _comparisonOverride.ContainsOnFace(_surface.FaceNormal, u, v)
                 && IsLookBiome(source)
                 && !clipped
-                && !snowy
-                && !rocky
+                && (volcano || (!snowy && !rocky))
                 && MouthColorAt(u, v) == null;
             if (useComparison)
             {
                 // 장소 규칙을 쓰는 초원은 그늘을 셰이더가 흙·낙엽으로 섞으므로 각진 그림자 색을 쓰지 않는다.
-                surfaceColor = !UsePlaces(u, v, source) && InTreeShadow(u, v) ? CompTreeShadow : CompGrass;
+                surfaceColor = pondShore || (!UsePlaces(u, v, source) && InTreeShadow(u, v)) ? CompTreeShadow : CompGrass;
+                if (surfaceColor == CompGrass)
+                {
+                    surfaceColor = TexturedToneColor(u, v, _surface.ZoneAt(u, v), volcano && snowy, surfaceColor);
+                }
+
+                snowy = false;
+                rocky = false;
                 if (_comparisonOverride.FinerSteps)
                 {
                     AddFinerComparisonColumn(builder, u, v, height, surfaceColor);
@@ -1371,7 +1406,7 @@ namespace CUBE.WorldSelect
                     }
 
                     // 옆면은 풀색을 쓰지 않는다: 바로 아래가 흙, 깊게 드러난 곳은 돌이다. 이웃이 걷어낸 칸이면 단면 색이다.
-                    int color = snowy ? Snow + Shade(u, h, v)
+                    int color = snowy ? snow + Shade(u, h, v)
                         : h < _surface.GroundFloor || (readsVoxels && h < realTop - SoilDepth) ? CaveWall + (h % 3)
                         : rocky ? Rock + Shade(u, h, v)
                         : useComparison && _comparisonOverride.Meadow && realTop - 1 - h == 0 ? CompGrassSide + (h % 3)
@@ -1405,8 +1440,9 @@ namespace CUBE.WorldSelect
             // 곡면 보정 벽은 걷어낸 열에도 필요하다: 멀리 둥근 면에서는 높이가 다른 이웃 사이에 실틈이 생겨 하늘이 비친다(마젠타 배경 캡처로 확인).
             AddMissingWalls(builder, voxels, u, v, height, rocky, snowy, clipped, useComparison, ledgeColumn);
 
-            // 깊은 물(수심 3+) 위에는 아무것도 서지 않는다. 얕은 여울·물가에는 갈대·수련·돌이 선다.
-            if (clipped || rocky || height < _surface.GroundFloor || IsTrunk(u, v) || _surface.WaterDepthAt(u, v) > 2)
+            // 깊은 물(수심 3+) 위에는 떠 있는 수련·솟은 바위만 놓는다(DetailScatter.Cover). 징검길 위는 비운다.
+            if (clipped || (rocky && !volcano) || height < _surface.GroundFloor || IsTrunk(u, v)
+                || (waterDepth > 2 && _surface.ZoneAt(u, v) != SurfaceZone.DeepWater))
             {
                 return;
             }
@@ -1478,7 +1514,7 @@ namespace CUBE.WorldSelect
                     }
 
                     int color = clipped ? CaveWall + (h % 3)
-                        : snowy ? Snow + Shade(u, h, v)
+                        : snowy ? (_biomes != null && SlotBiomeAt(_surface.SourceColumn(u, v)) == BiomeKind.Volcano ? PC(PropColor.AshCap) : Snow) + Shade(u, h, v)
                         : rocky ? Rock + Shade(u, h, v)
                         : useComparison && _comparisonOverride.Meadow && h == height - 1 ? CompGrassSide + (h % 3)
                         : !useComparison && _biomes != null ? StratumColor(SlotBiomeAt(_surface.SourceColumn(u, v)), k, h)
@@ -1520,17 +1556,19 @@ namespace CUBE.WorldSelect
             {
                 BiomeKind slot = SlotBiomeAt(source);
                 SurfaceZone zone = _surface.ZoneAt(u, v);
-                BiomeProp prop = _scatter.PropAt(source, slot, zone);
+                BiomeProp prop = _scatter.PropAt(source, slot, zone, _surface.CoverPlaceAt(u, v));
                 bool treeBiome = slot == BiomeKind.Grass || slot == BiomeKind.Forest;
-                if (prop != BiomeProp.None && !UseMeadow(u, v, source))
+                // 연못 갈대·수련은 초원 시안(빌보드) 구역에서도 물가 모양을 쓴다.
+                bool pondProp = prop == BiomeProp.PondReed || prop == BiomeProp.PondLily;
+                if (prop != BiomeProp.None && (pondProp || !UseMeadow(u, v, source)))
                 {
                     AddBiomeProp(builder, u, v, height, prop, Hash(source, 2));
                     return;
                 }
 
-                // 초원·숲만 바위·덤불·통나무 같은 큰 장식을 더 갖는다(수레길 위는 제외). 다른 군계는 전용 대형 오브젝트가 대신한다.
+                // 초원·숲만 바위·덤불·통나무 같은 큰 장식을 더 갖는다(수레길·연못·물가는 제외). 다른 군계는 전용 대형 오브젝트가 대신한다.
                 kind = prop != BiomeProp.None ? LegacyKindOf(prop) : Decoration.None;
-                if (kind == Decoration.None && treeBiome && zone != SurfaceZone.CartPath)
+                if (kind == Decoration.None && treeBiome && zone != SurfaceZone.CartPath && !IsPondSide(u, v))
                 {
                     Decoration big = _scatter.DecorationAt(source, biome);
                     kind = big == Decoration.Boulder || big == Decoration.Bush || big == Decoration.Log ? big : Decoration.None;
@@ -1592,6 +1630,12 @@ namespace CUBE.WorldSelect
             }
         }
 
+        // 연못 물이나 그 물가인가. 큰 바위·덤불이 물에 잠기거나 물가를 막지 않게 한다.
+        private bool IsPondSide(int u, int v)
+        {
+            return _surface.WaterDepthAt(u, v) > 0 || _surface.IsShoreAt(u, v);
+        }
+
         // 초원·숲 소품을 시안(Meadow/Graytail) 빌보드·덩어리 모양에 연결하는 낡은 장식 종류. 시안 구역 안에서만 쓴다.
         private static Decoration LegacyKindOf(BiomeProp prop)
         {
@@ -1631,6 +1675,21 @@ namespace CUBE.WorldSelect
         {
             PlacedTree tree = TreeIn(new Vector2Int(u / TreeGrid, v / TreeGrid)).Value;
             int ground = _surface.HeightAt(u, v);
+            if (!IsBiomeLarge(tree.Kind) && UseMeadow(u, v, _surface.SourceColumn(u, v)))
+            {
+                AddMeadowTree(builder, u, v, ground, tree.Kind);
+                return;
+            }
+
+            // 주인공을 가릴 때 한 그루만 반투명하게 하려고 청크와 따로 담는다.
+            MeshBuilder treeBuilder = BeginFadeTree(builder);
+            BuildBlockTree(treeBuilder, u, v, ground, tree);
+            FinishBlockFadeTree(treeBuilder);
+        }
+
+        // 복셀로 쌓는 나무·대형 오브젝트의 면을 채운다(초원·숲의 시안 나무는 제외).
+        private void BuildBlockTree(MeshBuilder builder, int u, int v, int ground, PlacedTree tree)
+        {
             if (IsBiomeLarge(tree.Kind))
             {
                 if (tree.Kind == TreeKind.ObsidianPillar && UseShapedLandmarks)
@@ -1646,14 +1705,15 @@ namespace CUBE.WorldSelect
                 return;
             }
 
-            if (UseMeadow(u, v, _surface.SourceColumn(u, v)))
+            int leaf = LeafOf(tree.Biome, tree.Kind);
+            var voxels = new Dictionary<Vector3Int, int>();
+            if (tree.Kind == TreeKind.Pine && SlotBiomeAt(_surface.SourceColumn(u, v)) == BiomeKind.Snow)
             {
-                AddMeadowTree(builder, u, v, ground, tree.Kind);
+                BuildSnowPine(voxels, Hash(new Int3(u, v, 9), 6));
+                EmitVoxels(builder, u, v, ground, voxels, true);
                 return;
             }
 
-            int leaf = LeafOf(tree.Biome, tree.Kind);
-            var voxels = new Dictionary<Vector3Int, int>();
             int trunk = tree.Kind == TreeKind.Tall ? 6 : 3;
             for (int i = 0; i < trunk; i++)
             {
@@ -1669,14 +1729,11 @@ namespace CUBE.WorldSelect
             switch (tree.Kind)
             {
                 case TreeKind.Pine:
-                    // 설원 가문비는 흰 눈 모자를 쓴다(윗층 눈, 아랫층 침엽).
-                    bool snowCap = SlotBiomeAt(_surface.SourceColumn(u, v)) == BiomeKind.Snow;
-                    int capColor = snowCap ? Snow : leaf;
                     AddLayer(voxels, trunk, 1, true, leaf);
-                    AddLayer(voxels, trunk + 1, 1, false, snowCap ? capColor : leaf);
-                    AddLayer(voxels, trunk + 2, 0, false, capColor);
-                    AddLayer(voxels, trunk + 3, 0, false, capColor);
-                    voxels[new Vector3Int(0, trunk + 4, 0)] = capColor;
+                    AddLayer(voxels, trunk + 1, 1, false, leaf);
+                    AddLayer(voxels, trunk + 2, 0, false, leaf);
+                    AddLayer(voxels, trunk + 3, 0, false, leaf);
+                    voxels[new Vector3Int(0, trunk + 4, 0)] = leaf;
                     break;
                 case TreeKind.Tall:
                     AddLayer(voxels, trunk, 1, true, leaf);
@@ -1991,6 +2048,33 @@ namespace CUBE.WorldSelect
                 foreach (List<int> triangles in _triangles)
                 {
                     triangles?.Clear();
+                }
+            }
+
+            /// <summary>쌓인 면을 한 변 cell 인 칸으로 묶어, 칸마다 면을 감싸는 구를 가림 판정용으로 등록한다.</summary>
+            public void AddSpheresTo(TreeFadeGroup group, float cell)
+            {
+                var buckets = new Dictionary<Vector3Int, Bounds>();
+                for (int i = 0; i + 3 < _vertices.Count; i += 4)
+                {
+                    Vector3 center = (_vertices[i] + _vertices[i + 1] + _vertices[i + 2] + _vertices[i + 3]) * 0.25f;
+                    Vector3Int key = Vector3Int.FloorToInt(center / cell);
+                    if (!buckets.TryGetValue(key, out Bounds bounds))
+                    {
+                        bounds = new Bounds(center, Vector3.zero);
+                    }
+
+                    for (int corner = 0; corner < 4; corner++)
+                    {
+                        bounds.Encapsulate(_vertices[i + corner]);
+                    }
+
+                    buckets[key] = bounds;
+                }
+
+                foreach (Bounds bounds in buckets.Values)
+                {
+                    group.AddSphere(bounds.center, bounds.extents.magnitude);
                 }
             }
 

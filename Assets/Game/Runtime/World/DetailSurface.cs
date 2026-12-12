@@ -308,6 +308,12 @@ namespace CUBE.World
             return _terrain.ZoneAt(SourceColumn(u, v));
         }
 
+        /// <summary>열 (u, v) 의 식생 자리(물가·턱 발치·물틈 가장자리 등).</summary>
+        public CoverPlace CoverPlaceAt(int u, int v)
+        {
+            return _terrain.CoverPlaceAt(SourceColumn(u, v));
+        }
+
         /// <summary>열 (u, v) 가 초원 키 큰 풀 군락 패치 안인가.</summary>
         public bool IsTallGrassAt(int u, int v)
         {
