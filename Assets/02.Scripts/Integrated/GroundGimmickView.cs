@@ -451,9 +451,8 @@ namespace CUBE.Integrated
             go.transform.localRotation = tilt;
             go.transform.localScale = size;
             go.AddComponent<MeshFilter>().sharedMesh = CrystalMesh();
-            Material mat = MakeLit(color);
-            mat.SetFloat("_Smoothness", glossy ? 0.9f : 0.45f);
-            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            // 결정 메시는 면 uv 가 없어 모서리선 없이 잔무늬·해 그림자·광택을 받는다. 거울 결정은 더 반짝인다.
+            go.AddComponent<MeshRenderer>().sharedMaterial = PropSurfaceMaterial.Create(color, 0f, glossy ? 0.95f : PropSurfaceMaterial.CrystalGloss);
         }
 
         // 단위 크기 결정 메시(지름 1, 높이 1): 아래 70% 는 육각 기둥, 위 30% 는 여섯 면 뾰족 끝. 면마다 따로 음영이 지도록 꼭짓점을 나눈다.
@@ -724,18 +723,10 @@ namespace CUBE.Integrated
             cube.GetComponent<Renderer>().sharedMaterial = MakeMaterial(color, transparent || !lit);
             if (lit && !transparent)
             {
-                cube.GetComponent<Renderer>().sharedMaterial = MakeLit(color);
+                cube.GetComponent<Renderer>().sharedMaterial = PropSurfaceMaterial.Create(color, PropSurfaceMaterial.PrimitiveEdgeLine);
             }
 
             return cube;
-        }
-
-        private Material MakeLit(Color color)
-        {
-            var mat = new Material(_litShader);
-            mat.SetColor("_BaseColor", color);
-            mat.color = color;
-            return mat;
         }
 
         private Material MakeMaterial(Color color, bool allowAlpha)

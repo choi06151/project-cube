@@ -2,6 +2,8 @@
 
 ## 현재 요약 (2026-12-11)
 
+- 2026-12-12 §83: **탐험 화면 단색 상자 퀄리티(디렉터 방향 채택, 결정 광택 복원).** 소품·기믹·건물 상자에 바닥과 같은 도트 잔무늬·면별 명암·모서리선. Unity `-Batch` PASS 종료 0 total=911 (`production/evidence/20261212-154029-detail-prop-grain/results.xml`). 채택은 디렉터 결정이다.
+- 2026-12-12 §82: **큐브 전체 화면 퀄리티 1차 시안(진행 중).** 블록 모서리 그늘·반구 조명, 또렷한 두께 있는 구름과 구름 그림자. Unity `-Batch` PASS 종료 0 total=911 (`production/evidence/20261212-111527-cube-overview-quality-a5/results.xml`). 채택은 디렉터 결정이다.
 - 2026-12-12 §81: **초원·숲·버섯 폴리지 + 작은 연못 시안.** 초원·숲에 가끔 얕은 연못(깊이 1~2, 걸어 들어가면 젖음)이 생기고 둘레에 부들·수련이 모인다. 초원은 나무 무리와 트인 풀밭, 버섯 숲은 턱 발치에 거대 버섯이 몰리고 빈터가 남는다. Unity `-Batch` PASS 종료 0 total=739 passed=739 (`production/evidence/20261212-102235-foliage-grass-forest-mushroom-final/results.xml`). 채택은 디렉터 결정이다.
 - 2026-12-12 §80: **화산·수정 폴리지 시안.** 용암 곁과 광맥을 따라 소품·기둥이 모이고, 화산 고지대는 눈 대신 화산재가 덮는다. Unity `-Batch` PASS 종료 0 total=698 passed=698 (`production/evidence/20261212-025503-foliage-volcano-crystal-final/results.xml`). **디렉터 채택(2026-12-12).**
 - 2026-12-12 §79: **나무 반투명을 아홉 군계로 확대.** 주인공을 가리는 나무·대형 오브젝트가 한 그루씩 비친다. 초원·숲 잎이 비치지 않던 문제도 고쳤다. Unity `-Batch` PASS 종료 0 total=672 passed=672 (`production/evidence/20261212-020220-tree-fade-final/results.xml`).
@@ -1470,3 +1472,38 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - **디렉터 결정 대기**: 이 시안 채택, 연못을 얕은 물 규칙(걸어 들어감·젖음)으로 두는 것.
 - Notion: https://app.notion.com/p/434e0826c84c8183a3adc1de14476107.
 - **커밋·병합(디렉터 요청 2026-12-12)**: 지형 작업(§75~§81)을 `choi06151/지형구현`에 커밋(`dee3bf3`)하고 `main`(4f942c5 전투 §66~§73, 이어서 7efe6af HUD §74)을 합친 뒤 `main`에 병합했다. 충돌은 `state.md`·`required-tests.txt`의 덧붙인 줄뿐이라 양쪽을 다 살리고 지형 절 번호만 다시 매겼다. 병합 검증은 아래 증거 폴더(로직 dotnet·Unity `-Batch`). 원격 푸시 안 함.
+
+## 82. 큐브 전체 화면 퀄리티 1차 (2026-12-12, 시각 작업, 진행 중)
+
+- **요청**: 디렉터 "전체적으로 퀄리티 업, 밋밋하고 싸 보인다, 프로토타입용 큐브 배치 같다". 순서는 큐브 전체 화면 먼저, 다음 탐험 화면.
+- **진단**: ① 번진 안개 같은 구름이 면 절반을 덮음 ② 윗면·옆면 밝기 차·그늘이 없어 평평함 ③ 슬롯 틈 빛 띠가 유리 막대처럼 보임 ④ 옆면 나무가 꽂힌 핀처럼 작음 ⑤ 왼쪽 위 디버그 글자.
+- **한 것(①②)**
+  - 지형: 새 셰이더 `Assets/03.Art/Resources/Overview/OverviewVoxel.shader`(정점색 × 바탕색, 하늘빛/땅빛 반구 조명 + 태양). `CubeTerrainRenderer.AddFaceShade`가 드러난 면 네 모서리에 마인크래프트식 그늘(막힌 이웃 0~3)과 블록별 밝기 차(±4%)를 넣는다. 소품은 그늘 없음.
+  - 구름(`CloudShell.shader`): 문턱 0.46→0.58로 양을 줄이고, 가장자리를 좁게 잘라 도트 덩어리로, 밝은 면/그늘 띠 두 단. 시선 방향으로 판 두께(0.07)만큼 안쪽을 짚어 옆면을 칠하는 두께 표현, 표면을 따라 비켜 깐 구름 그림자 패스(URP라 패스 태그를 `SRPDefaultUnlit`/`UniversalForward`로 나눔).
+  - PRD 2항은 지금 "구름은 날씨 표현"이라 구름 양을 줄여도 규칙과 어긋나지 않는다. `CloudShellView` 주석의 "가리기" 문구는 예전 규칙이다.
+- **검증**: `check-view-compile` PASS. Unity `-Batch` `20261212-111527-cube-overview-quality-a5` 종료 0, 911/911. 콘솔 게임 오류 0(내 CLI 오타로 생긴 명령 오류 1건만). 캡처(열어서 확인) `production/evidence/20261212-cube-overview-quality/cmp-a5.png`(위 전, 아래 후), 중간 단계 `cmp-a1~a3`. 구동 `driver/FaceDrive.cs`.
+- **PROVISIONAL(확정 아님)**: 모서리 그늘 단계(1/0.84/0.72/0.6), 블록 밝기 폭 0.08, 반구 조명 색, 구름 문턱·두께·색·그림자 색과 비킴.
+- **남은 것**: ③ 슬롯 틈 빛(§16 디렉터 요청 효과라 세기만 조절 가능) ④ 옆면 나무 ⑤ HUD 글자, 이후 탐험 화면.
+- **디렉터 결정 대기**: 이 방향 채택, 다음 순서.
+- 커밋·푸시 안 함.
+
+## 83. 탐험 화면 단색 상자 퀄리티 (2026-12-12, 시각 작업, 방향 채택)
+
+- **요청**: 디렉터가 수정 군계 탐험 화면 캡처와 함께 "이런 단색 큐브 느낌을 말한 것". 색만 칠한 URP Lit 상자(수정 탑·결정·받침·벽)가 대상.
+- **원인**: 두 경로. ① 지형 청크의 소품 팔레트 재질(`CompGrass` 미만)이 URP Lit 단색 ② `Integrated` 뷰(`SignatureBuildingView`·`GroundGimmickView`·`CaveExplorationView`·`MinibossEncounterView`·`CoreBossArenaView`)가 기본 큐브에 Lit 단색 재질을 직접 만든다.
+- **한 것**
+  - 셰이더 `VoxelDioramaGraytail`에 소품 모드(`_PlainProp`): 메시 uv 대신 월드 좌표 축 투영으로 바닥과 같은 도트 크기 잔무늬(전역 `_GtPropGrain`·`_GtPropTile`), uv1~3 지형 칠(언덕 벽·풀밭·AO)은 무시, 면 방향별 고정 명암(윗면 1 / 옆 0.86·0.74 / 아래 0.6), 기본 큐브 모서리선(`_EdgeLine`).
+  - 새 `PropSurfaceMaterial`(WorldSelect): 재질 팩토리. 소품 햇빛·그늘 색을 밝고 중립으로(바닥용 그늘색이면 Lit 때보다 35% 어둡고 색이 칙칙해졌다).
+  - `DetailWorld.PropGrain`: 시안(Graytail)이 켜지면 물·반투명 지붕·발광·횃불·용암·화산 열맥을 뺀 팔레트 재질을 소품 재질로 바꾸고, 꺼지면 원래 Lit 로 되돌린다.
+  - `Integrated` 뷰 5곳의 불투명 Lit 상자를 팩토리 재질로(투명·Unlit·스파크·표식은 그대로). 결정 메시는 면 uv 가 없어 모서리선 없이.
+- **검증**: `check-view-compile` PASS. Unity `-Batch` `20261212-154029-detail-prop-grain` 종료 0, 911/911. 콘솔 오류 0(기존 HeroSprite 경고만). 캡처(열어서 확인) `production/evidence/20261212-detail-prop-grain/`: `grain-cmp-a5.png`(왼쪽 전, 오른쪽 후: 수정·화산·사막·버섯), 반복 과정 `grain-a1`~`a5`(a2 는 잔무늬 텍스처가 지워져 검은 탑이 된 버그, 전역 텍스처로 고침).
+- **PROVISIONAL(확정 아님)**: 잔무늬 세기·얼룩, 소품 햇빛(1.10,1.06,1.0)·그늘(0.70,0.72,0.82), 면별 명암 단계, 모서리선 0.16.
+- **알려진 차이**: 결정의 광택(Lit smoothness)은 없어졌다. 버섯 군계처럼 바닥이 팔레트 단색이던 군계는 바닥도 잔무늬·그늘을 받아 조금 어두워졌다. 플레이어 주변 가림 컷아웃이 이제 이 상자들에도 적용된다.
+- **미검증**: 동굴 방·중간보스 제단·코어 보스 경기장 화면(코드 경로만 바꿈, 그 장면을 띄워 캡처하지 않음 → 해당 장소에 들어가 캡처), 프레임 비용(→ `VentDrive.Perf`).
+- **디렉터 결정(2026-12-12)**: "이 방향으로 가자, 결정 광택은 살려줘". 방향 채택. 세부 수치는 여전히 PROVISIONAL.
+- **결정 광택 복원**: 셰이더 `_Gloss`(+`_GlossSky`). 결정만 잔무늬를 85% 지워 매끈하게, 빛 방향을 면 평면으로 눕힌 면별 명암(0.70~1.28), 빛 쪽 옆 모서리·하늘을 비추는 면의 하얀 도트 반짝임, 2단으로 끊은 햇빛 반사점, 그늘 속 밝힘. 대상: 지형 결정 색 7종(`Amethyst`·`MintCrystal`·`QuartzWhite`·`Spire*`·`ShardClear`, 0.75), 땅 기믹 결정(0.75, 거울 결정 0.95), 수정 종탑의 종 2개(0.75). 탑 몸통·받침은 무광 그대로.
+  - 검증: `check-view-compile` PASS, Unity `-Batch` `20261212-155909-crystal-gloss` 종료 0, 911/911. 콘솔 오류 0. 캡처(열어서 확인) `production/evidence/20261212-detail-prop-grain/gloss-a3-crystal.png`, 확대 비교 `gloss-crop-a3.png`(왼쪽부터 원래 Lit / 광택 1차 / 최종).
+  - PROVISIONAL: 광택 세기 0.75·0.95, 잔무늬 제거 85%, 면별 명암 폭, 반짝임 문턱(옆 0.45, 하늘 0.90), 하늘 반사색.
+  - 미검증: 맑은 날(해 있는) 결정 반사점 모양(이번 슬롯이 비) → 맑은 날씨 슬롯에서 캡처.
+- Notion: https://app.notion.com/p/434e0826c84c818c82faf71c7874f042.
+- 커밋·푸시 안 함.

@@ -306,6 +306,7 @@ namespace CUBE.WorldSelect
         public void SetComparisonOverride(GrasslandComparisonOverride comparison)
         {
             _comparisonOverride = comparison;
+            SwapGrainMaterials(comparison);
             _trees.Clear();
             ClearAllBillboards();
             _surface.HeightFilter = BuildHeightFilter(comparison);
@@ -767,6 +768,7 @@ namespace CUBE.WorldSelect
             }
 
             _chunks.Clear();
+            ReleaseGrainMaterials();
             foreach (Material material in _materials)
             {
                 UnityEngine.Object.Destroy(material);

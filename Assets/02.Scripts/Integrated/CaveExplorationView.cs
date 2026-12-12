@@ -19,7 +19,6 @@ namespace CUBE.Integrated
         private readonly List<RoomNode> _nodes = new();
         private Transform _parent;
         private SlotExplorer _explorer;
-        private Shader _litShader;
 
         private sealed class RoomNode
         {
@@ -38,7 +37,6 @@ namespace CUBE.Integrated
             ClearFace();
             _explorer = explorer;
             _parent = parent;
-            _litShader ??= Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             if (explorer == null || plan == null)
             {
                 return;
@@ -208,10 +206,7 @@ namespace CUBE.Integrated
             cube.transform.SetParent(parent, false);
             cube.transform.localPosition = localPos;
             cube.transform.localScale = scale;
-            var mat = new Material(_litShader);
-            mat.SetColor("_BaseColor", color);
-            mat.color = color;
-            cube.GetComponent<Renderer>().sharedMaterial = mat;
+            cube.GetComponent<Renderer>().sharedMaterial = PropSurfaceMaterial.Create(color, PropSurfaceMaterial.PrimitiveEdgeLine);
         }
     }
 }

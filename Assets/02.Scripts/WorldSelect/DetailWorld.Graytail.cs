@@ -111,6 +111,13 @@ namespace CUBE.WorldSelect
                 _materials[i].SetVector("_GtFaceF", faceForward);
             }
 
+            for (int i = 0; _grainLow != null && i < _grainLow.Length; i++)
+            {
+                _grainLow[i]?.SetVector("_GtFaceUp", faceUp);
+                _grainLow[i]?.SetVector("_GtFaceR", faceRight);
+                _grainLow[i]?.SetVector("_GtFaceF", faceForward);
+            }
+
             for (int i = 0; i < 3; i++)
             {
                 foreach (int index in new[] { CompGrass + i, CompTreeShadow + i, CompPale + i })
