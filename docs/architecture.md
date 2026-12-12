@@ -34,6 +34,7 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `Loot/ThreeBiomeCatalogData`, `WeaponSpawnPlanner`, `ChestPlanner` | 9군계 180종 + 공용 100종(280종) 카탈로그, 군계별 상자·주무기 배치 계획 |
 | `Loot/ItemGrade`, `ItemGradeCatalog`(`ItemGradeData`), `WeaponGradeStatus`, `GradeOutlineMask` | 아이템·주무기 ID별 5등급(도감 표에서 옮김, 주무기는 번호 순서로 54종 모두), 등급선 1도트가 들어갈 칸 계산(바깥과 이어진 투명 칸만, 사방 1칸 여백) |
 | `Loot/WeaponSpawnWeights` | 주무기 등급별 출현 가중치(PROVISIONAL) |
+| `Inventory/CollectedItems`, `ItemStackLayout`, `ItemChainTerms`, `ItemChainGroups` | 모은 누적 아이템 목록, 옛 좌측 세로줄 배치(`ItemStackLayout`, 2026-12-12 하단 핫바로 바뀐 뒤 HUD 는 쓰지 않음), 도감 "효과 연계" 칸(작동하는 아이템만)(호버 설명의 "연계" 줄)과 이어지는 아이템을 묶는 규칙(`ItemChainGroups`, 2026-12-12 디렉터가 HUD 에서 묶지 않기로 해 지금은 테스트만 쓴다). 새 아이템이 작동하게 되면 `ItemChainTerms` 에도 연계를 적는다 |
 
 ## CUBE.WorldSelect (화면)
 `WorldSelectView`(MonoBehaviour)는 진행자이고 일은 아래 조각이 나눠 맡는다. 서로 직접 부르지 않고 `WorldSelectView` 를 통해 연결한다.
@@ -68,6 +69,7 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `GradePalette`, `GradeOutlineSprites` | 등급 → 색(한 곳), 등급선을 입힌 표시 스프라이트 캐시(원본 프레임·등급·색마다 한 번 생성, 캐시가 소유). `WeaponPickup.Place`·`ChestActor.BeginOpen` 이 쓴다 |
 | `Weapon`, `WeaponSlot` (Runtime) · `PlayerWeaponView`, `WeaponPickup` | 주무기 수치와 줍기 규칙 · 손에 쥔 모습과 바닥의 무기(화면을 보고 서며, 놓는 쪽이 오브젝트 위쪽을 땅 법선에 맞춘다. `SpriteFootprint` 로 발밑을 잰다) |
 | `WeaponHoldCatalog`(`WeaponHold`, `WeaponHoldStyle`), `RotatedWeaponSprites`, `WeaponZoneView`, `PlayerProjectileView`, `PixelShapes` | 무기마다 쥐는 자리·자세, 15° 단위로 돌려 구운 원화, 고유 공격 구역과 날아가는 무기의 화면 표시(판정 없음), 코드로 만든 도트 도형 |
+| `HeartHud`, `ItemStackHud`, `EquipSlotHud`, `HudTooltip` | 전투 HUD. 하단 핫바식: 주무기(테두리 없음)를 왼쪽 아래에, 누적 아이템을 그 오른쪽에 가로로 붙이고 넘치면 위로 쌓는다. 아이콘만 그리고, 이름·설명·스탯은 마우스를 올렸을 때 `HudTooltip` 이 커서 옆에 띄운다(`CombatSession.DrawStatus` 끝에서 한 번 그린다) |
 | `CombatArena` | 시험 장면 진행자(플레이어 타격 → 발사체 → 적 진행·타격, 발사체 목록 관리). asmdef 없음(Assembly-CSharp, `PlayerController` 재사용) |
 
 ### 공용 전투 본체와 전투 작업장 (2026-12-11)
