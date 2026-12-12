@@ -32,13 +32,15 @@ namespace CUBE.Integrated
             ItemStackHud.Draw(Items);
             PlayerStats stats = Effects.CurrentStats;
             string shield = ShieldText.Length > 0 ? $"  {ShieldText}" : string.Empty;
-            string text = $"체력 {PlayerHealth.Current}/{PlayerHealth.Max}{shield}\n"
+            string text = $"{WeaponCatalog.DescriptionOf(Weapon.Current)}\n\n"
+                + $"체력 {PlayerHealth.Current}/{PlayerHealth.Max}{shield}\n"
                 + $"공격력 {Weapon.Current.Damage + stats.AttackPower}  이속 {stats.MoveSpeed:0.00}x  공속 {stats.AttackSpeed:0.00}x";
             EquipSlotHud.Draw(
                 Weapon.IsArmed ? WeaponVisualCatalog.IconOf(Weapon.Current, _sprites.Branch) : null,
                 Weapon.DurabilityFraction,
                 Weapon.Current.DisplayName,
                 text);
+            HudTooltip.DrawPending();
         }
 
         /// <summary>손이 닿는 바닥 무기나 상자의 안내.</summary>
