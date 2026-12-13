@@ -18,6 +18,10 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
         _RimStrength ("Rim", Range(0, 0.3)) = 0.0
         _PatchStrength ("Big Patch Variation", Range(0, 1)) = 0.0
         _LipStrength ("Top Lip Line", Range(0, 1)) = 0.0
+        // 바닥 색 얼룩(블록 칸 단위): 넓은 밝은 무늬와 짙은 흙·이끼 무늬. 군계마다 색이 다르다. 0 이면 끈다.
+        _MacroStrength ("Macro Ground Patch", Range(0, 1)) = 0.0
+        _MacroLight ("Macro Light Tint", Color) = (1, 1, 1, 1)
+        _MacroDark ("Macro Dark Tint", Color) = (1, 1, 1, 1)
         // 초원 장소(uv2: x 나무 그늘, y 턱 아래, z 빈터)의 바닥색. 비중이 0 인 면은 바뀌지 않는다.
         _PlaceSoil ("Shade Soil", Color) = (0.49, 0.40, 0.29, 1)
         _PlaceLeafA ("Leaf Litter Ochre", Color) = (0.56, 0.42, 0.24, 1)
@@ -93,6 +97,9 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 half _RimStrength;
                 half _PatchStrength;
                 half _LipStrength;
+                half _MacroStrength;
+                half4 _MacroLight;
+                half4 _MacroDark;
                 half4 _PlaceSoil;
                 half4 _PlaceLeafA;
                 half4 _PlaceLeafB;
@@ -264,6 +271,14 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 return output;
             }
 
+            // 바닥 얼룩의 짙은 무늬 노이즈(위 얼룩과 같은 값)가 문턱 아래면 웅덩이 칸.
+            float PuddleAt(float2 cellIdx, float cellStep, float cut)
+            {
+                float2 cell = (cellIdx + 0.5) * cellStep;
+                float nB = GtValueNoise(cell * 0.12 + 19.1) * 0.7 + GtValueNoise(cell * 0.41 + 2.9) * 0.3;
+                return step(nB, cut);
+            }
+
             half4 frag(Varyings input) : SV_Target
             {
                 float3 N = normalize(input.normalWS);
@@ -327,6 +342,20 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                     half3 cool = half3(0.94, 0.98, 0.93);
                     half3 warm = half3(1.07, 1.02, 0.86);
                     albedo *= lerp(half3(1, 1, 1), lerp(cool, warm, level), _PatchStrength);
+                }
+
+                // 바닥 색 얼룩: 블록 칸마다 끊어 도트 느낌을 유지한다. 밝은 무늬(큰 덩어리)와 짙은 무늬(작은 덩어리)가 겹치지 않게 짙은 쪽이 이긴다.
+                if (isTop && _MacroStrength > 0.001)
+                {
+                    float cellStep = _VoxelStep > 0.05 ? _VoxelStep : 0.5;
+                    float2 cell = (floor(plane / cellStep) + 0.5) * cellStep;
+                    float nA = GtValueNoise(cell * 0.075) * 0.75 + GtValueNoise(cell * 0.23 + 7.3) * 0.25;
+                    float nB = GtValueNoise(cell * 0.12 + 19.1) * 0.7 + GtValueNoise(cell * 0.41 + 2.9) * 0.3;
+                    float lightAmt = step(0.58, nA) * 0.55 + step(0.66, nA) * 0.45;
+                    float darkAmt = step(nB, 0.36) * 0.6 + step(nB, 0.29) * 0.4;
+                    half3 tint = lerp(half3(1, 1, 1), _MacroLight.rgb, lightAmt);
+                    tint = lerp(tint, _MacroDark.rgb, darkAmt);
+                    albedo *= lerp(half3(1, 1, 1), tint, _MacroStrength);
                 }
 
                 if (!plain && isTop && dot(input.place, float3(1, 1, 1)) > 0.001)
@@ -409,7 +438,75 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 float heightT = saturate((dot(pos, faceUp) - _BaseHeight) / 6.0);
                 half3 heightTint = lerp(half3(0.98, 0.99, 1.01), half3(1.0 + _HeightLift, 1.0 + _HeightLift * 0.75, 1.0 + _HeightLift * 0.3), heightT);
 
+                // 젖은 바닥: 색이 짙어지고(물을 머금은 흙), 바닥 얼룩의 짙은 무늬 속은 웅덩이가 되어 하늘빛을 비춘다. 발광·결정은 제외.
+                float wet = saturate(_GtWetness) * (1.0 - saturate(_Gloss * 2.0));
+                half puddle = 0.0;
+                half puddleRim = 0.0;
+                if (wet > 0.001)
+                {
+                    albedo *= lerp(1.0, isTop ? 0.76 : 0.86, wet);
+                    if (isTop && !plain && _MacroStrength > 0.001)
+                    {
+                        float cellStep = _VoxelStep > 0.05 ? _VoxelStep : 0.5;
+                        float2 cellIdx = floor(plane / cellStep);
+                        float cut = lerp(0.0, 0.23, wet);
+                        puddle = PuddleAt(cellIdx, cellStep, cut);
+                        if (puddle > 0.5)
+                        {
+                            // 웅덩이 가장자리 칸(이웃 중 하나라도 마른 땅): 물가가 하늘빛으로 밝게 테를 두른다.
+                            float dry = (1.0 - PuddleAt(cellIdx + float2(1, 0), cellStep, cut)) + (1.0 - PuddleAt(cellIdx - float2(1, 0), cellStep, cut))
+                                + (1.0 - PuddleAt(cellIdx + float2(0, 1), cellStep, cut)) + (1.0 - PuddleAt(cellIdx - float2(0, 1), cellStep, cut));
+                            puddleRim = saturate(dry);
+                        }
+                    }
+                }
+
                 half3 color = albedo * lightColor * shade * heightTint;
+                if (wet > 0.001)
+                {
+                    // 하늘을 비추는 젖은 윗면: 시선이 비스듬할수록 밝다. 웅덩이는 거의 거울이고 빗방울 도트가 반짝인다.
+                    float3 Vw = normalize(_WorldSpaceCameraPos.xyz - pos);
+                    float grazing = 1.0 - saturate(dot(N, Vw));
+                    half3 sky = half3(0.62, 0.70, 0.80);
+                    float sheen = isTop ? (0.03 + grazing * 0.12) * wet : 0.0;
+                    color = lerp(color, sky * (0.55 + 0.45 * lit), saturate(sheen));
+                    // 웅덩이: 바닥보다 짙고 푸른 물(바닥 결이 비친다). 가장자리 테와 하늘 반사 줄만 밝게. 전체를 밝게 띄우면 눈밭처럼 보인다.
+                    half3 pool = color * half3(0.50, 0.56, 0.66) + sky * 0.10;
+                    float streak = step(0.84, GtHash21(float2(floor(plane.x * 1.5), floor(plane.y * 8.0)) * 0.53));
+                    pool = lerp(pool, sky * (0.70 + 0.30 * lit), saturate(streak * 0.55 + puddleRim * 0.30));
+                    color = lerp(color, pool, puddle);
+                    if (puddle > 0.5)
+                    {
+                        float2 dropCell = floor(plane * 4.0);
+                        float phase = frac(GtHash21(dropCell * 0.71) + _Time.y * 0.9);
+                        float ring = step(0.93, GtHash21(dropCell + floor(_Time.y * 2.0))) * step(phase, 0.35);
+                        color = lerp(color, half3(0.92, 0.95, 1.0), ring * 0.7);
+                    }
+                }
+                // 빗방울 튀김: 비가 내리는 동안 윗면 곳곳에 도트 한 칸 → 십자 → 넓은 십자로 퍼지는 물 튀김이 잠깐 생긴다.
+                // PROVISIONAL(확정 아님): 칸 크기·빈도·밝기는 시험값이다.
+                if (isTop && _GtRainFall > 0.01)
+                {
+                    const float splashCell = 0.75;
+                    const float px = 1.0 / 16.0;
+                    float2 cell = floor(plane / splashCell);
+                    float tt = _Time.y * 1.7 + GtHash21(cell * 1.31) * 7.0;
+                    float slot = floor(tt);
+                    float age = frac(tt);
+                    float on = step(1.0 - 0.30 * _GtRainFall, GtHash21(cell + slot * 0.37));
+                    if (on > 0.5 && age < 0.42)
+                    {
+                        float2 jitter = float2(GtHash21(cell + slot), GtHash21(cell * 1.7 + slot));
+                        float2 centerPx = floor((cell + 0.2 + 0.6 * jitter) * splashCell / px);
+                        float2 d = abs(floor(plane / px) - centerPx);
+                        float frame = floor(age / 0.14);
+                        float manhattan = d.x + d.y;
+                        float hit = frame < 0.5 ? step(manhattan, 0.5)
+                            : frame < 1.5 ? step(abs(manhattan - 1.0), 0.1)
+                            : step(abs(max(d.x, d.y) - 2.0), 0.1) * step(min(d.x, d.y), 0.1);
+                        color = lerp(color, half3(0.86, 0.91, 0.97), hit * 0.65 * saturate(_GtRainFall));
+                    }
+                }
                 // 국소 광원: 그늘 쪽 면에 따뜻한 주황빛이 번진다(색온도 대비).
                 float3 warm = GtWarmLights(pos, N);
                 color += albedo * warm * (0.55 + 0.45 * shade) + warm * 0.035;
@@ -441,6 +538,7 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                     color += albedo * 0.12 * _Gloss * (1.0 - lit);
                 }
 
+                color = GtApplyFog(color, input.positionWS);
                 return half4(color, _FadeAlpha);
             }
             ENDHLSL

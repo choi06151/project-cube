@@ -241,6 +241,12 @@ namespace CUBE.World
             return FilteredHeightAt(clampedU, clampedV);
         }
 
+        /// <summary>필터(<see cref="HeightFilter"/>)를 거치기 전 원본 지형의 열 높이. 필터가 이웃 열의 원래 높이를 볼 때 쓴다.</summary>
+        public int UnfilteredHeightAt(int u, int v)
+        {
+            return RawHeightAt(Clamp(u), Clamp(v));
+        }
+
         private int FilteredHeightAt(int u, int v)
         {
             if (_heightFilter == null)

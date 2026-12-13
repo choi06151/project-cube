@@ -21,6 +21,13 @@ namespace CUBE.WorldSelect
         private const float GustWobble = 10f;
         private const float GustMaxDegrees = 9f;
         private static readonly Vector2 GustDirection = new(0.8f, 0.6f);
+        // 돌풍 사이에도 풀이 천천히 숨 쉬듯 흔들린다(들판을 건너가는 잔물결). PROVISIONAL(확정 아님).
+        private const float IdleDegrees = 1.6f;
+        private const float IdleSpeed = 1.3f;
+        private const float IdleWaveLength = 0.55f;
+
+        /// <summary>돌풍 세기 배율(맑음 1, 비 1.4, 폭풍 2.2 등). WeatherView 가 날씨에 맞춰 넣는다.</summary>
+        public static float GustScale { get; set; } = 1f;
 
         /// <summary>풀 무리 바람 흔들림을 켜고 끈다(시안 v3 전용 연출).</summary>
         public static bool WindEnabled { get; set; } = true;
@@ -121,12 +128,13 @@ namespace CUBE.WorldSelect
             float local = Mathf.Repeat(sinceFront, GustPeriod);
             if (local > GustLength)
             {
-                return 0f;
+                return IdleDegrees * Mathf.Sin((time * IdleSpeed) - (along * IdleWaveLength));
             }
 
             float gust = Mathf.Floor(sinceFront / GustPeriod);
             float strength = 0.6f + (0.4f * Mathf.Repeat(gust * 0.618f, 1f));
-            return GustMaxDegrees * strength * Mathf.Exp(-local * GustDamping) * Mathf.Sin(local * GustWobble);
+            float idle = IdleDegrees * Mathf.Sin((time * IdleSpeed) - (along * IdleWaveLength));
+            return idle + (GustMaxDegrees * GustScale * strength * Mathf.Exp(-local * GustDamping) * Mathf.Sin(local * GustWobble));
         }
 
         private void TickTrees(Camera camera)

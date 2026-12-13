@@ -16,6 +16,8 @@ Shader "CUBE/Comparison/GraytailScreenPost"
         _Bloom ("Bloom", Float) = 0.30
         _ShadowTone ("Shadow Tone", Color) = (0.90, 0.97, 1.08, 1)
         _HighlightTone ("Highlight Tone", Color) = (1.07, 1.00, 0.90, 1)
+        // 1 = 후처리를 건너뛴 원본 화면(비교용).
+        _Bypass ("Bypass", Float) = 0
     }
 
     SubShader
@@ -51,6 +53,7 @@ Shader "CUBE/Comparison/GraytailScreenPost"
                 float _Bloom;
                 half4 _ShadowTone;
                 half4 _HighlightTone;
+                float _Bypass;
             CBUFFER_END
 
             struct Attributes
@@ -99,6 +102,11 @@ Shader "CUBE/Comparison/GraytailScreenPost"
                 // 플레이어 픽셀(알파 0 표식)은 흐림·블룸만 건너뛰어 도트 선명도를 지킨다.
                 // 색 보정까지 건너뛰면 무기·지형과 대비가 달라 플레이어만 뿌옇게 뜬다.
                 half4 raw = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, saturate(uv));
+                if (_Bypass > 0.5)
+                {
+                    return half4(raw.rgb, 1.0);
+                }
+
                 if (raw.a < 0.5)
                 {
                     return half4(Grade(raw.rgb, uv), 1.0);

@@ -14,6 +14,20 @@ float4 _GtCloudAxisV;
 float _GtCloudShade;
 // 그늘 들어올림(0 = 원래, 1 = 조정): 그늘의 바닥 밝기를 올려 밑동·풀·캐릭터가 그늘에서도 갈리게 한다. 전역 값이 없으면 0 이라 원래 모습이다.
 float _GtShadeLift;
+// 비에 젖은 정도(WeatherView, 0~1).
+float _GtWetness;
+// 비가 지금 내리는가(0~1). 젖음과 달리 그치면 바로 0 으로 내려가 바닥 물 튀김을 멈춘다.
+float _GtRainFall;
+
+// 거리 안개. PROVISIONAL(확정 아님): 값은 DioramaPreviewController 가 군계 하늘색으로 넣는다.
+// rgb = 안개 색(군계 하늘), a = 가장 먼 곳의 최대 농도
+float4 _GtFogColor;
+// xyz = 기준점(플레이어 발, 월드), w = 켜짐(1) / 꺼짐(0)
+float4 _GtFogAnchor;
+// x = 기준점보다 이만큼(월드) 멀어지면 시작, y = 최대 농도까지의 거리, z = 기준 높이보다 낮은 곳 추가 안개(골짜기), w = 그 높이 범위
+float4 _GtFogParams;
+// xyz = 서 있는 면의 위쪽(월드)
+float4 _GtFogUp;
 
 // 그늘 끝 색: 조금 밝고 덜 푸르게. 햇빛 쪽은 그대로라 열린 평지와의 밝기 차는 남는다.
 half3 GtLiftShade(half3 shadeTint)
@@ -86,6 +100,29 @@ float GtBayer4(float2 pixel)
     int2 p = (int2)fmod(pixel, 4.0);
     const float m[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
     return (m[p.y * 4 + p.x] + 0.5) / 16.0;
+}
+
+// 0 = 맑음, 1 = 안개 색. 카메라 시선 방향으로 기준점보다 먼 곳과 기준 높이보다 낮은 골짜기가 흐려진다.
+// 단으로 끊으면 평지에 가로 띠가 생겨 부드러운 그라데이션으로 둔다.
+float GtFogAmount(float3 positionWS)
+{
+    if (_GtFogAnchor.w < 0.5)
+    {
+        return 0.0;
+    }
+
+    float depth = -TransformWorldToView(positionWS).z;
+    float anchorDepth = -TransformWorldToView(_GtFogAnchor.xyz).z;
+    float far = saturate((depth - anchorDepth - _GtFogParams.x) / max(0.01, _GtFogParams.y));
+    far = far * far * (3.0 - 2.0 * far);
+    float below = dot(_GtFogAnchor.xyz - positionWS, _GtFogUp.xyz);
+    float valley = saturate(below / max(0.01, _GtFogParams.w)) * _GtFogParams.z;
+    return saturate(far + valley * (1.0 - far)) * _GtFogColor.a;
+}
+
+half3 GtApplyFog(half3 color, float3 positionWS)
+{
+    return lerp(color, _GtFogColor.rgb, GtFogAmount(positionWS));
 }
 
 // ── 플레이어 주변 지형 컷아웃(원형 Bayer 도트 망점) ──

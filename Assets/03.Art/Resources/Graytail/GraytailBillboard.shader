@@ -95,6 +95,7 @@ Shader "CUBE/Comparison/GraytailBillboard"
                 half3 color = tex.rgb * input.color.rgb * light;
                 float3 warm = GtWarmLights(pos, float3(0, 0.6, 0.8));
                 color += tex.rgb * warm * 0.9 + warm * 0.03;
+                color = GtApplyFog(color, pos);
                 return half4(color, _FadeBlend > 0.5 ? _FadeAlpha : 1.0);
             }
             ENDHLSL

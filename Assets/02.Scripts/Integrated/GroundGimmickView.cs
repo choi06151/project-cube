@@ -724,6 +724,7 @@ namespace CUBE.Integrated
             if (lit && !transparent)
             {
                 cube.GetComponent<Renderer>().sharedMaterial = PropSurfaceMaterial.Create(color, PropSurfaceMaterial.PrimitiveEdgeLine);
+                ContactShadow.AttachUnder(parent, localPos, scale);
             }
 
             return cube;

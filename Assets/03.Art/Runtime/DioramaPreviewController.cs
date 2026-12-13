@@ -69,6 +69,10 @@ namespace CUBE.Art
         private Shader _gtShader;
         private Shader _gtPostShader;
         private Material _gtPostMat;
+        // 거리 안개·군계 색 보정(시안 v3). F5 로 화면 후처리를 켜고 끈다(비교용).
+        private readonly GraytailAtmosphereDriver _atmosphere = new();
+        private bool _postBypass;
+        private static readonly int PostBypassId = Shader.PropertyToID("_Bypass");
         private MeadowV3Rig _v3Rig;
         private bool _terraceWasActive;
         private bool _explorerSheetOff;
@@ -155,6 +159,7 @@ namespace CUBE.Art
         {
             RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
             SetPixelPassActive(false);
+            _atmosphere.Disable();
             RestorePostProcessing();
         }
 
@@ -200,6 +205,11 @@ namespace CUBE.Art
                 if (keyboard != null && keyboard.f11Key.wasPressedThisFrame)
                 {
                     _bigBlock = !_bigBlock;
+                }
+
+                if (keyboard != null && keyboard.f5Key.wasPressedThisFrame)
+                {
+                    SetPostBypass(!_postBypass);
                 }
 
                 if (keyboard != null && keyboard.f10Key.wasPressedThisFrame)
@@ -253,6 +263,7 @@ namespace CUBE.Art
                 _v3Rig?.SetActive(false, Camera.main);
                 _appliedExplorer = null;
                 ApplyLook(false);
+                _atmosphere.Disable();
                 RestoreLighting();
                 _characterIsCandidate = false;
                 if (_worldView.ActiveExplorer != null)
@@ -475,7 +486,7 @@ namespace CUBE.Art
                 PreviewPreset.PixelBg3x => "[F6] 시안: 픽셀 배경 3x (7번)",
                 PreviewPreset.CalmDiorama => "[F6] 시안: 차분한 3D 디오라마 (9번)",
                 PreviewPreset.Graytail => "[F6] 시안: Graytail 비율",
-                PreviewPreset.MeadowV3 => $"[F6] 초원 시안 v3 (Graytail 분위기) · [F7] 구도 {ShotLabel(_shot)} · [F10] 탐험가 {(_characterIsCandidate ? "후보" : "기존")} · [F8] 풀·흙 재질 A/B · [F11] 큰 블록 {(_bigBlock ? "켬" : "끔")}",
+                PreviewPreset.MeadowV3 => $"[F6] 초원 시안 v3 (Graytail 분위기) · [F7] 구도 {ShotLabel(_shot)} · [F10] 탐험가 {(_characterIsCandidate ? "후보" : "기존")} · [F8] 풀·흙 재질 A/B · [F11] 큰 블록 {(_bigBlock ? "켬" : "끔")} · [F5] 후처리 {(_postBypass ? "끔" : "켬")}",
                 PreviewPreset.Meadow => $"[F6] 초원 시안 v2 · [F7] 구도 {ShotLabel(_shot)} · [F10] 탐험가 {(_characterIsCandidate ? "후보" : "기존")}",
                 _ => "[F6] 시안: 기본 원본",
             };
@@ -836,6 +847,7 @@ namespace CUBE.Art
                 cam.backgroundColor = Color.Lerp(cam.backgroundColor, look.Sky, t);
             }
 
+            _atmosphere.Tick(explorer, _lookBiome, cam != null ? cam.backgroundColor : look.Sky, _gtPostMat, t);
             if (_sun != null && _sunSetByUs)
             {
                 _sun.color = Color.Lerp(_sun.color, look.Sun, t);
@@ -843,6 +855,28 @@ namespace CUBE.Art
                 _sunSetColor = _sun.color;
                 _sunSetIntensity = _sun.intensity;
             }
+        }
+
+        /// <summary>화면 후처리를 끄고(원본 화면) 켠다. 비교용이며 시안 v3 에서만 의미가 있다.</summary>
+        public void SetPostBypass(bool bypass)
+        {
+            _postBypass = bypass;
+            if (_gtPostMat != null)
+            {
+                _gtPostMat.SetFloat(PostBypassId, bypass ? 1f : 0f);
+            }
+        }
+
+        /// <summary>거리 안개를 켜고 끈다(비교용).</summary>
+        public void SetFogEnabled(bool enabled)
+        {
+            _atmosphere.FogEnabled = enabled;
+        }
+
+        /// <summary>군계 색 보정을 켜고 끈다(비교용). 끄면 초원 값이다.</summary>
+        public void SetGradeEnabled(bool enabled)
+        {
+            _atmosphere.GradeEnabled = enabled;
         }
 
         private static string ShotLabel(MeadowCandidateSpec.CameraShot shot)
@@ -987,6 +1021,11 @@ namespace CUBE.Art
             }
 
             bool isV3 = active && _preset == PreviewPreset.MeadowV3;
+            if (!isV3)
+            {
+                _atmosphere.Disable();
+            }
+
             ApplyMeadowLighting(active && (_preset == PreviewPreset.Meadow || isV3));
             if (_v3Rig != null)
             {

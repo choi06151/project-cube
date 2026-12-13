@@ -175,6 +175,7 @@ namespace CUBE.Integrated
             cube.transform.localPosition = localPos;
             cube.transform.localScale = scale;
             cube.GetComponent<Renderer>().sharedMaterial = PropSurfaceMaterial.Create(color, PropSurfaceMaterial.PrimitiveEdgeLine, gloss);
+            ContactShadow.AttachUnder(parent, localPos, scale);
         }
     }
 }

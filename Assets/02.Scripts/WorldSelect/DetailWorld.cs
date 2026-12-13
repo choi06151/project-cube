@@ -313,6 +313,12 @@ namespace CUBE.WorldSelect
             if (comparison != null)
             {
                 ApplyComparisonMaterials(comparison);
+                if (comparison.Graytail)
+                {
+                    ApplyMacroPatches(_materials, comparison.LookBiome);
+                    ApplyZoneMacroPatches();
+                }
+
                 if (comparison.Graytail && comparison.BiomeLooks != null)
                 {
                     Material[] baseMaterials = _materials;
@@ -341,6 +347,8 @@ namespace CUBE.WorldSelect
                         {
                             _materials[CompPale + i].SetColor("_BaseColor", PaleTint((BiomeKind)b) * (0.97f + (i * 0.03f)));
                         }
+
+                        ApplyMacroPatches(_materials, (BiomeKind)b);
                     }
 
                     _materials = baseMaterials;
@@ -1451,6 +1459,7 @@ namespace CUBE.WorldSelect
 
             AddCausewayStone(builder, u, v, height);
             AddDecoration(builder, u, v, height, source, biome);
+            AddLitter(builder, u, v, height, source);
         }
 
         // 굴 벽 칸 (u, h, v) 의 옆면이 바닥에서 두 칸 위이고 앞이 트여 있으면, 일부에 횃불을 꽂는다. 고르는 기준은 복셀 모양과 해시뿐이라 지붕을 걷어내도 같은 자리다.
