@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
+using CUBE.Shared;
 using CUBE.World;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -75,11 +77,14 @@ namespace CUBE.WorldSelect
 
         // 스스로 빛나는 색(용암·마그마 열맥·발광 구역). 둘레 블록에 빛이 번진다.
         private readonly bool[] _glows = new bool[TotalPaletteCount];
-        private readonly Material[] _normal = new Material[TotalPaletteCount];
-        private readonly Material[] _highlighted = new Material[TotalPaletteCount];
+        // 팔레트 색은 정점 데이터로 넣고 재질은 일반·강조 두 개만 쓴다(전에는 팔레트마다 재질 2개, 310개였다).
+        // 색은 재질 색과 같게 선형 공간 값으로 미리 바꿔 둔다. 강조색은 예전처럼 감마 공간에서 흰색 쪽으로 18% 섞는다.
+        private readonly Vector4[] _palette = new Vector4[TotalPaletteCount];
+        private readonly Vector4[] _paletteHighlight = new Vector4[TotalPaletteCount];
+        private readonly Material _normalMaterial;
+        private readonly Material _highlightMaterial;
         private readonly MeshRenderer[] _renderers = new MeshRenderer[CubePlacement.SlotCount];
         private readonly Mesh[] _meshes = new Mesh[CubePlacement.SlotCount];
-        private readonly int[][] _usedColors = new int[CubePlacement.SlotCount][];
         private readonly Transform[] _slots;
 
         public CubeTerrainRenderer(Transform[] slots)
@@ -87,26 +92,19 @@ namespace CUBE.WorldSelect
             _slots = slots;
             // 블록 모서리 그늘을 정점색으로 받는 전용 셰이더. 없으면(빌드에서 빠진 경우) 예전처럼 URP Lit 을 쓴다.
             Shader shader = Resources.Load<Shader>("Overview/OverviewVoxel") ?? Shader.Find("Universal Render Pipeline/Lit");
+            _normalMaterial = CreateMaterial(shader, false);
+            _highlightMaterial = CreateMaterial(shader, true);
             for (int i = 0; i < BasePalette.Length; i++)
             {
-                _normal[i] = CreateMaterial(shader, BasePalette[i]);
-                _highlighted[i] = CreateMaterial(shader, Color.Lerp(BasePalette[i], Color.white, 0.18f));
-                if (i == LakeShallowColor || i == LakeDeepColor)
-                {
-                    // 물 표면 반짝임·반사(OverviewVoxel 셰이더의 _Water).
-                    _normal[i].SetFloat("_Water", 1f);
-                    _highlighted[i].SetFloat("_Water", 1f);
-                }
+                // 물 표면 반짝임·반사(OverviewVoxel 셰이더의 물 표시).
+                DefineColor(i, BasePalette[i], false, i == LakeShallowColor || i == LakeDeepColor);
             }
 
             for (int b = 0; b < BiomeMap.BiomeCount; b++)
             {
                 for (int t = 0; t < 4; t++)
                 {
-                    int idx = BiomeBase + (b * 4) + t;
-                    Color c = BiomePalette.OverviewTier((BiomeKind)b, t);
-                    _normal[idx] = CreateMaterial(shader, c);
-                    _highlighted[idx] = CreateMaterial(shader, Color.Lerp(c, Color.white, 0.18f));
+                    DefineColor(BiomeBase + (b * 4) + t, BiomePalette.OverviewTier((BiomeKind)b, t), false, false);
                 }
             }
 
@@ -114,12 +112,7 @@ namespace CUBE.WorldSelect
             {
                 for (int t = 0; t < BiomePalette.StratumCount; t++)
                 {
-                    int idx = StrataBase + (b * BiomePalette.StratumCount) + t;
-                    Color c = BiomePalette.Stratum((BiomeKind)b, t);
-                    bool glow = (BiomeKind)b == BiomeKind.Volcano && t == 4;
-                    _normal[idx] = CreateMaterial(shader, c, glow);
-                    _glows[idx] = glow;
-                    _highlighted[idx] = CreateMaterial(shader, Color.Lerp(c, Color.white, 0.18f), glow);
+                    DefineColor(StrataBase + (b * BiomePalette.StratumCount) + t, BiomePalette.Stratum((BiomeKind)b, t), (BiomeKind)b == BiomeKind.Volcano && t == 4, false);
                 }
             }
 
@@ -127,20 +120,14 @@ namespace CUBE.WorldSelect
             {
                 if (BiomePalette.TryZoneColor((SurfaceZone)z, out Color zoneColor, out bool glow))
                 {
-                    _normal[ZoneBase + z] = CreateMaterial(shader, zoneColor, glow);
-                    _glows[ZoneBase + z] = glow;
-                    _highlighted[ZoneBase + z] = CreateMaterial(shader, Color.Lerp(zoneColor, Color.white, 0.18f), glow);
+                    DefineColor(ZoneBase + z, zoneColor, glow, false);
                 }
             }
 
             for (int p = 0; p < OverviewProps.Count; p++)
             {
                 var propColor = (PropColor)p;
-                Color c = OverviewProps.ColorOf(propColor);
-                bool glow = OverviewProps.IsEmissive(propColor);
-                _normal[PropBase + p] = CreateMaterial(shader, c, glow);
-                _glows[PropBase + p] = glow;
-                _highlighted[PropBase + p] = CreateMaterial(shader, Color.Lerp(c, Color.white, 0.18f), glow);
+                DefineColor(PropBase + p, OverviewProps.ColorOf(propColor), OverviewProps.IsEmissive(propColor), false);
             }
 
             for (int id = 0; id < CubePlacement.SlotCount; id++)
@@ -156,9 +143,14 @@ namespace CUBE.WorldSelect
         /// <summary>지형을 바꾼다(새 시드). 군계별 대형 상징물과 시그니처 건물도 슬롯 메시에 함께 만든다.</summary>
         public void Build(TerrainField terrain, BiomeMap biomes = null, SignatureBuildingPlan buildings = null)
         {
+            // 슬롯 27개의 지형 표본(첫 계산이 새 시드 시간의 큰 몫)을 작업 스레드에서 나눠 계산하고, 메시는 메인 스레드에서 채운다.
+            // 지형 질의는 결정적이고 캐시는 같은 값을 덮어쓰기만 하므로 순서와 상관없이 결과가 같다. 동굴 망은 지연 생성이라 먼저 만든다.
+            _ = terrain.Caves;
+            var geometry = new SlotGeometry[CubePlacement.SlotCount];
+            Parallel.For(0, CubePlacement.SlotCount, id => geometry[id] = ComputeSlot(terrain, id, biomes, buildings));
             for (int id = 0; id < CubePlacement.SlotCount; id++)
             {
-                BuildSlot(terrain, id, biomes, buildings);
+                ApplySlot(id, geometry[id]);
             }
         }
 
@@ -170,14 +162,7 @@ namespace CUBE.WorldSelect
 
         public void SetHighlighted(int slotId, bool highlighted)
         {
-            Material[] source = highlighted ? _highlighted : _normal;
-            var materials = new Material[_usedColors[slotId].Length];
-            for (int i = 0; i < materials.Length; i++)
-            {
-                materials[i] = source[_usedColors[slotId][i]];
-            }
-
-            _renderers[slotId].sharedMaterials = materials;
+            _renderers[slotId].sharedMaterial = highlighted ? _highlightMaterial : _normalMaterial;
         }
 
         public void Dispose()
@@ -187,38 +172,34 @@ namespace CUBE.WorldSelect
                 UnityEngine.Object.Destroy(mesh);
             }
 
-            for (int i = 0; i < TotalPaletteCount; i++)
-            {
-                if (_normal[i] != null)
-                {
-                    UnityEngine.Object.Destroy(_normal[i]);
-                    UnityEngine.Object.Destroy(_highlighted[i]);
-                }
-            }
+            UnityEngine.Object.Destroy(_normalMaterial);
+            UnityEngine.Object.Destroy(_highlightMaterial);
 
         }
 
-        private static Material CreateMaterial(Shader shader, Color color, bool emissive = false)
+        private static Material CreateMaterial(Shader shader, bool highlighted)
         {
-            var material = new Material(shader);
-            material.SetColor("_BaseColor", color);
-            material.SetFloat("_Smoothness", 0f);
-            material.SetFloat("_Metallic", 0f);
-            if (emissive)
-            {
-                // 자체 발광(용암·마그마 열맥): 조명과 무관하게 밝게 보이고 후처리 블룸을 받는다. PROVISIONAL(확정 아님).
-                material.EnableKeyword("_EMISSION");
-                material.SetColor("_EmissionColor", color * 1.0f);
-                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
-                material.SetFloat("_Pulse", 1f);
-            }
-
+            var material = new Material(shader) { name = highlighted ? "OverviewVoxel_Highlight" : "OverviewVoxel" };
+            material.SetFloat(ShaderIds.Smoothness, 0f);
+            material.SetFloat(ShaderIds.Metallic, 0f);
+            material.SetFloat("_Highlight", highlighted ? 1f : 0f);
             return material;
+        }
+
+        // 팔레트 한 칸: xyz = 선형 색, w = 표시(1 물, 2 자체 발광 — 조명과 무관하게 밝고 맥동하며 둘레로 빛이 번진다). PROVISIONAL(확정 아님).
+        private void DefineColor(int index, Color color, bool emissive, bool water)
+        {
+            float flags = (water ? 1f : 0f) + (emissive ? 2f : 0f);
+            Color linear = color.linear;
+            Color highlight = Color.Lerp(color, Color.white, 0.18f).linear;
+            _palette[index] = new Vector4(linear.r, linear.g, linear.b, flags);
+            _paletteHighlight[index] = new Vector4(highlight.r, highlight.g, highlight.b, flags);
+            _glows[index] = emissive;
         }
 
         // 여기서 slotId 는 작은 큐브(셀) 번호다. 군계는 칸마다 그 칸이 속한 슬롯(큰 면에 노출된 작은 큐브 면)의 것을 읽는다:
         // 꼭짓점 큐브처럼 한 큐브에 면이 여럿이면 면마다 군계가 달라 한 메시 안에서 색이 갈린다.
-        private void BuildSlot(TerrainField terrain, int slotId, BiomeMap biomes, SignatureBuildingPlan buildings)
+        private SlotGeometry ComputeSlot(TerrainField terrain, int slotId, BiomeMap biomes, SignatureBuildingPlan buildings)
         {
             int size = terrain.SlotSize;
             int stride = SlotScale.OverviewSampleStride(size, OverviewCellsPerSlot);
@@ -360,30 +341,69 @@ namespace CUBE.WorldSelect
 
             SpreadGlow(colors, glowSources, litFaces);
 
-            Mesh mesh = _meshes[slotId];
-            mesh.Clear();
-            mesh.SetVertices(vertices);
-            mesh.SetNormals(normals);
-            mesh.SetColors(colors);
-
-            var used = new List<int>();
+            // 면마다 정점 4개를 따로 쓰므로 정점 하나는 팔레트 색 하나에만 속한다. 색별 삼각형 목록을 한 서브메시로 합친다.
+            var palette = new Vector4[vertices.Count];
+            var paletteHighlight = new Vector4[vertices.Count];
+            var merged = new List<int>();
             for (int i = 0; i < triangles.Length; i++)
             {
-                if (triangles[i] != null)
+                List<int> list = triangles[i];
+                if (list == null)
                 {
-                    used.Add(i);
+                    continue;
                 }
+
+                foreach (int vertex in list)
+                {
+                    palette[vertex] = _palette[i];
+                    paletteHighlight[vertex] = _paletteHighlight[i];
+                }
+
+                merged.AddRange(list);
             }
 
-            mesh.subMeshCount = used.Count;
-            for (int i = 0; i < used.Count; i++)
-            {
-                mesh.SetTriangles(triangles[used[i]], i);
-            }
+            return new SlotGeometry(vertices, normals, colors, palette, paletteHighlight, merged);
+        }
 
+        private void ApplySlot(int slotId, SlotGeometry geometry)
+        {
+            Mesh mesh = _meshes[slotId];
+            mesh.Clear();
+            mesh.SetVertices(geometry.Vertices);
+            mesh.SetNormals(geometry.Normals);
+            mesh.SetColors(geometry.Colors);
+            mesh.SetUVs(3, geometry.Palette);
+            mesh.SetUVs(4, geometry.PaletteHighlight);
+            mesh.subMeshCount = 1;
+            mesh.SetTriangles(geometry.Triangles, 0);
             mesh.RecalculateBounds();
-            _usedColors[slotId] = used.ToArray();
             SetHighlighted(slotId, false);
+        }
+
+        // 작업 스레드가 만든 슬롯 하나의 메시 자료(Unity 객체는 메인 스레드에서만 만질 수 있어 자료만 넘긴다).
+        private sealed class SlotGeometry
+        {
+            public SlotGeometry(List<Vector3> vertices, List<Vector3> normals, List<Color> colors, Vector4[] palette, Vector4[] paletteHighlight, List<int> triangles)
+            {
+                Vertices = vertices;
+                Normals = normals;
+                Colors = colors;
+                Palette = palette;
+                PaletteHighlight = paletteHighlight;
+                Triangles = triangles;
+            }
+
+            public List<Vector3> Vertices { get; }
+
+            public List<Vector3> Normals { get; }
+
+            public List<Color> Colors { get; }
+
+            public Vector4[] Palette { get; }
+
+            public Vector4[] PaletteHighlight { get; }
+
+            public List<int> Triangles { get; }
         }
 
         // 고체 칸의 드러난 면 하나의 색. 그 면이 바라보는 빈칸이 속한 큐브 면의 바깥쪽이 "위"다.

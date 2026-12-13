@@ -108,7 +108,8 @@ namespace CUBE.World
         private CaveNetwork _caves;
 
         // 바깥 표면 점마다 계산한 지면 깊이(0 = 아직 계산 전).
-        private readonly int[] _reliefCache;
+        // short 로 둔다(면 6장 × 1188² 칸이라 int 면 32MB). 범위를 넘는 값은 담지 않고 매번 계산하므로 결과는 같다.
+        private readonly short[] _reliefCache;
 
         /// <param name="seed">월드 시드.</param>
         /// <param name="slotSize">슬롯 한 변의 칸 수. 1 이상.</param>
@@ -142,7 +143,7 @@ namespace CUBE.World
             _hillPeriod = Math.Max(11, _featureScale / 3);
             _cragPeriod = Math.Max(14, _featureScale * 35 / 100);
             _rampPeriod = Math.Max(12, _featureScale * 3 / 10);
-            _reliefCache = new int[6 * WorldSize * WorldSize];
+            _reliefCache = new short[6 * WorldSize * WorldSize];
             _landScale = Math.Max(MinLandScale, Math.Min(1.0, WorldSize / FullFaceCells));
             if (biomes != null)
             {
@@ -232,12 +233,20 @@ namespace CUBE.World
                 return ComputeRelief(point);
             }
 
-            if (_reliefCache[index] == 0)
+            int cached = _reliefCache[index];
+            if (cached != 0)
             {
-                _reliefCache[index] = ComputeRelief(point) + ReliefCacheOffset;
+                return cached - ReliefCacheOffset;
             }
 
-            return _reliefCache[index] - ReliefCacheOffset;
+            int relief = ComputeRelief(point);
+            int stored = relief + ReliefCacheOffset;
+            if (stored > 0 && stored <= short.MaxValue)
+            {
+                _reliefCache[index] = (short)stored;
+            }
+
+            return relief;
         }
 
         /// <summary>평지를 0으로 본 지면 높이(칸). 능선은 양수, 골짜기는 음수다.</summary>

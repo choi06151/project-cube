@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 
 namespace CUBE.World
 {
@@ -27,7 +28,7 @@ namespace CUBE.World
         private const double PondDeepReach = 0.55;
 
         private readonly object _pondLock = new object();
-        private PondPlan[][] _ponds;
+        private readonly PondPlan[][] _ponds = new PondPlan[FaceSlots.FaceCount][];
 
         // 표면 점의 연못 상태(LakeStateAt 과 같은 값): 1 = 마른 땅, 2 = 물가, 3 이상 = 2 + 수심.
         private int PondStateAt(Int3 point, int face)
@@ -89,11 +90,17 @@ namespace CUBE.World
             return (Distance(along, across) / pond.Radius) + wobble;
         }
 
+        // 지형 칸마다 불리는 핫패스라 만든 뒤에는 잠금 없이 읽는다. 만들 때만 잠그고, 다 채운 배열을 Volatile 로 내놓는다.
         private PondPlan[] PondPlansOf(int face, int count)
         {
+            PondPlan[] ready = Volatile.Read(ref _ponds[face]);
+            if (ready != null)
+            {
+                return ready;
+            }
+
             lock (_pondLock)
             {
-                _ponds ??= new PondPlan[FaceSlots.FaceCount][];
                 if (_ponds[face] == null)
                 {
                     var plans = new PondPlan[count * count];
@@ -102,7 +109,7 @@ namespace CUBE.World
                         plans[i] = CreatePondPlan(face, i / count, i % count);
                     }
 
-                    _ponds[face] = plans;
+                    Volatile.Write(ref _ponds[face], plans);
                 }
 
                 return _ponds[face];

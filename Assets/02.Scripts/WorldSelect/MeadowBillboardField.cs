@@ -26,20 +26,16 @@ namespace CUBE.WorldSelect
         private const float IdleSpeed = 1.3f;
         private const float IdleWaveLength = 0.55f;
 
-        /// <summary>돌풍 세기 배율(맑음 1, 비 1.4, 폭풍 2.2 등). WeatherView 가 날씨에 맞춰 넣는다.</summary>
-        public static float GustScale { get; set; } = 1f;
-
-        /// <summary>풀 무리 바람 흔들림을 켜고 끈다(시안 v3 전용 연출).</summary>
-        public static bool WindEnabled { get; set; } = true;
+        // 탐험 화면에 붙기 전(Focus 가 없을 때)의 기본 상태: 플레이어가 없으니 아무것도 비우지 않는다. 쓰는 곳이 없어 값이 바뀌지 않는다.
+        private static readonly BillboardFocus Idle = new();
 
         private readonly List<Entry> _entries = new();
         private readonly List<TreeFadeGroup> _trees = new();
 
-        /// <summary>플레이어 몸통 중심(월드). 나무가 플레이어를 가리는지 볼 때 쓴다. 없으면 발 위치를 쓴다.</summary>
-        public static Vector3? HeroChest { get; set; }
+        /// <summary>플레이어·날씨 상태. 탐험 화면이 넣는다(<see cref="SlotExplorer.BillboardFocus"/>).</summary>
+        public BillboardFocus Focus { get; set; }
 
-        /// <summary>카메라 쪽(화면에서 플레이어 발보다 아래에 밑동이 있는) 나무도 반투명하게 할지. PROVISIONAL(확정 아님).</summary>
-        public static bool ForegroundFade { get; set; } = true;
+        private BillboardFocus State => Focus ?? Idle;
 
         // 플레이어 발보다 이만큼(화면 높이 비율) 더 아래에 밑동이 있어야 카메라 쪽으로 본다. 바로 옆 나무까지 비우지 않게 둔다. PROVISIONAL(확정 아님).
         private const float ForegroundMargin = 0.05f;
@@ -47,17 +43,11 @@ namespace CUBE.WorldSelect
         // 카메라 쪽 나무를 비우는 범위: 밑동이 캐릭터 발에서 이 거리(월드) 안이어야 한다. PROVISIONAL(확정 아님).
         private const float NearHeroDistance = 5.5f;
 
-        /// <summary>플레이어 몸 크기(월드). 가림 판정 여유로 쓴다.</summary>
-        public static float HeroHeight { get; set; }
-
         /// <summary>나무 한 그루를 등록한다. 플레이어를 가리면 통째로 반투명해진다.</summary>
         public void RegisterTree(TreeFadeGroup tree)
         {
             _trees.Add(tree);
         }
-
-        /// <summary>플레이어 발 위치(월드). 이 값이 있으면 가리는 빌보드를 비운다.</summary>
-        public static Vector3? FadeTarget { get; set; }
 
         /// <summary>빌보드 하나를 등록한다.</summary>
         /// <param name="facing">true 면 카메라를 향해 돌린다(눕힌 그림자는 false).</param>
@@ -82,9 +72,12 @@ namespace CUBE.WorldSelect
             }
 
             Quaternion rotation = camera.transform.rotation;
-            TickTrees(camera);
-            bool hasTarget = FadeTarget.HasValue;
-            Vector3 targetViewport = hasTarget ? camera.WorldToViewportPoint(FadeTarget.Value) : Vector3.zero;
+            BillboardFocus state = State;
+            TickTrees(camera, state);
+            bool hasTarget = state.FadeTarget.HasValue;
+            Vector3 targetViewport = hasTarget ? camera.WorldToViewportPoint(state.FadeTarget.Value) : Vector3.zero;
+            bool wind = state.WindEnabled;
+            float gustScale = state.GustScale;
             float aspect = (float)Screen.width / Mathf.Max(1, Screen.height);
             for (int i = _entries.Count - 1; i >= 0; i--)
             {
@@ -104,8 +97,8 @@ namespace CUBE.WorldSelect
 
                 if (entry.Facing)
                 {
-                    entry.Sprite.transform.rotation = entry.Sways && WindEnabled
-                        ? rotation * Quaternion.Euler(0f, 0f, GustDegrees(entry.Sprite.transform.position, Time.time - entry.Lag) * entry.Gain)
+                    entry.Sprite.transform.rotation = entry.Sways && wind
+                        ? rotation * Quaternion.Euler(0f, 0f, GustDegrees(entry.Sprite.transform.position, Time.time - entry.Lag, gustScale) * entry.Gain)
                         : rotation;
                 }
 
@@ -137,7 +130,7 @@ namespace CUBE.WorldSelect
         }
 
         // 그 자리의 돌풍 기울기(도). 앞면이 지나간 뒤 GustLength 초 동안 감쇠 진동하고, 그 밖에는 0 이다. 돌풍마다 세기가 조금씩 다르다.
-        private static float GustDegrees(Vector3 position, float time)
+        private static float GustDegrees(Vector3 position, float time, float gustScale)
         {
             float along = (position.x * GustDirection.x) + (position.z * GustDirection.y);
             float sinceFront = time - (along / GustSpeed);
@@ -150,17 +143,17 @@ namespace CUBE.WorldSelect
             float gust = Mathf.Floor(sinceFront / GustPeriod);
             float strength = 0.6f + (0.4f * Mathf.Repeat(gust * 0.618f, 1f));
             float idle = IdleDegrees * Mathf.Sin((time * IdleSpeed) - (along * IdleWaveLength));
-            return idle + (GustMaxDegrees * GustScale * strength * Mathf.Exp(-local * GustDamping) * Mathf.Sin(local * GustWobble));
+            return idle + (GustMaxDegrees * gustScale * strength * Mathf.Exp(-local * GustDamping) * Mathf.Sin(local * GustWobble));
         }
 
-        private void TickTrees(Camera camera)
+        private void TickTrees(Camera camera, BillboardFocus state)
         {
             if (_trees.Count == 0)
             {
                 return;
             }
 
-            Vector3? chest = HeroChest ?? FadeTarget;
+            Vector3? chest = state.HeroChest ?? state.FadeTarget;
             Vector3 toCamera = Vector3.back;
             if (chest.HasValue)
             {
@@ -169,8 +162,8 @@ namespace CUBE.WorldSelect
                     : (camera.transform.position - chest.Value).normalized;
             }
 
-            float pad = Mathf.Max(0.1f, HeroHeight) * 0.3f;
-            Vector3? feet = FadeTarget ?? chest;
+            float pad = Mathf.Max(0.1f, state.HeroHeight) * 0.3f;
+            Vector3? feet = state.FadeTarget ?? chest;
 
             // 몸통 한 점만 보면 머리나 발만 가리는 나무를 놓친다. 발목·몸통·머리 세 점에서 카메라로 선을 그어 본다.
             Vector3 low = Vector3.zero;
@@ -183,7 +176,7 @@ namespace CUBE.WorldSelect
             }
 
             float heroScreenY = feet.HasValue ? camera.WorldToViewportPoint(feet.Value).y : 0f;
-            bool foregroundOn = ForegroundFade && feet.HasValue;
+            bool foregroundOn = state.ForegroundFade && feet.HasValue;
             for (int i = _trees.Count - 1; i >= 0; i--)
             {
                 TreeFadeGroup tree = _trees[i];

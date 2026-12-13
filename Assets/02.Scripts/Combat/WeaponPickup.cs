@@ -1,5 +1,6 @@
 using CUBE.Combat;
 using CUBE.Loot;
+using CUBE.Shared;
 using UnityEngine;
 
 namespace CUBE.CombatView
@@ -113,7 +114,7 @@ namespace CUBE.CombatView
                 Destroy(_cubeFallback.GetComponent<Collider>());
                 _cubeFallback.transform.SetParent(transform, false);
                 _cubeFallback.transform.localPosition = new Vector3(0f, 0.25f, 0f);
-                Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                Shader shader = PipelineShaders.Lit;
                 _cubeMaterial = new Material(shader);
                 _cubeFallback.GetComponent<Renderer>().sharedMaterial = _cubeMaterial;
             }
@@ -206,7 +207,7 @@ namespace CUBE.CombatView
 
         private void SetCubeColor(Color color)
         {
-            _cubeMaterial.SetColor("_BaseColor", color);
+            _cubeMaterial.SetColor(ShaderIds.BaseColor, color);
             _cubeMaterial.color = color;
         }
     }

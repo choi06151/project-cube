@@ -1,3 +1,4 @@
+using CUBE.Shared;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -7,6 +8,7 @@ namespace CUBE.Art
     /// <summary>
     /// 탐험 화면의 분리 픽셀 패스. 메인 카메라를 화면 크기 렌더 텍스처에 그리고, 후처리 재질로 한 번 거른 결과를
     /// 별도 카메라 앞의 쿼드로 화면에 띄운다(배경만 도트로 거르고 2D 캐릭터는 원래 선명도로 남기기 위해서).
+    /// 탐험 화면과 전투 공방(<see cref="FlatArenaLook"/>)이 같이 쓴다.
     /// </summary>
     internal sealed class GraytailPixelPass
     {
@@ -33,6 +35,11 @@ namespace CUBE.Art
         /// <summary>배경 렌더 텍스처를 화면 텍스처로 거르는 후처리 재질. null 이면 거르지 않는다.</summary>
         public Material PostMaterial { get; set; }
 
+        /// <summary>렌더 텍스처에 그릴 카메라. null 이면 <see cref="Camera.main"/>.</summary>
+        public Camera TargetCamera { get; set; }
+
+        private Camera MainCamera => TargetCamera != null ? TargetCamera : Camera.main;
+
         /// <summary>패스를 켜고 끈다. 메인 카메라가 없거나 후처리 재질이 없으면 켜지 않는다.</summary>
         public void SetActive(bool active)
         {
@@ -41,7 +48,7 @@ namespace CUBE.Art
                 return;
             }
 
-            Camera mainCam = Camera.main;
+            Camera mainCam = MainCamera;
             if (active)
             {
                 if (mainCam == null || PostMaterial == null)
@@ -91,7 +98,7 @@ namespace CUBE.Art
                 return;
             }
 
-            Camera mainCam = Camera.main;
+            Camera mainCam = MainCamera;
             if (mainCam == null || _blitCamera == null)
             {
                 return;
@@ -173,8 +180,8 @@ namespace CUBE.Art
             quad.layer = BlitQuadLayer;
             quad.transform.SetParent(blitObj.transform, false);
             quad.transform.localPosition = new Vector3(0f, 0f, 1f);
-            _quadMat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-            _quadMat.SetColor("_BaseColor", Color.white);
+            _quadMat = new Material(PipelineShaders.Unlit);
+            _quadMat.SetColor(ShaderIds.BaseColor, Color.white);
             quad.GetComponent<Renderer>().sharedMaterial = _quadMat;
             _blitQuad = quad.transform;
 
@@ -208,7 +215,7 @@ namespace CUBE.Art
 
             if (_quadMat != null)
             {
-                _quadMat.SetTexture("_BaseMap", _postRT);
+                _quadMat.SetTexture(ShaderIds.BaseMap, _postRT);
             }
         }
     }

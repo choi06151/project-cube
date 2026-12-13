@@ -249,7 +249,7 @@ namespace CUBE.Workshop
 
         private void LateUpdate()
         {
-            _look.SyncScreen(_camera);
+            _look.SyncScreen();
         }
 
         private void OnGUI()

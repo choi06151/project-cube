@@ -48,7 +48,7 @@ namespace CUBE.WorldSelect
             {
                 _lineMaterial = new Material(Shader.Find("Hidden/Internal-Colored")) { hideFlags = HideFlags.HideAndDontSave };
                 _lineMaterial.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
-                _lineMaterial.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
+                _lineMaterial.SetInt(ShaderIds.Cull, (int)UnityEngine.Rendering.CullMode.Off);
             }
 
             var panel = new Rect(Screen.width - PanelSize - Margin, Margin, PanelSize, PanelSize);

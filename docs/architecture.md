@@ -1,4 +1,4 @@
-# 코드 구조 (2026-12-08 개편 3단계 기준)
+# 코드 구조 (2026-12-08 개편 3단계, 2026-12-13 asmdef 분리 반영)
 
 게임 코드는 **계산(엔진 무관)** 과 **화면(Unity)** 으로 나눈다. 계산은 테스트가 먼저(`AGENTS.md` §3.0), 화면은 캡처로 확인한다.
 
@@ -6,13 +6,24 @@
 ```
 CUBE.Runtime   (Assets/Game/Runtime)            엔진 참조 없음. 지형·배치·회전·플레이어 동작 계산.
    ▲
-CUBE.Shared    (Assets/02.Scripts/Shared)       여러 화면이 같이 쓰는 작은 도구(자리표시자 스프라이트).
+CUBE.Shared    (Assets/02.Scripts/Shared)       여러 화면이 같이 쓰는 작은 도구(자리표시자 스프라이트, URP 기본 셰이더 PipelineShaders, 공통 재질 ID ShaderIds).
    ▲
 CUBE.WorldSelect (Assets/02.Scripts/WorldSelect) 월드 선택·큐브 화면·탐험 화면. Runtime·Shared·Unity.InputSystem 만 참조.
    ▲
-Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    Integrated·Combat·Workshop·03.Art·Player 등. asmdef 가 없어 모든 asmdef 어셈블리를 본다.
+CUBE.PlayerView (Assets/02.Scripts/Player)       시험 장면 플레이어 조작. Runtime·Unity.InputSystem.
+   ▲
+CUBE.CombatView (Assets/02.Scripts/Combat)       전투 화면(적·무기·발사체·HUD). Runtime·Shared·WorldSelect·PlayerView.
+   ▲
+CUBE.Integrated (Assets/02.Scripts/Integrated)   탐험+전투 통합(CombatSession 등). 위 전부.
+   ▲
+CUBE.Art      (Assets/03.Art/Runtime)            시안 v3 연출(픽셀 패스·조명·가림). 위 전부 + URP(Core/Universal Runtime).
+   ▲
+CUBE.Workshop (Assets/02.Scripts/Workshop)       전투 작업장(개발 도구). 위 전부.
+Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmdef 어셈블리를 본다(자동 참조).
 ```
-- 화살표 반대 방향 참조는 금지다(Runtime 이 UnityEngine 을, WorldSelect 가 Integrated·03.Art 를 쓰지 않는다). `tools\check-view-compile.ps1` 이 이 경계를 컴파일로 확인한다.
+- 화살표 반대 방향 참조는 금지다(Runtime 이 UnityEngine 을, WorldSelect 가 Integrated·03.Art 를, Integrated 가 Art·Workshop 을 쓰지 않는다). asmdef 가 이를 컴파일 오류로 막는다.
+- `tools\check-view-compile.ps1` 은 Runtime~Integrated 를 Unity 없이 컴파일한다. Art·Workshop 은 URP API 를 써서 스텁으로 빌드하지 못하므로 Unity 재컴파일로만 확인된다.
+- 작업장은 실제 게임과 같은 전투 본체를 안에서 조립하므로 `Integrated`·`Art` 의 `AssemblyInfo.cs` 가 `InternalsVisibleTo("CUBE.Workshop")` 로 내부 타입을 보여 준다. 다른 어셈블리에 내부 타입이 필요하면 공개로 올리고 XML 문서 주석을 단다.
 - 게임 코드는 `tools/`나 AI 도구에 의존하지 않는다(`AGENTS.md` §3).
 
 ## CUBE.Runtime (계산)
@@ -64,7 +75,7 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    Integrated·Combat·Workshop�
 | `DetailWorld.Landmarks` | 대표 환경 모델: 초원 나무 밑동·뿌리·수관 덩어리(시안 v3 나무 경로, `TreeFadeGroup` 그대로), 화산 현무암 기둥(`ObsidianPillar`). 충돌은 기존 줄기 상자 |
 | `DetailWorld.FineVoxels` | 잘게 쪼갠 복셀(§86): 블록 나무·군계 대형 오브젝트의 2블록 복셀을 1블록 여덟 칸으로 나누고 겉을 다듬는다(잎·버섯 갓은 듬성듬성 깎고 내밀기, 단단한 것은 모서리만). `VoxelCrowns` 토글을 같이 쓴다 |
 | `DetailWorld.VoxelCrown` | 3D 수관(§86): 새 모양 나무의 수관을 잎 빌보드 대신 블록 격자 복셀 잎 덩어리로(드러난 면만). `DetailLookProfile.VoxelCrowns` 로 켜고 끈다. 나무 반투명(`TreeFadeGroup`)·그림자 그대로 |
-| `TreeFadeGroup`, `TreeFadeMaterials`, `MeadowBillboardField` | 모든 군계의 나무·대형 오브젝트 한 그루(전용 메시, 초원·숲은 잎 빌보드 포함)를 플레이어를 가릴 때 통째로 반투명화(깊이 선기록 + 알파 블렌딩 복제). 03.Art 의 `HeroDepthOcclusion` 이 플레이어 위치를 `MeadowBillboardField.HeroChest` 로 넘기고, 같은 클래스가 플레이어 스프라이트를 메인 패스(깊이 기록, 알파 0 표식)로 그리게 하며 지형 셰이더의 원형 Bayer 컷아웃 전역 값(`_GtOcc*`)을 넣는다. 원형 컷아웃은 동굴 안(`SlotExplorer.InCave`)과 아레나에서만 쓰고, 지상에서는 플레이어 복제 스프라이트(`GraytailHeroXRay` 셰이더, `_GtHeroXRay`)가 가려진 부분만 반투명하게 덧그린다 |
+| `TreeFadeGroup`, `TreeFadeMaterials`, `MeadowBillboardField` | 모든 군계의 나무·대형 오브젝트 한 그루(전용 메시, 초원·숲은 잎 빌보드 포함)를 플레이어를 가릴 때 통째로 반투명화(깊이 선기록 + 알파 블렌딩 복제). 03.Art 의 `HeroDepthOcclusion` 이 플레이어 위치를 탐험 화면의 `BillboardFocus`(`SlotExplorer.BillboardFocus`, 정적 전역 아님)로 넘기고, 같은 클래스가 플레이어 스프라이트를 메인 패스(깊이 기록, 알파 0 표식)로 그리게 하며 지형 셰이더의 원형 Bayer 컷아웃 전역 값(`_GtOcc*`)을 넣는다. 원형 컷아웃은 동굴 안(`SlotExplorer.InCave`)과 아레나에서만 쓰고, 지상에서는 플레이어 복제 스프라이트(`GraytailHeroXRay` 셰이더, `_GtHeroXRay`)가 가려진 부분만 반투명하게 덧그린다 |
 
 ## 전투 (CUBE.Combat 계산 + CUBE.CombatView 화면)
 | 위치 | 하는 일 |
@@ -79,7 +90,7 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    Integrated·Combat·Workshop�
 | `Weapon`, `WeaponSlot` (Runtime) · `PlayerWeaponView`, `WeaponPickup` | 주무기 수치와 줍기 규칙 · 손에 쥔 모습과 바닥의 무기(화면을 보고 서며, 놓는 쪽이 오브젝트 위쪽을 땅 법선에 맞춘다. `SpriteFootprint` 로 발밑을 잰다) |
 | `WeaponHoldCatalog`(`WeaponHold`, `WeaponHoldStyle`), `RotatedWeaponSprites`, `WeaponZoneView`, `PlayerProjectileView`, `PixelShapes` | 무기마다 쥐는 자리·자세, 15° 단위로 돌려 구운 원화, 고유 공격 구역과 날아가는 무기의 화면 표시(판정 없음), 코드로 만든 도트 도형 |
 | `HeartHud`, `ItemStackHud`, `EquipSlotHud`, `HudTooltip` | 전투 HUD. 하단 핫바식: 주무기(테두리 없음)를 왼쪽 아래에, 누적 아이템을 그 오른쪽에 가로로 붙이고 넘치면 위로 쌓는다. 아이콘만 그리고, 이름·설명·스탯은 마우스를 올렸을 때 `HudTooltip` 이 커서 옆에 띄운다(`CombatSession.DrawStatus` 끝에서 한 번 그린다) |
-| `CombatArena` | 시험 장면 진행자(플레이어 타격 → 발사체 → 적 진행·타격, 발사체 목록 관리). asmdef 없음(Assembly-CSharp, `PlayerController` 재사용) |
+| `CombatArena` | 시험 장면 진행자(플레이어 타격 → 발사체 → 적 진행·타격, 발사체 목록 관리). `CUBE.CombatView`, `PlayerController`(`CUBE.PlayerView`) 재사용 |
 
 ### 공용 전투 본체와 전투 작업장 (2026-12-11)
 | 위치 | 하는 일 |
@@ -91,7 +102,7 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    Integrated·Combat·Workshop�
 | `03.Art/Runtime/GraytailAtmosphereDriver`, WorldSelect `GraytailBiomeGrade` | 탐험 화면(시안 v3)의 거리 안개 전역 값(`_GtFog*`, `GraytailAtmosphere.hlsl`)과 화면 후처리의 군계별 색 보정. `DioramaPreviewController` 가 매 프레임 넣고, F5 로 후처리를 켜고 끈다 |
 | `03.Art/Runtime/GraytailMoodLights` | 무드 조명(F12, Graytail 비교 시안): 플레이어 둘레 발광 구역(용암 홈·수정 광맥·균사 바닥·숲 공터)을 격자 칸으로 묶어 국소 광원을 고르고, 머리 위 약한 빛을 더한다. `MeadowV3Rig` 가 랜턴 뒤 칸에 넣어 `_GtLightPos12`/`_GtLightCol12`(12칸)로 넘긴다. 전역 `_GtMood` 는 `GraytailAtmosphereDriver` 가 넣는다 |
 | `03.Art/Runtime/GraytailLightShadows` | 무드 조명 광원 그림자(§86): 주인공 광원을 뺀 가까운 무드 광원 4개 자리에 그림자만 맡는 URP 점광원을 둔다. 셰이더(`GtLightShadow`)가 위치가 같은 URP 광원의 그림자 감쇠를 가상 광원 빛에 곱한다. `UniversalRP.asset` 추가 광원 그림자 켬 |
-| `03.Art/Runtime/FlatArenaLook` | 평지를 시안 v3 재질·햇빛·후처리로 표시. 픽셀 패스 순서는 `DioramaPreviewController` 와 같게 유지한다 |
+| `03.Art/Runtime/FlatArenaLook` | 평지를 시안 v3 재질·햇빛·후처리로 표시. 픽셀 패스는 탐험 화면과 같은 `GraytailPixelPass` 를 쓴다(대상 카메라 지정) |
 | `ItemEffectCatalog`, `WeaponEffectSupport` (Runtime) | 효과 작동 상태(작동/연결 미확인/효과 미구현)와 발동 조건. 아이템 쪽은 엔진과 어긋나면 `ItemEffectCatalogTests` 가 실패한다 |
 | `WorldSelect/IDetailCameraTarget` | 확대 화면 카메라가 따라가는 대상(탐험 지형·작업장 평지가 같은 카메라를 쓴다) |
 

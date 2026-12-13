@@ -97,6 +97,8 @@ namespace CUBE.World
         private readonly SparseBitGrid _open;
         private readonly SparseBitGrid _room;
         private SparseBitGrid _protect;
+        private SparseBitGrid _scratchOwn;
+        private SparseBitGrid _scratchFloors;
         private readonly List<CaveRoom> _rooms = new List<CaveRoom>();
         private readonly List<Int3> _entrances = new List<Int3>();
         private readonly List<NaturalCave> _naturals = new List<NaturalCave>();
@@ -145,6 +147,17 @@ namespace CUBE.World
 
         /// <summary>파인 굴 칸의 총 수(통로·공동·방).</summary>
         public long OpenCellCount => _open.Count;
+
+        /// <summary>
+        /// 열린 칸·방 칸 전체의 지문(FNV-1a 64비트). 생성 결과가 비트 단위로 같은지 고정값 테스트로 확인할 때 쓴다.
+        /// 빈 페이지·빈 단어는 건너뛰므로 내부 저장 방식이 바뀌어도 같은 칸 집합이면 같은 값이다.
+        /// </summary>
+        public ulong Fingerprint()
+        {
+            ulong hash = 14695981039346656037UL;
+            hash = _open.Hash(hash);
+            return _room.Hash(hash);
+        }
 
         /// <summary>
         /// 모든 입구에서 굴 칸만 따라(상하좌우앞뒤) 닿는 굴 칸의 수. <see cref="OpenCellCount"/> 와 같으면 막힌 주머니가 없다(검증용).
@@ -263,6 +276,8 @@ namespace CUBE.World
 
             private readonly int _pagesPerAxis;
             private readonly ulong[][] _pages;
+            // 만든 페이지 번호. Reset 이 전체 표 대신 이것만 지운다(생성 중 수백 번 재사용하는 임시 격자용).
+            private readonly List<int> _allocated = new List<int>();
 
             public long Count { get; private set; }
 
@@ -303,6 +318,45 @@ namespace CUBE.World
                 }
             }
 
+            public void Reset()
+            {
+                foreach (int pageIndex in _allocated)
+                {
+                    _pages[pageIndex] = null;
+                }
+
+                _allocated.Clear();
+                Count = 0;
+            }
+
+            public ulong Hash(ulong hash)
+            {
+                unchecked
+                {
+                    for (int p = 0; p < _pages.Length; p++)
+                    {
+                        ulong[] page = _pages[p];
+                        if (page == null)
+                        {
+                            continue;
+                        }
+
+                        for (int w = 0; w < page.Length; w++)
+                        {
+                            if (page[w] == 0)
+                            {
+                                continue;
+                            }
+
+                            hash = (hash ^ (ulong)((p * PageWords) + w)) * 1099511628211UL;
+                            hash = (hash ^ page[w]) * 1099511628211UL;
+                        }
+                    }
+
+                    return hash;
+                }
+            }
+
             public void Set(int x, int y, int z)
             {
                 int pageIndex = (x >> Shift) + (_pagesPerAxis * ((y >> Shift) + (_pagesPerAxis * (z >> Shift))));
@@ -311,6 +365,7 @@ namespace CUBE.World
                 {
                     page = new ulong[PageWords];
                     _pages[pageIndex] = page;
+                    _allocated.Add(pageIndex);
                 }
 
                 int local = (x & Mask) | ((y & Mask) << Shift) | ((z & Mask) << (Shift * 2));
@@ -390,6 +445,11 @@ namespace CUBE.World
             }
 
             BuildColonies(margin);
+            // 생성 중에만 쓰는 임시 격자는 놓아준다(격자 하나가 페이지 표만 수 MB).
+            _scratchFresh = null;
+            _scratchSeen = null;
+            _scratchOwn = null;
+            _scratchFloors = null;
             _allEntrances.AddRange(_entrances);
             foreach (NaturalCave natural in _naturals)
             {
@@ -591,14 +651,33 @@ namespace CUBE.World
         {
             double length = Math.Sqrt(Square(bx - ax) + Square(by - ay) + Square(bz - az));
             int steps = Math.Max(1, (int)Math.Ceiling(length));
+            double px = 0.0;
+            double py = 0.0;
+            double pz = 0.0;
+            double previousLimit = -1.0;
             for (int i = 0; i <= steps; i++)
             {
                 double t = i / (double)steps;
-                CarveSphere(ax + ((bx - ax) * t), ay + ((by - ay) * t), az + ((bz - az) * t), radiusA + ((radiusB - radiusA) * t));
+                double cx = ax + ((bx - ax) * t);
+                double cy = ay + ((by - ay) * t);
+                double cz = az + ((bz - az) * t);
+                double radius = radiusA + ((radiusB - radiusA) * t);
+                CarveSphere(cx, cy, cz, radius, px, py, pz, previousLimit);
+                px = cx;
+                py = cy;
+                pz = cz;
+                previousLimit = radius * radius;
             }
         }
 
         private void CarveSphere(double cx, double cy, double cz, double radius)
+        {
+            CarveSphere(cx, cy, cz, radius, 0.0, 0.0, 0.0, -1.0);
+        }
+
+        // 앞 구(px, py, pz, previousLimit = 반지름²)가 이미 판 칸은 건너뛴다. 같은 식으로 판정하므로 결과는 건너뛰지 않을 때와 같다.
+        // 앞 구가 없으면 previousLimit 를 음수로 준다.
+        private void CarveSphere(double cx, double cy, double cz, double radius, double px, double py, double pz, double previousLimit)
         {
             int x0 = Math.Max(0, (int)Math.Floor(cx - radius));
             int x1 = Math.Min(_world - 1, (int)Math.Ceiling(cx + radius));
@@ -612,12 +691,25 @@ namespace CUBE.World
                 for (int y = y0; y <= y1; y++)
                 {
                     double planar = Square(z - cz) + Square(y - cy);
+                    if (planar > limit)
+                    {
+                        continue;
+                    }
+
+                    double previousPlanar = previousLimit >= 0.0 ? Square(z - pz) + Square(y - py) : 0.0;
                     for (int x = x0; x <= x1; x++)
                     {
-                        if (planar + Square(x - cx) <= limit)
+                        if (planar + Square(x - cx) > limit)
                         {
-                            SetBit(_open, x, y, z);
+                            continue;
                         }
+
+                        if (previousLimit >= 0.0 && previousPlanar + Square(x - px) <= previousLimit)
+                        {
+                            continue;
+                        }
+
+                        SetBit(_open, x, y, z);
                     }
                 }
             }
@@ -939,8 +1031,13 @@ namespace CUBE.World
         private bool TryPlanLink(int face, List<Int3> cells, Int3 anchor, int coreMargin, out List<Int3> link)
         {
             link = new List<Int3>();
-            var own = new HashSet<long>();
-            var floors = new HashSet<long>();
+            // 시도마다 수천 칸을 넣고 통로 칸마다 찾으므로 해시 집합 대신 재사용 비트 격자를 쓴다.
+            _scratchOwn ??= new SparseBitGrid(_world);
+            _scratchFloors ??= new SparseBitGrid(_world);
+            SparseBitGrid own = _scratchOwn;
+            SparseBitGrid floors = _scratchFloors;
+            own.Reset();
+            floors.Reset();
             foreach (Int3 cell in cells)
             {
                 if (cell.Z < 0)
@@ -954,7 +1051,7 @@ namespace CUBE.World
                     return false;
                 }
 
-                own.Add(IndexOf(world.X, world.Y, world.Z));
+                own.Set(world.X, world.Y, world.Z);
             }
 
             foreach (Int3 cell in cells)
@@ -965,15 +1062,14 @@ namespace CUBE.World
                     continue;
                 }
 
-                long index = IndexOf(below.X, below.Y, below.Z);
-                if (!own.Contains(index))
+                if (!own.Get(below.X, below.Y, below.Z))
                 {
                     if (GetBit(_open, below))
                     {
                         return false;
                     }
 
-                    floors.Add(index);
+                    floors.Set(below.X, below.Y, below.Z);
                 }
             }
 
@@ -1000,6 +1096,9 @@ namespace CUBE.World
             int steps = Math.Max(1, (int)Math.Ceiling(length));
             double radius = _tubeRadius;
             double limit = radius * radius;
+            double pcx = 0.0;
+            double pcy = 0.0;
+            double pcz = 0.0;
             for (int i = 0; i <= steps; i++)
             {
                 double t = i / (double)steps;
@@ -1017,21 +1116,27 @@ namespace CUBE.World
                                 continue;
                             }
 
+                            // 앞 단계 구가 이미 검사·추가한 칸이다(판정이 칸에만 달려 있어 다시 봐도 결과가 같다). 목록 중복을 막는다.
+                            if (i > 0 && Square(x - pcx) + Square(y - pcy) + Square(z - pcz) <= limit)
+                            {
+                                continue;
+                            }
+
                             var cell = new Int3(x, y, z);
                             if (!InWorld(cell))
                             {
                                 continue;
                             }
 
-                            long index = IndexOf(x, y, z);
+                            bool owned = own.Get(x, y, z);
                             bool nearAnchor = Square(x - from.X) + Square(y - from.Y) + Square(z - from.Z) <= LinkFreeRadius * LinkFreeRadius;
-                            if ((own.Contains(index) || floors.Contains(index)) && !nearAnchor)
+                            if ((owned || floors.Get(x, y, z)) && !nearAnchor)
                             {
                                 return false;
                             }
 
                             bool taken = GetBit(_open, cell) || GetBit(_protect, cell);
-                            if (taken && _depthOf(cell) < coreMargin - 1 && !own.Contains(index))
+                            if (taken && _depthOf(cell) < coreMargin - 1 && !owned)
                             {
                                 return false;
                             }
@@ -1040,6 +1145,10 @@ namespace CUBE.World
                         }
                     }
                 }
+
+                pcx = cx;
+                pcy = cy;
+                pcz = cz;
             }
 
             return true;

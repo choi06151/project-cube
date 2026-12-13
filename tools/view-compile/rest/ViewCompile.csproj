@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     Unity 없이 뷰 코드가 컴파일되는지만 확인한다(실행 아님). 어셈블리 경계는 asmdef 와 같게 나눴다.
-    이 프로젝트는 asmdef 가 없는 나머지 스크립트(Assembly-CSharp 에 해당: Player·Combat 등)이며 모든 asmdef 어셈블리를 참조한다.
+    이 프로젝트는 진입점일 뿐이다: 가장 바깥 검사 대상(CUBE.Integrated)을 참조해 Runtime·Shared·WorldSelect·PlayerView·CombatView·Integrated 를 차례로 빌드한다.
+    CUBE.Art(03.Art/Runtime)·CUBE.Workshop 은 URP 패키지 API 를 써서 이 스텁 환경으로는 빌드하지 못한다(Unity 재컴파일로 확인).
     UnityEngine.Modules 2021.3 어셈블리를 쓰므로 Unity 6 API 와 다른 부분은 검증하지 못한다.
   -->
   <PropertyGroup>
@@ -12,11 +13,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
-    <ProjectReference Include="../runtime/CUBE.Runtime.csproj" />
-    <ProjectReference Include="../shared/CUBE.Shared.csproj" />
-    <ProjectReference Include="../worldselect/CUBE.WorldSelect.csproj" />
-    <ProjectReference Include="../inputsystem/Unity.InputSystem.csproj" />
-    <Compile Include="../../../Assets/02.Scripts/Player/PlayerController.cs" />
-    <Compile Include="../../../Assets/02.Scripts/Combat/*.cs" />
+    <ProjectReference Include="../integrated/CUBE.Integrated.csproj" />
   </ItemGroup>
 </Project>

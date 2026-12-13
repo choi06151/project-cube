@@ -22,6 +22,21 @@ namespace CUBE.WorldSelect
         private readonly List<BillboardSpec> _billboardBuffer = new();
         private Transform _billboardRoot;
         private MeadowBillboardField _billboardField;
+        private BillboardFocus _billboardFocus;
+
+        /// <summary>이 지면의 빌보드가 읽는 플레이어·날씨 상태(탐험 화면 하나가 공유).</summary>
+        public BillboardFocus BillboardFocus
+        {
+            get => _billboardFocus;
+            set
+            {
+                _billboardFocus = value;
+                if (_billboardField != null)
+                {
+                    _billboardField.Focus = value;
+                }
+            }
+        }
 
         // 나무는 청크 메시에서 떼어 한 그루씩 따로 만든다(플레이어를 가리면 통째로 반투명하게 하려고).
         private readonly Dictionary<Vector2Int, List<GameObject>> _fadeTreeObjects = new();
@@ -311,6 +326,7 @@ namespace CUBE.WorldSelect
                 _billboardRoot = new GameObject("Billboards").transform;
                 _billboardRoot.SetParent(_root, false);
                 _billboardField = _billboardRoot.gameObject.AddComponent<MeadowBillboardField>();
+                _billboardField.Focus = _billboardFocus;
             }
 
             foreach (TreeFadeGroup tree in _fadeTreeGroupBuffer)

@@ -1,0 +1,222 @@
+﻿using System;
+using CUBE.Player;
+using CUBE.World;
+using UnityEngine;
+
+namespace CUBE.WorldSelect
+{
+    /// <summary>면 넘기: 이웃 면 미리 그리기, 모서리 도달 감지, 면 전환.</summary>
+    public sealed partial class SlotExplorer
+    {
+        private sealed class FaceContext : IDisposable
+        {
+            public FaceContext(FaceFrame frame, DetailSurface surface, DetailWorld world, FaceWalker walker)
+            {
+                Frame = frame;
+                Surface = surface;
+                World = world;
+                Walker = walker;
+            }
+
+            public FaceFrame Frame { get; }
+            public DetailSurface Surface { get; }
+            public DetailWorld World { get; }
+            public FaceWalker Walker { get; }
+
+            public void Dispose()
+            {
+                World.Dispose();
+            }
+        }
+
+        // 넓은 모서리 띠에서는 이웃 메시만 준비한다. 면 좌표는 중심이 실제 경계에 닿은 뒤에만 바꾼다.
+        private void PreloadEdges(Vector2 move)
+        {
+            float width = _surface.Width;
+            if (move.x < 0f && _u <= EdgePreloadBand)
+            {
+                PreloadFace(Negate(_faceFrame.Right));
+            }
+            else if (move.x > 0f && _u >= width - EdgePreloadBand)
+            {
+                PreloadFace(_faceFrame.Right);
+            }
+
+            if (move.y < 0f && _v <= EdgePreloadBand)
+            {
+                PreloadFace(Negate(_faceFrame.Forward));
+            }
+            else if (move.y > 0f && _v >= width - EdgePreloadBand)
+            {
+                PreloadFace(_faceFrame.Forward);
+            }
+        }
+
+        private void PreloadFace(Int3 direction)
+        {
+            FaceCrossing crossing = PlanCrossing(direction);
+            FaceContext context = FindFaceContext(crossing.NewNormal) ?? CreateFaceContext(crossing.NewNormal);
+            context.World.Visible = _visible;
+            context.World.Stream(crossing.U, crossing.V, StreamRadius(ViewHalfHeight), ArrivalChunkBudget);
+        }
+
+        private void StreamNearbyFaces()
+        {
+            float radius = StreamRadius(ViewHalfHeight);
+            _world.Visible = _visible;
+            _world.Stream(_u, _v, radius, _world.Cutaway != null ? 48 : 24, StreamMilliseconds);
+            foreach (FaceContext context in _faceContexts)
+            {
+                if (context.World == _world)
+                {
+                    continue;
+                }
+
+                bool isAdjacent = IsCurrentOrAdjacent(context);
+                context.World.Visible = _visible && isAdjacent;
+                if (!isAdjacent)
+                {
+                    continue;
+                }
+
+                FaceCrossing crossing = FaceCrossing.Plan(
+                    _faceFrame, context.Frame.Up, _u, _v, _surface.Width, 0f);
+                context.World.Stream(crossing.U, crossing.V, radius, 12, StreamMilliseconds / 2f);
+            }
+        }
+
+        // 물리 위치가 이 면의 경계(둥근 모서리의 45도 선)를 넘었으면 그쪽 이웃 면으로 넘기라는 요청을 남긴다.
+        private void DetectEdgeRequest()
+        {
+            float width = _surface.Width;
+            float overU = Mathf.Max(_rawU - width, -_rawU);
+            float overV = Mathf.Max(_rawV - width, -_rawV);
+            if (Mathf.Max(overU, overV) < EdgeRequestOvershoot)
+            {
+                return;
+            }
+
+            if (overU >= overV)
+            {
+                _edgeRequest = _rawU >= width * 0.5f ? _faceFrame.Right : Negate(_faceFrame.Right);
+            }
+            else
+            {
+                _edgeRequest = _rawV >= width * 0.5f ? _faceFrame.Forward : Negate(_faceFrame.Forward);
+            }
+        }
+
+        private static Int3 Negate(Int3 value)
+        {
+            return new Int3(-value.X, -value.Y, -value.Z);
+        }
+
+        private FaceContext CreateFaceContext(Int3 normal)
+        {
+            FaceFrame frame = FaceFrame.ForNormal(normal, _terrain.WorldSize);
+            var surface = new DetailSurface(_terrain, _placement, normal, DetailWorld.Refine);
+            var world = new DetailWorld(_parent, surface, new DetailScatter(_terrain.Seed), _biomes) { BillboardFocus = BillboardFocus };
+            if (_lookProfile != null)
+            {
+                world.SetLookProfile(_lookProfile);
+            }
+            var walker = new FaceWalker(
+                FaceFrame.ForNormal(new Int3(0, 1, 0), surface.Width),
+                world.IsSolid,
+                surface.MaxHeight,
+                DetailWorld.Refine,
+                (u, v) => MushroomShelf.ExtraClimb(surface.ZoneAt(u, v)) * DetailWorld.Refine);
+            var context = new FaceContext(frame, surface, world, walker);
+            _faceContexts.Add(context);
+            context.World.Visible = _visible && IsCurrentOrAdjacent(context);
+            return context;
+        }
+
+        private void SetActiveFace(FaceContext context)
+        {
+            _surface = context.Surface;
+            _world = context.World;
+            _walker = context.Walker;
+            _faceFrame = context.Frame;
+            ApplyFaceVisibility();
+        }
+
+        private FaceContext FindFaceContext(Int3 normal)
+        {
+            foreach (FaceContext context in _faceContexts)
+            {
+                if (context.Frame.Up == normal)
+                {
+                    return context;
+                }
+            }
+
+            return null;
+        }
+
+        private bool IsCurrentOrAdjacent(FaceContext context)
+        {
+            return _faceFrame == null || Dot(context.Frame.Up, _faceFrame.Up) >= 0;
+        }
+
+        private void ApplyFaceVisibility()
+        {
+            foreach (FaceContext context in _faceContexts)
+            {
+                context.World.Visible = _visible && IsCurrentOrAdjacent(context);
+            }
+        }
+
+        private static int Dot(Int3 left, Int3 right)
+        {
+            return (left.X * right.X) + (left.Y * right.Y) + (left.Z * right.Z);
+        }
+
+        /// <summary>모서리를 넘기려는 밀기가 있었다면 그 월드 방향을 꺼낸다(한 번 꺼내면 비운다).</summary>
+        public bool TryTakeEdgeRequest(out Int3 direction)
+        {
+            direction = _edgeRequest ?? default;
+            bool pending = _edgeRequest.HasValue;
+            _edgeRequest = null;
+            return pending;
+        }
+
+        /// <summary>지금 자리에서 그 방향 모서리를 넘을 때의 새 면·자리·카메라 회전량.</summary>
+        public FaceCrossing PlanCrossing(Int3 direction)
+        {
+            return FaceCrossing.Plan(_faceFrame, direction, _u, _v, _surface.Width, 0f);
+        }
+
+        /// <summary>
+        /// 같은 탐험자 안에서 활성 면만 바꾼다. 캡슐의 3D 위치는 그대로 두고 이웃 면의 좌표로 다시 읽는다
+        /// (둥근 모서리 양쪽 충돌 구획이 같은 곡면을 공유하므로 위치가 튀지 않는다).
+        /// </summary>
+        public bool TryChangeFace(Int3 direction, out FaceCrossing crossing)
+        {
+            crossing = PlanCrossing(direction);
+            if (!FaceCrossing.IsAtBoundary(
+                    _faceFrame, direction, _u, _v, _surface.Width, EdgeTransitionTolerance))
+            {
+                return false;
+            }
+
+            FaceContext next = FindFaceContext(crossing.NewNormal) ?? CreateFaceContext(crossing.NewNormal);
+            float u = crossing.U;
+            float v = crossing.V;
+            next.World.ProjectCanonical(_motor.Position, ref u, ref v, out float height);
+
+            SetActiveFace(next);
+            _rawU = u;
+            _rawV = v;
+            _u = Mathf.Clamp(u, 0f, _surface.Width);
+            _v = Mathf.Clamp(v, 0f, _surface.Width);
+            _feet = Mathf.RoundToInt(height);
+            _shownFeet = height + _stepLag;
+            _motor.Up = SurfaceNormal;
+            ApplyFaceVisibility();
+            UpdateCollisionStreaming(true);
+            Place();
+            return true;
+        }
+    }
+}

@@ -47,6 +47,7 @@ namespace CUBE.Art
         private readonly Material _xrayMaterial;
         private SpriteRenderer _xray;
         private float _nextScan;
+        private BillboardFocus _focus;
 
         /// <param name="worldRoot">플레이어 스프라이트를 찾을 월드 뷰 루트.</param>
         /// <param name="heroShader">플레이어 스프라이트 셰이더(알파 0 표식 + 깊이 기록).</param>
@@ -70,8 +71,15 @@ namespace CUBE.Art
         /// 동굴 안이면 지형을 원형 망점으로 비우고, 지상이면 지형은 그대로 두고 가려진 캐릭터를 반투명하게 비춘다
         /// (디렉터 결정 2026-12-13: 원형은 동굴 안에서만, 지상은 반투명).
         /// </param>
-        public void Tick(Camera camera, Vector3 faceUp, bool cutoutOn, bool inCave)
+        /// <param name="focus">플레이어 몸통 위치를 알려 줄 빌보드 상태(탐험 화면의 <see cref="SlotExplorer.BillboardFocus"/>).</param>
+        public void Tick(Camera camera, Vector3 faceUp, bool cutoutOn, bool inCave, BillboardFocus focus)
         {
+            if (_focus != focus && _focus != null)
+            {
+                _focus.HeroChest = null;
+            }
+
+            _focus = focus;
             if (Time.unscaledTime >= _nextScan)
             {
                 _nextScan = Time.unscaledTime + 0.25f;
@@ -84,7 +92,11 @@ namespace CUBE.Art
                 Shader.SetGlobalVector(DotId, new Vector4(DotWorld, 0f, 0f, 0f));
                 Shader.SetGlobalFloat(XRayId, 0f);
                 SyncXRay(hero, false);
-                MeadowBillboardField.HeroChest = null;
+                if (_focus != null)
+                {
+                    _focus.HeroChest = null;
+                }
+
                 return;
             }
 
@@ -96,8 +108,12 @@ namespace CUBE.Art
             Transform t = hero.transform;
             float height = Mathf.Max(0.05f, local.size.y * Mathf.Abs(t.lossyScale.y));
             Vector3 chest = t.TransformPoint(local.center);
-            MeadowBillboardField.HeroChest = chest;
-            MeadowBillboardField.HeroHeight = height;
+            if (_focus != null)
+            {
+                _focus.HeroChest = chest;
+                _focus.HeroHeight = height;
+            }
+
             Shader.SetGlobalVector(HeroId, new Vector4(chest.x, chest.y, chest.z, height * 0.5f));
             Shader.SetGlobalVector(UpId, new Vector4(up.x, up.y, up.z, Vector3.Dot(t.position, up)));
             Shader.SetGlobalVector(ParamsId, new Vector4(InnerRadius, OuterRadius, DepthBias * height, FloorTolerance * height));
@@ -117,7 +133,12 @@ namespace CUBE.Art
 
             _sprites.Clear();
             _originalMaterials.Clear();
-            MeadowBillboardField.HeroChest = null;
+            if (_focus != null)
+            {
+                _focus.HeroChest = null;
+                _focus = null;
+            }
+
             Shader.SetGlobalVector(DotId, new Vector4(DotWorld, 0f, 0f, 0f));
             Shader.SetGlobalFloat(XRayId, 0f);
             SyncXRay(null, false);

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using CUBE.Combat;
 using CUBE.CombatView;
+using CUBE.Shared;
 using CUBE.World;
 using CUBE.WorldSelect;
 using UnityEngine;
@@ -340,9 +341,9 @@ namespace CUBE.Integrated
                 Object.Destroy(cube.GetComponent<Collider>());
                 cube.transform.SetParent(entry.Actor.transform, false);
                 cube.transform.localScale = new Vector3(0.18f, 0.24f, 0.18f);
-                Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard");
+                Shader shader = PipelineShaders.Unlit;
                 var mat = new Material(shader);
-                mat.SetColor("_BaseColor", new Color(0.28f, 0.68f, 1f, 1f));
+                mat.SetColor(ShaderIds.BaseColor, new Color(0.28f, 0.68f, 1f, 1f));
                 cube.GetComponent<Renderer>().sharedMaterial = mat;
                 entry.WetIndicator = cube;
             }

@@ -54,6 +54,8 @@ namespace CUBE.Art
         private Material _decalMaterial;
         private GameObject _overhangRoot;
         private MeadowBillboardField _overhangField;
+        // 플레이어 발 위치를 넣어 주는 빌보드 상태. 탐험 화면이 바뀌면 지난 화면의 값을 지운다.
+        private BillboardFocus _focus;
         private float _overhangDue = -1f;
         private float _nextScan;
         private bool _active;
@@ -197,7 +199,13 @@ namespace CUBE.Art
                 new Vector3(explorer.FaceRight.X, explorer.FaceRight.Y, explorer.FaceRight.Z),
                 new Vector3(explorer.FaceForward.X, explorer.FaceForward.Y, explorer.FaceForward.Z),
                 explorer.Focus);
-            MeadowBillboardField.FadeTarget = explorer.Focus;
+            if (_focus != explorer.BillboardFocus)
+            {
+                ClearFadeTarget();
+                _focus = explorer.BillboardFocus;
+            }
+
+            _focus.FadeTarget = explorer.Focus;
             if (_overhangDue > 0f && Time.unscaledTime >= _overhangDue)
             {
                 _overhangDue = -1f;
@@ -568,6 +576,7 @@ namespace CUBE.Art
             _overhangRoot = new GameObject("GraytailForegroundOverhang");
             _overhangRoot.transform.SetParent(_host, false);
             _overhangField = _overhangRoot.AddComponent<MeadowBillboardField>();
+            _overhangField.Focus = explorer.BillboardFocus;
             float depth = Vector3.Distance(camera.transform.position, explorer.Focus) * 0.74f;
             Sprite[] leaves = MeadowBillboardSprites.LeafClusters;
             // 뷰포트 위치(x, y)와 크기. 위쪽 두 모서리에 걸친다.
@@ -597,7 +606,16 @@ namespace CUBE.Art
             }
 
             _overhangField = null;
-            MeadowBillboardField.FadeTarget = null;
+            ClearFadeTarget();
+        }
+
+        private void ClearFadeTarget()
+        {
+            if (_focus != null)
+            {
+                _focus.FadeTarget = null;
+                _focus = null;
+            }
         }
     }
 }

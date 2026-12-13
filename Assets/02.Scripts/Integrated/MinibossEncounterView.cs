@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using CUBE.Combat;
 using CUBE.CombatView;
+using CUBE.Shared;
 using CUBE.World;
 using CUBE.WorldSelect;
 using UnityEngine;
@@ -348,13 +349,13 @@ namespace CUBE.Integrated
                 return;
             }
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard");
+            Shader shader = PipelineShaders.Unlit;
             _telegraphMat = new Material(shader);
-            _telegraphMat.SetColor("_BaseColor", new Color(1.0f, 0.80f, 0.22f, 0.65f));
+            _telegraphMat.SetColor(ShaderIds.BaseColor, new Color(1.0f, 0.80f, 0.22f, 0.65f));
             _activeMat = new Material(shader);
-            _activeMat.SetColor("_BaseColor", new Color(0.96f, 0.22f, 0.20f, 0.90f));
+            _activeMat.SetColor(ShaderIds.BaseColor, new Color(0.96f, 0.22f, 0.20f, 0.90f));
             _fakeMat = new Material(shader);
-            _fakeMat.SetColor("_BaseColor", new Color(0.65f, 0.82f, 0.96f, 0.45f));
+            _fakeMat.SetColor(ShaderIds.BaseColor, new Color(0.65f, 0.82f, 0.96f, 0.45f));
         }
     }
 }

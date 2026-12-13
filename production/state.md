@@ -2,6 +2,7 @@
 
 ## 현재 요약 (2026-12-11)
 
+- 2026-12-14 §92 추가: **리팩터링·최적화 3단계(§91 남은 일 일괄).** 동굴 망 생성 약 19% 가속(골든 테스트 먼저), 큐브 화면 재질 310→2개·슬롯 병렬 빌드(새 시드 3.2~4.0초 → 1.8~2.0초), 탐험 청크 9.2→약 5ms, 지형 캐시 32→16MB, 정적 전역 → `BillboardFocus`, `PipelineShaders`·`ShaderIds`, `DetailWorld`·`SlotExplorer` 분할, asmdef 5개 추가, 작업장 픽셀 패스 통합. 화면 불변 확인. `-Batch` PASS 928/928 (`production/evidence/20261214-000230-refactor-p3-final/results.xml`). 측정상 이득 없는 항목(스프라이트 등록·캐시 재사용·빌보드 셰이더)과 청크 작업 스레드는 보류(§92).
 - 2026-12-13 §91 추가: **리팩터링 2단계 일부 + 디렉터 결정 (a)~(d) 적용.** 옛 시안·시험 코드 삭제(F6 순환 포함), 탐험 룩 설정을 `DetailLookProfile` 로 개명, 무드 광원 그림자 4→2개·아틀라스 1024, 화면 밖 빌보드 처리 생략(0.245→0.060ms), `DioramaPreviewController` 1404→약 720줄(픽셀 패스·도트 배율 분리). 화면 불변 확인. 그림자 2개 장면 시각은 미검증(§91).
 - 2026-12-13 §90 추가: **구조 리팩터링·최적화 1단계(화면 변화 없음).** 재질 누수 2곳, 큐브 메시 생성 할당, HUD 프레임당 1회 계산, F8 중복 동작 버그, 매 프레임 속성 이름 → 번호. 시그니처 건물 고정값 테스트 추가. `-Batch` PASS 926/926 (`production/evidence/20261213-220603-refactor-p1/results.xml`). 2단계 이후 계획과 디렉터 결정 항목은 §90.
 - 2026-12-13 §89 추가: **큐브 전체 화면 4차(후보).** 큐브 화면 전용 후처리(블룸·색 보정·비네트), 물 반사·반짝임, 용암 맥동, 큐브 둘레 대기광. `-Batch` PASS 924/924 (`production/evidence/20261213-213732-cube-overview-4/results.xml`). 채택은 디렉터 결정.
@@ -1892,3 +1893,41 @@ OverviewCellsPerSlot 33, BuildingCells 1, 그림자 잔량 0.12, `_FillColor`, L
 ### 남은 일 (§90 목록 중)
 - 성능: 기복 노이즈 가속(고정값 테스트 먼저), 동굴 망 생성 가속, 청크 메시 작업 스레드, 빌보드 바라보기 셰이더화, `MeadowV3Rig` 스프라이트 검색 → 등록, 큐브 화면 재질 310개 통합, 지형 캐시 재사용.
 - 구조: `DetailWorld`·`SlotExplorer` 분리, 정적 전역 정리, 해시·노이즈 헬퍼·`Shader.Find("Standard")`·셰이더 속성 번호 상수, asmdef(Integrated·Combat·Workshop·03.Art), `FlatArenaLook` 이 `GraytailPixelPass` 를 쓰게 하기.
+
+## §92 구조 리팩터링·최적화 3단계 — §91 남은 일 일괄 처리 (2026-12-13~14)
+디렉터 지시 "다음 단계 다 일괄 진행해줘"(§91 "남은 일" 전부)에 따라 진행했다. 화면은 바뀌지 않게 했다(캡처·메시 해시로 확인).
+### 성능
+- **동굴 망 생성 가속**(계산 작업): 먼저 고정값(골든) 테스트 `CaveNetworkGoldenTests`(시드 1·7의 빈 칸 수·지문 해시·방·입구·자연 동굴 수)를 옛 코드에서 통과시켜 기준을 잡았다(`production/evidence/20261213-232930-logic-caves-golden-before`, 로직 dotnet 928/928). 기존 결과를 고정하는 성격 테스트라 "먼저 실패"는 해당 없음.
+  - `CaveNetwork`: 구간 파기에서 앞 구의 안쪽 칸·범위 밖 줄을 건너뛰고, 통로 계획·떨어진 주머니 채우기의 `HashSet<long>` 을 재사용 `SparseBitGrid` 로 바꿨다(끝나면 버림). .NET 6시드 합 3176 → 2581ms(약 19%).
+  - `TerrainField.Ponds`: 연못 계획 조회를 잠금 없이 읽고 만들 때만 잠근다(병렬 빌드에서 잠금 경합 6.9% 제거).
+- **큐브 화면 재질 310개 → 2개**(일반·강조): 색을 정점 팔레트(UV3·UV4, w 에 물·발광 표시)로 넘기고 `OverviewVoxel.shader` 가 읽는다. 발광은 옛 재질과 같게 감마 색으로 더한다(용암 색 247,179,95 → 247,179,99 확인).
+- **큐브 화면 슬롯 메시 병렬 계산**: 27개 슬롯 기하를 `Parallel.For` 로 만들고 메시 적용만 메인 스레드에서 한다. 새 시드 진입 3.2~4.0초 → 1.8~2.0초(에디터, 시드 7·3·11·1). 시드 5 메시 해시가 병렬 첫 빌드·재빌드·두 번째 첫 빌드 모두 `4B9B8581606DC304`(결정성).
+- **탐험 화면 청크 메시**: 측정해 보니 청크 1개 9.2ms 중 `AddMissingWalls` 의 곡면 높이 차 계산이 약 70%(같은 열 곡면 변환을 네 이웃마다 반복). `ChunkVoxels.GroundDrop` 이 열마다 윗면 곡면 위치·법선을 한 번만 구한다. 계산식·입력이 같아 결과도 같다(120청크 122,880건 비교 차이 0). 청크 12개 평균 9.2 → 5.6ms, 144개 전체 평균 4.9ms.
+  - **작업 스레드로 옮기는 것은 보류**: 남은 비용이 청크당 약 5ms이고 기존 시간 예산(프레임당 ms 제한)이 나눠 만든다. 옮기려면 빌드 중 `MeadowBillboardSprites.Look` 정적 값과 빌드 도중 만드는 `FadeTree` 오브젝트를 먼저 걷어내야 한다(아래 "남은 일").
+- **지형 높이 캐시 int → short**: 면 6장 × 1188² 칸 캐시 32MB → 16MB. 범위를 넘는 값은 담지 않고 매번 계산하므로 결과는 같다(로직 dotnet 928/928 `production/evidence/20261213-235953-logic-logic-relief-short`, 큐브 메시 해시 동일).
+- **하지 않은 것(측정 결과 이득 없음)**:
+  - `MeadowV3Rig` 스프라이트 검색 → 등록: 검색이 0.5초마다 0.083ms(스프라이트 712개)라 이득이 없고, 등록 방식은 스프라이트를 만드는 10여 곳을 고쳐야 해 빠뜨릴 위험이 크다.
+  - 지형 캐시 재사용(새 시드 때 배열 재활용): `TerrainField` 생성 29ms로 새 시드 1.8초의 약 1.5%. 옛 지형을 화면이 아직 들고 있을 수 있어 수명 관리 위험이 더 크다.
+  - 빌보드 바라보기 셰이더화: §91 화면 밖 생략 뒤 0.060ms/프레임이라 남은 이득이 작다.
+### 구조
+- `Shader.Find("Standard")` 10곳 → `CUBE.Shared.PipelineShaders.Lit/Unlit`(URP 전용 프로젝트라 Standard 대체는 분홍 오류 셰이더였다).
+- 공통 URP 재질 속성 10종(`_BaseColor` 등) → `CUBE.Shared.ShaderIds`(64곳 치환). 한 셰이더 전용 속성은 그 클래스에 둔다.
+- 정적 전역 → 탐험 화면 소유 객체: `MeadowBillboardField` 의 `HeroChest`·`HeroHeight`·`FadeTarget`·`GustScale`·`WindEnabled`·`ForegroundFade` 를 `BillboardFocus`(`SlotExplorer.BillboardFocus`)로 옮겼다. 플레이 모드를 다시 켜도 지난 판 값이 남지 않는다. 쓰는 곳: `WeatherView`(돌풍), `HeroDepthOcclusion`(몸통, `Tick` 에 인자 추가), `MeadowV3Rig`(발 위치·머리 위 잎).
+- 해시·노이즈 헬퍼 통합은 **하지 않았다**: 9개가 이름만 같고 공식이 모두 달라, 합치면 나무·소품·적 배치가 바뀐다.
+- `FlatArenaLook` 이 자체 픽셀 패스(약 90줄) 대신 `GraytailPixelPass` 를 쓴다(`TargetCamera` 속성 추가). 작업장 화면 캡처로 같음을 확인.
+- `DetailWorld.cs` 2202 → 1460줄: `DetailWorld.Underground.cs`(지하 조명), `.Trees.cs`(나무 배치·블록 나무), `.ChunkVoxels.cs`, `.MeshBuilder.cs`(메시 버퍼·곡면 기저). 줄 단위 비교로 빠진 줄 없음 확인.
+- `SlotExplorer.cs` 1336 → 809줄(partial 로 전환): `SlotExplorer.Faces.cs`(이웃 면·면 넘기), `.Ground.cs`(지면 질의), `.Spawn.cs`(등장 자리).
+- **asmdef 추가**: `CUBE.PlayerView`(02.Scripts/Player), `CUBE.CombatView`(Combat), `CUBE.Integrated`, `CUBE.Art`(03.Art/Runtime, URP 참조), `CUBE.Workshop`. Combat 이 Player 를 써서 Player 도 나눴다. 작업장용으로 `Integrated`·`Art` 의 `AssemblyInfo.cs` 가 `InternalsVisibleTo("CUBE.Workshop")`, `HitFlashMaterial` 은 공개로 올렸다. 에디터 스크립트는 기존대로 Assembly-CSharp-Editor.
+  - `tools/view-compile`: `playerview`·`combatview`·`integrated` 프로젝트 추가, 진입 프로젝트는 Integrated 를 참조(Runtime~Integrated 컴파일). Input System 스텁에 F1~F12·F 키 추가. Art·Workshop 은 URP API 라 스텁으로 못 빌드한다(Unity 재컴파일로만 확인) — 이번에 `FlatArenaLook` 호출 오류를 이 점검이 못 잡아 Unity 재컴파일에서 잡았다.
+  - `docs/architecture.md` 어셈블리 그림·설명 갱신.
+### 검증
+- `check-view-compile` PASS. Unity 재컴파일 오류 0(중간 오류 2건은 고친 뒤 기록만 남음). 콘솔 런타임 오류 0, 경고는 기존 SRP Batcher 안내뿐.
+- 캡처(열어서 확인) `production/evidence/20261213-refactor-p3/`: `overview-before.png`·`overview-after.png`·`overview-highlight-test.png`·`overview-after-parallel.png`(큐브 화면), `detail-after-grounddrop-cache.png`·`detail-after-billboard-focus.png`·`detail-after-asmdef.png`·`detail-final.png`(탐험, 시드 310893167), `workshop-after-pixelpass.png`·`workshop-after-asmdef.png`(전투 작업장).
+- Unity `-Batch`:
+  - 성능 1차(동굴·연못·큐브 재질·병렬): PASS 종료 0 total=928 passed=928 (`production/evidence/20261213-234215-refactor-p3-perf1/results.xml`).
+  - 구조 1차(청크 캐시·셰이더·BillboardFocus·픽셀 패스): PASS 종료 0 total=928 passed=928 (`production/evidence/20261213-235331-refactor-p3-struct/results.xml`).
+  - 최종(asmdef·분할·short 포함): PASS 종료 0 total=928 passed=928 failed=0 (`production/evidence/20261214-000230-refactor-p3-final/results.xml`).
+### 남은 일
+- 청크 메시 작업 스레드: `MeadowBillboardSprites.Look`(빌드 중 군계 선택 정적 값)을 인자로 바꾸고, `FadeTree` 오브젝트 생성을 빌드 뒤 적용 단계로 미룬 다음 진행.
+- `MeadowBillboardSprites.Look` 정적 값 정리(위와 같은 작업).
+- §91 의 무드 광원 그림자 2개 장면 시각 미검증은 그대로다.

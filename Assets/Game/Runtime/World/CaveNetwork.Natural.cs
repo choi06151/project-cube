@@ -689,12 +689,21 @@ namespace CUBE.World
         }
 
         // 새로 판 칸 중, 입구(지면)에도 원래 있던 굴에도 이어지지 않는 덩어리를 도로 메운다. 막힌 주머니는 0개여야 한다.
+        private SparseBitGrid _scratchFresh;
+        private SparseBitGrid _scratchSeen;
+
         private void FillDetachedPockets(List<Int3> opened, List<Int3> entrances)
         {
-            var fresh = new HashSet<long>();
+            // 칸 수가 면당 수십만이라 해시 집합 대신 재사용하는 비트 격자를 쓴다.
+            _scratchFresh ??= new SparseBitGrid(_world);
+            _scratchSeen ??= new SparseBitGrid(_world);
+            SparseBitGrid fresh = _scratchFresh;
+            SparseBitGrid seen = _scratchSeen;
+            fresh.Reset();
+            seen.Reset();
             foreach (Int3 cell in opened)
             {
-                fresh.Add(IndexOf(cell.X, cell.Y, cell.Z));
+                fresh.Set(cell.X, cell.Y, cell.Z);
             }
 
             var mouths = new HashSet<long>();
@@ -703,15 +712,16 @@ namespace CUBE.World
                 mouths.Add(IndexOf(entrance.X, entrance.Y, entrance.Z));
             }
 
-            var seen = new HashSet<long>();
             var stack = new Stack<Int3>();
             var piece = new List<Int3>();
             foreach (Int3 start in opened)
             {
-                if (!seen.Add(IndexOf(start.X, start.Y, start.Z)))
+                if (seen.Get(start.X, start.Y, start.Z))
                 {
                     continue;
                 }
+
+                seen.Set(start.X, start.Y, start.Z);
 
                 piece.Clear();
                 stack.Push(start);
@@ -729,13 +739,13 @@ namespace CUBE.World
                             continue;
                         }
 
-                        long index = IndexOf(next.X, next.Y, next.Z);
-                        if (!fresh.Contains(index))
+                        if (!fresh.Get(next.X, next.Y, next.Z))
                         {
                             attached = true;
                         }
-                        else if (seen.Add(index))
+                        else if (!seen.Get(next.X, next.Y, next.Z))
                         {
+                            seen.Set(next.X, next.Y, next.Z);
                             stack.Push(next);
                         }
                     }

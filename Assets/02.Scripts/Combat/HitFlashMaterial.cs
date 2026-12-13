@@ -3,7 +3,7 @@ using UnityEngine;
 namespace CUBE.CombatView
 {
     /// <summary>맞은 순간 스프라이트를 한 색으로 물들이는 재질. 색의 알파가 물드는 정도다.</summary>
-    internal static class HitFlashMaterial
+    public static class HitFlashMaterial
     {
         // PROVISIONAL(확정 아님): 화면 보정과 번짐이 더해져 이 정도여야 도트 형태가 비쳐 보인다.
         public static readonly Color White = new(1f, 1f, 1f, 0.3f);

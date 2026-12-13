@@ -1,3 +1,4 @@
+using CUBE.Shared;
 using UnityEngine;
 
 namespace CUBE.WorldSelect
@@ -68,8 +69,8 @@ namespace CUBE.WorldSelect
             if (shader == null)
             {
                 var lit = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                lit.SetColor("_BaseColor", color);
-                lit.SetFloat("_Smoothness", Mathf.Lerp(0.2f, 0.9f, gloss));
+                lit.SetColor(ShaderIds.BaseColor, color);
+                lit.SetFloat(ShaderIds.Smoothness, Mathf.Lerp(0.2f, 0.9f, gloss));
                 return lit;
             }
 
@@ -87,7 +88,7 @@ namespace CUBE.WorldSelect
                 SetGlobals();
             }
 
-            material.SetColor("_BaseColor", new Color(color.r * GrainLift, color.g * GrainLift, color.b * GrainLift, color.a));
+            material.SetColor(ShaderIds.BaseColor, new Color(color.r * GrainLift, color.g * GrainLift, color.b * GrainLift, color.a));
             material.SetColor("_HighlightTint", SunTint);
             material.SetColor("_ShadowTint", ShadeTint);
             material.SetFloat("_VoxelStep", _voxelStep);

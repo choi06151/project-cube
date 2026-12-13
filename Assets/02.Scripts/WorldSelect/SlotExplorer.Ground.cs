@@ -1,0 +1,232 @@
+﻿using CUBE.World;
+using UnityEngine;
+
+namespace CUBE.WorldSelect
+{
+    /// <summary>지면 질의: 앞길 막힘·경사·열 좌표·구역·서 있을 자리.</summary>
+    public sealed partial class SlotExplorer
+    {
+        /// <summary>
+        /// 지면 방향(u, v) 으로 <paramref name="distance"/> 나아간 열이 도보로 들어갈 수 없는 구역(깊은 물·빙판 물틈)인가.
+        /// 이미 그런 구역 안에 있으면 빠져나오는 걸음은 막지 않는다.
+        /// </summary>
+        public bool IsGroundBlockedAhead(Vector2 groundDirection, float distance)
+        {
+            if (groundDirection.sqrMagnitude < 0.0001f)
+            {
+                return false;
+            }
+
+            Vector2 ahead = groundDirection.normalized * distance;
+            SurfaceZone next = _surface.ZoneAt(Mathf.FloorToInt(_u + ahead.x), Mathf.FloorToInt(_v + ahead.y));
+            if (!GroundEffects.Evaluate(next, WeatherKind.Clear).Blocked)
+            {
+                return false;
+            }
+
+            return !GroundEffects.Evaluate(StandingZone, WeatherKind.Clear).Blocked;
+        }
+
+        /// <summary>
+        /// 지면 방향으로 한 블록 앞 열과 지금 열의 높이 차(블록). 양수 = 오르막, 음수 = 내리막.
+        /// </summary>
+        public float SlopeAhead(Vector2 groundDirection)
+        {
+            if (groundDirection.sqrMagnitude < 0.0001f)
+            {
+                return 0f;
+            }
+
+            Vector2 ahead = groundDirection.normalized * 2f;
+            int here = _surface.HeightAt(Mathf.FloorToInt(_u), Mathf.FloorToInt(_v));
+            int there = _surface.HeightAt(Mathf.FloorToInt(_u + ahead.x), Mathf.FloorToInt(_v + ahead.y));
+            return there - here;
+        }
+
+        /// <summary>
+        /// 캐릭터 근처 월드 위치가 놓인 면 열 (u, v). 캐릭터를 기준으로 지면 접선 축에 투영하는 근사라 가까운 거리에서만 맞는다.
+        /// </summary>
+        public bool TryColumnNear(Vector3 worldPosition, out int u, out int v)
+        {
+            Vector3 up = SurfaceNormal;
+            Vector3 delta = Vector3.ProjectOnPlane(worldPosition - Focus, up);
+            Vector3 right = Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), up).normalized;
+            Vector3 forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Forward), up).normalized;
+            float fineU = _u + (Vector3.Dot(delta, right) / DetailWorld.BlockSize);
+            float fineV = _v + (Vector3.Dot(delta, forward) / DetailWorld.BlockSize);
+            u = Mathf.FloorToInt(fineU);
+            v = Mathf.FloorToInt(fineV);
+            return (uint)u < _surface.Width && (uint)v < _surface.Width;
+        }
+
+        /// <summary>월드 위치를 지금 걷는 면의 세밀한 열 좌표(소수)로 바꾼다. 윗면이 아닌 면에서도 면 법선 기준이다.</summary>
+        public void ToFaceCoords(Vector3 worldPosition, out float fineU, out float fineV)
+        {
+            Vector3 up = SurfaceNormal;
+            Vector3 delta = Vector3.ProjectOnPlane(worldPosition - Focus, up);
+            Vector3 right = Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), up).normalized;
+            Vector3 forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Forward), up).normalized;
+            fineU = _u + (Vector3.Dot(delta, right) / DetailWorld.BlockSize);
+            fineV = _v + (Vector3.Dot(delta, forward) / DetailWorld.BlockSize);
+        }
+
+        /// <summary>면 위 세밀한 열 (u, v) 의 바깥쪽 단위 법선(월드). 면 밖 좌표는 가장자리로 묶는다.</summary>
+        public Vector3 GroundNormalAt(int fineU, int fineV)
+        {
+            SurfaceVector3 normal = _surface.SurfaceNormalAt(Mathf.Clamp(fineU, 0, _surface.Width - 1) + 0.5f, Mathf.Clamp(fineV, 0, _surface.Width - 1) + 0.5f);
+            return new Vector3(normal.X, normal.Y, normal.Z).normalized;
+        }
+
+        /// <summary>면 위 세밀한 열 (u, v) 의 지표 구역. 면 밖이면 <see cref="SurfaceZone.Plain"/>.</summary>
+        public SurfaceZone ZoneAtColumn(int fineU, int fineV)
+        {
+            return (uint)fineU < _surface.Width && (uint)fineV < _surface.Width ? _surface.ZoneAt(fineU, fineV) : SurfaceZone.Plain;
+        }
+
+        /// <summary>캐릭터 근처 월드 위치의 지표 구역. 면 밖이면 <see cref="SurfaceZone.Plain"/>.</summary>
+        public SurfaceZone ZoneNear(Vector3 worldPosition)
+        {
+            return TryColumnNear(worldPosition, out int u, out int v) ? _surface.ZoneAt(u, v) : SurfaceZone.Plain;
+        }
+
+        /// <summary>캐릭터 근처 월드 위치가 키 큰 풀 패치 안인가.</summary>
+        public bool IsTallGrassNear(Vector3 worldPosition)
+        {
+            return TryColumnNear(worldPosition, out int u, out int v) && _surface.IsTallGrassAt(u, v);
+        }
+
+        /// <summary>
+        /// 원본 지형 칸(슬롯과 함께 움직이는 기준)이 지금 보는 면 위 어디인지 구한다. 세밀한 열 (u, v)와 발 높이, 그리고 그 칸이 면의 맨 위 지면인지(onTop)를 돌려준다.
+        /// </summary>
+        public bool TryLocate(Int3 sourceCell, out int fineU, out int feet, out int fineV, out bool onTop)
+        {
+            const int Refine = DetailWorld.Refine;
+            fineU = 0;
+            fineV = 0;
+            feet = 0;
+            onTop = false;
+            if (!_terrain.Contains(sourceCell))
+            {
+                return false;
+            }
+
+            Int3 world =SlotCellMapper.SourceCellToWorldCell(_placement, sourceCell, _terrain.SlotSize);
+            Int3 face = _faceFrame.ToFaceCell(world);
+            fineU = (face.X * Refine) + (Refine / 2);
+            fineV = (face.Z * Refine) + (Refine / 2);
+            feet = face.Y * Refine;
+            onTop = false;
+            if ((uint)fineU >= _surface.Width || (uint)fineV >= _surface.Width || face.Y < 0)
+            {
+                return false;
+            }
+
+            int top = _surface.HeightAt(fineU, fineV);
+            onTop = Mathf.Abs(feet - top) <= Refine;
+            if (onTop)
+            {
+                feet = top;
+            }
+
+            return true;
+        }
+
+        /// <summary>지금 면에서 통로로 이어진 열 (u, v) 의 바닥 높이(굴 밖이면 null).</summary>
+        public int? CaveFloorAt(int fineU, int fineV)
+        {
+            return _world.Cave?.FloorAt(fineU, fineV);
+        }
+
+        /// <summary>면 위 세밀한 열 (u, v) 의 발 높이를 상세 월드 좌표로 바꾼다.</summary>
+        public Vector3 GroundPoint(int fineU, int feet, int fineV)
+        {
+            return _world.ToPosition(fineU + 0.5f, feet, fineV + 0.5f);
+        }
+
+        /// <summary>면 위 세밀한 열 (u, v) 의 지금 읽는 지면 높이(블록).</summary>
+        public int SurfaceHeightAt(int fineU, int fineV)
+        {
+            return _surface.HeightAt(fineU, fineV);
+        }
+
+        /// <summary>상세 월드 좌표 <paramref name="position"/> 의 x·z 는 두고, 높이만 그 자리 지상 표면에 맞춘다. 표면이 없으면 그대로 돌려준다.</summary>
+        public Vector3 SnapToGround(Vector3 position)
+        {
+            int u = Mathf.FloorToInt((position.x / DetailWorld.BlockSize) + (_surface.Width * 0.5f));
+            int v = Mathf.FloorToInt((position.z / DetailWorld.BlockSize) + (_surface.Width * 0.5f));
+            return TrySurfaceGroundPoint(u, v, out Vector3 ground) ? new Vector3(position.x, ground.y, position.z) : position;
+        }
+
+        /// <summary>면 위 세밀한 열 (u, v) 의 실제 지상 표면 월드 좌표를 반환한다(적·제단 지상 배치용).</summary>
+        public bool TrySurfaceGroundPoint(int fineU, int fineV, out Vector3 ground)
+        {
+            int u = Mathf.Clamp(fineU, 0, _surface.Width - 1);
+            int v = Mathf.Clamp(fineV, 0, _surface.Width - 1);
+            int top = _surface.HeightAt(u, v);
+            if (top <= 0)
+            {
+                ground = Focus;
+                return false;
+            }
+
+            ground = _world.ToPosition(u + 0.5f, top, v + 0.5f);
+            return true;
+        }
+
+        /// <summary>현재 배치에서 슬롯 격자 위치(0~2)에 놓인 슬롯 번호.</summary>
+        public int SlotIdAtGrid(Int3 gridPosition)
+        {
+            return _placement.SlotIdAt(gridPosition);
+        }
+
+        /// <summary>현재 배치에서 슬롯 격자 위치의 큐브가 worldNormal 쪽으로 내놓은 슬롯(노출 면) 번호 0~53.</summary>
+        public int FaceSlotIdAtGrid(Int3 gridPosition, Int3 worldNormal)
+        {
+            return _placement.FaceSlotIdAt(gridPosition, FaceSlots.FaceOfNormal(worldNormal));
+        }
+
+        /// <summary>지금 딛고 있는 큰 면의 칸(su, sv)에 놓인 슬롯(노출 면) 번호 0~53.</summary>
+        public int FaceSlotIdAtFace(int su, int sv)
+        {
+            int size = _terrain.SlotSize;
+            Int3 cell = _faceFrame.ToWorldCell(new Int3((su * size) + (size / 2), _terrain.WorldSize - 1, (sv * size) + (size / 2)));
+            return _placement.FaceSlotIdAt(new Int3(cell.X / size, cell.Y / size, cell.Z / size), StandingFace);
+        }
+
+        /// <summary>미니맵 칸(su, sv = 면 좌표의 슬롯 칸)에 놓인 슬롯 번호.</summary>
+        public int SlotIdAtFace(int su, int sv)
+        {
+            int size = _terrain.SlotSize;
+            Int3 cell = _faceFrame.ToWorldCell(new Int3((su * size) + (size / 2), _terrain.WorldSize - 1, (sv * size) + (size / 2)));
+            return _placement.SlotIdAt(new Int3(cell.X / size, cell.Y / size, cell.Z / size));
+        }
+
+        /// <summary>전투용 평탄 지면을 찾고 그 중심의 상세 월드 좌표를 반환한다.</summary>
+        public bool TryFindFlatSpot(int size, int maxDistance, out Vector3 position)
+        {
+            position = Focus;
+            if (!FlatSpotFinder.TryFind(
+                    _surface.HeightAt,
+                    _surface.Width,
+                    Mathf.FloorToInt(_u),
+                    Mathf.FloorToInt(_v),
+                    size * DetailWorld.Refine,
+                    maxDistance * DetailWorld.Refine,
+                    out int centerU,
+                    out int centerV))
+            {
+                return false;
+            }
+
+            // 깊은 물·빙판 물틈 한가운데는 도보로 설 수 없는 곳이라 전투 시작 지점으로 쓰지 않는다.
+            if (GroundEffects.Evaluate(_surface.ZoneAt(centerU, centerV), WeatherKind.Clear).Blocked)
+            {
+                return false;
+            }
+
+            int height = _surface.HeightAt(centerU, centerV);
+            position = _world.ToPosition(centerU + 0.5f, height, centerV + 0.5f);
+            return true;
+        }
+    }
+}

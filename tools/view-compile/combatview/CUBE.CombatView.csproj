@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Assets/02.Scripts/Combat/CUBE.CombatView.asmdef 와 같은 경계(참조: Runtime, Shared, WorldSelect, PlayerView, Unity.InputSystem). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>CUBE.CombatView</AssemblyName>
+    <NoWarn>CS0649;CS0414;CS0169</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
+    <ProjectReference Include="../runtime/CUBE.Runtime.csproj" />
+    <ProjectReference Include="../shared/CUBE.Shared.csproj" />
+    <ProjectReference Include="../worldselect/CUBE.WorldSelect.csproj" />
+    <ProjectReference Include="../playerview/CUBE.PlayerView.csproj" />
+    <ProjectReference Include="../inputsystem/Unity.InputSystem.csproj" />
+    <Compile Include="../../../Assets/02.Scripts/Combat/*.cs" />
+  </ItemGroup>
+</Project>

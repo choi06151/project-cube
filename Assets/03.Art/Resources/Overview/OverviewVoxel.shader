@@ -2,6 +2,8 @@
 // 하늘빛/땅빛 반구 조명과 태양으로 윗면·옆면·아랫면 밝기를 또렷이 나눠 블록 덩어리가 읽히게 한다.
 // 정점색 알파 = 근처 발광 블록(용암·결정 맥)의 빛 번짐 정도(CubeTerrainRenderer.SpreadGlow). 둘레 면을 따뜻하게 밝힌다.
 // 2026-12-13 큐브 전체 화면 3차: 태양 그림자를 드리우고 받는다(나무·건물·산이 땅에 그림자를 떨궈 입체가 읽히게).
+// 2026-12-13 리팩터링: 팔레트 색은 재질이 아니라 정점 데이터로 받는다(TEXCOORD3 = 선형 색 + 표시, TEXCOORD4 = 강조 색).
+// 표시 w: 1 = 물, 2 = 자체 발광(맥동). 재질은 일반·강조(_Highlight) 둘만 쓴다.
 // PROVISIONAL(확정 아님): 반구 조명 색과 세기, 번짐 색, 그림자 속 햇빛 잔량은 시험값이다(2026-12-13 큐브 전체 화면 2차: 땅빛을 낮추고 태양을 올려 대비를 키움).
 Shader "CUBE/OverviewVoxel"
 {
@@ -17,6 +19,7 @@ Shader "CUBE/OverviewVoxel"
         _FillColor ("Fill Light (opposite sun)", Color) = (0.30, 0.36, 0.58, 1)
         _Water ("Is Water", Float) = 0
         _Pulse ("Emission Pulse", Float) = 0
+        _Highlight ("Highlighted", Float) = 0
     }
 
     SubShader
@@ -37,6 +40,7 @@ Shader "CUBE/OverviewVoxel"
             half4 _FillColor;
             half _Water;
             half _Pulse;
+            half _Highlight;
         CBUFFER_END
         ENDHLSL
 
@@ -57,6 +61,8 @@ Shader "CUBE/OverviewVoxel"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 half4 color : COLOR;
+                float4 palette : TEXCOORD3;
+                float4 paletteHighlight : TEXCOORD4;
             };
 
             struct Varyings
@@ -66,6 +72,7 @@ Shader "CUBE/OverviewVoxel"
                 float3 positionWS : TEXCOORD1;
                 float3 positionOS : TEXCOORD2;
                 half4 color : COLOR;
+                half4 palette : TEXCOORD3;
             };
 
             float Hash13(float3 p)
@@ -83,6 +90,7 @@ Shader "CUBE/OverviewVoxel"
                 output.positionCS = TransformWorldToHClip(output.positionWS);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.color = input.color;
+                output.palette = half4(lerp(input.palette.rgb, input.paletteHighlight.rgb, _Highlight), input.palette.w);
                 return output;
             }
 
@@ -97,15 +105,21 @@ Shader "CUBE/OverviewVoxel"
                 half3 fillDir = normalize(half3(-sun.direction.x, 0.35h, -sun.direction.z));
                 half fill = saturate(dot(normal, fillDir));
                 half3 lit = ambient + (sun.color * lambert * _SunStrength) + (_FillColor.rgb * fill);
-                half3 surface = _BaseColor.rgb * input.color.rgb;
+                half3 paletteColor = input.palette.rgb;
+                half isWater = fmod(input.palette.w + 0.25h, 2.0h) > 0.5h ? 1.0h : 0.0h;
+                half isEmissive = input.palette.w > 1.5h ? 1.0h : 0.0h;
+                half3 surface = _BaseColor.rgb * paletteColor * input.color.rgb;
+                half pulse = max(_Pulse, isEmissive);
+                // 재질마다 색을 넣던 때 발광색(_EmissionColor)은 감마 값 그대로 들어가 더 밝고 노랗게 보였다. 같은 모습을 유지한다.
+                half3 emission = _EmissionColor.rgb + (LinearToSRGB(paletteColor) * isEmissive);
 
                 // 2026-12-13 큐브 전체 화면 4차: 용암은 천천히 숨 쉬듯 밝아졌다 어두워지고(자리마다 위상이 다름), 번짐도 같이 따라간다.
-                half breath = 1.0h + (_Pulse * 0.28h * sin((_Time.y * 1.7) + (input.positionOS.x * 9.0) + (input.positionOS.z * 7.0)));
+                half breath = 1.0h + (pulse * 0.28h * sin((_Time.y * 1.7) + (input.positionOS.x * 9.0) + (input.positionOS.z * 7.0)));
                 half spill = input.color.a * (1.0h + (0.15h * sin((_Time.y * 1.7) + (input.positionOS.y * 8.0))));
-                half3 color = surface * (lit + (_GlowColor.rgb * spill * 1.6h)) + (_GlowColor.rgb * spill * 0.12h) + (_EmissionColor.rgb * breath);
+                half3 color = surface * (lit + (_GlowColor.rgb * spill * 1.6h)) + (_GlowColor.rgb * spill * 0.12h) + (emission * breath);
 
                 // 물: 하늘빛 반사(비스듬할수록), 태양 반사광, 반 블록 크기 도트가 반짝인다. PROVISIONAL(확정 아님): 세기·반짝임 빈도.
-                if (_Water > 0.5h)
+                if (max(_Water, isWater) > 0.5h)
                 {
                     float3 viewDir = GetWorldSpaceNormalizeViewDir(input.positionWS);
                     half facing = saturate(dot(normal, viewDir));

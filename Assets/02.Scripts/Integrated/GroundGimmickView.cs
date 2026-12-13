@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CUBE.Combat;
+using CUBE.Shared;
 using CUBE.World;
 using CUBE.WorldSelect;
 using UnityEngine;
@@ -92,8 +93,8 @@ namespace CUBE.Integrated
         {
             ClearFace();
             _parent = parent;
-            _litShader ??= Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            _unlitShader ??= Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? _litShader;
+            _litShader ??= PipelineShaders.Lit;
+            _unlitShader ??= PipelineShaders.Unlit;
         }
 
         public void ClearFace()
@@ -762,7 +763,7 @@ namespace CUBE.Integrated
                     s.Body.position += s.Velocity * deltaTime;
                 }
 
-                Color c = s.BodyRenderer.sharedMaterial.GetColor("_BaseColor");
+                Color c = s.BodyRenderer.sharedMaterial.GetColor(ShaderIds.BaseColor);
                 c.a = Mathf.Clamp01(s.Life / s.MaxLife) * (s.Flat ? 0.7f : 0.9f);
                 SetColor(s.BodyRenderer, c);
             }
@@ -790,15 +791,15 @@ namespace CUBE.Integrated
         {
             _unlitShader ??= Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
             var mat = new Material(_unlitShader);
-            mat.SetColor("_BaseColor", color);
+            mat.SetColor(ShaderIds.BaseColor, color);
             mat.color = color;
-            if (allowAlpha && mat.HasProperty("_Surface"))
+            if (allowAlpha && mat.HasProperty(ShaderIds.Surface))
             {
-                mat.SetFloat("_Surface", 1f);
+                mat.SetFloat(ShaderIds.Surface, 1f);
                 mat.SetFloat("_Blend", 0f);
-                mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                mat.SetFloat("_ZWrite", 0f);
+                mat.SetFloat(ShaderIds.SrcBlend, (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                mat.SetFloat(ShaderIds.DstBlend, (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                mat.SetFloat(ShaderIds.ZWrite, 0f);
                 mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
                 mat.renderQueue = 3000;
                 mat.SetOverrideTag("RenderType", "Transparent");
@@ -815,7 +816,7 @@ namespace CUBE.Integrated
             }
 
             Material mat = renderer.sharedMaterial;
-            mat.SetColor("_BaseColor", color);
+            mat.SetColor(ShaderIds.BaseColor, color);
             mat.color = color;
         }
     }

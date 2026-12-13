@@ -1,4 +1,5 @@
 using System;
+using CUBE.Shared;
 using CUBE.World;
 using UnityEngine;
 
@@ -65,7 +66,7 @@ namespace CUBE.WorldSelect
             _root = new GameObject("WeatherView").transform;
             _root.SetParent(parent, false);
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
+            Shader shader = PipelineShaders.Unlit;
             _windMaterial = CreateMaterial(shader, new Color(0.92f, 0.96f, 1.0f, 0.75f));
             _warningMaterial = CreateMaterial(shader, new Color(1.0f, 0.82f, 0.18f, 0.85f));
             _boltMaterial = CreateMaterial(shader, new Color(1.0f, 0.96f, 0.45f, 1.0f));
@@ -145,7 +146,7 @@ namespace CUBE.WorldSelect
             // 비·폭풍 속에서는 떠다니는 입자를 숨긴다(빗줄기·바람 줄과 겹치지 않게).
             _motes.SetLook(AmbientParticleLook.ForBiome(explorer.StandingBiome));
             _motes.Tick(center, basis, weather == WeatherKind.Clear);
-            MeadowBillboardField.GustScale = weather == WeatherKind.WindStorm ? 2.2f : weather == WeatherKind.Clear ? 1f : 1.4f;
+            explorer.BillboardFocus.GustScale = weather == WeatherKind.WindStorm ? 2.2f : weather == WeatherKind.Clear ? 1f : 1.4f;
 
             if (weather == WeatherKind.WindStorm && !underRoof)
             {
@@ -239,7 +240,7 @@ namespace CUBE.WorldSelect
             {
                 _lightningPhase += deltaTime;
                 float pulse = Mathf.PingPong(_lightningPhase * 6f, 1f);
-                _warningMaterial.SetColor("_BaseColor", Color.Lerp(new Color(1f, 0.85f, 0.2f, 0.8f), new Color(1f, 0.25f, 0.15f, 0.95f), pulse));
+                _warningMaterial.SetColor(ShaderIds.BaseColor, Color.Lerp(new Color(1f, 0.85f, 0.2f, 0.8f), new Color(1f, 0.25f, 0.15f, 0.95f), pulse));
                 _lightningWarningRenderer.sharedMaterial = _warningMaterial;
                 if (_lightningPhase >= LightningTelegraphSeconds)
                 {
@@ -313,7 +314,7 @@ namespace CUBE.WorldSelect
         private static Material CreateMaterial(Shader shader, Color color)
         {
             var mat = new Material(shader);
-            mat.SetColor("_BaseColor", color);
+            mat.SetColor(ShaderIds.BaseColor, color);
             mat.color = color;
             return mat;
         }

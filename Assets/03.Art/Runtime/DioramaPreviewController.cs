@@ -173,7 +173,8 @@ namespace CUBE.Art
                         Camera.main,
                         new Vector3(explorer.FaceNormal.X, explorer.FaceNormal.Y, explorer.FaceNormal.Z),
                         true,
-                        explorer.InCave);
+                        explorer.InCave,
+                        explorer.BillboardFocus);
                 }
 
                 if (_sun != null && _sunSetByUs)

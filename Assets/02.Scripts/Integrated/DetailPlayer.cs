@@ -2,6 +2,7 @@ using System;
 using CUBE.Combat;
 using CUBE.CombatView;
 using CUBE.Player;
+using CUBE.Shared;
 using CUBE.World;
 using CUBE.WorldSelect;
 using UnityEngine;
@@ -69,11 +70,11 @@ namespace CUBE.Integrated
             // PROVISIONAL(확정 아님): 플레이어 발 아래 조준 방향 표시 인디케이터(큐브 2개로 만든 화살표).
             _aimIndicator = new GameObject("AimIndicator");
             _aimIndicator.transform.SetParent(_root.transform, false);
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard");
+            Shader unlit = PipelineShaders.Unlit;
             _aimShaftMaterial = new Material(unlit);
-            _aimShaftMaterial.SetColor("_BaseColor", new Color(1.0f, 0.95f, 0.55f, 0.9f));
+            _aimShaftMaterial.SetColor(ShaderIds.BaseColor, new Color(1.0f, 0.95f, 0.55f, 0.9f));
             _aimTipMaterial = new Material(unlit);
-            _aimTipMaterial.SetColor("_BaseColor", new Color(1.0f, 0.62f, 0.18f, 0.95f));
+            _aimTipMaterial.SetColor(ShaderIds.BaseColor, new Color(1.0f, 0.62f, 0.18f, 0.95f));
 
             GameObject shaft = GameObject.CreatePrimitive(PrimitiveType.Cube);
             shaft.name = "AimShaft";
@@ -403,9 +404,9 @@ namespace CUBE.Integrated
                 UnityEngine.Object.Destroy(_shieldRing.GetComponent<Collider>());
                 _shieldRing.transform.SetParent(_root.transform, false);
                 _shieldRing.transform.localScale = new Vector3(1.1f, 0.08f, 1.1f);
-                Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard");
+                Shader shader = PipelineShaders.Unlit;
                 var mat = new Material(shader);
-                mat.SetColor("_BaseColor", new Color(1.0f, 0.88f, 0.25f, 0.75f));
+                mat.SetColor(ShaderIds.BaseColor, new Color(1.0f, 0.88f, 0.25f, 0.75f));
                 _shieldRing.GetComponent<Renderer>().sharedMaterial = mat;
             }
 
@@ -426,9 +427,9 @@ namespace CUBE.Integrated
                 UnityEngine.Object.Destroy(_wetDrop.GetComponent<Collider>());
                 _wetDrop.transform.SetParent(_root.transform, false);
                 _wetDrop.transform.localScale = new Vector3(0.20f, 0.28f, 0.20f);
-                Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard");
+                Shader shader = PipelineShaders.Unlit;
                 var mat = new Material(shader);
-                mat.SetColor("_BaseColor", new Color(0.28f, 0.72f, 1.0f, 1f));
+                mat.SetColor(ShaderIds.BaseColor, new Color(0.28f, 0.72f, 1.0f, 1f));
                 _wetDrop.GetComponent<Renderer>().sharedMaterial = mat;
             }
 

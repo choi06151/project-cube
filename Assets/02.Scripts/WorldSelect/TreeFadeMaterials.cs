@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CUBE.Shared;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -82,9 +83,9 @@ namespace CUBE.WorldSelect
             if (mode == Mode.Prepass)
             {
                 copy.SetFloat("_ColorMask", 0f);
-                copy.SetFloat("_ZWrite", 1f);
-                copy.SetFloat("_SrcBlend", 1f);
-                copy.SetFloat("_DstBlend", 0f);
+                copy.SetFloat(ShaderIds.ZWrite, 1f);
+                copy.SetFloat(ShaderIds.SrcBlend, 1f);
+                copy.SetFloat(ShaderIds.DstBlend, 0f);
                 copy.SetFloat("_FadeBlend", 0f);
                 copy.SetFloat("_FadeAlpha", 1f);
                 copy.renderQueue = PrepassQueue;
@@ -92,9 +93,9 @@ namespace CUBE.WorldSelect
             else
             {
                 // SrcAlpha, OneMinusSrcAlpha / RGB 만 쓴다(알파는 플레이어 표식이라 건드리지 않는다).
-                copy.SetFloat("_SrcBlend", 5f);
-                copy.SetFloat("_DstBlend", 10f);
-                copy.SetFloat("_ZWrite", 0f);
+                copy.SetFloat(ShaderIds.SrcBlend, 5f);
+                copy.SetFloat(ShaderIds.DstBlend, 10f);
+                copy.SetFloat(ShaderIds.ZWrite, 0f);
                 copy.SetFloat("_ColorMask", 14f);
                 copy.SetFloat("_OffsetFactor", -1f);
                 copy.SetFloat("_OffsetUnits", -1f);
@@ -110,14 +111,14 @@ namespace CUBE.WorldSelect
         private static void ConfigureLit(Material copy, Mode mode)
         {
             bool color = mode == Mode.Color;
-            copy.SetFloat("_SrcBlend", (float)(color ? BlendMode.SrcAlpha : BlendMode.Zero));
-            copy.SetFloat("_DstBlend", (float)(color ? BlendMode.OneMinusSrcAlpha : BlendMode.One));
+            copy.SetFloat(ShaderIds.SrcBlend, (float)(color ? BlendMode.SrcAlpha : BlendMode.Zero));
+            copy.SetFloat(ShaderIds.DstBlend, (float)(color ? BlendMode.OneMinusSrcAlpha : BlendMode.One));
             copy.SetFloat("_SrcBlendAlpha", (float)BlendMode.Zero);
             copy.SetFloat("_DstBlendAlpha", (float)BlendMode.One);
-            copy.SetFloat("_ZWrite", color ? 0f : 1f);
+            copy.SetFloat(ShaderIds.ZWrite, color ? 0f : 1f);
             if (color)
             {
-                copy.SetFloat("_Surface", 1f);
+                copy.SetFloat(ShaderIds.Surface, 1f);
                 copy.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             }
 

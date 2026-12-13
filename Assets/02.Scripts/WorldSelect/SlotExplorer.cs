@@ -12,28 +12,8 @@ namespace CUBE.WorldSelect
     /// 확대 화면의 탐험: 클릭한 면의 상세 지면(블록 1개 = 1 단위)을 도트 캐릭터가 걷는다.
     /// 모서리 이웃 면도 미리 그려 같은 탐험자 안에서 이어 걷는다.
     /// </summary>
-    public sealed class SlotExplorer : IDisposable, IDetailCameraTarget
+    public sealed partial class SlotExplorer : IDisposable, IDetailCameraTarget
     {
-        private sealed class FaceContext : IDisposable
-        {
-            public FaceContext(FaceFrame frame, DetailSurface surface, DetailWorld world, FaceWalker walker)
-            {
-                Frame = frame;
-                Surface = surface;
-                World = world;
-                Walker = walker;
-            }
-
-            public FaceFrame Frame { get; }
-            public DetailSurface Surface { get; }
-            public DetailWorld World { get; }
-            public FaceWalker Walker { get; }
-
-            public void Dispose()
-            {
-                World.Dispose();
-            }
-        }
 
         // PROVISIONAL(확정 아님): 시험용 수치. 화면 반높이는 캐릭터 키의 6배로 두어 주변 지형도 함께 보이게 한다.
         // 디렉터 결정(2026-12-09, 임시): 걷기를 2배로 올려 슬롯 한 변을 약 15초에 건넌다(이전 30초).
@@ -163,7 +143,6 @@ namespace CUBE.WorldSelect
                 ? _sheetSprites[0]
                 : CUBE.Shared.PlaceholderHeroSprite.Create();
             _sprite = AddSprite("Sprite", sprite);
-
 
             Spawn(slotPosition);
 
@@ -321,6 +300,9 @@ namespace CUBE.WorldSelect
         /// </summary>
         public int StandingFaceSlotId => _placement.FaceSlotIdAt(StandingWorldGridCell, StandingFace);
 
+        /// <summary>이 탐험 화면의 빌보드가 같이 읽는 플레이어·날씨 상태.</summary>
+        public BillboardFocus BillboardFocus { get; } = new();
+
         /// <summary>현재 서 있는 슬롯(노출 면)의 군계. 지형·화면이 읽는 값과 같다.</summary>
         public BiomeKind StandingBiome => _biomes != null ? _biomes.OfFaceSlot(StandingFaceSlotId) : BiomeKind.Grass;
 
@@ -333,91 +315,8 @@ namespace CUBE.WorldSelect
         /// <summary>지금 발밑이 초원 키 큰 풀 패치인가.</summary>
         public bool StandingTallGrass => _surface.IsTallGrassAt(Mathf.FloorToInt(_u), Mathf.FloorToInt(_v));
 
-        /// <summary>
-        /// 지면 방향(u, v) 으로 <paramref name="distance"/> 나아간 열이 도보로 들어갈 수 없는 구역(깊은 물·빙판 물틈)인가.
-        /// 이미 그런 구역 안에 있으면 빠져나오는 걸음은 막지 않는다.
-        /// </summary>
-        public bool IsGroundBlockedAhead(Vector2 groundDirection, float distance)
-        {
-            if (groundDirection.sqrMagnitude < 0.0001f)
-            {
-                return false;
-            }
-
-            Vector2 ahead = groundDirection.normalized * distance;
-            SurfaceZone next = _surface.ZoneAt(Mathf.FloorToInt(_u + ahead.x), Mathf.FloorToInt(_v + ahead.y));
-            if (!GroundEffects.Evaluate(next, WeatherKind.Clear).Blocked)
-            {
-                return false;
-            }
-
-            return !GroundEffects.Evaluate(StandingZone, WeatherKind.Clear).Blocked;
-        }
-
-        /// <summary>
-        /// 지면 방향으로 한 블록 앞 열과 지금 열의 높이 차(블록). 양수 = 오르막, 음수 = 내리막.
-        /// </summary>
-        public float SlopeAhead(Vector2 groundDirection)
-        {
-            if (groundDirection.sqrMagnitude < 0.0001f)
-            {
-                return 0f;
-            }
-
-            Vector2 ahead = groundDirection.normalized * 2f;
-            int here = _surface.HeightAt(Mathf.FloorToInt(_u), Mathf.FloorToInt(_v));
-            int there = _surface.HeightAt(Mathf.FloorToInt(_u + ahead.x), Mathf.FloorToInt(_v + ahead.y));
-            return there - here;
-        }
-
-        /// <summary>
-        /// 캐릭터 근처 월드 위치가 놓인 면 열 (u, v). 캐릭터를 기준으로 지면 접선 축에 투영하는 근사라 가까운 거리에서만 맞는다.
-        /// </summary>
-        public bool TryColumnNear(Vector3 worldPosition, out int u, out int v)
-        {
-            Vector3 up = SurfaceNormal;
-            Vector3 delta = Vector3.ProjectOnPlane(worldPosition - Focus, up);
-            Vector3 right = Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), up).normalized;
-            Vector3 forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Forward), up).normalized;
-            float fineU = _u + (Vector3.Dot(delta, right) / DetailWorld.BlockSize);
-            float fineV = _v + (Vector3.Dot(delta, forward) / DetailWorld.BlockSize);
-            u = Mathf.FloorToInt(fineU);
-            v = Mathf.FloorToInt(fineV);
-            return (uint)u < _surface.Width && (uint)v < _surface.Width;
-        }
-
-        /// <summary>월드 위치를 지금 걷는 면의 세밀한 열 좌표(소수)로 바꾼다. 윗면이 아닌 면에서도 면 법선 기준이다.</summary>
-        public void ToFaceCoords(Vector3 worldPosition, out float fineU, out float fineV)
-        {
-            Vector3 up = SurfaceNormal;
-            Vector3 delta = Vector3.ProjectOnPlane(worldPosition - Focus, up);
-            Vector3 right = Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), up).normalized;
-            Vector3 forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Forward), up).normalized;
-            fineU = _u + (Vector3.Dot(delta, right) / DetailWorld.BlockSize);
-            fineV = _v + (Vector3.Dot(delta, forward) / DetailWorld.BlockSize);
-        }
-
-        /// <summary>면 위 세밀한 열 (u, v) 의 바깥쪽 단위 법선(월드). 면 밖 좌표는 가장자리로 묶는다.</summary>
-        public Vector3 GroundNormalAt(int fineU, int fineV)
-        {
-            SurfaceVector3 normal = _surface.SurfaceNormalAt(Mathf.Clamp(fineU, 0, _surface.Width - 1) + 0.5f, Mathf.Clamp(fineV, 0, _surface.Width - 1) + 0.5f);
-            return new Vector3(normal.X, normal.Y, normal.Z).normalized;
-        }
-
-        /// <summary>면 위 세밀한 열 (u, v) 의 지표 구역. 면 밖이면 <see cref="SurfaceZone.Plain"/>.</summary>
-        public SurfaceZone ZoneAtColumn(int fineU, int fineV)
-        {
-            return (uint)fineU < _surface.Width && (uint)fineV < _surface.Width ? _surface.ZoneAt(fineU, fineV) : SurfaceZone.Plain;
-        }
-
         /// <summary>면 한 변의 세밀한 열 수.</summary>
         public int FaceWidth => _surface.Width;
-
-        /// <summary>캐릭터 근처 월드 위치의 지표 구역. 면 밖이면 <see cref="SurfaceZone.Plain"/>.</summary>
-        public SurfaceZone ZoneNear(Vector3 worldPosition)
-        {
-            return TryColumnNear(worldPosition, out int u, out int v) ? _surface.ZoneAt(u, v) : SurfaceZone.Plain;
-        }
 
         /// <summary>지금 서 있는 곳 날씨에 맞춰 용암 홈 색을 바꾼다(비면 검은 껍질로 굳고 발광이 꺼진다).</summary>
         public void SyncWeatherVisuals()
@@ -426,65 +325,11 @@ namespace CUBE.WorldSelect
             _world.SetLavaCooled(cooled);
         }
 
-        /// <summary>캐릭터 근처 월드 위치가 키 큰 풀 패치 안인가.</summary>
-        public bool IsTallGrassNear(Vector3 worldPosition)
-        {
-            return TryColumnNear(worldPosition, out int u, out int v) && _surface.IsTallGrassAt(u, v);
-        }
-
         /// <summary>동굴 단면 보기(지하) 중인가. 지상에서는 false.</summary>
         public bool InCave => _cutaway != null;
 
         /// <summary>현재 발 위에 고체 지붕(동굴)이 있는가.</summary>
         public bool IsUnderRoof => _surface.IsCovered(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v));
-
-        /// <summary>
-        /// 원본 지형 칸(슬롯과 함께 움직이는 기준)이 지금 보는 면 위 어디인지 구한다. 세밀한 열 (u, v)와 발 높이, 그리고 그 칸이 면의 맨 위 지면인지(onTop)를 돌려준다.
-        /// </summary>
-        public bool TryLocate(Int3 sourceCell, out int fineU, out int feet, out int fineV, out bool onTop)
-        {
-            const int Refine = DetailWorld.Refine;
-            fineU = 0;
-            fineV = 0;
-            feet = 0;
-            onTop = false;
-            if (!_terrain.Contains(sourceCell))
-            {
-                return false;
-            }
-
-            Int3 world =SlotCellMapper.SourceCellToWorldCell(_placement, sourceCell, _terrain.SlotSize);
-            Int3 face = _faceFrame.ToFaceCell(world);
-            fineU = (face.X * Refine) + (Refine / 2);
-            fineV = (face.Z * Refine) + (Refine / 2);
-            feet = face.Y * Refine;
-            onTop = false;
-            if ((uint)fineU >= _surface.Width || (uint)fineV >= _surface.Width || face.Y < 0)
-            {
-                return false;
-            }
-
-            int top = _surface.HeightAt(fineU, fineV);
-            onTop = Mathf.Abs(feet - top) <= Refine;
-            if (onTop)
-            {
-                feet = top;
-            }
-
-            return true;
-        }
-
-        /// <summary>지금 면에서 통로로 이어진 열 (u, v) 의 바닥 높이(굴 밖이면 null).</summary>
-        public int? CaveFloorAt(int fineU, int fineV)
-        {
-            return _world.Cave?.FloorAt(fineU, fineV);
-        }
-
-        /// <summary>면 위 세밀한 열 (u, v) 의 발 높이를 상세 월드 좌표로 바꾼다.</summary>
-        public Vector3 GroundPoint(int fineU, int feet, int fineV)
-        {
-            return _world.ToPosition(fineU + 0.5f, feet, fineV + 0.5f);
-        }
 
         /// <summary>
         /// 지형 높이가 바뀐 뒤(시안 전환으로 읽는 높이가 달라진 뒤) 지금 서 있는 자리를 새 땅에 다시 앉힌다. 서 있을 수 없으면 가까운 설 자리를 찾는다.
@@ -514,36 +359,6 @@ namespace CUBE.WorldSelect
             Place();
         }
 
-        /// <summary>면 위 세밀한 열 (u, v) 의 지금 읽는 지면 높이(블록).</summary>
-        public int SurfaceHeightAt(int fineU, int fineV)
-        {
-            return _surface.HeightAt(fineU, fineV);
-        }
-
-        /// <summary>상세 월드 좌표 <paramref name="position"/> 의 x·z 는 두고, 높이만 그 자리 지상 표면에 맞춘다. 표면이 없으면 그대로 돌려준다.</summary>
-        public Vector3 SnapToGround(Vector3 position)
-        {
-            int u = Mathf.FloorToInt((position.x / DetailWorld.BlockSize) + (_surface.Width * 0.5f));
-            int v = Mathf.FloorToInt((position.z / DetailWorld.BlockSize) + (_surface.Width * 0.5f));
-            return TrySurfaceGroundPoint(u, v, out Vector3 ground) ? new Vector3(position.x, ground.y, position.z) : position;
-        }
-
-        /// <summary>면 위 세밀한 열 (u, v) 의 실제 지상 표면 월드 좌표를 반환한다(적·제단 지상 배치용).</summary>
-        public bool TrySurfaceGroundPoint(int fineU, int fineV, out Vector3 ground)
-        {
-            int u = Mathf.Clamp(fineU, 0, _surface.Width - 1);
-            int v = Mathf.Clamp(fineV, 0, _surface.Width - 1);
-            int top = _surface.HeightAt(u, v);
-            if (top <= 0)
-            {
-                ground = Focus;
-                return false;
-            }
-
-            ground = _world.ToPosition(u + 0.5f, top, v + 0.5f);
-            return true;
-        }
-
         /// <summary>면 한 변의 슬롯 수.</summary>
         public int SlotsPerSide => CubePlacement.AxisLength;
 
@@ -558,62 +373,6 @@ namespace CUBE.WorldSelect
 
         /// <summary>면 좌표 v 축의 월드 방향.</summary>
         public Int3 FaceForward => _faceFrame.Forward;
-
-        /// <summary>현재 배치에서 슬롯 격자 위치(0~2)에 놓인 슬롯 번호.</summary>
-        public int SlotIdAtGrid(Int3 gridPosition)
-        {
-            return _placement.SlotIdAt(gridPosition);
-        }
-
-        /// <summary>현재 배치에서 슬롯 격자 위치의 큐브가 worldNormal 쪽으로 내놓은 슬롯(노출 면) 번호 0~53.</summary>
-        public int FaceSlotIdAtGrid(Int3 gridPosition, Int3 worldNormal)
-        {
-            return _placement.FaceSlotIdAt(gridPosition, FaceSlots.FaceOfNormal(worldNormal));
-        }
-
-        /// <summary>지금 딛고 있는 큰 면의 칸(su, sv)에 놓인 슬롯(노출 면) 번호 0~53.</summary>
-        public int FaceSlotIdAtFace(int su, int sv)
-        {
-            int size = _terrain.SlotSize;
-            Int3 cell = _faceFrame.ToWorldCell(new Int3((su * size) + (size / 2), _terrain.WorldSize - 1, (sv * size) + (size / 2)));
-            return _placement.FaceSlotIdAt(new Int3(cell.X / size, cell.Y / size, cell.Z / size), StandingFace);
-        }
-
-        /// <summary>미니맵 칸(su, sv = 면 좌표의 슬롯 칸)에 놓인 슬롯 번호.</summary>
-        public int SlotIdAtFace(int su, int sv)
-        {
-            int size = _terrain.SlotSize;
-            Int3 cell = _faceFrame.ToWorldCell(new Int3((su * size) + (size / 2), _terrain.WorldSize - 1, (sv * size) + (size / 2)));
-            return _placement.SlotIdAt(new Int3(cell.X / size, cell.Y / size, cell.Z / size));
-        }
-
-        /// <summary>전투용 평탄 지면을 찾고 그 중심의 상세 월드 좌표를 반환한다.</summary>
-        public bool TryFindFlatSpot(int size, int maxDistance, out Vector3 position)
-        {
-            position = Focus;
-            if (!FlatSpotFinder.TryFind(
-                    _surface.HeightAt,
-                    _surface.Width,
-                    Mathf.FloorToInt(_u),
-                    Mathf.FloorToInt(_v),
-                    size * DetailWorld.Refine,
-                    maxDistance * DetailWorld.Refine,
-                    out int centerU,
-                    out int centerV))
-            {
-                return false;
-            }
-
-            // 깊은 물·빙판 물틈 한가운데는 도보로 설 수 없는 곳이라 전투 시작 지점으로 쓰지 않는다.
-            if (GroundEffects.Evaluate(_surface.ZoneAt(centerU, centerV), WeatherKind.Clear).Blocked)
-            {
-                return false;
-            }
-
-            int height = _surface.HeightAt(centerU, centerV);
-            position = _world.ToPosition(centerU + 0.5f, height, centerV + 0.5f);
-            return true;
-        }
 
         /// <summary>걷기 판정을 거쳐 평탄 전투 지면으로 옮긴다.</summary>
         public bool TrySetPosition(Vector3 position)
@@ -836,88 +595,6 @@ namespace CUBE.WorldSelect
             DetectEdgeRequest();
         }
 
-        // 넓은 모서리 띠에서는 이웃 메시만 준비한다. 면 좌표는 중심이 실제 경계에 닿은 뒤에만 바꾼다.
-        private void PreloadEdges(Vector2 move)
-        {
-            float width = _surface.Width;
-            if (move.x < 0f && _u <= EdgePreloadBand)
-            {
-                PreloadFace(Negate(_faceFrame.Right));
-            }
-            else if (move.x > 0f && _u >= width - EdgePreloadBand)
-            {
-                PreloadFace(_faceFrame.Right);
-            }
-
-            if (move.y < 0f && _v <= EdgePreloadBand)
-            {
-                PreloadFace(Negate(_faceFrame.Forward));
-            }
-            else if (move.y > 0f && _v >= width - EdgePreloadBand)
-            {
-                PreloadFace(_faceFrame.Forward);
-            }
-        }
-
-        private void PreloadFace(Int3 direction)
-        {
-            FaceCrossing crossing = PlanCrossing(direction);
-            FaceContext context = FindFaceContext(crossing.NewNormal) ?? CreateFaceContext(crossing.NewNormal);
-            context.World.Visible = _visible;
-            context.World.Stream(crossing.U, crossing.V, StreamRadius(ViewHalfHeight), ArrivalChunkBudget);
-        }
-
-        private void StreamNearbyFaces()
-        {
-            float radius = StreamRadius(ViewHalfHeight);
-            _world.Visible = _visible;
-            _world.Stream(_u, _v, radius, _world.Cutaway != null ? 48 : 24, StreamMilliseconds);
-            foreach (FaceContext context in _faceContexts)
-            {
-                if (context.World == _world)
-                {
-                    continue;
-                }
-
-                bool isAdjacent = IsCurrentOrAdjacent(context);
-                context.World.Visible = _visible && isAdjacent;
-                if (!isAdjacent)
-                {
-                    continue;
-                }
-
-                FaceCrossing crossing = FaceCrossing.Plan(
-                    _faceFrame, context.Frame.Up, _u, _v, _surface.Width, 0f);
-                context.World.Stream(crossing.U, crossing.V, radius, 12, StreamMilliseconds / 2f);
-            }
-        }
-
-        // 물리 위치가 이 면의 경계(둥근 모서리의 45도 선)를 넘었으면 그쪽 이웃 면으로 넘기라는 요청을 남긴다.
-        private void DetectEdgeRequest()
-        {
-            float width = _surface.Width;
-            float overU = Mathf.Max(_rawU - width, -_rawU);
-            float overV = Mathf.Max(_rawV - width, -_rawV);
-            if (Mathf.Max(overU, overV) < EdgeRequestOvershoot)
-            {
-                return;
-            }
-
-            if (overU >= overV)
-            {
-                _edgeRequest = _rawU >= width * 0.5f ? _faceFrame.Right : Negate(_faceFrame.Right);
-            }
-            else
-            {
-                _edgeRequest = _rawV >= width * 0.5f ? _faceFrame.Forward : Negate(_faceFrame.Forward);
-            }
-        }
-
-        private static Int3 Negate(Int3 value)
-        {
-            return new Int3(-value.X, -value.Y, -value.Z);
-        }
-
         /// <summary>현재 활성 면 한 변의 상세 블록 수.</summary>
         public int SurfaceWidth => _surface != null ? _surface.Width : 0;
 
@@ -937,114 +614,6 @@ namespace CUBE.WorldSelect
             {
                 _world.Stream(_u, _v, StreamRadius(ViewHalfHeight), ArrivalChunkBudget, 0f);
             }
-        }
-
-        private FaceContext CreateFaceContext(Int3 normal)
-        {
-            FaceFrame frame = FaceFrame.ForNormal(normal, _terrain.WorldSize);
-            var surface = new DetailSurface(_terrain, _placement, normal, DetailWorld.Refine);
-            var world = new DetailWorld(_parent, surface, new DetailScatter(_terrain.Seed), _biomes);
-            if (_lookProfile != null)
-            {
-                world.SetLookProfile(_lookProfile);
-            }
-            var walker = new FaceWalker(
-                FaceFrame.ForNormal(new Int3(0, 1, 0), surface.Width),
-                world.IsSolid,
-                surface.MaxHeight,
-                DetailWorld.Refine,
-                (u, v) => MushroomShelf.ExtraClimb(surface.ZoneAt(u, v)) * DetailWorld.Refine);
-            var context = new FaceContext(frame, surface, world, walker);
-            _faceContexts.Add(context);
-            context.World.Visible = _visible && IsCurrentOrAdjacent(context);
-            return context;
-        }
-
-        private void SetActiveFace(FaceContext context)
-        {
-            _surface = context.Surface;
-            _world = context.World;
-            _walker = context.Walker;
-            _faceFrame = context.Frame;
-            ApplyFaceVisibility();
-        }
-
-        private FaceContext FindFaceContext(Int3 normal)
-        {
-            foreach (FaceContext context in _faceContexts)
-            {
-                if (context.Frame.Up == normal)
-                {
-                    return context;
-                }
-            }
-
-            return null;
-        }
-
-        private bool IsCurrentOrAdjacent(FaceContext context)
-        {
-            return _faceFrame == null || Dot(context.Frame.Up, _faceFrame.Up) >= 0;
-        }
-
-        private void ApplyFaceVisibility()
-        {
-            foreach (FaceContext context in _faceContexts)
-            {
-                context.World.Visible = _visible && IsCurrentOrAdjacent(context);
-            }
-        }
-
-        private static int Dot(Int3 left, Int3 right)
-        {
-            return (left.X * right.X) + (left.Y * right.Y) + (left.Z * right.Z);
-        }
-
-        /// <summary>모서리를 넘기려는 밀기가 있었다면 그 월드 방향을 꺼낸다(한 번 꺼내면 비운다).</summary>
-        public bool TryTakeEdgeRequest(out Int3 direction)
-        {
-            direction = _edgeRequest ?? default;
-            bool pending = _edgeRequest.HasValue;
-            _edgeRequest = null;
-            return pending;
-        }
-
-        /// <summary>지금 자리에서 그 방향 모서리를 넘을 때의 새 면·자리·카메라 회전량.</summary>
-        public FaceCrossing PlanCrossing(Int3 direction)
-        {
-            return FaceCrossing.Plan(_faceFrame, direction, _u, _v, _surface.Width, 0f);
-        }
-
-        /// <summary>
-        /// 같은 탐험자 안에서 활성 면만 바꾼다. 캡슐의 3D 위치는 그대로 두고 이웃 면의 좌표로 다시 읽는다
-        /// (둥근 모서리 양쪽 충돌 구획이 같은 곡면을 공유하므로 위치가 튀지 않는다).
-        /// </summary>
-        public bool TryChangeFace(Int3 direction, out FaceCrossing crossing)
-        {
-            crossing = PlanCrossing(direction);
-            if (!FaceCrossing.IsAtBoundary(
-                    _faceFrame, direction, _u, _v, _surface.Width, EdgeTransitionTolerance))
-            {
-                return false;
-            }
-
-            FaceContext next = FindFaceContext(crossing.NewNormal) ?? CreateFaceContext(crossing.NewNormal);
-            float u = crossing.U;
-            float v = crossing.V;
-            next.World.ProjectCanonical(_motor.Position, ref u, ref v, out float height);
-
-            SetActiveFace(next);
-            _rawU = u;
-            _rawV = v;
-            _u = Mathf.Clamp(u, 0f, _surface.Width);
-            _v = Mathf.Clamp(v, 0f, _surface.Width);
-            _feet = Mathf.RoundToInt(height);
-            _shownFeet = height + _stepLag;
-            _motor.Up = SurfaceNormal;
-            ApplyFaceVisibility();
-            UpdateCollisionStreaming(true);
-            Place();
-            return true;
         }
 
         public void Dispose()
@@ -1132,103 +701,6 @@ namespace CUBE.WorldSelect
             var spriteRenderer = spriteObject.AddComponent<SpriteRenderer>();
             spriteRenderer.sprite = sprite;
             return spriteRenderer;
-        }
-
-        // 클릭한 슬롯 면의 가운데에서 가까운 순서로 설 수 있는 열을 찾는다.
-        private void Spawn(Int3 slotPosition)
-        {
-            int size = _terrain.SlotSize;
-            var slotCenter = new Int3(
-                (slotPosition.X * size) + (size / 2),
-                (slotPosition.Y * size) + (size / 2),
-                (slotPosition.Z * size) + (size / 2));
-            Int3 coarseCenter = _faceFrame.ToFaceCell(slotCenter);
-            var center = new Int3(
-                (coarseCenter.X * DetailWorld.Refine) + (DetailWorld.Refine / 2),
-                coarseCenter.Y,
-                (coarseCenter.Z * DetailWorld.Refine) + (DetailWorld.Refine / 2));
-
-            _u = center.X + 0.5f;
-            _v = center.Z + 0.5f;
-            _feet = _surface.HeightAt(center.X, center.Z);
-            FindSafeColumn(center.X, center.Z, (size / 2) - SpawnSearchStep, out int safeU, out int safeV);
-            FindStandingSpot(safeU, safeV, 20 * DetailWorld.Refine);
-            FinishSpawn();
-        }
-
-        // 면 규모 지형에서는 슬롯 가운데가 깊은 물·물틈·용암일 수 있다. 같은 슬롯에서 가장 가까운 안전한 열을 찾고, 없으면 가운데를 쓴다.
-        private void FindSafeColumn(int centerU, int centerV, int maxRadiusCells, out int safeU, out int safeV)
-        {
-            int step = SpawnSearchStep * DetailWorld.Refine;
-            for (int ring = 0; ring * SpawnSearchStep <= maxRadiusCells; ring++)
-            {
-                for (int i = -ring; i <= ring; i++)
-                {
-                    for (int j = -ring; j <= ring; j++)
-                    {
-                        if (Mathf.Max(Mathf.Abs(i), Mathf.Abs(j)) != ring)
-                        {
-                            continue;
-                        }
-
-                        safeU = centerU + (i * step);
-                        safeV = centerV + (j * step);
-                        GroundEffect effect = GroundEffects.Evaluate(_surface.ZoneAt(safeU, safeV), WeatherKind.Clear);
-                        if (!effect.Blocked && effect.BurnPerSecond <= 0f)
-                        {
-                            return;
-                        }
-                    }
-                }
-            }
-
-            safeU = centerU;
-            safeV = centerV;
-        }
-
-        private bool FindStandingSpot(int centerU, int centerV, int maxRadius)
-        {
-            for (int radius = 0; radius <= maxRadius; radius++)
-            {
-                for (int du = -radius; du <= radius; du++)
-                {
-                    for (int dv = -radius; dv <= radius; dv++)
-                    {
-                        // 안쪽은 이전 반지름에서 이미 봤다.
-                        if (Mathf.Max(Mathf.Abs(du), Mathf.Abs(dv)) != radius)
-                        {
-                            continue;
-                        }
-
-                        int u = centerU + du;
-                        int v = centerV + dv;
-                        if ((uint)u >= _surface.Width || (uint)v >= _surface.Width)
-                        {
-                            continue;
-                        }
-
-                        if (!_world.IsTrunk(u, v)
-                            && _walker.TryStand(u + 0.5f, v + 0.5f, _surface.HeightAt(u, v), out int feet))
-                        {
-                            _u = u + 0.5f;
-                            _v = v + 0.5f;
-                            _feet = feet;
-                            return true;
-                        }
-                    }
-                }
-            }
-
-            return false;
-        }
-
-        private void FinishSpawn()
-        {
-            _shownFeet = _feet;
-            // 도착 순간에는 캐릭터에서 가까운 구획만 먼저 만들고(진입이 멈추는 시간을 줄인다), 나머지는 Tick 의 스트리밍이 채운다.
-            _world.Stream(_u, _v, StreamRadius(ArrivalViewHalfHeight), ArrivalChunkBudget);
-            TeleportMotor();
-            Place();
         }
 
         // 지붕 아래에 있으면 이어진 통로를 따라 머리 위 땅을 걷어낸다.

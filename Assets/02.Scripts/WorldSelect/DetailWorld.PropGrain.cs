@@ -1,3 +1,4 @@
+using CUBE.Shared;
 using CUBE.World;
 using UnityEngine;
 
@@ -73,7 +74,7 @@ namespace CUBE.WorldSelect
                 {
                     if (IsGrainable(i))
                     {
-                        _grainLow[i] = PropSurfaceMaterial.Create(_litLow[i].GetColor("_BaseColor"), 0f, IsCrystalProp(i) ? PropSurfaceMaterial.CrystalGloss : 0f);
+                        _grainLow[i] = PropSurfaceMaterial.Create(_litLow[i].GetColor(ShaderIds.BaseColor), 0f, IsCrystalProp(i) ? PropSurfaceMaterial.CrystalGloss : 0f);
                     }
                 }
             }
