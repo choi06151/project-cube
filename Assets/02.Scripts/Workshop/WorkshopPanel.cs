@@ -33,7 +33,7 @@ namespace CUBE.Workshop
         private readonly CombatWorkshop _workshop;
         private readonly List<Weapon> _weapons = new();
         private readonly List<ItemDefinition> _items = new();
-        private readonly List<BiomeEnemySpec> _enemies = new();
+        private readonly List<EnemyKind> _enemies = new();
         private readonly string[] _queries = { string.Empty, string.Empty, string.Empty, string.Empty };
         private readonly Vector2[] _scrolls = new Vector2[4];
 
@@ -53,6 +53,7 @@ namespace CUBE.Workshop
         private bool _onlyWorking;
         private int _chestBiome;
         private int _enemyCount = 1;
+        private int _mutationIndex;
         private int _spawnPoint;
 
         public WorkshopPanel(CombatWorkshop workshop)
@@ -307,22 +308,32 @@ namespace CUBE.Workshop
             }
 
             y += 32f;
+
+            // 변이: 효과가 구현된 것만 고를 수 있다(EnemyMutationPlan.Available).
+            EnemyMutation mutation = _mutationIndex == 0 ? EnemyMutation.None : EnemyMutationPlan.Available[_mutationIndex - 1];
+            string mutationName = mutation == EnemyMutation.None ? "없음" : EnemyMutations.Prefix(mutation);
+            if (GUI.Button(new Rect(rect.x, y, rect.width, 28f), $"변이: {mutationName} ▸", _button))
+            {
+                _mutationIndex = (_mutationIndex + 1) % (EnemyMutationPlan.Available.Count + 1);
+            }
+
+            y += 32f;
             const float BossHeight = 62f;
             GUI.Label(new Rect(rect.x, y, rect.width, 22f), $"구성: {_workshop.PlanSummary()}", _small);
             y += 24f;
             DrawRows(new Rect(rect.x, y, rect.width, rect.yMax - y - BossHeight), _enemies.Count, (row, i) =>
             {
-                BiomeEnemySpec spec = _enemies[i];
+                EnemyKind spec = _enemies[i];
                 string attack = spec.Ranged ? "원거리(탄)" : "몸 공격";
-                DrawName(row, 160f, spec.Name, $"{WorkshopCatalog.BiomeNameOf(spec)} · 체력 {spec.MaxHealth} · {attack} · {spec.Slug}");
+                DrawName(row, 160f, spec.Name, $"{WorkshopCatalog.BiomeNameOf(spec)} · {WorkshopCatalog.RoleNameOf(spec)} · 체력 {spec.MaxHealth} · {attack} · {spec.Slug}");
                 if (GUI.Button(new Rect(row.xMax - 154f, row.y + 6f, 73f, 32f), "추가", _button))
                 {
-                    _workshop.AddEnemies(spec.Slug, _enemyCount, _spawnPoint);
+                    _workshop.AddEnemies(spec.Slug, _enemyCount, _spawnPoint, mutation);
                 }
 
                 if (GUI.Button(new Rect(row.xMax - 77f, row.y + 6f, 73f, 32f), "교체", _button))
                 {
-                    _workshop.ReplaceEnemies(spec.Slug, _enemyCount, _spawnPoint);
+                    _workshop.ReplaceEnemies(spec.Slug, _enemyCount, _spawnPoint, mutation);
                 }
             });
             GUI.Label(
@@ -492,7 +503,7 @@ namespace CUBE.Workshop
             }
 
             _enemies.Clear();
-            foreach (BiomeEnemySpec spec in WorkshopCatalog.Enemies)
+            foreach (EnemyKind spec in WorkshopCatalog.Enemies)
             {
                 if (WorkshopCatalog.Matches(_queries[2], spec.Slug, spec.Name))
                 {

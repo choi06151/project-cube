@@ -73,7 +73,7 @@ namespace CUBE.EditorTools
 
                     break;
                 default:
-                    foreach (BiomeEnemySpec spec in WorkshopCatalog.Enemies)
+                    foreach (EnemyKind spec in WorkshopCatalog.Enemies)
                     {
                         yield return (spec.Slug, $"{spec.Name} ({spec.Slug})", WorkshopCatalog.BiomeNameOf(spec));
                     }

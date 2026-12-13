@@ -1,7 +1,8 @@
-# 프로젝트 상태 / 인계
+﻿# 프로젝트 상태 / 인계
 
 ## 현재 요약 (2026-12-11)
 
+- 2026-12-12 §82: **적 개편판 구현 1~3단계 — 일반 적 36종 명단·역할·순찰 조우, 사수 연발·방사 사격, 돌격 벽 충돌 비틀거림, 변이 3종(거대·쾌속·방패).** 디렉터가 개편판 전부를 채택했고(아이템·무기는 다른 세션), 기존 27종 명단을 뺐다. Unity `-Batch` PASS 종료 0 total=928 passed=928 (`production/evidence/20261212-111648-enemy-t1/results.xml`, 1단계) · total=938 passed=938 (`20261212-112749-enemy-t2`, 2단계) · total=947 passed=947 (`20261212-113837-enemy-t3`, 3단계) · total=953 passed=953 (`20261212-153016-enemy-t4`, 4단계 중간보스 보상 반반 규칙). 도트 시트는 절차 생성 **후보**다. 변이 나머지 7종·조우(소굴·습격·현상 괴수)·중간보스 9종·육면왕은 아직이다. 중간보스 보상 화면은 미검증. 상세는 §82.
 - 2026-12-12 §81: **초원·숲·버섯 폴리지 + 작은 연못 시안.** 초원·숲에 가끔 얕은 연못(깊이 1~2, 걸어 들어가면 젖음)이 생기고 둘레에 부들·수련이 모인다. 초원은 나무 무리와 트인 풀밭, 버섯 숲은 턱 발치에 거대 버섯이 몰리고 빈터가 남는다. Unity `-Batch` PASS 종료 0 total=739 passed=739 (`production/evidence/20261212-102235-foliage-grass-forest-mushroom-final/results.xml`). 채택은 디렉터 결정이다.
 - 2026-12-12 §80: **화산·수정 폴리지 시안.** 용암 곁과 광맥을 따라 소품·기둥이 모이고, 화산 고지대는 눈 대신 화산재가 덮는다. Unity `-Batch` PASS 종료 0 total=698 passed=698 (`production/evidence/20261212-025503-foliage-volcano-crystal-final/results.xml`). **디렉터 채택(2026-12-12).**
 - 2026-12-12 §79: **나무 반투명을 아홉 군계로 확대.** 주인공을 가리는 나무·대형 오브젝트가 한 그루씩 비친다. 초원·숲 잎이 비치지 않던 문제도 고쳤다. Unity `-Batch` PASS 종료 0 total=672 passed=672 (`production/evidence/20261212-020220-tree-fade-final/results.xml`).
@@ -1470,3 +1471,51 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - **디렉터 결정 대기**: 이 시안 채택, 연못을 얕은 물 규칙(걸어 들어감·젖음)으로 두는 것.
 - Notion: https://app.notion.com/p/434e0826c84c8183a3adc1de14476107.
 - **커밋·병합(디렉터 요청 2026-12-12)**: 지형 작업(§75~§81)을 `choi06151/지형구현`에 커밋(`dee3bf3`)하고 `main`(4f942c5 전투 §66~§73, 이어서 7efe6af HUD §74)을 합친 뒤 `main`에 병합했다. 충돌은 `state.md`·`required-tests.txt`의 덧붙인 줄뿐이라 양쪽을 다 살리고 지형 절 번호만 다시 매겼다. 병합 검증은 아래 증거 폴더(로직 dotnet·Unity `-Batch`). 원격 푸시 안 함.
+
+## 82. 적 개편판 구현 1~3단계 — 일반 적 36종 · 역할 고유 행동 · 변이 3종 (2026-12-12, 계산 TDD + 시각 확인)
+
+디렉터 결정(2026-12-12): 개편판 문서 전부 채택, 구현 시작. 아이템·무기는 다른 세션이 하고 이 세션은 **적**만 한다. 기준 문서는 `docs/design/적-도감-개편.md`, `docs/design/적-모션-목록-개편.md`.
+
+- **1단계(T1) 일반 적 36종 명단·역할·순찰 조우**
+  - `EnemyCatalog`(9군계 × 떼·돌격·사수·중장), `EnemyKind`(수치·이동·공격 생성), `EnemyRole`, `EnemyMoveStyle`, `RootedMovement`(해바라기 사수·솔방울 부엉이·선인장 사수·포자 대포는 못 움직인다). 중장은 피해 2, 밀리지 않음.
+  - `EnemyPackPlan.Patrol`: 슬롯마다 떼 6~9(+보너스, 상한 12) + 돌격·사수 1~2 + 셋 중 하나꼴로 중장 1. `BiomeEnemyField.PlanPatrol` 이 지형에 올린다. 시작 지점 근처에는 그 군계의 떼 4 + 돌격 1.
+  - `EnemySeparation` + `CombatSession.Crowd`: 겹친 적을 서로 밀어내 떼가 한 점에 포개지지 않는다.
+  - 외형: 시트 칸 크기 = 시트 높이(중장은 112px 칸), 그림자·체력 바 높이를 몸집에 맞춤. 적마다 배회 난수 씨앗이 다르다.
+  - 작업장: 적 목록이 새 36종(군계 · 역할 표시), 기본 소환이 들쥐 도적단 6.
+  - **뺀 것**: `Assets/02.Scripts/Combat/BiomeEnemySpec.cs`(기존 27종 명단, `EnemyCatalog` 로 대체. git 이력에 남아 있다). 기존 27종 도트 시트 PNG 는 `Assets/03.Art/Resources/Enemies/` 에 그대로 있고 쓰이지 않는다(삭제는 디렉터 결정).
+- **2단계(T2) 역할 고유 행동**
+  - `VolleyShot`/`IVolleyAttack`: 해바라기 사수 3연발, 꼬마 매머드 3발 부채꼴, 선인장 사수 8방향, 눈꽃 해파리 6방향. `EnemyBrain.TryTakeShot` 은 이제 여러 발을 하나씩 준다(`while` 로 비운다).
+  - `VolleyToken`: 한 번의 연발은 대상을 **한 번만** 다치게 한다(기존 "공격당 한 번 타격" 규칙을 연발에도 적용). 고치기 전 화면 확인에서 사수 셋이 0.6초 만에 체력 5를 모두 깎았다.
+  - 돌격 9종: 달려들다 벽에 막히면 `WallStunSeconds`(1.6초) 비틀거린 뒤 회복한다(`EnemyBrain.StopAtWall`, `HitWall`). 벽은 지금 작업장에만 있다(탐험은 적을 벽에 막지 않는다).
+- **3단계(T3) 변이 3종**
+  - `EnemyMutation`(10종 이름), `EnemyMutationSet`(없음·하나·서로 다른 둘, 이름 앞에 붙임: "거대 풍차 골렘"), `EnemyMutationPlan.Roll`(완전·안정 없음, 부분 안정 1/10, 불안정 1/3 그중 1/4 은 둘 겹침), `EnemyMutations.Apply`.
+  - **효과가 있는 변이만 나온다**(`EnemyMutationPlan.Available`): 거대(체력 3배·크기 1.6배·밀리지 않음), 쾌속(이동 1.5배·예고와 회복 0.75배·체력 0.6배), 방패(보호막 한 겹이 공격 한 번을 통째로 막고 깨짐, `EnemyBrain.ShieldLayers`). 불타는·얼어붙은·맹독·번개·분열·치유·그림자는 효과를 만든 뒤에 더한다.
+  - 탐험: `BiomeEnemyField.PlanPatrol` 이 슬롯 안정도(`StabilityJudge.Judge`)로 굴린다. 작업장: 적 탭에 "변이: 없음/거대/쾌속/방패" 버튼, `WorkshopEnemyGroup` 에 변이 칸.
+  - 외형: 거대는 크기, 쾌속은 흰빛, 방패는 푸른빛 + 하늘색 고리(깨지면 사라짐).
+- **4단계(T4) 중간보스 보상 반반 규칙** (PRD "중간보스 보상": 그 군계 한정, 가치 높은 주무기 또는 누적 아이템, 반반)
+  - `Assets/Game/Runtime/Loot/{MinibossRewardKind,MinibossReward,MinibossRewardPlan}.cs`: 씨앗 해시로 주무기/누적 아이템을 반반으로 고르고, 그 군계 전용 가운데 영웅 이상에서 하나를 뽑는다. 이미 가진 아이템과 들고 있는 무기는 뺀다. 고른 쪽에 후보가 없으면 반대쪽 → 등급 제한 없이 → 없음 순으로 물러난다.
+  - `IntegratedCombatController.GrantMinibossReward` 가 이 규칙을 쓴다(무기는 플레이어 발밑에 떨어뜨리고, 아이템은 바로 얻는다. 배너 표시). 아이템·무기 목록 자체(`ThreeBiomeCatalogData`, `WeaponCatalog`)는 읽기만 했다(다른 세션 담당).
+  - 테스트 `MinibossRewardPlanTests`(6개), 필수 케이스 2개 추가(적 필수 케이스 합계 11개).
+  - 계산 TDD: RED `production/evidence/20261212-114124-logic-enemy-t4-red` → GREEN `20261212-114131-logic-enemy-t4-green`(로직 dotnet 953/953).
+  - **미검증**: 중간보스를 잡았을 때 보상이 실제로 떨어지는 화면 — 확인 전에 Unity MCP 도구가 세션에서 끊겼다. 재검증: 탐험에서 제단 보스를 소환해 처치하고 무기 드롭 또는 아이템 배너를 캡처한다.
+- **검증**
+  - 계산 TDD: RED `production/evidence/20261212-110539-logic-enemy-t1-red`(컴파일 실패) → GREEN `20261212-110728-logic-enemy-t1-green`(로직 dotnet 928/928). RED `20261212-111827-logic-enemy-t2-red` → GREEN `20261212-111914-logic-enemy-t2-green`(936/936). RED `20261212-112503-logic-enemy-t2b-red` → GREEN `20261212-112514-logic-enemy-t2b-green`(938/938). RED `20261212-113157-logic-enemy-t3-red` → GREEN `20261212-113234-logic-enemy-t3-green`(947/947).
+  - Unity `-Batch`: 1단계 PASS 종료 0 total=928 passed=928 failed=0 (`production/evidence/20261212-111648-enemy-t1/results.xml`). 2단계 PASS 종료 0 total=938 passed=938 failed=0 (`production/evidence/20261212-112749-enemy-t2/results.xml`). 3단계 PASS 종료 0 total=947 passed=947 failed=0 (`production/evidence/20261212-113837-enemy-t3/results.xml`). 4단계 PASS 종료 0 total=953 passed=953 failed=0 (`production/evidence/20261212-153016-enemy-t4/results.xml`).
+  - `check-view-compile.ps1` PASS errors=0. 에디터 콘솔: 게임 오류 0(작업 중 생긴 오류 1건은 MCP 호출 인자 실수).
+  - 캡처(열어서 확인): `production/evidence/20261212-enemy-t1/workshop-01.png`(작업장: 늑대 떼가 흩어져 에워쌈, 풍차 골렘·설인 크기), `explore-02.png`(탐험 호수 슬롯: 개구리 떼 4 + 창꼬치, 계획된 적 93 = 떼 73/돌격 6/사수 11/중장 3), `production/evidence/20261212-enemy-t2/volley-03.png`(3연발·8방향·6방향 탄), `volley-05.png`(세 적에게 세 번만 피격), `ram-wall.png`(숫양이 기둥에 박힌 뒤의 다음 예고. 박힌 순간은 값으로 확인: 위치 (2.95, -1.36)에서 멈춤, `HitWall`=True, 비틀거림 1.6초 뒤 회복), `production/evidence/20261212-enemy-t3/mutations-01.png`(거대 숫양과 보통 숫양, 쾌속 늑대 떼), `mutations-03-shield.png`(방패 설인·사슴의 하늘색 고리. `mutations-02-shield.png` 는 고치기 전: 검은 원).
+- **새 파일**: `Assets/Game/Runtime/Combat/{EnemyRole,EnemyMoveStyle,RootedMovement,EnemyKind,EnemyCatalog,EnemyPackMember,EnemyPackPlan,EnemySeparation,IVolleyAttack,VolleyShot,VolleyToken,EnemyMutation,EnemyMutationSet,EnemyMutationPlan,EnemyMutations}.cs`, `Assets/Game/Tests/EditMode/{EnemyCatalogTests,EnemyPackPlanTests,EnemySeparationTests,EnemyRoleBehaviorTests,EnemyMutationTests}.cs`, `Assets/02.Scripts/Integrated/CombatSession.Crowd.cs`, `Assets/03.Art/Resources/Enemies/<36종>.png`, `production/art/candidates/enemies-36/gen_enemies.py`(+ 미리보기 `preview-idle-a.png`·`preview-idle-b.png`·`preview-frames.png`).
+- **고친 파일**: `EnemyBrain.cs`, `EnemyStats.cs`, `Projectile.cs`, `BiomeEnemyActor.cs`, `BiomeEnemyAppearance.cs`, `EnemyActor.cs`, `BiomeEnemyField.cs`, `CombatSession.cs`(피해량을 적 수치에서 읽음·탄 여러 발·무리 밀어내기 한 줄씩), `CombatArena.cs`, `DetailCombat.cs`, `WorkshopCatalog.cs`, `WorkshopPanel.cs`, `WorkshopEnemyGroup.cs`, `CombatWorkshop.cs`, `CatalogIdDrawer.cs`, `CombatWorkshopSceneBuilder.cs`, `CombatWorkshop.unity`(기본 적 slug), `tools/required-tests.txt`(적 필수 케이스 9개 추가), `docs/architecture.md`, `docs/PRD-prototype.md`, `docs/design/적-도감-개편.md`, `docs/design/적-모션-목록-개편.md`.
+- **PROVISIONAL(확정 아님)**: 36종의 모든 수치(체력·속도·예고·회복·돌진 거리), 떼 수 6~12·퍼짐 2.2m·중장 빈도 1/3, 중장 피해 2, 벽 비틀거림 1.6초, 연발 발 수·간격·각도, 연발 1회 피격 규칙, 변이 확률·배율·색·보호막 고리, 도트 시트 전부(절차 생성 후보, 원화 아님).
+- **미검증**: 탐험에서 변이가 실제로 나오는 화면(확인한 면은 9슬롯 모두 "완전"이라 변이 0 — 규칙대로다. → 층을 돌려 불안정 슬롯을 만든 뒤 들어가 확인), 9군계 전부의 탐험 화면(호수만 확인), 많은 떼가 한 화면에 나올 때의 프레임 시간, 실제 손맛.
+- **아직 안 한 것**: 변이 7종(불타는·얼어붙은·맹독·번개·분열·치유·그림자)과 변이 적의 드롭 보너스, 소굴·습격·현상 괴수, 중장 약점·쓰러질 때 휩쓸기, 떼의 연쇄 처치 연출, 군계별 고유 행동의 나머지(포물선 탄·지나간 자리 얼음/불·끌어당기기 등), 중간보스 9종(지금은 기존 3종 구조), 코어 보스 육면왕(지금은 여섯잎 심장), 플레이어 강함에 따른 떼 수 증가(`swarmBonus` 인자만 있음).
+- **디렉터 결정 대기**: ① 플레이어 피격 후 무적 시간(지금 없음 — 떼에 둘러싸이면 한순간에 체력이 다 깎인다) ② 절차 생성 후보 시트를 임시로 쓰고 원화는 모션 목록대로 따로 만들지 ③ 쓰이지 않는 기존 27종 시트 삭제 여부.
+- **송곳니 늑대 완성형 그림(디렉터 채택 2026-12-12)**: 시안 1(둥근 새끼 늑대)은 "하찮다", 시안 3(웅크린 각진 짐승)은 "멧돼지 같다"로 반려. 시안 4(선 귀·긴 주둥이·긴 다리·위 송곳니)를 채택해 도감·모션 목록 늑대 항목을 고쳤다. 모션은 시안 4를 부위로 나눠 움직인 14칸(`production/art/candidates/fang-wolf-final/animate_fang_wolf.py` → `fang_wolf_motions.png`), 게임용 9칸 64px 시트를 `Assets/03.Art/Resources/Enemies/fang_wolf.png` 에 넣었다(기존 절차 생성 시트는 같은 폴더 `fang_wolf_procedural_backup.png`).
+  - **미검증**: 게임 화면에서의 모습 — Unity MCP 도구가 끊겨 있다. 재검증: 작업장에서 송곳니 늑대 무리를 소환해 캡처. 크기: 디렉터 결정으로 **배율 1, 키 26px** 로 다시 그렸다(시안 5: `draw_fang_wolf_v5.py`, 모션 `animate_fang_wolf_v5.py` → `fang_wolf_v5_motions.png` 14칸, 게임용 48px 칸 9칸 `fang_wolf_v5_game.png` 를 `Assets/03.Art/Resources/Enemies/fang_wolf.png` 에 넣음). 현재 플레이어(explorer_hood, 키 약 50px)의 절반쯤이고 도트 크기가 같다. 잠깐 만들었던 시트별 배율 표(`EnemyArtScale`, `BiomeEnemyAppearance.ArtScale`)는 필요 없어져 지웠다. `check-view-compile` PASS. 게임 화면은 미검증(Unity 에디터 꺼짐). 다른 35종은 아직 절차 생성 후보다.
+- **숲 적 완성형 그림 4종(2026-12-13)**: 늑대 방식을 공용 도구로 묶었다(`production/art/candidates/enemies-final/enemy_pixel.py`: 부위 격자 → 명암·외곽선 → 세부 → 부위 리그 모션 → 14칸 검토 시트·게임 9칸 시트·GIF). 큰뿔 사슴(고개 든/숙인 두 장, 88px 칸), 솔방울 부엉이(가지를 따로 깔고 날개·눈·솔방울 변형, 64px 칸), 나무 정령(팔 자세 넷·통나무 쓰러짐, 136px 칸)을 그려 `Assets/03.Art/Resources/Enemies/` 에 넣었다. 기존 절차 생성 시트는 `enemies-final/_procedural_backup/`. 늑대 피격·처치는 뒤집힌 칸 대신 움찔·주저앉기·엎드림으로 다시 그렸다. 게임 화면 확인: `production/evidence/20261213-wolf-v5/workshop-01.png`, `production/evidence/20261213-forest-final/workshop-01.png`(열어서 확인, 콘솔 오류 0). 남은 것: 나머지 8군계 32종. 게임은 피격·처치 칸을 아직 쓰지 않는다(처치 연출 변경은 디렉터 결정 대기).
+- **적 도트 공용 기준 채택 + 숲 3종 재작업(2026-12-13, 디렉터 승인)**: 숲 3종이 늑대·플레이어와 채도(0.53~0.57 vs 0.34)·색 수·명암 대비·시점이 달랐다. 늑대 v5·explorer_hood 에서 뽑은 기준을 채택: 평균 채도 0.30~0.38, 일반 20~26색(큰 적 28색 이하), 가장 어두운 값 0.10~0.15, 외곽선은 몸색 계열이되 명도 0.11(늑대 15111d 수준), 그림자는 보라 쪽으로, 부위 최소 3px, 옆·3/4 시점, 큰 적도 늑대 정도의 결. 도구 `enemy_pixel.py` 에 `style_ramp`·`far_of`·`style_outline`·`style_report` 추가. 결과: 사슴 17색/0.36(뿔 굵게·밝게), 부엉이 25색/0.36(3/4 시점으로 다시 그림, 솔방울 비늘 단순화), 나무 정령 19색/0.37(잎 덩이·껍질 결·이끼). 이전판은 `enemies-final/_forest_v1_backup/`. 게임 화면 `production/evidence/20261213-forest-style/workshop-01.png`(열어서 확인, 콘솔 오류 0). 기준 문서: `docs/design/프로토타입-이후-픽셀-아트.md` "적 도트 공용 기준".
+- **나머지 8군계 32종 완성형 그림 + 인게임 연결(2026-12-13)**: 공용 기준으로 32종을 각 9칸(대기2·이동2·예고2·공격·회복·죽음=회복) 시트로 그려 `Assets/03.Art/Resources/Enemies/<slug>.png` 에 덮어씀(기존 `.meta` 유지 → 코드 변경 없이 자동 연결). 스크립트: `production/art/candidates/enemies-final/<slug>/make.py`(공용 `enemy_pixel.make_enemy`·`canvas_from_rows`), 각 폴더에 `<slug>_game.png`·`motions_grid.png`·`<slug>_sequence.gif`.
+  - 기준 확인(style_report 0번 칸): 대부분 10~26색·채도 0.26~0.39. **예외**: `windmill_golem` 30색(큰 적 상한 28 초과), 흰 생물(gale_ram 0.19·yeti 0.17·snow_jelly 0.17·frost_wolf 0.22·pelican 0.20·thunder_lynx 0.22·prism_eye 0.23·icebreaker_bear 0.23·snowman 0.26·mushroom_giant 0.27·ostrich 0.27) 채도 하한 미만, `ember_imp` 0.41·`sunflower_archer` 0.39·`pike` 0.49(물그림자) 상한 초과. 기준 문서에 예외로 적을지는 디렉터 결정.
+  - 인게임 확인(작업장 CombatWorkshop, 플레이 모드 소환 → 캡처 열어서 확인): `production/evidence/20261213-enemies-all/{grass,snow-ice,ice-small,volcano-lake,desert-crystal,mushroom}.png` — 32종 모두 표시. 콘솔 오류 0.
+  - **미검증**: 각 모션(예고·공격) 칸이 실제 공격 순간에 맞게 바뀌는지 한 장면씩 확인하지 않음(정지 캡처만). 재검증: 작업장에서 한 종씩 소환해 공격 순간 캡처. `pike` 는 물그림자 칸이라 화면에서 구분이 약함. `verify.ps1 -Batch` 미실행(C# 변경 없음, 아트만).
+- Notion(비공개 초안, 1~4단계): https://app.notion.com/p/434e0826c84c814e8202e3c3e355e6ca
+- 커밋·푸시 안 함.

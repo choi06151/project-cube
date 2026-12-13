@@ -102,7 +102,7 @@ namespace CUBE.CombatView
             {
                 enemy.Brain.Tick(deltaTime, PlayerHealth.IsDead ? null : playerPosition);
                 enemy.Brain.Confine(ArenaHalfExtent);
-                if (enemy.Brain.TryTakeShot(out Projectile shot))
+                while (enemy.Brain.TryTakeShot(out Projectile shot))
                 {
                     _shots.Add(new ProjectileView(shot, enemy.ShotTexture, enemy.ShotShadowTexture, _camera));
                 }

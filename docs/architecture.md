@@ -66,6 +66,11 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 |---|---|
 | `Assets/Game/Runtime/Combat/EnemyBrain` | 일반 적 공통 사이클(배회→접근/후퇴→예고→공격→회복), 방향 고정, 피격·사망, 공격당 대상별 1회 타격 |
 | `IEnemyMovement`, `IEnemyAttack`, `EnemyStats` | 몬스터별로 바꿔 끼우는 접근 움직임 / 공격 궤적·범위 / 수치. 슬라임은 `HopMovement`, `LeapAttack`, 씨앗꽃은 `GlideMovement`, `SeedShot` |
+| `EnemyCatalog`, `EnemyKind`, `EnemyRole`, `EnemyMoveStyle`, `RootedMovement` | **일반 적 36종 명단**(9군계 × 떼·돌격·사수·중장, `docs/design/적-도감-개편.md`). 종마다 수치·이동·공격을 만들어 준다. 새 적이나 수치 변경은 여기서 하고 `EnemyCatalogTests` 가 역할별 관계(떼가 가장 약하고 빠름, 중장이 가장 단단함 등)를 지킨다 |
+| `EnemyPackPlan`, `EnemyPackMember`, `EnemySeparation` | 슬롯 하나의 순찰 조우 구성(떼 6~12 + 돌격·사수 한둘 + 가끔 중장)과, 겹친 적을 서로 밀어내는 계산. 화면 쪽은 `BiomeEnemyField.PlanPatrol`(지형에 올림)과 `CombatSession.Crowd`(매 프레임 밀어냄) |
+| `IVolleyAttack`, `VolleyShot`, `VolleyToken` | 한 번에 여러 발(연발·부채꼴·사방). `EnemyBrain.TryTakeShot` 을 false 가 나올 때까지 불러 비운다. 한 번의 연발은 대상을 한 번만 다치게 한다 |
+| `EnemyMutation`, `EnemyMutationSet`, `EnemyMutationPlan`, `EnemyMutations` | 변이: 안정도로 굴리고(`Roll`), 수치에 덧씌운다(`Apply`). 새 변이는 효과를 만든 뒤 `EnemyMutationPlan` 의 `Working` 에 넣어야 나온다 |
+| `MinibossRewardPlan`, `MinibossReward`, `MinibossRewardKind` (`Runtime/Loot`) | 중간보스 보상: 그 군계 전용 주무기 또는 누적 아이템을 반반으로, 영웅 이상에서 하나. 후보 목록과 등급 조회는 호출하는 쪽(`IntegratedCombatController.GrantMinibossReward`)이 넘긴다 |
 | `IProjectileAttack`, `Projectile` | 발사체 공격. 한 번 나간 발사체는 쏜 적의 상태와 무관하게 날아간다 |
 | `Assets/02.Scripts/Combat/EnemyActor`, `EnemyAppearance` | 장면 연결과 외형의 공통 부모. `SlimeActor`, `FlowerActor` |
 | `SpriteSheetAppearance`, `ScreenFacing`, `GroundSorting` | 2D 도트 외형 공용(4방향 + 예고 바닥 화살표), 화면 방향 계산, 스프라이트 앞뒤 정렬. 슬라임만 `SwitchableAppearance` 로 3D 복셀 외형(`SlimeAppearance`)과 V 키 비교 |
@@ -92,7 +97,7 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 작업장의 벽·기둥·턱: 씬 `Blocks` 아래 상자 → `Combat/ArenaBlocks`(순수 로직, 0.5 칸 높이 지도·미끄러짐·탄 차단) → `03.Art/Runtime/ArenaBlockMesh`(탐험 지형 셰이더용 메시).
 적이 걷다가 벽에 멈추는 것은 `ICombatSurroundings.StopAtWalls` 로 묻는다(탐험은 아직 막지 않는다). 근접·몸 공격이 벽에 막히는지는 `FieldArts.IsWalledOff` 하나로 정하며 탐험과 작업장이 같다.
 
-새 일반 적 = 이동·공격 구현(필요할 때만) + `EnemyActor` 하위 클래스 + 도트 시트(같은 열 구성이면 `SpriteSheetAppearance` 그대로). 새로운 종류의 행동(후퇴·발사체처럼)이 필요할 때만 `EnemyBrain` 을 테스트 먼저 넓히고, 안 쓰는 적은 영향이 없게 한다(`RetreatDistance` 0).
+새 일반 적 = `EnemyCatalog` 에 한 줄 + `Resources/Enemies/<slug>.png` 도트 시트(한 줄 6칸, 칸 크기 = 시트 높이라 큰 적은 칸을 키운다. `BiomeEnemyAppearance`). 이동·공격 구현은 새 방식이 필요할 때만 더한다. 새로운 종류의 행동(후퇴·발사체처럼)이 필요할 때만 `EnemyBrain` 을 테스트 먼저 넓히고, 안 쓰는 적은 영향이 없게 한다(`RetreatDistance` 0).
 
 ## 슬롯 용어 (2026-12-11)
 - **슬롯(확정 기획)** = 작은 큐브의 노출 면, 54개: `FaceSlots` / `faceSlotId`. 군계는 여기에 붙는다(`BiomeMap.OfFaceSlot`).

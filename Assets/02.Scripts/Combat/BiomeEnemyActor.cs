@@ -1,47 +1,35 @@
 using CUBE.Combat;
-using UnityEngine;
 
 namespace CUBE.CombatView
 {
-    /// <summary>군계 일반 적 한 종. 수치와 공격 방식은 <see cref="BiomeEnemySpec"/> 이 정하고, 이동·공격 규칙은 기존 것을 재사용한다.</summary>
+    /// <summary>군계 일반 적 한 종. 수치·이동·공격은 <see cref="EnemyKind"/> 이 정하고 변이가 그 위에 덧씌워진다.</summary>
     public sealed class BiomeEnemyActor : EnemyActor
     {
-        private BiomeEnemySpec _spec;
+        private EnemyKind _kind;
+        private EnemyMutationSet _mutations;
 
-        public override float BodyRadius => _spec.BodyRadius;
+        public override float BodyRadius => _kind.BodyRadius * EnemyMutations.SizeScale(_mutations);
 
-        public string DisplayName => _spec.Name;
+        public string DisplayName => _mutations.Label(_kind.Name);
 
-        /// <summary><see cref="EnemyActor.Respawn"/> 전에 불러 종을 정한다.</summary>
-        public void Apply(BiomeEnemySpec spec)
+        public EnemyMutationSet Mutations => _mutations;
+
+        /// <summary><see cref="EnemyActor.Respawn"/> 전에 불러 종과 변이를 정한다.</summary>
+        public void Apply(EnemyKind kind, EnemyMutationSet mutations = default)
         {
-            _spec = spec;
+            _kind = kind;
+            _mutations = mutations;
         }
 
         protected override EnemyStats CreateStats()
         {
-            return new EnemyStats
-            {
-                MaxHealth = _spec.MaxHealth,
-                ApproachSpeed = _spec.ApproachSpeed,
-                WanderSpeed = _spec.ApproachSpeed * 0.35f,
-                StopDistance = _spec.StopDistance,
-                RetreatDistance = _spec.RetreatDistance,
-                DetectRange = _spec.Ranged ? 6f : 5f,
-                LoseRange = _spec.Ranged ? 8.5f : 7.5f,
-                TelegraphSeconds = _spec.Telegraph,
-                RecoverSeconds = _spec.Recover,
-            };
+            EnemyStats stats = _kind.CreateStats();
+            EnemyMutations.Apply(stats, _mutations);
+            return stats;
         }
 
-        protected override IEnemyMovement CreateMovement()
-        {
-            return _spec.Move == BiomeEnemyMove.Hop ? new HopMovement() : new GlideMovement();
-        }
+        protected override IEnemyMovement CreateMovement() => _kind.CreateMovement();
 
-        protected override IEnemyAttack CreateAttack()
-        {
-            return _spec.Ranged ? new SeedShot(4.5f, 7f, 6.5f, 0.2f, 0.25f) : _spec.Leap;
-        }
+        protected override IEnemyAttack CreateAttack() => _kind.CreateAttack();
     }
 }

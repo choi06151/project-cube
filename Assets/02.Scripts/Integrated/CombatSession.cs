@@ -363,6 +363,7 @@ namespace CUBE.Integrated
         /// <summary>적의 움직임·공격을 진행하고 플레이어 피격을 판정한다.</summary>
         public void TickEnemies(float deltaTime, Camera camera)
         {
+            SeparateEnemies();
             CombatVector playerPosition = Flat(Player.Position);
             foreach (BiomeEnemyField.SpawnEntry entry in Enemies.Entries)
             {
@@ -379,7 +380,7 @@ namespace CUBE.Integrated
                 enemy.Brain.Tick(deltaTime, target);
                 enemy.Brain.Confine(new CombatVector(entry.Ground.x, entry.Ground.z), BiomeEnemyField.DefaultConfineRadius);
                 StopAtWalls(enemy, before);
-                if (enemy.Brain.TryTakeShot(out Projectile shot))
+                while (enemy.Brain.TryTakeShot(out Projectile shot))
                 {
                     _enemyShots.Add(new ProjectileView(shot, enemy.ShotTexture, enemy.ShotShadowTexture, camera, entry.Ground.y));
                 }
@@ -389,7 +390,7 @@ namespace CUBE.Integrated
                 if (!PlayerHealth.IsDead && !walledOff && enemy.Brain.TryHit(PlayerId, playerPosition, PlayerRadius))
                 {
                     CombatVector toAttacker = enemy.Brain.Position - playerPosition;
-                    DamageFromAttacker(1, entry.CombatId, toAttacker, entry.Label, toAttacker * -1f);
+                    DamageFromAttacker(enemy.Brain.Stats.Damage, entry.CombatId, toAttacker, entry.Label, toAttacker * -1f);
                 }
 
                 enemy.Present(deltaTime);

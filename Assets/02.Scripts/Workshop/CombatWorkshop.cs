@@ -325,20 +325,20 @@ namespace CUBE.Workshop
         }
 
         /// <summary>구성에 적을 더하고 바로 소환한다.</summary>
-        public void AddEnemies(string slug, int count, int pointIndex)
+        public void AddEnemies(string slug, int count, int pointIndex, EnemyMutation mutation = EnemyMutation.None)
         {
-            var group = new WorkshopEnemyGroup(slug, count, pointIndex);
+            var group = new WorkshopEnemyGroup(slug, count, pointIndex, mutation);
             _enemyPlan.Add(group);
             Summon(group);
             _session.Log(CombatEventKind.Workshop, $"적 추가 · {Describe(group)}");
         }
 
         /// <summary>구성을 이 적으로 바꾸고 소환한다.</summary>
-        public void ReplaceEnemies(string slug, int count, int pointIndex)
+        public void ReplaceEnemies(string slug, int count, int pointIndex, EnemyMutation mutation = EnemyMutation.None)
         {
             RemoveEnemies();
             _enemyPlan.Clear();
-            AddEnemies(slug, count, pointIndex);
+            AddEnemies(slug, count, pointIndex, mutation);
         }
 
         /// <summary>체력을 가득 채운다. 쓰러졌으면 그 자리에서 일어난다.</summary>
@@ -601,7 +601,7 @@ namespace CUBE.Workshop
 
         private void Summon(WorkshopEnemyGroup group)
         {
-            BiomeEnemySpec spec = WorkshopCatalog.EnemyBySlug(group.Slug);
+            EnemyKind spec = WorkshopCatalog.EnemyBySlug(group.Slug);
             if (spec == null || _enemySpawns.Count == 0)
             {
                 Debug.LogWarning($"[CombatWorkshop] 소환할 수 없는 적: {group.Slug}", this);
@@ -618,11 +618,13 @@ namespace CUBE.Workshop
             {
                 Vector3 ground = OnFloor(_enemySpawns[point].position + RingOffset(_usedAtPoint[point]++));
                 int number = CountOf(spec) + 1;
-                _session.Enemies.AddAt($"workshop-{++_serial}", spec, PlaceOnFloor(ground), number > 1 ? $"{spec.Name} {number}" : spec.Name);
+                var mutations = new EnemyMutationSet(group.Mutation);
+                string name = mutations.Label(spec.Name);
+                _session.Enemies.AddAt($"workshop-{++_serial}", spec, PlaceOnFloor(ground), number > 1 ? $"{name} {number}" : name, mutations);
             }
         }
 
-        private int CountOf(BiomeEnemySpec spec)
+        private int CountOf(EnemyKind spec)
         {
             int count = 0;
             foreach (BiomeEnemyField.SpawnEntry entry in _session.Enemies.Entries)
@@ -820,8 +822,9 @@ namespace CUBE.Workshop
 
         private string Describe(WorkshopEnemyGroup group)
         {
-            BiomeEnemySpec spec = WorkshopCatalog.EnemyBySlug(group.Slug);
-            return $"{(spec != null ? spec.Name : group.Slug)} ×{group.Count}";
+            EnemyKind spec = WorkshopCatalog.EnemyBySlug(group.Slug);
+            string name = spec != null ? new EnemyMutationSet(group.Mutation).Label(spec.Name) : group.Slug;
+            return $"{name} ×{group.Count}";
         }
 
         private static Vector3 RingOffset(int index)
