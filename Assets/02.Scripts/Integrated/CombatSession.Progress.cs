@@ -17,6 +17,7 @@ namespace CUBE.Integrated
 
         private readonly System.Random _luck = new();
         private readonly Queue<float> _recentKills = new();
+        private readonly List<WeaponDeed> _killTrials = new();
         private readonly HashSet<int> _actionTargets = new();
         private Weapon _actionWeapon;
         private string _stageWeaponId;
@@ -84,11 +85,13 @@ namespace CUBE.Integrated
             return true;
         }
 
-        // 적 하나를 때렸다. 쓰러졌으면 처치 계열 시련도 센다.
-        private void RecordStrike(Weapon weapon, bool killed, bool wasWet, bool wasFrozen)
+        // 적 하나를 때렸다. 쓰러졌으면 처치 계열 시련(_killTrials의 trialsFrom부터, 맞기 직전에 모음)도 센다.
+        private void RecordStrike(Weapon weapon, bool killed, int trialsFrom)
         {
+            int trialCount = _killTrials.Count - trialsFrom;
             if (weapon == null || weapon == CUBE.Combat.Weapon.BareHands)
             {
+                _killTrials.RemoveRange(trialsFrom, trialCount);
                 return;
             }
 
@@ -96,24 +99,17 @@ namespace CUBE.Integrated
             RecordDeed(weapon, progress, WeaponDeed.Hit);
             if (!killed)
             {
+                _killTrials.RemoveRange(trialsFrom, trialCount);
                 return;
             }
 
             RecordDeed(weapon, progress, WeaponDeed.Kill);
-            if (wasWet)
+            for (int i = trialsFrom; i < trialsFrom + trialCount; i++)
             {
-                RecordDeed(weapon, progress, WeaponDeed.WetKill);
+                RecordDeed(weapon, progress, _killTrials[i]);
             }
 
-            if (wasFrozen)
-            {
-                RecordDeed(weapon, progress, WeaponDeed.FrozenKill);
-            }
-
-            if (_isRaining)
-            {
-                RecordDeed(weapon, progress, WeaponDeed.WeatherKill);
-            }
+            _killTrials.RemoveRange(trialsFrom, trialCount);
 
             float now = Time.time;
             _recentKills.Enqueue(now);

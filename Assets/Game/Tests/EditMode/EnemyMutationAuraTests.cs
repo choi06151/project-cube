@@ -136,7 +136,8 @@ namespace CUBE.Tests.EditMode
         {
             EnemyKind kind = EnemyCatalog.BySlug("gale_ram");
             EnemyBrain brain = Brain(kind, default);
-            var target = new CombatVector(4f, 0f);
+            // 감지(5) 안, 도약 시작(4.6) 밖이라야 예고로 바로 넘어가지 않고 접근 단계에 머문다.
+            var target = new CombatVector(4.9f, 0f);
             var destination = new CombatVector(5f, 0f);
 
             Assert.IsFalse(brain.TryBlink(destination), "배회 중에는 옮기지 않는다");

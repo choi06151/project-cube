@@ -52,11 +52,14 @@ namespace CUBE.Integrated
             EnemyBrain brain = target.Brain;
             EnemySnapshot before = Snapshot(entry);
             var stateBefore = new TargetState(brain);
-            bool wasWet = brain.Status.IsWet;
-            bool wasFrozen = brain.Status.IsFrozen;
+            // 처치 시련은 맞기 직전 상태로 센다(이 타격이 거는 상태는 세지 않는다).
+            // 반응 아이템이 이 사이에 다른 적을 치면 그 몫은 뒤에 쌓였다 빠지므로 표시 위치부터 읽는다.
+            int trialsFrom = _killTrials.Count;
+            KillTrials.Collect(brain.Status, _isRaining, _killTrials);
             MeleeItemBonus bonus = melee ? Effects.EvaluateMeleeHit(brain.Status.IsStaggered, entry.CombatId) : default;
             if (!brain.TakeDamage(damage, from))
             {
+                _killTrials.RemoveRange(trialsFrom, _killTrials.Count - trialsFrom);
                 return false;
             }
 
@@ -77,7 +80,7 @@ namespace CUBE.Integrated
 
             _actionTargets.Add(entry.CombatId);
             _actionWeapon = weapon;
-            RecordStrike(weapon, brain.Health.IsDead, wasWet, wasFrozen);
+            RecordStrike(weapon, brain.Health.IsDead, trialsFrom);
             return true;
         }
 

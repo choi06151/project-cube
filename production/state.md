@@ -2081,3 +2081,35 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
   - 버섯 병사와 모래 병사의 상한을 같이 쓸지.
 - 다음: 9개 군계의 주무기 진화·각성이 모두 들어갔다. 다음 단계는 디렉터가 정한다. 후보는 수치 조정 플레이 테스트, `Brain_BlinksOnlyWhileApproaching` 수정, 커밋·병합이다.
 - Notion(비공개 초안): https://app.notion.com/p/435e0826c84c81a09484ca32805a79b5
+
+## 94. 화상·중독 처치 시련 연결 (2026-12-13, 계산 TDD)
+- 요청: "다음 단계 진행해". 9개 군계 주무기가 끝났으므로, 진화 방식 문서 5절에 "상태가 없어 채울 수 없다"로 남아 있던 시련을 연결했다. 대상은 화상처치(W030 각성 재료 30회)와 중독처치(W041 40회·W051 25회)다. 이 둘은 지금까지 기록되지 않아서 해당 무기는 각성할 수 없었다.
+- `KillTrials.Collect(status, raining, deeds)`(새 파일 `Assets/Game/Runtime/Combat/KillTrials.cs`)
+  - 맞기 직전 적의 상태로 젖음·동결·화상·중독 처치 시련을 고르고, 비가 오면 날씨 처치를 더한다.
+  - `CombatSession.Arts`의 타격과 `CombatSession.Progress.RecordStrike`가 이 결과를 쓴다. 젖음·동결·날씨만 직접 세던 옛 코드는 지웠다.
+  - 반응 아이템이 같은 타격 안에서 다른 적을 쳐도 기록이 섞이지 않게 한다. 각 타격은 공용 목록에 자기 몫을 뒤에 쌓았다가 자기 몫만 뺀다.
+- 범위: 무기로 **직접** 쓰러뜨린 경우만 센다. 화상·중독 피해가 스스로 쓰러뜨린 적은 §88에서 디렉터 결정 대기로 남긴 대로 어느 무기에도 세지 않는다.
+- RED→GREEN(로직 dotnet)
+  - RED: `production/evidence/20261213-193122-logic-kill-trials-red`. `KillTrials`가 없어 컴파일이 실패했다.
+  - GREEN: `20261213-193135-logic-kill-trials-green`(1245/1246). 남은 1건은 main에 이미 있던 실패 `Brain_BlinksOnlyWhileApproaching`이다.
+  - 새 테스트 `KillTrialsTests` 4건 중 2건을 required-tests에 넣었다.
+- `check-view-compile` PASS.
+- `verify.ps1 -Batch -Label kill-trials`: 종료 1, total=1246 passed=1245 failed=1(`production/evidence/20261213-193417-kill-trials/results.xml`). 실패는 기존 `Brain_BlinksOnlyWhileApproaching`뿐이고 새 FAIL은 없다.
+- 콘솔 오류 0(재컴파일 후 `console status`).
+- 시각 해당 없음. 시련 진척은 기존 HUD 문구("불붙은 적 처치"·"중독된 적 처치")로 보이지만, 플레이 화면으로는 확인하지 않았다.
+- 문서: `docs/design/주무기-진화-방식.md` 5절, `docs/architecture.md`.
+- 디렉터 결정 대기(§88과 같음): 화상·중독 피해로 죽은 적을 상태를 건 무기의 처치로 칠지.
+- Notion(비공개 초안): https://app.notion.com/p/435e0826c84c8152abc9c37396b5e95c
+
+## 95. `Brain_BlinksOnlyWhileApproaching` 기존 실패 수정 (2026-12-13, 테스트 배치 수정)
+- 요청: "다음 단계 진행해". §91에서 main 병합 이후 남아 있던 유일한 실패를 고쳤다.
+- 원인: 돌풍 숫양(`gale_ram`, 돌격형)은 감지 거리 5, 도약 시작 거리 4.6이다. 테스트는 표적을 거리 4에 두었다. 이 경우 감지한 같은 틱에 도약 예고로 넘어가 접근 단계가 한 번도 관찰되지 않는다.
+  - 적 개편(§87, bd6a2c7b)에서 돌격형 수치가 바뀐 뒤 테스트 배치만 남은 것이다. 게임 동작은 문서대로라서 건드리지 않았다.
+- 수정: 표적을 4.9(감지 안, 도약 밖)로 옮겼다(`Assets/Game/Tests/EditMode/EnemyMutationAuraTests.cs`). 테스트가 확인하는 규칙(접근 중에만 순간이동, 죽으면 불가)은 그대로다.
+- FAIL→PASS
+  - FAIL: 기존 Batch `production/evidence/20261213-193417-kill-trials/results.xml`(Approach 기대, Attack 실제).
+  - PASS(로직 dotnet): `20261213-200830-logic-blink-test-fix`, 1246/1246.
+  - **Unity `-Batch` PASS 종료 0, total=1246 passed=1246 failed=0**(`production/evidence/20261213-201037-blink-test-fix/results.xml`). main 병합 뒤 처음으로 전부 통과했다.
+- 시각 해당 없음. 콘솔 영향 없음(테스트 파일만 바꿨다).
+- Notion: 테스트 한 줄 수정이라 별도 페이지를 만들지 않았다(기능 단위가 아님).
+- 다음: 디렉터가 정한다. 후보는 적이 여럿이고 체력이 높은 시험장에서 환각·적끼리 싸움·독 연쇄·음차 연쇄를 화면으로 확인하는 것, 그리고 커밋·병합이다.
