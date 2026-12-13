@@ -25,6 +25,8 @@ namespace CUBE.Integrated
         private const float FootprintSeconds = 4f;
         private const float FootprintSpacing = 0.55f;
         private const float SplashInterval = 0.18f;
+        private const int SteamPuffs = 60;
+        private const float SteamVoxel = 0.0625f;
 
         private enum Kind
         {
@@ -46,6 +48,8 @@ namespace CUBE.Integrated
             public CoverLog Log;
             public Transform Column;
             public Renderer ColumnRenderer;
+            public Transform[] Puffs;
+            public Vector3[] PuffSeeds;
             public Transform[] Veins;
             public float VeinTimer = -1f;
             public float SporeTimer = -1f;
@@ -398,9 +402,25 @@ namespace CUBE.Integrated
         {
             AddPart(site.Root.transform, "Mouth", new Vector3(0f, 0.12f, 0f), new Vector3(1.0f, 0.24f, 1.0f), new Color(0.12f, 0.11f, 0.13f), true);
             AddPart(site.Root.transform, "Glow", new Vector3(0f, 0.26f, 0f), new Vector3(0.5f, 0.05f, 0.5f), new Color(1f, 0.5f, 0.15f), false);
-            GameObject column = AddPart(site.Root.transform, "Steam", new Vector3(0f, 0.2f, 0f), new Vector3(0.1f, 0.1f, 0.1f), new Color(0.95f, 0.95f, 0.98f, 0.8f), false, true);
+            // 증기: 매끈한 상자 하나 대신 각진 복셀 뭉치 여러 개가 피어올라 흩어진다(밝은 회백색 + 짙은 회색 두 톤, 블룸에 하얗게 날지 않게 조금 어둡게).
+            var column = new GameObject("Steam");
+            column.transform.SetParent(site.Root.transform, false);
+            Material bright = MakeMaterial(new Color(0.80f, 0.79f, 0.82f, 0.78f), true);
+            Material dim = MakeMaterial(new Color(0.64f, 0.63f, 0.67f, 0.70f), true);
+            site.Puffs = new Transform[SteamPuffs];
+            site.PuffSeeds = new Vector3[SteamPuffs];
+            var random = new System.Random(site.Root.name.GetHashCode());
+            for (int i = 0; i < SteamPuffs; i++)
+            {
+                GameObject puff = AddPart(column.transform, $"Puff{i}", Vector3.zero, Vector3.one, Color.white, false, true);
+                puff.GetComponent<Renderer>().sharedMaterial = i % 3 == 0 ? dim : bright;
+                site.Puffs[i] = puff.transform;
+                // x, z: 옆 흔들림 방향(-1~1), y: 오르는 위상(0~1).
+                site.PuffSeeds[i] = new Vector3(((float)random.NextDouble() * 2f) - 1f, (i + (float)random.NextDouble()) / SteamPuffs, ((float)random.NextDouble() * 2f) - 1f);
+            }
+
             site.Column = column.transform;
-            site.ColumnRenderer = column.GetComponent<Renderer>();
+            site.ColumnRenderer = site.Puffs[0].GetComponent<Renderer>();
             column.SetActive(false);
         }
 
@@ -535,8 +555,7 @@ namespace CUBE.Integrated
                 float rise = Mathf.Clamp01(progress * 4f);
                 float height = 6f * rise;
                 float width = SteamVent.PushRadius * (0.7f + (0.5f * rise));
-                site.Column.localScale = new Vector3(width, height, width);
-                site.Column.localPosition = new Vector3(0f, 0.2f + (height * 0.5f), 0f);
+                TickSteamPuffs(site, height, width);
                 Vector3 d = Vector3.ProjectOnPlane(playerPos - site.Ground, site.Up);
                 if (d.magnitude < SteamVent.PushRadius * 2f && site.Vent.BlocksVision(_time))
                 {
@@ -547,6 +566,43 @@ namespace CUBE.Integrated
             {
                 SpawnBurst(site.Ground + (site.Up * 0.3f), new Color(0.95f, 0.95f, 1f, 0.7f), 1);
             }
+        }
+
+        // 증기 뭉치: 각자 위상대로 분기공에서 기둥 높이까지 오르며 중간에 가장 크고 위로 갈수록 작아진다.
+        // 위치·크기를 도트 칸(SteamVoxel)에 맞춰 끊어 매끈하게 흐르지 않고 복셀처럼 읽힌다. 아직 다 솟지 않은 높이 위의 뭉치는 숨긴다.
+        private void TickSteamPuffs(Site site, float height, float width)
+        {
+            for (int i = 0; i < site.Puffs.Length; i++)
+            {
+                Vector3 seed = site.PuffSeeds[i];
+                float phase = Mathf.Repeat(seed.y + (_time * 0.55f), 1f);
+                float y = 0.25f + (phase * 6f);
+                Transform puff = site.Puffs[i];
+                bool visible = y < 0.25f + height + 0.3f;
+                puff.gameObject.SetActive(visible);
+                if (!visible)
+                {
+                    continue;
+                }
+
+                float swell = Mathf.Sin(phase * Mathf.PI);
+                float size = Snap(width * (0.06f + (0.07f * swell)) * (1f - (0.4f * phase)));
+                float sway = width * (0.18f + (0.22f * phase));
+                float wobble = Mathf.Sin((_time * 1.3f) + (i * 2.1f)) * 0.12f;
+                var offset = new Vector3(SnapPosition((seed.x + wobble) * sway), SnapPosition(y), SnapPosition((seed.z - wobble) * sway));
+                puff.localPosition = offset;
+                puff.localScale = new Vector3(size, Snap(size * 0.8f), size);
+            }
+        }
+
+        private static float Snap(float value)
+        {
+            return Mathf.Max(SteamVoxel, SnapPosition(value));
+        }
+
+        private static float SnapPosition(float value)
+        {
+            return Mathf.Round(value / SteamVoxel) * SteamVoxel;
         }
 
         private void TickPillar(Site site, float deltaTime)

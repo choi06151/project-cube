@@ -18,10 +18,23 @@ namespace CUBE.WorldSelect
         private const int HardChip = 12;
         private const int SoftBump = 10;
 
+        // 수정·기둥(들쭉날쭉 모드): 모서리 칸 깎기 / 면 칸 깎기 / 옆으로 내밀기 비율(%). PROVISIONAL(확정 아님).
+        private const int JaggedEdge = 34;
+        private const int JaggedFace = 14;
+        private const int JaggedBump = 10;
+
         private readonly Dictionary<Vector3Int, int> _fineVoxels = new();
         private readonly List<Vector3Int> _fineRemove = new();
         private readonly List<KeyValuePair<Vector3Int, int>> _fineAdd = new();
         private HashSet<int> _softColors;
+
+        // 수정 스파이어·사암 기둥·흑요석 기둥·현무암 기둥처럼 단단해도 결이 거친 것을 더 들쭉날쭉하게 다듬는다.
+        private bool _fineJagged;
+
+        // 현무암 기둥(상자 모양)을 1블록 칸으로 옮겨 담는 동안의 칸 집합. null 이면 상자를 그대로 그린다.
+        private Dictionary<Vector3Int, int> _boxCapture;
+        private readonly Dictionary<Vector3Int, int> _boxCapturePool = new();
+        private int _boxCaptureKeep = -1;
 
         private void EmitFineVoxels(MeshBuilder builder, int u, int v, int ground, Dictionary<Vector3Int, int> voxels, bool shade)
         {
@@ -41,6 +54,12 @@ namespace CUBE.WorldSelect
                 }
             }
 
+            EmitFineCells(builder, u, v, ground, shade);
+        }
+
+        // _fineVoxels(1블록 칸)를 다듬어 드러난 면만 그린다.
+        private void EmitFineCells(MeshBuilder builder, int u, int v, int ground, bool shade)
+        {
             int salt = (u * 31) + (v * 17);
             CarveFineVoxels(salt);
             float fine = TreeScale / (float)FineSplit;
@@ -103,6 +122,22 @@ namespace CUBE.WorldSelect
                         }
                     }
                 }
+                else if (_fineJagged)
+                {
+                    // 수정·기둥: 모서리는 자주, 평평한 면도 가끔 깎고, 옆으로 한 칸씩 튀어나온 결정을 둔다.
+                    if (roll < (open >= 2 ? JaggedEdge : JaggedFace))
+                    {
+                        _fineRemove.Add(cell);
+                    }
+                    else if (roll >= 100 - JaggedBump)
+                    {
+                        Vector3Int outward = PickOpenSide(cell, salt);
+                        if (outward != Vector3Int.zero && outward != Vector3Int.up)
+                        {
+                            _fineAdd.Add(new KeyValuePair<Vector3Int, int>(cell + outward, voxel.Value));
+                        }
+                    }
+                }
                 else if (open >= 3 && roll < HardChip)
                 {
                     // 단단한 것은 모서리·꼭짓점 칸(세 면 이상 드러난 칸)만 가끔 떨어져 나간다.
@@ -135,6 +170,61 @@ namespace CUBE.WorldSelect
             }
 
             return Vector3Int.zero;
+        }
+
+        // 현무암 기둥 상자를 칸 집합에 옮겨 담는다. 큰 상자는 중심이 안에 드는 칸을 채우고, 얇은 윗판은 버린다(칸 윗면이 대신한다).
+        // 불씨 틈(keep 색)과 작은 파편은 상자로 그대로 그리도록 false 를 돌려준다.
+        private bool TryCaptureBox(float du, float up, float dv, Vector3 size, int color)
+        {
+            if (_boxCapture == null)
+            {
+                return false;
+            }
+
+            if (size.x >= 0.9f && size.y >= 0.9f && size.z >= 0.9f)
+            {
+                Vector3 min = new Vector3(du, up, dv) - (size * 0.5f);
+                Vector3 max = new Vector3(du, up, dv) + (size * 0.5f);
+                for (int x = Mathf.FloorToInt(min.x); x < Mathf.CeilToInt(max.x); x++)
+                {
+                    for (int y = Mathf.FloorToInt(min.y); y < Mathf.CeilToInt(max.y); y++)
+                    {
+                        for (int z = Mathf.FloorToInt(min.z); z < Mathf.CeilToInt(max.z); z++)
+                        {
+                            if (x + 0.5f >= min.x && x + 0.5f <= max.x && y + 0.5f >= min.y && y + 0.5f <= max.y && z + 0.5f >= min.z && z + 0.5f <= max.z)
+                            {
+                                _boxCapture[new Vector3Int(x, y, z)] = color;
+                            }
+                        }
+                    }
+                }
+
+                return true;
+            }
+
+            return size.y < 0.3f && color != _boxCaptureKeep;
+        }
+
+        private void BeginBoxCapture(int keepColor)
+        {
+            _boxCapturePool.Clear();
+            _boxCapture = _boxCapturePool;
+            _boxCaptureKeep = keepColor;
+        }
+
+        private void EndBoxCapture(MeshBuilder builder, int u, int v, int ground)
+        {
+            _boxCapture = null;
+            _fineVoxels.Clear();
+            foreach (KeyValuePair<Vector3Int, int> cell in _boxCapturePool)
+            {
+                _fineVoxels[cell.Key] = cell.Value;
+            }
+
+            _boxCapturePool.Clear();
+            _fineJagged = true;
+            EmitFineCells(builder, u, v, ground, false);
+            _fineJagged = false;
         }
 
         // 잎·수양버들·버섯 갓처럼 무른 덩어리의 색(명암 3단 색은 첫째 번호).

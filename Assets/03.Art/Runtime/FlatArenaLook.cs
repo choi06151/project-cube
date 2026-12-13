@@ -81,7 +81,8 @@ namespace CUBE.Art
         /// <param name="cutout">플레이어를 가리는 벽을 망점으로 비울지.</param>
         public void Tick(Camera camera, Vector3 focus, bool cutout)
         {
-            _hero.Tick(camera, Vector3.up, cutout);
+            // 아레나는 닫힌 공간이라 동굴처럼 벽을 망점으로 비운다.
+            _hero.Tick(camera, Vector3.up, cutout, true);
             _rig.Tick(camera, Vector3.right, Vector3.forward, focus);
         }
 

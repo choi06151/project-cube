@@ -432,6 +432,9 @@ namespace CUBE.WorldSelect
             return TryColumnNear(worldPosition, out int u, out int v) && _surface.IsTallGrassAt(u, v);
         }
 
+        /// <summary>동굴 단면 보기(지하) 중인가. 지상에서는 false.</summary>
+        public bool InCave => _cutaway != null;
+
         /// <summary>현재 발 위에 고체 지붕(동굴)이 있는가.</summary>
         public bool IsUnderRoof => _surface.IsCovered(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v));
 

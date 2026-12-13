@@ -79,6 +79,11 @@ namespace CUBE.Art
         /// <summary>무드 조명(F12) 세기(0 = 기존, 1 = 무드). 지형 셰이더 전역값과 후처리 값이 같이 바뀐다.</summary>
         public float Mood { get; set; }
 
+        /// <summary>
+        /// 화면 위·아래를 흐리는 틸트시프트(미니어처 느낌). 디렉터 요청(2026-12-13)으로 기본 끔 — 탐험 화면 전체가 또렷하다. 켜면 이전 흐림으로 돌아간다.
+        /// </summary>
+        public bool TiltShift { get; set; }
+
         /// <summary>무드 조명 때 바닥 잔무늬(군계별 결·얼룩·강조 도트)를 깔지(전후 비교용). PROVISIONAL(확정 아님).</summary>
         public bool GroundDetail { get; set; } = true;
 
@@ -130,7 +135,7 @@ namespace CUBE.Art
             post.SetColor(HighlightToneId, _current.HighlightTone);
             post.SetFloat(SaturationId, _current.Saturation * Mathf.Lerp(1f, RainSaturation, wet));
             post.SetFloat(ContrastId, _current.Contrast * Mathf.Lerp(1f, MoodContrast, Mood));
-            post.SetFloat(BlurPixelsId, Mathf.Lerp(BaseBlurPixels, MoodBlurPixels, Mood));
+            post.SetFloat(BlurPixelsId, TiltShift ? Mathf.Lerp(BaseBlurPixels, MoodBlurPixels, Mood) : 0f);
             post.SetFloat(FocusBandId, Mathf.Lerp(BaseFocusBand, MoodFocusBand, Mood));
             post.SetFloat(BloomId, Mathf.Lerp(BaseBloom, MoodBloom, Mood));
             post.SetFloat(BloomThresholdId, Mathf.Lerp(BaseBloomThreshold, MoodBloomThreshold, Mood));

@@ -98,6 +98,11 @@ namespace CUBE.WorldSelect
             int cap = PC(PropColor.AshGray);
             int ember = PC(PropColor.Ember);
             float tall = 7f + ((hash >> 5) % 8);
+            bool fine = UseVoxelCrowns;
+            if (fine)
+            {
+                BeginBoxCapture(ember);
+            }
 
             // 주 기둥(충돌 줄기 자리): 깨진 윗단 = 한 단 높은 반쪽 + 낮은 반쪽, 그 단면에 붉은 틈.
             Column(builder, u, v, ground, C, C, 3.2f, tall - 2.2f, dark, mid);
@@ -136,6 +141,11 @@ namespace CUBE.WorldSelect
                 {
                     MeadowBox(builder, u, v, ground, du, size * 0.82f, dv, new Vector3(size * 0.5f, 0.06f, size * 0.4f), ember);
                 }
+            }
+
+            if (fine)
+            {
+                EndBoxCapture(builder, u, v, ground);
             }
         }
 

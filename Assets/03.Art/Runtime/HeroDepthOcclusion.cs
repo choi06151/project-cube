@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using CUBE.WorldSelect;
 using UnityEngine;
 
@@ -6,17 +6,18 @@ namespace CUBE.Art
 {
     /// <summary>
     /// 픽셀 패스에서 플레이어 도트 캐릭터를 오버레이 카메라가 아니라 메인 패스(깊이 버퍼 포함)에 그리게 하고,
-    /// 지형 셰이더가 플레이어 주변을 원형 Bayer 도트 망점으로 비우도록 전역 값을 넣는다.
+    /// 동굴 안에서는 지형 셰이더가 플레이어 주변을 원형 Bayer 도트 망점으로 비우도록 전역 값을 넣고,
+    /// 지상에서는 가려진 캐릭터 부분을 반투명하게 덧그린다(<c>_GtHeroXRay</c>).
     /// 후처리는 캐릭터 픽셀(알파 0 표식)을 건너뛰므로 원본 도트 선명도는 유지된다.
     /// PROVISIONAL(확정 아님): 아래 상수는 모두 시험값이다.
     /// </summary>
     public sealed class HeroDepthOcclusion
     {
-        // 완전히 열리는 안쪽 반경(캐릭터 키 배수). PROVISIONAL(확정 아님).
-        private const float InnerRadius = 1.15f;
+        // 완전히 열리는 타원의 가로 반폭(캐릭터 키 배수). 세로는 셰이더가 정한다(발 아래 약간, 머리 위 한 뼘). PROVISIONAL(확정 아님).
+        private const float InnerRadius = 0.85f;
 
-        // 망점이 끝나 원래 지형과 이어지는 바깥 반경(캐릭터 키 배수). PROVISIONAL(확정 아님).
-        private const float OuterRadius = 2.3f;
+        // 망점이 끝나 원래 지형과 이어지는 바깥 경계(열린 타원 = 1 대비 배율). 좁을수록 경계가 또렷하다. PROVISIONAL(확정 아님).
+        private const float OuterRadius = 1.2f;
 
         // 플레이어보다 이만큼(캐릭터 키 배수) 이상 카메라에 가까워야 "가리는 앞 물체"로 본다. 바닥 오작동 방지 여유. PROVISIONAL(확정 아님).
         private const float DepthBias = 0.22f;
@@ -30,6 +31,10 @@ namespace CUBE.Art
         // 옆면(단 벽)이 발 높이에서 이만큼(캐릭터 키 배수) 위부터 뚫린다. 낮은 단 벽을 뚫으면 껍데기 뒤 빈 공간(배경색)이 보여서, 키 절반쯤 되는 낮은 단은 보호한다. PROVISIONAL(확정 아님).
         private const float WallTolerance = 0.6f;
 
+        // 지상에서 앞 물체에 가려진 캐릭터 부분을 비추는 농도(0 = 끔). 앞 물체가 이만큼 투명해 보인다. PROVISIONAL(확정 아님).
+        private const float XRayAlpha = 0.6f;
+
+        private static readonly int XRayId = Shader.PropertyToID("_GtHeroXRay");
         private static readonly int HeroId = Shader.PropertyToID("_GtOccHeroWS");
         private static readonly int UpId = Shader.PropertyToID("_GtOccUp");
         private static readonly int ParamsId = Shader.PropertyToID("_GtOccParams");
@@ -39,6 +44,8 @@ namespace CUBE.Art
         private readonly Material _heroMaterial;
         private readonly List<SpriteRenderer> _sprites = new();
         private readonly List<Material> _originalMaterials = new();
+        private readonly Material _xrayMaterial;
+        private SpriteRenderer _xray;
         private float _nextScan;
 
         /// <param name="worldRoot">플레이어 스프라이트를 찾을 월드 뷰 루트.</param>
@@ -49,13 +56,21 @@ namespace CUBE.Art
             _heroMaterial = heroShader != null
                 ? new Material(heroShader) { name = "Graytail_HeroSprite", hideFlags = HideFlags.HideAndDontSave }
                 : null;
+            Shader xrayShader = Resources.Load<Shader>("Graytail/GraytailHeroXRay");
+            _xrayMaterial = xrayShader != null
+                ? new Material(xrayShader) { name = "Graytail_HeroXRay", hideFlags = HideFlags.HideAndDontSave }
+                : null;
         }
 
         /// <summary>플레이어 스프라이트에 메인 패스용 재질을 입히고 지형 컷아웃 전역 값을 갱신한다.</summary>
         /// <param name="camera">메인 카메라.</param>
         /// <param name="faceUp">서 있는 큐브 면의 위쪽(월드).</param>
-        /// <param name="cutoutOn">지형 컷아웃을 켤지(시안 v3 일 때만).</param>
-        public void Tick(Camera camera, Vector3 faceUp, bool cutoutOn)
+        /// <param name="cutoutOn">가림 처리를 켤지(시안 v3 일 때만).</param>
+        /// <param name="inCave">
+        /// 동굴 안이면 지형을 원형 망점으로 비우고, 지상이면 지형은 그대로 두고 가려진 캐릭터를 반투명하게 비춘다
+        /// (디렉터 결정 2026-12-13: 원형은 동굴 안에서만, 지상은 반투명).
+        /// </param>
+        public void Tick(Camera camera, Vector3 faceUp, bool cutoutOn, bool inCave)
         {
             if (Time.unscaledTime >= _nextScan)
             {
@@ -67,9 +82,14 @@ namespace CUBE.Art
             if (!cutoutOn || hero == null || hero.sprite == null || camera == null)
             {
                 Shader.SetGlobalVector(DotId, new Vector4(DotWorld, 0f, 0f, 0f));
+                Shader.SetGlobalFloat(XRayId, 0f);
+                SyncXRay(hero, false);
                 MeadowBillboardField.HeroChest = null;
                 return;
             }
+
+            Shader.SetGlobalFloat(XRayId, inCave ? 0f : XRayAlpha);
+            SyncXRay(hero, !inCave);
 
             Vector3 up = faceUp.sqrMagnitude > 0.01f ? faceUp.normalized : Vector3.up;
             Bounds local = hero.sprite.bounds;
@@ -81,7 +101,7 @@ namespace CUBE.Art
             Shader.SetGlobalVector(HeroId, new Vector4(chest.x, chest.y, chest.z, height * 0.5f));
             Shader.SetGlobalVector(UpId, new Vector4(up.x, up.y, up.z, Vector3.Dot(t.position, up)));
             Shader.SetGlobalVector(ParamsId, new Vector4(InnerRadius, OuterRadius, DepthBias * height, FloorTolerance * height));
-            Shader.SetGlobalVector(DotId, new Vector4(DotWorld, 1f, WallTolerance * height, 0f));
+            Shader.SetGlobalVector(DotId, new Vector4(DotWorld, inCave ? 1f : 0f, WallTolerance * height, 0f));
         }
 
         /// <summary>원래 재질로 되돌리고 컷아웃을 끈다.</summary>
@@ -99,6 +119,8 @@ namespace CUBE.Art
             _originalMaterials.Clear();
             MeadowBillboardField.HeroChest = null;
             Shader.SetGlobalVector(DotId, new Vector4(DotWorld, 0f, 0f, 0f));
+            Shader.SetGlobalFloat(XRayId, 0f);
+            SyncXRay(null, false);
         }
 
         /// <summary>재질 정리.</summary>
@@ -109,6 +131,51 @@ namespace CUBE.Art
             {
                 Object.Destroy(_heroMaterial);
             }
+
+            if (_xrayMaterial != null)
+            {
+                Object.Destroy(_xrayMaterial);
+            }
+        }
+
+        // 가려진 부분 비추기용 복제 스프라이트를 플레이어에 붙여 같은 그림·뒤집기·색으로 맞춘다.
+        // 플레이어의 정렬 순서는 지면 높이로 정해져 음수일 수도 있다(지형보다 먼저 그려지면 가림을 알 수 없다). 복제본은 최댓값으로 둬 모든 불투명 물체 다음에 그린다.
+        private void SyncXRay(SpriteRenderer hero, bool on)
+        {
+            if (_xray != null && (hero == null || _xray.transform.parent != hero.transform))
+            {
+                Object.Destroy(_xray.gameObject);
+                _xray = null;
+            }
+
+            if (!on || hero == null || _xrayMaterial == null)
+            {
+                if (_xray != null)
+                {
+                    _xray.enabled = false;
+                }
+
+                return;
+            }
+
+            if (_xray == null)
+            {
+                // 이름 "Bb": 시안 v3 조명 보정(MeadowV3Rig.ScanSprites)이 건너뛰어 색을 덮어쓰지 않는다(색은 여기서 플레이어와 맞춘다).
+                var go = new GameObject("Bb");
+                go.transform.SetParent(hero.transform, false);
+                _xray = go.AddComponent<SpriteRenderer>();
+                _xray.sharedMaterial = _xrayMaterial;
+                _xray.sortingOrder = short.MaxValue;
+                _xray.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                _xray.receiveShadows = false;
+            }
+
+            _xray.enabled = hero.enabled;
+            _xray.sprite = hero.sprite;
+            _xray.flipX = hero.flipX;
+            _xray.flipY = hero.flipY;
+            _xray.color = hero.color;
+            _xray.sortingLayerID = hero.sortingLayerID;
         }
 
         private void ApplyMaterials()

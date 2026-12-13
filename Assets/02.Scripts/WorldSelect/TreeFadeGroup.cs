@@ -11,11 +11,11 @@ namespace CUBE.WorldSelect
     /// </summary>
     public sealed class TreeFadeGroup
     {
-        /// <summary>반투명일 때 나무의 불투명도(약 25~35%). PROVISIONAL(확정 아님).</summary>
-        public const float TargetAlpha = 0.30f;
+        /// <summary>반투명일 때 나무의 불투명도. 30% 는 주인공이 탁하게 비쳐 낮췄다(2026-12-13). PROVISIONAL(확정 아님).</summary>
+        public const float TargetAlpha = 0.18f;
 
         /// <summary>블록 나무(초원·숲 외 군계)가 반투명일 때의 불투명도. 색이 밝아 같은 농도면 주인공이 묻힌다. PROVISIONAL(확정 아님).</summary>
-        public const float BlockTargetAlpha = 0.16f;
+        public const float BlockTargetAlpha = 0.10f;
 
         /// <summary>
         /// 카메라 쪽(화면에서 플레이어보다 아래)에 선 나무의 불투명도. 가리는 나무보다 덜 비워 앞쪽 틀은 남기고 땅은 보이게 한다. PROVISIONAL(확정 아님).

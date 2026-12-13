@@ -44,6 +44,9 @@ namespace CUBE.WorldSelect
         // 플레이어 발보다 이만큼(화면 높이 비율) 더 아래에 밑동이 있어야 카메라 쪽으로 본다. 바로 옆 나무까지 비우지 않게 둔다. PROVISIONAL(확정 아님).
         private const float ForegroundMargin = 0.05f;
 
+        // 카메라 쪽 나무를 비우는 범위: 밑동이 캐릭터 발에서 이 거리(월드) 안이어야 한다. PROVISIONAL(확정 아님).
+        private const float NearHeroDistance = 5.5f;
+
         /// <summary>플레이어 몸 크기(월드). 가림 판정 여유로 쓴다.</summary>
         public static float HeroHeight { get; set; }
 
@@ -159,8 +162,19 @@ namespace CUBE.WorldSelect
                     : (camera.transform.position - chest.Value).normalized;
             }
 
-            float pad = Mathf.Max(0.1f, HeroHeight) * 0.4f;
+            float pad = Mathf.Max(0.1f, HeroHeight) * 0.3f;
             Vector3? feet = FadeTarget ?? chest;
+
+            // 몸통 한 점만 보면 머리나 발만 가리는 나무를 놓친다. 발목·몸통·머리 세 점에서 카메라로 선을 그어 본다.
+            Vector3 low = Vector3.zero;
+            Vector3 head = Vector3.zero;
+            if (chest.HasValue)
+            {
+                Vector3 rise = feet.HasValue ? chest.Value - feet.Value : Vector3.zero;
+                low = chest.Value - (rise * 0.7f);
+                head = chest.Value + (rise * 0.8f);
+            }
+
             float heroScreenY = feet.HasValue ? camera.WorldToViewportPoint(feet.Value).y : 0f;
             bool foregroundOn = ForegroundFade && feet.HasValue;
             for (int i = _trees.Count - 1; i >= 0; i--)
@@ -177,11 +191,22 @@ namespace CUBE.WorldSelect
                 {
                     Vector3 base3 = camera.WorldToViewportPoint(tree.GroundPoint);
                     // 밑동이 화면 아래로 벗어난 나무도 수관은 화면에 걸리므로 아래쪽은 넉넉히 본다.
-                    foreground = base3.z > 0f && base3.y < heroScreenY - ForegroundMargin && base3.y > -0.8f && base3.x > -0.3f && base3.x < 1.3f;
+                    foreground = base3.z > 0f && base3.y < heroScreenY - ForegroundMargin && base3.y > -0.8f && base3.x > -0.3f && base3.x < 1.3f
+                        && NearHero(tree.GroundPoint, feet.Value);
                 }
 
-                tree.Tick(Time.deltaTime, chest.HasValue && tree.Occludes(chest.Value, toCamera, pad), foreground);
+                bool occluding = chest.HasValue
+                    && (tree.Occludes(chest.Value, toCamera, pad) || tree.Occludes(head, toCamera, pad) || tree.Occludes(low, toCamera, pad));
+                tree.Tick(Time.deltaTime, occluding, foreground);
             }
+        }
+
+        // 나무 밑동이 캐릭터 발에서 NearHeroDistance(월드) 안인가.
+        // 먼 카메라 쪽 나무까지 비우면 여러 그루가 겹쳐 화면이 뿌옇게 된다(디렉터 결정 2026-12-13: 캐릭터 가까운 나무만).
+        // 화면 거리로 재면 수관이 큰 나무는 멀어도 걸려서 월드 거리로 잰다.
+        private static bool NearHero(Vector3 groundPoint, Vector3 feet)
+        {
+            return (groundPoint - feet).sqrMagnitude < NearHeroDistance * NearHeroDistance;
         }
 
         private sealed class Entry

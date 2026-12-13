@@ -107,6 +107,11 @@ namespace CUBE.WorldSelect
         // 한 열에서 (du, dv) 블록 옆, 땅에서 up 블록 위 중심의 직육면체. size 는 블록 단위.
         private void MeadowBox(MeshBuilder builder, int u, int v, int height, float du, float up, float dv, Vector3 size, int color)
         {
+            if (TryCaptureBox(du, up, dv, size, color))
+            {
+                return;
+            }
+
             builder.AddBox(ToPosition(u + du, height + up, v + dv), size, color, BasisAt(u + du, v + dv));
         }
 

@@ -254,7 +254,8 @@ namespace CUBE.Art
                     _heroOcclusion.Tick(
                         Camera.main,
                         new Vector3(explorer.FaceNormal.X, explorer.FaceNormal.Y, explorer.FaceNormal.Z),
-                        _preset == PreviewPreset.MeadowV3);
+                        _preset == PreviewPreset.MeadowV3,
+                        explorer.InCave);
                 }
 
                 if (_preset == PreviewPreset.MeadowV3 && _sun != null && _sunSetByUs)

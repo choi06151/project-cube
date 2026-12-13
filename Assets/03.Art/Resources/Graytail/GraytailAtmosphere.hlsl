@@ -178,7 +178,7 @@ half3 GtApplyFog(half3 color, float3 positionWS)
 float4 _GtOccHeroWS;
 // xyz = 서 있는 면의 위쪽(월드 단위 벡터), w = 발 높이(위쪽 축 기준)
 float4 _GtOccUp;
-// x = 완전히 열리는 안쪽 반경(플레이어 키 배수), y = 망점이 끝나는 바깥 반경(키 배수),
+// x = 완전히 열리는 타원의 가로 반폭(플레이어 키 배수), y = 망점이 끝나는 바깥 경계(열린 타원 = 1 대비 배율),
 // z = 플레이어보다 이만큼(월드) 이상 카메라에 가까워야 가리는 앞 물체로 본다, w = 발 높이에서 이 안쪽의 윗면은 바닥으로 보고 뚫지 않는다
 float4 _GtOccParams;
 // x = 망점 한 칸의 월드 크기(도트 격자와 맞춘다), y = 켜짐(1) / 꺼짐(0), z = 옆면(벽)을 뚫기 시작하는 발 위 높이(월드)
@@ -217,9 +217,19 @@ void GtOcclusionCutout(float3 positionWS, float3 normalWS, float cutEnabled)
 
     float2 heroPixel = GtScreenPixel(_GtOccHeroWS.xyz);
     float2 pixel = GtScreenPixel(positionWS);
-    float heroHeightPx = max(1.0, length(GtScreenPixel(_GtOccHeroWS.xyz + up * _GtOccHeroWS.w) - GtScreenPixel(_GtOccHeroWS.xyz - up * _GtOccHeroWS.w)));
-    float radius = length(pixel - heroPixel) / heroHeightPx;
-    float t = smoothstep(_GtOccParams.x, _GtOccParams.y, radius);
+    float2 headPixel = GtScreenPixel(_GtOccHeroWS.xyz + up * _GtOccHeroWS.w);
+    float2 feetPixel = GtScreenPixel(_GtOccHeroWS.xyz - up * _GtOccHeroWS.w);
+    float heroHeightPx = max(1.0, length(headPixel - feetPixel));
+    // 화면에서 캐릭터를 덮는 영역만 연다: 발보다 아래쪽 픽셀은 캐릭터를 가릴 수 없어(앞 턱·바닥) 뚫지 않는다.
+    // 뚫으면 속이 빈 지형 껍데기 뒤 배경이 비친다. 머리 위로는 한 뼘 여유를 두는 세로로 긴 타원(키 단위)으로 본다.
+    float2 screenUp = (headPixel - feetPixel) / heroHeightPx;
+    float2 rel = (pixel - heroPixel) / heroHeightPx;
+    float along = dot(rel, screenUp);
+    float side = abs(rel.x * screenUp.y - rel.y * screenUp.x);
+    float vertical = along >= 0.0 ? along / (0.5 + _GtOccParams.x * 0.5) : along / 0.62;
+    float radius = length(float2(side / _GtOccParams.x, vertical));
+    // 경계 망점 띠는 좁게: 넓으면 열린 곳이 점무늬로 흐려 보인다.
+    float t = smoothstep(1.0, _GtOccParams.y, radius);
     if (t >= 0.999)
     {
         return;

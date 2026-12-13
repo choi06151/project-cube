@@ -1712,7 +1712,9 @@ namespace CUBE.WorldSelect
                 // 군계 전용 대형 오브젝트(수양버들·기둥선인장·거대 우산버섯·수정 스파이어·유빙 갈빗대·흑요석 기둥·탄화 고사목).
                 var large = new Dictionary<Vector3Int, int>();
                 BuildBiomeLarge(large, tree.Kind, Hash(new Int3(u, v, 9), 6));
+                _fineJagged = tree.Kind == TreeKind.CrystalSpire || tree.Kind == TreeKind.SandstonePillar || tree.Kind == TreeKind.ObsidianPillar;
                 EmitVoxels(builder, u, v, ground, large, false);
+                _fineJagged = false;
                 return;
             }
 
