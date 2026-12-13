@@ -2005,3 +2005,8 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
   - **미검증**: 각 모션(예고·공격) 칸이 실제 공격 순간에 맞게 바뀌는지 한 장면씩 확인하지 않음(정지 캡처만). 재검증: 작업장에서 한 종씩 소환해 공격 순간 캡처. `pike` 는 물그림자 칸이라 화면에서 구분이 약함. `verify.ps1 -Batch` 미실행(C# 변경 없음, 아트만).
 - Notion(비공개 초안, 1~4단계): https://app.notion.com/p/434e0826c84c814e8202e3c3e355e6ca
 - 커밋·푸시: 디렉터 요청(2026-12-13)으로 `main` 에 커밋·origin/main 병합·푸시.
+
+## §91 main 병합 (2026-12-13)
+- 브랜치 `choi06151/플레이어-무기-전투-작업`에 main(c047b40e) 병합 → 8d2b6b3c. 충돌 해결: `BiomeEnemyAppearance.cs`(동결·화상·중독 틴트 유지 + main의 `Tint` 기본값), `tools/required-tests.txt`·`state.md` 양쪽 합침, `누적-아이템-도감-개편.md`는 디렉터 결정(제비 1마리) 쪽, `적-도감-개편.md`는 main 쪽.
+- 검증: 로직 dotnet `production/evidence/20261213-174101-logic-merge-main`, Unity `-Batch` `production/evidence/20261213-174847-merge-main` total=1205 passed=1204 failed=1 (exit 1).
+- 실패 1건 `EnemyMutationAuraTests.Brain_BlinksOnlyWhileApproaching`(Approach 기대, Attack 실제)은 **main 단독 체크아웃에서도 같은 실패**(975 중 1 FAIL) → 이번 병합이 만든 것 아님. 미해결, main 쪽 적 변이 작업에서 고칠 대상.
