@@ -15,6 +15,8 @@ Shader "CUBE/OverviewVoxel"
         _GlowColor ("Glow Spill", Color) = (1.0, 0.48, 0.16, 1)
         _ShadowFloor ("Sun Left In Shadow", Range(0, 1)) = 0.12
         _FillColor ("Fill Light (opposite sun)", Color) = (0.30, 0.36, 0.58, 1)
+        _Water ("Is Water", Float) = 0
+        _Pulse ("Emission Pulse", Float) = 0
     }
 
     SubShader
@@ -33,6 +35,8 @@ Shader "CUBE/OverviewVoxel"
             half4 _GlowColor;
             half _ShadowFloor;
             half4 _FillColor;
+            half _Water;
+            half _Pulse;
         CBUFFER_END
         ENDHLSL
 
@@ -60,12 +64,21 @@ Shader "CUBE/OverviewVoxel"
                 float4 positionCS : SV_POSITION;
                 half3 normalWS : TEXCOORD0;
                 float3 positionWS : TEXCOORD1;
+                float3 positionOS : TEXCOORD2;
                 half4 color : COLOR;
             };
+
+            float Hash13(float3 p)
+            {
+                p = frac(p * 0.1031);
+                p += dot(p, p.zyx + 31.32);
+                return frac((p.x + p.y) * p.z);
+            }
 
             Varyings vert(Attributes input)
             {
                 Varyings output;
+                output.positionOS = input.positionOS.xyz;
                 output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 output.positionCS = TransformWorldToHClip(output.positionWS);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
@@ -85,8 +98,25 @@ Shader "CUBE/OverviewVoxel"
                 half fill = saturate(dot(normal, fillDir));
                 half3 lit = ambient + (sun.color * lambert * _SunStrength) + (_FillColor.rgb * fill);
                 half3 surface = _BaseColor.rgb * input.color.rgb;
-                half spill = input.color.a;
-                half3 color = surface * (lit + (_GlowColor.rgb * spill * 1.6h)) + (_GlowColor.rgb * spill * 0.12h) + _EmissionColor.rgb;
+
+                // 2026-12-13 큐브 전체 화면 4차: 용암은 천천히 숨 쉬듯 밝아졌다 어두워지고(자리마다 위상이 다름), 번짐도 같이 따라간다.
+                half breath = 1.0h + (_Pulse * 0.28h * sin((_Time.y * 1.7) + (input.positionOS.x * 9.0) + (input.positionOS.z * 7.0)));
+                half spill = input.color.a * (1.0h + (0.15h * sin((_Time.y * 1.7) + (input.positionOS.y * 8.0))));
+                half3 color = surface * (lit + (_GlowColor.rgb * spill * 1.6h)) + (_GlowColor.rgb * spill * 0.12h) + (_EmissionColor.rgb * breath);
+
+                // 물: 하늘빛 반사(비스듬할수록), 태양 반사광, 반 블록 크기 도트가 반짝인다. PROVISIONAL(확정 아님): 세기·반짝임 빈도.
+                if (_Water > 0.5h)
+                {
+                    float3 viewDir = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                    half facing = saturate(dot(normal, viewDir));
+                    color = lerp(color, _Sky.rgb * 0.9h, pow(1.0h - facing, 3.0h) * 0.45h);
+                    half3 halfDir = normalize(sun.direction + viewDir);
+                    color += sun.color * pow(saturate(dot(normal, halfDir)), 48.0h) * 0.5h * shadow;
+                    float3 dotCell = floor(input.positionOS * 66.0);
+                    float tick = floor((_Time.y * 1.5) + (Hash13(dotCell) * 8.0));
+                    half sparkle = step(0.993, Hash13(dotCell + tick * 13.17));
+                    color += sparkle * half3(0.85, 0.92, 1.0) * (0.35h + (0.65h * shadow));
+                }
                 return half4(color, 1);
             }
             ENDHLSL

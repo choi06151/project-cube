@@ -91,6 +91,12 @@ namespace CUBE.WorldSelect
             {
                 _normal[i] = CreateMaterial(shader, BasePalette[i]);
                 _highlighted[i] = CreateMaterial(shader, Color.Lerp(BasePalette[i], Color.white, 0.18f));
+                if (i == LakeShallowColor || i == LakeDeepColor)
+                {
+                    // 물 표면 반짝임·반사(OverviewVoxel 셰이더의 _Water).
+                    _normal[i].SetFloat("_Water", 1f);
+                    _highlighted[i].SetFloat("_Water", 1f);
+                }
             }
 
             for (int b = 0; b < BiomeMap.BiomeCount; b++)
@@ -204,6 +210,7 @@ namespace CUBE.WorldSelect
                 material.EnableKeyword("_EMISSION");
                 material.SetColor("_EmissionColor", color * 1.0f);
                 material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                material.SetFloat("_Pulse", 1f);
             }
 
             return material;

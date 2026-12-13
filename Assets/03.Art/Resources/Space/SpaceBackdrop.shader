@@ -14,6 +14,8 @@ Shader "CUBE/SpaceBackdrop"
         _StarDensity ("Star Density", Range(0, 1)) = 0.65
         _Twinkle ("Twinkle Speed", Float) = 1.4
         _Drift ("Nebula Drift", Float) = 0.004
+        _HaloColor ("Cube Halo", Color) = (0.22, 0.32, 0.62, 1)
+        _HaloRadius ("Cube Halo Radius (screen height)", Float) = 0.42
     }
 
     SubShader
@@ -40,6 +42,8 @@ Shader "CUBE/SpaceBackdrop"
             float _StarDensity;
             float _Twinkle;
             float _Drift;
+            fixed4 _HaloColor;
+            float _HaloRadius;
 
             struct appdata
             {
@@ -150,6 +154,15 @@ Shader "CUBE/SpaceBackdrop"
                 color += float3(0.55, 0.62, 0.85) * far * 0.55;
                 color += float3(0.85, 0.90, 1.0) * mid * 0.8;
                 color += tint * near * 1.15;
+
+                // 큐브 둘레 대기광: 화면 가운데(큐브 자리)를 중심으로 계단식으로 끊은 은은한 빛무리. 큐브가 우주에 떠 있는 행성처럼 보이게 한다.
+                // 2026-12-13 큐브 전체 화면 4차. PROVISIONAL(확정 아님): 색·반지름·단계 수.
+                float2 haloPos = (uv - 0.5) * float2(_ScreenParams.x / _ScreenParams.y, 1.0);
+                float haloDistance = length(haloPos) / max(_HaloRadius, 0.01);
+                // 큐브 실루엣 바로 바깥에서 가장 밝고 바깥으로 갈수록 엷어진다(안쪽은 큐브가 가린다).
+                float halo = saturate(1.0 - ((haloDistance - 0.85) / 0.7));
+                halo = floor(halo * halo * halo * 10.0) / 10.0;
+                color += _HaloColor.rgb * halo * 0.45;
 
                 // 가장자리를 눌러 큐브가 화면 가운데서 돋보이게 한다.
                 float2 centered = i.uv - 0.5;

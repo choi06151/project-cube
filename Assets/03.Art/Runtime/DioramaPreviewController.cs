@@ -104,6 +104,7 @@ namespace CUBE.Art
         private Material _quadMat;
         private Camera _blitCamera;
         private HeroDepthOcclusion _heroOcclusion;
+        private OverviewPostLook _overviewLook;
         private Shader _heroShader;
         private Transform _blitQuad;
         private int _savedCullingMask;
@@ -183,6 +184,7 @@ namespace CUBE.Art
 
             _v3Rig?.Dispose();
             _heroOcclusion?.Dispose();
+            _overviewLook?.Dispose();
             ReleasePixelPassResources();
         }
 
@@ -196,6 +198,8 @@ namespace CUBE.Art
             WorldSelectMode mode = _worldView.Mode;
             SlotExplorer explorer = _worldView.ActiveExplorer;
             bool inSlot = mode == WorldSelectMode.InSlot && explorer != null;
+            _overviewLook ??= new OverviewPostLook(transform);
+            _overviewLook.Tick(Camera.main, mode != WorldSelectMode.InSlot);
 
             if (inSlot)
             {
