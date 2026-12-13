@@ -182,7 +182,7 @@ namespace CUBE.Integrated
             }
 
             // 개발·디렉터 빠른 확인용: F8 로 최종 코어 보스전 즉시 진입, F9 로 새 게임.
-            if (keyboard != null && keyboard.f8Key.wasPressedThisFrame && !_coreArena.IsInBossArena)
+            if (keyboard != null && keyboard.f8Key.wasPressedThisFrame && !keyboard.shiftKey.isPressed && !_coreArena.IsInBossArena)
             {
                 StartCoreBossBattle();
                 return;

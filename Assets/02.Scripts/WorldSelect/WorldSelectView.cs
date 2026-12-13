@@ -88,6 +88,10 @@ namespace CUBE.WorldSelect
         private WeatherView _weatherView;
         private StartLight _startLightData;
 
+        // OnGUI 는 한 프레임에 여러 번(Layout·Repaint·입력) 불린다. 안정도 판정·요약 문자열은 프레임마다 한 번만 만든다.
+        private WorldSelectHudState _hudState;
+        private int _hudFrame = -1;
+
         /// <summary>현재 런 상태(배치·탐험·보스전·종료).</summary>
         public GameRun Run => _run;
 
@@ -262,7 +266,13 @@ namespace CUBE.WorldSelect
                 return;
             }
 
-            _hud.Draw(CreateHudState());
+            if (_hudFrame != Time.frameCount)
+            {
+                _hudState = CreateHudState();
+                _hudFrame = Time.frameCount;
+            }
+
+            _hud.Draw(_hudState);
             if (_mode == WorldSelectMode.InSlot && _explorer != null && _cameraRig != null && !ExternalArenaActive)
             {
                 _minimap.Draw(_explorer, _cameraRig.DetailYaw);

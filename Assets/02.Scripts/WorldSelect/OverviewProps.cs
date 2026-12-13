@@ -34,7 +34,8 @@ namespace CUBE.WorldSelect
         // 2026-12-13 큐브 전체 화면 3차: 지형 블록과 같은 크기로 통일(예전보다 2/3 크기). PROVISIONAL(확정 아님).
         public const int BuildingCells = 1;
 
-        public static int Count => Enum.GetValues(typeof(PropColor)).Length;
+        // Enum.GetValues 는 부를 때마다 배열을 새로 만든다. 한 번만 센다.
+        public static int Count { get; } = Enum.GetValues(typeof(PropColor)).Length;
 
         public static bool IsEmissive(PropColor color)
         {

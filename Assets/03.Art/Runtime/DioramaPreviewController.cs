@@ -209,7 +209,8 @@ namespace CUBE.Art
                     ApplyCameraShot((MeadowCandidateSpec.CameraShot)(((int)_shot + 1) % MeadowCandidateSpec.CameraShotCount), explorer);
                 }
 
-                if (keyboard != null && keyboard.f8Key.wasPressedThisFrame)
+                // F8 단독은 IntegratedCombatController 의 코어 보스 바로가기다(같은 장면). 재질 A/B 비교는 Shift+F8 로 옮겨 한 번에 둘이 일어나지 않게 한다.
+                if (keyboard != null && keyboard.f8Key.wasPressedThisFrame && keyboard.shiftKey.isPressed)
                 {
                     SetMeadowMaterialCandidate(!_meadowMaterialB);
                 }
@@ -507,7 +508,7 @@ namespace CUBE.Art
                 PreviewPreset.PixelBg3x => "[F6] 시안: 픽셀 배경 3x (7번)",
                 PreviewPreset.CalmDiorama => "[F6] 시안: 차분한 3D 디오라마 (9번)",
                 PreviewPreset.Graytail => "[F6] 시안: Graytail 비율",
-                PreviewPreset.MeadowV3 => $"[F6] 초원 시안 v3 (Graytail 분위기) · [F7] 구도 {ShotLabel(_shot)} · [F10] 탐험가 {(_characterIsCandidate ? "후보" : "기존")} · [F8] 풀·흙 재질 A/B · [F11] 큰 블록 {(_bigBlock ? "켬" : "끔")} · [F5] 후처리 {(_postBypass ? "끔" : "켬")} · [F12] 무드 조명 {(_mood ? "켬" : "끔")}",
+                PreviewPreset.MeadowV3 => $"[F6] 초원 시안 v3 (Graytail 분위기) · [F7] 구도 {ShotLabel(_shot)} · [F10] 탐험가 {(_characterIsCandidate ? "후보" : "기존")} · [Shift+F8] 풀·흙 재질 A/B · [F11] 큰 블록 {(_bigBlock ? "켬" : "끔")} · [F5] 후처리 {(_postBypass ? "끔" : "켬")} · [F12] 무드 조명 {(_mood ? "켬" : "끔")}",
                 PreviewPreset.Meadow => $"[F6] 초원 시안 v2 · [F7] 구도 {ShotLabel(_shot)} · [F10] 탐험가 {(_characterIsCandidate ? "후보" : "기존")}",
                 _ => "[F6] 시안: 기본 원본",
             };

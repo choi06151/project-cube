@@ -281,6 +281,9 @@ namespace CUBE.WorldSelect
                     && solid[(cell.X - low[0]) + (dimX * ((cell.Y - low[1]) + (dimY * (cell.Z - low[2]))))];
             }
 
+            // 지역 함수를 면마다 Func 로 넘기면 면마다 대리자가 새로 만들어진다(시드 하나에 수십만 개). 한 번만 만든다.
+            Func<Int3, bool> solidAt = SolidAt;
+
             for (int z = low[2]; z < high[2]; z++)
             {
                 for (int y = low[1]; y < high[1]; y++)
@@ -298,6 +301,10 @@ namespace CUBE.WorldSelect
                             first.Y + (y * stride) + sampleOffset,
                             first.Z + (z * stride) + sampleOffset);
                         BiomeKind biome = terrain.BiomeAt(worldCell, biomes);
+
+                        // 칸에만 달린 색조(고도·얼룩)는 드러난 면이 처음 나올 때 한 번만 계산한다.
+                        bool tintReady = false;
+                        Color cellTint = default;
                         foreach (Int3 direction in Directions)
                         {
                             Int3 next = local + direction;
@@ -329,7 +336,13 @@ namespace CUBE.WorldSelect
                             }
 
                             AddFace(vertices, normals, triangles[faceColor], local, direction, gridSize);
-                            AddFaceShade(colors, local, direction, CellHash(worldCell, stride), HeightTint(terrain, worldCell) * Patch(worldCell, stride), SolidAt);
+                            if (!tintReady)
+                            {
+                                cellTint = HeightTint(terrain, worldCell) * Patch(worldCell, stride);
+                                tintReady = true;
+                            }
+
+                            AddFaceShade(colors, local, direction, CellHash(worldCell, stride), cellTint, solidAt);
                         }
                     }
                 }
@@ -505,8 +518,10 @@ namespace CUBE.WorldSelect
         private static int MouthColor(TerrainField terrain, Int3 cell)
         {
             int best = int.MaxValue;
-            foreach (Int3 entrance in terrain.ColonyEntrances)
+            IReadOnlyList<Int3> entrances = terrain.ColonyEntrances;
+            for (int i = 0; i < entrances.Count; i++)
             {
+                Int3 entrance = entrances[i];
                 int dx = cell.X - entrance.X;
                 int dy = cell.Y - entrance.Y;
                 int dz = cell.Z - entrance.Z;

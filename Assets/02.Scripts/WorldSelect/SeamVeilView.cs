@@ -26,6 +26,11 @@ namespace CUBE.WorldSelect
         // 2026-12-13 큐브 전체 화면 3차: 0.55 → 0.25(틈 빛이 지형 위 테이프처럼 보여 낮춤).
         private const float Strength = 0.25f;
 
+        // 매 프레임 불리는 설정이라 속성 이름을 미리 번호로 바꿔 둔다.
+        private static readonly int MaskCenterId = Shader.PropertyToID("_MaskCenter");
+        private static readonly int MaskNormalId = Shader.PropertyToID("_MaskNormal");
+        private static readonly int MaskHalfId = Shader.PropertyToID("_MaskHalf");
+
         // 시트 배치는 pixelfx 내보내기 JSON(meta.pixelfx)과 같아야 한다.
         private const int Columns = 4;
         private const int Rows = 6;
@@ -62,15 +67,15 @@ namespace CUBE.WorldSelect
         /// <param name="faceNormal">시작 칸이 빛나는 면의 방향.</param>
         public void SetStartCell(Vector3 cellCenter, Vector3 faceNormal)
         {
-            _material.SetVector("_MaskCenter", cellCenter);
-            _material.SetVector("_MaskNormal", faceNormal);
-            _material.SetFloat("_MaskHalf", MaskHalf);
+            _material.SetVector(MaskCenterId, cellCenter);
+            _material.SetVector(MaskNormalId, faceNormal);
+            _material.SetFloat(MaskHalfId, MaskHalf);
         }
 
         /// <summary>시작 칸 테두리를 켜 두지 않는다(벌려 보기·확대 중 등).</summary>
         public void ClearStartCell()
         {
-            _material.SetFloat("_MaskHalf", 0f);
+            _material.SetFloat(MaskHalfId, 0f);
         }
 
         /// <summary>시트 프레임을 넘긴다.</summary>

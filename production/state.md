@@ -2,6 +2,7 @@
 
 ## 현재 요약 (2026-12-11)
 
+- 2026-12-13 §90 추가: **구조 리팩터링·최적화 1단계(화면 변화 없음).** 재질 누수 2곳, 큐브 메시 생성 할당, HUD 프레임당 1회 계산, F8 중복 동작 버그, 매 프레임 속성 이름 → 번호. 시그니처 건물 고정값 테스트 추가. `-Batch` PASS 926/926 (`production/evidence/20261213-220603-refactor-p1/results.xml`). 2단계 이후 계획과 디렉터 결정 항목은 §90.
 - 2026-12-13 §89 추가: **큐브 전체 화면 4차(후보).** 큐브 화면 전용 후처리(블룸·색 보정·비네트), 물 반사·반짝임, 용암 맥동, 큐브 둘레 대기광. `-Batch` PASS 924/924 (`production/evidence/20261213-213732-cube-overview-4/results.xml`). 채택은 디렉터 결정.
 - 2026-12-13 §88 추가: **큐브 전체 화면 3차 — 디렉터 채택(2026-12-13), 블록 크기 슬롯당 33칸 포함.** 지형 블록을 상징물 복셀 크기로 통일(슬롯당 33칸), 태양 그림자, 그늘 면 보조광, 고도 색, 틈·틈빛 축소, 초원 나무, 배경·HUD 정리. `-Batch` PASS 924/924 (`production/evidence/20261213-210721-cube-overview-3/results.xml`).
 - 2026-12-13 §87 추가: **큐브 전체 화면 2차(후보).** 면 얼룩·블록 밝기 폭 확대, 용암·발광 구역 둘레 따뜻한 빛 번짐, 상징물 높이 음영, 설원 소나무를 초록 원뿔+윗면 눈으로, 대비 강화, 구름 양 축소. `-Batch` PASS 924/924 (`production/evidence/20261213-204721-cube-overview-2/results.xml`). 채택은 디렉터 결정.
@@ -1792,3 +1793,63 @@ OverviewCellsPerSlot 33, BuildingCells 1, 그림자 잔량 0.12, `_FillColor`, L
 - 맥동·반짝임은 움직임이라 정지 캡처로는 일부만 확인했다.
 ### 다음
 - 디렉터 확인: 4차 채택 여부.
+
+## §90 구조 리팩터링·최적화 (2026-12-13, 1단계 완료)
+디렉터 요청: "전체적으로 설계구조 리팩터링 및 최적화 작업하자".
+점검은 구조와 성능 두 갈래로 나눠 읽기 전용 점검 에이전트로 했다(결과 요약은 아래 "남은 단계").
+### 1단계에서 바꾼 것 (동작·화면 불변이 목표)
+- 재질 누수:
+  - `DetailWorld.Dispose` 가 군계별 비교 재질 세트(`_biomeSets`)의 복제본을 지운다.
+  - `TreeFadeMaterials` 는 새 사본을 만들 때 원본이 지워진 항목의 사본을 정리한다.
+- 큐브 메시 생성(`CubeTerrainRenderer`):
+  - 면마다 만들던 `Func` 대리자를 한 번만 만든다.
+  - 칸 색조(고도·얼룩)는 칸마다 한 번만 계산한다.
+  - `MouthColor` 는 열거자 대신 인덱스로 돈다.
+  - `Props` 의 작은 배열 할당을 없앴다.
+- `OverviewProps.Count` 가 부를 때마다 `Enum.GetValues` 를 하던 것을 한 번만 센다.
+- `WorldSelectView.OnGUI` 의 HUD 상태(안정도 판정·요약 문자열)를 프레임당 한 번만 만든다. 전에는 GUI 이벤트마다 만들었다.
+- `DetailWorld.Stream` 정렬 람다를 재사용 비교기(`ChunkDistanceOrder`, 새 파일)로 바꿨다.
+- `MeadowV3Rig`:
+  - 매 프레임 만들던 키 목록을 재사용한다.
+  - 스프라이트 색은 바뀔 때만 쓴다.
+  - 전역 셰이더 값 10개는 속성 번호로 넣는다.
+- `SeamVeilView` 도 속성 번호로 넣는다.
+- 버그: 같은 장면에서 F8 이 코어 보스 바로가기(`IntegratedCombatController`)와 풀·흙 재질 A/B(`DioramaPreviewController`)를 동시에 했다. 재질 A/B 는 Shift+F8 로 옮겼다(안내 문구 포함).
+- 테스트: `SignatureBuildingGoldenTests` 를 추가했다(시드 1·7의 건물 자리 고정값).
+  - 바꾸기 전 코드로 PASS 를 확인했다(`production/evidence/20261213-215755-logic-golden-before`, 로직 dotnet 검증).
+### 측정 (Unity 에디터, 시드 1)
+- 새 시드 한 번에 약 3.5~4초 걸린다.
+  - 큐브 메시 생성 약 0.5초.
+  - 동굴 망(`CaveNetwork`) 생성 약 1.2초: 개미굴 0.7~0.8초, 자연 동굴 0.4초.
+  - 나머지는 지형 기복 지연 계산이다.
+- 기복 계산(`TerrainField.ComputeRelief`)은 한 면 전체를 처음 계산하는 데 2.5초(열당 약 1.8µs), 캐시에서 읽으면 0.07초다. 근본 비용은 기복 노이즈다.
+- 시도 후 되돌림: 건물 자리 찾기 열 메모화. 시간이 줄지 않아(비용이 동굴 생성 쪽 캐시 채우기) 되돌렸다. 고정값 테스트는 남겼다.
+### 검증
+- `check-view-compile` PASS.
+- 슬롯 진입·이탈을 실제로 돌렸다(`ConfirmPlacement` → `StartNewGame`). 콘솔 오류 0, 경고 2(기존 SRP Batcher 안내).
+- 캡처 `production/evidence/20261213-refactor-p1/overview.png`, `inslot.png`: 이전과 같다.
+- Unity `-Batch` PASS 종료 0 total=926 passed=926 (`production/evidence/20261213-220603-refactor-p1/results.xml`).
+### 남은 단계 (우선순위 순)
+- **2단계(성능, 화면 영향 작음)**:
+  - 기복 노이즈 계산 가속. 같은 결과를 유지하고 고정값 테스트로 묶는다.
+  - 탐험 화면 청크 메시를 작업 스레드로 옮긴다.
+  - 빌보드 바라보기·흔들림을 셰이더로 옮긴다.
+  - `MeadowV3Rig` 의 0.5초마다 전체 스프라이트 검색을 등록 방식으로 바꾼다.
+  - 큐브 화면 재질 310개(팔레트 155 × 강조)를 정점색 + 재질 1~2개로 줄인다.
+  - 지형 캐시를 `short` 로 바꾸고 재사용한다.
+- **3단계(구조)**:
+  - `DioramaPreviewController`(1404줄)를 나눈다: 탐험 화면 모습 적용 / 픽셀 패스(`FlatArenaLook` 과 중복) / 엔티티 도트 / 단축키.
+  - `DetailWorld`(부분 파일 합계 약 6200줄)에서 팔레트·재질 세트, 청크 메시 빌더, 지하 조명, 나무 배치, 청크 스트리머를 클래스로 뺀다.
+  - `SlotExplorer` 를 나눈다: 면 관리 / 이동 / 시작 자리.
+  - 정적 전역(`MeadowBillboardField.HeroChest` 등)을 인스턴스 상태로 바꾼다.
+  - 해시·노이즈 헬퍼 중복과 `Shader.Find("Standard")` 10곳을 정리한다. 셰이더 속성 이름 165곳은 번호 상수 클래스로 모은다.
+  - Integrated·Combat·Workshop·03.Art 에 asmdef 를 만든다.
+- **디렉터 결정 필요**:
+  - (a) 쓰지 않는 시안·시험 코드 삭제(파일 삭제는 §6 디렉터 결정):
+    - `PreviewPreset` 의 2x/3x 픽셀 배경·CalmDiorama·Original·Graytail·Meadow 프리셋
+    - `DioramaTest` 장면 코드, `DioramaSkin`·`VoxelPropMesh` 등 참조 없는 파일
+    - `IntegratedWorldView`·`DetailCombat`(구 확인 도구)
+    - 호출자 없는 시안 설정자 11개(옛 캡처 재현 스크립트만 씀)
+  - (b) 탐험 화면 실제 모습이 "비교 시안"(`GrasslandComparisonOverride`)으로 03.Art 에서 주입되는 구조를 정식 기본값(`DetailLookProfile`)으로 올릴지.
+  - (c) F7·F10·F11·F12 후보 토글을 유지할지.
+  - (d) 무드 조명 그림자 점광원 4개(부드러운 그림자, 2048 아틀라스)를 1~2개·단단한 그림자·1024 로 줄일지(GPU 큰 절감, 그림자 모양이 조금 바뀜).

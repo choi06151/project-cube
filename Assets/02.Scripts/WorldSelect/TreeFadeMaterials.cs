@@ -30,6 +30,29 @@ namespace CUBE.WorldSelect
         private static readonly Dictionary<Material, Material> Prepasses = new();
         private static readonly Dictionary<Material, Material> Colors = new();
 
+        private static readonly List<Material> DeadKeys = new();
+
+        private static void PruneDestroyed(Dictionary<Material, Material> cache)
+        {
+            DeadKeys.Clear();
+            foreach (KeyValuePair<Material, Material> pair in cache)
+            {
+                if (pair.Key == null)
+                {
+                    DeadKeys.Add(pair.Key);
+                    if (pair.Value != null)
+                    {
+                        Object.Destroy(pair.Value);
+                    }
+                }
+            }
+
+            foreach (Material key in DeadKeys)
+            {
+                cache.Remove(key);
+            }
+        }
+
         /// <summary>농도 속성이 따로 있는 시안 셰이더인가. 아니면 URP Lit 으로 보고 바탕색 알파를 농도로 쓴다.</summary>
         public static bool HasFadeAlpha(Material material)
         {
@@ -42,6 +65,8 @@ namespace CUBE.WorldSelect
             Dictionary<Material, Material> cache = mode == Mode.Prepass ? Prepasses : Colors;
             if (!cache.TryGetValue(source, out Material copy) || copy == null)
             {
+                // 새 사본을 만들 때(드묾) 원본이 지워진 항목의 사본을 함께 정리한다. 슬롯을 나올 때마다 원본 재질이 지워지므로 그대로 두면 사본이 쌓인다.
+                PruneDestroyed(cache);
                 copy = new Material(source) { hideFlags = HideFlags.HideAndDontSave };
                 cache[source] = copy;
             }

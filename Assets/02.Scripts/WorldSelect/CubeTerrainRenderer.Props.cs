@@ -242,8 +242,7 @@ namespace CUBE.WorldSelect
         private static bool IsGentle(int[,] top, int p, int q, int gridSize)
         {
             int center = top[p, q];
-            int[] offsets = { -2, 2 };
-            foreach (int o in offsets)
+            for (int o = -2; o <= 2; o += 4)
             {
                 int a = top[Math.Clamp(p + o, 0, gridSize - 1), q];
                 int b = top[p, Math.Clamp(q + o, 0, gridSize - 1)];
@@ -327,14 +326,13 @@ namespace CUBE.WorldSelect
 
         private static Int3 WorldCellOf(Int3 first, int stride, int sampleOffset, int axis, int t1, int t2, int a, int p, int q)
         {
-            var c = new int[3];
-            c[axis] = a;
-            c[t1] = p;
-            c[t2] = q;
+            int cx = axis == 0 ? a : t1 == 0 ? p : q;
+            int cy = axis == 1 ? a : t1 == 1 ? p : q;
+            int cz = axis == 2 ? a : t1 == 2 ? p : q;
             return new Int3(
-                first.X + (c[0] * stride) + sampleOffset,
-                first.Y + (c[1] * stride) + sampleOffset,
-                first.Z + (c[2] * stride) + sampleOffset);
+                first.X + (cx * stride) + sampleOffset,
+                first.Y + (cy * stride) + sampleOffset,
+                first.Z + (cz * stride) + sampleOffset);
         }
 
         private static uint Hash(int seed, int slotId, int dirIndex, int bu, int bv)
@@ -398,23 +396,25 @@ namespace CUBE.WorldSelect
                         continue;
                     }
 
-                    var center = new float[3];
-                    center[axis] = plane + (sign * (h + 0.5f) * cells);
-                    center[t1] = centerP + (u * cells);
-                    center[t2] = centerQ + (v * cells);
-
-                    var normalVector = new int[3];
-                    normalVector[axis] = sign * dh;
-                    normalVector[t1] = du;
-                    normalVector[t2] = dv;
+                    float along = plane + (sign * (h + 0.5f) * cells);
+                    float sideP = centerP + (u * cells);
+                    float sideQ = centerQ + (v * cells);
+                    var boxCenter = new Vector3(
+                        axis == 0 ? along : t1 == 0 ? sideP : sideQ,
+                        axis == 1 ? along : t1 == 1 ? sideP : sideQ,
+                        axis == 2 ? along : t1 == 2 ? sideP : sideQ);
+                    var normalVector = new Int3(
+                        axis == 0 ? sign * dh : t1 == 0 ? du : dv,
+                        axis == 1 ? sign * dh : t1 == 1 ? du : dv,
+                        axis == 2 ? sign * dh : t1 == 2 ? du : dv);
                     triangles[paletteIndex] ??= new List<int>();
                     AddBoxFace(
                         vertices,
                         normals,
                         triangles[paletteIndex],
-                        new Vector3(center[0], center[1], center[2]),
+                        boxCenter,
                         cells * 0.5f,
-                        new Int3(normalVector[0], normalVector[1], normalVector[2]),
+                        normalVector,
                         gridSize);
                     float shade = rise * jitter * (dh < 0 ? 0.7f : 1f);
                     for (int i = 0; i < 4; i++)

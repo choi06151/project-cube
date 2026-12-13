@@ -168,6 +168,7 @@ namespace CUBE.WorldSelect
         private readonly Dictionary<Vector2Int, GameObject> _chunks = new();
         private readonly Dictionary<Vector2Int, int> _signatures = new();
         private readonly List<Vector2Int> _pending = new();
+        private readonly ChunkDistanceOrder _pendingOrder = new();
         private readonly Dictionary<Vector2Int, PlacedTree?> _trees = new();
         private readonly DetailScatter _scatter;
         private readonly BiomeMap _biomes;
@@ -588,8 +589,9 @@ namespace CUBE.WorldSelect
 
             if (_pending.Count > 1)
             {
-                var center = new Vector2((u / ChunkSize) - 0.5f, (v / ChunkSize) - 0.5f);
-                _pending.Sort((a, b) => (a - center).sqrMagnitude.CompareTo((b - center).sqrMagnitude));
+                // 람다로 정렬하면 부를 때마다 클로저가 새로 생긴다. 중심만 바꾸는 비교기를 재사용한다.
+                _pendingOrder.Center = new Vector2((u / ChunkSize) - 0.5f, (v / ChunkSize) - 0.5f);
+                _pending.Sort(_pendingOrder);
             }
 
             long startTicks = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -780,6 +782,20 @@ namespace CUBE.WorldSelect
             foreach (Material material in _materials)
             {
                 UnityEngine.Object.Destroy(material);
+            }
+
+            // 군계별 비교 재질 세트: CompGrass 앞쪽은 기본 세트를 그대로 가리키므로(위에서 이미 지움) 복제한 뒤쪽만 지운다.
+            foreach (Material[] set in _biomeSets)
+            {
+                if (set == null)
+                {
+                    continue;
+                }
+
+                for (int i = CompGrass; i < set.Length; i++)
+                {
+                    UnityEngine.Object.Destroy(set[i]);
+                }
             }
 
             UnityEngine.Object.Destroy(_root.gameObject);

@@ -13,6 +13,18 @@ namespace CUBE.Art
     /// </summary>
     internal sealed class MeadowV3Rig
     {
+        // 매 프레임 넣는 셰이더 값의 속성 번호.
+        private static readonly int FocusYId = Shader.PropertyToID("_FocusY");
+        private static readonly int GtCloudParamsId = Shader.PropertyToID("_GtCloudParams");
+        private static readonly int GtCloudDirId = Shader.PropertyToID("_GtCloudDir");
+        private static readonly int GtCloudAxisUId = Shader.PropertyToID("_GtCloudAxisU");
+        private static readonly int GtCloudAxisVId = Shader.PropertyToID("_GtCloudAxisV");
+        private static readonly int GtCloudShadeId = Shader.PropertyToID("_GtCloudShade");
+        private static readonly int GtShadeLiftId = Shader.PropertyToID("_GtShadeLift");
+        private static readonly int GtLightPos12Id = Shader.PropertyToID("_GtLightPos12");
+        private static readonly int GtLightCol12Id = Shader.PropertyToID("_GtLightCol12");
+        private static readonly int GtLightCountId = Shader.PropertyToID("_GtLightCount");
+
         private const float ScanSeconds = 0.5f;
         private const int MaxLights = 4;
         // 셰이더 광원 배열 크기(GraytailAtmosphere.hlsl). 랜턴 뒤 남는 칸은 무드 조명(F12)이 쓴다.
@@ -219,7 +231,7 @@ namespace CUBE.Art
             if (PostMaterial != null)
             {
                 // 틸트시프트 초점선 = 플레이어의 화면 세로 위치.
-                PostMaterial.SetFloat("_FocusY", Mathf.Clamp(camera.WorldToViewportPoint(focus).y + 0.04f, 0.1f, 0.9f));
+                PostMaterial.SetFloat(FocusYId, Mathf.Clamp(camera.WorldToViewportPoint(focus).y + 0.04f, 0.1f, 0.9f));
             }
 
             if (Time.unscaledTime >= _nextScan)
@@ -254,12 +266,12 @@ namespace CUBE.Art
 
         private void PushGlobals()
         {
-            Shader.SetGlobalVector("_GtCloudParams", new Vector4(MeadowCandidateSpec.CloudScale, MeadowCandidateSpec.CloudSpeed, MeadowCandidateSpec.CloudLow, MeadowCandidateSpec.CloudHigh));
-            Shader.SetGlobalVector("_GtCloudDir", new Vector4(0.8f, 0.6f, 0f, 0f));
-            Shader.SetGlobalVector("_GtCloudAxisU", _cloudU);
-            Shader.SetGlobalVector("_GtCloudAxisV", _cloudV);
-            Shader.SetGlobalFloat("_GtCloudShade", _active ? CloudShade : 1f);
-            Shader.SetGlobalFloat("_GtShadeLift", _active && LightingTuned ? 1f : 0f);
+            Shader.SetGlobalVector(GtCloudParamsId, new Vector4(MeadowCandidateSpec.CloudScale, MeadowCandidateSpec.CloudSpeed, MeadowCandidateSpec.CloudLow, MeadowCandidateSpec.CloudHigh));
+            Shader.SetGlobalVector(GtCloudDirId, new Vector4(0.8f, 0.6f, 0f, 0f));
+            Shader.SetGlobalVector(GtCloudAxisUId, _cloudU);
+            Shader.SetGlobalVector(GtCloudAxisVId, _cloudV);
+            Shader.SetGlobalFloat(GtCloudShadeId, _active ? CloudShade : 1f);
+            Shader.SetGlobalFloat(GtShadeLiftId, _active && LightingTuned ? 1f : 0f);
             int count = _active ? _lights.Count : 0;
             int mood = _active && MoodLights != null ? Mathf.Min(MoodLights.Count, ShaderLights - count) : 0;
             for (int i = 0; i < ShaderLights; i++)
@@ -283,9 +295,9 @@ namespace CUBE.Art
                 }
             }
 
-            Shader.SetGlobalVectorArray("_GtLightPos12", _lightPositions);
-            Shader.SetGlobalVectorArray("_GtLightCol12", _lightColors);
-            Shader.SetGlobalFloat("_GtLightCount", count + mood);
+            Shader.SetGlobalVectorArray(GtLightPos12Id, _lightPositions);
+            Shader.SetGlobalVectorArray(GtLightCol12Id, _lightColors);
+            Shader.SetGlobalFloat(GtLightCountId, count + mood);
             if (_shadowLights == null && mood > 0 && MoodShadows)
             {
                 _shadowLights = new GraytailLightShadows(_host);
@@ -353,6 +365,8 @@ namespace CUBE.Art
             public Color Written;
         }
 
+        private readonly List<SpriteRenderer> _keyBuffer = new();
+
         private void ScanSprites()
         {
             foreach (SpriteRenderer sprite in Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None))
@@ -393,8 +407,10 @@ namespace CUBE.Art
         {
             float time = Time.timeSinceLevelLoad;
             _removeBuffer.Clear();
-            var keys = new List<SpriteRenderer>(_sprites.Keys);
-            foreach (SpriteRenderer sprite in keys)
+            // 매 프레임 새 목록을 만들지 않게 키 버퍼를 재사용한다(순회 중 사전 값을 바꾸므로 키를 먼저 복사).
+            _keyBuffer.Clear();
+            _keyBuffer.AddRange(_sprites.Keys);
+            foreach (SpriteRenderer sprite in _keyBuffer)
             {
                 if (sprite == null)
                 {
@@ -404,14 +420,19 @@ namespace CUBE.Art
 
                 SpriteTint state = _sprites[sprite];
                 // 게임 코드가 색을 바꿨다면(피격 번쩍임 등) 그 값을 새 원본으로 본다.
-                if (sprite.color != state.Written)
+                Color current = sprite.color;
+                if (current != state.Written)
                 {
-                    state.Original = sprite.color;
+                    state.Original = current;
                 }
 
                 Color tint = LightAt(sprite.transform.position, time);
                 Color written = new(state.Original.r * tint.r, state.Original.g * tint.g, state.Original.b * tint.b, state.Original.a);
-                sprite.color = written;
+                if (written != current)
+                {
+                    sprite.color = written;
+                }
+
                 state.Written = written;
                 _sprites[sprite] = state;
             }
