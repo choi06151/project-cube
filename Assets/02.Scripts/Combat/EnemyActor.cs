@@ -37,6 +37,12 @@ namespace CUBE.CombatView
             _shotShadowTexture = shotShadowTexture;
         }
 
+        /// <summary>배회 난수 씨앗을 바꾼다. 떼가 똑같이 움직이지 않게 할 때 쓴다. <see cref="Respawn"/> 전에 부른다.</summary>
+        public void SetWanderSeed(int seed)
+        {
+            _wanderSeed = seed;
+        }
+
         /// <summary>처음 자리에서 새 상태로 시작한다. 인스펙터에서 바꾼 수치도 이때 반영된다.</summary>
         public void Respawn()
         {

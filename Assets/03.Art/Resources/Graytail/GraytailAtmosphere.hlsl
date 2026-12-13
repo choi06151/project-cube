@@ -14,16 +14,54 @@ float4 _GtCloudAxisV;
 float _GtCloudShade;
 // 그늘 들어올림(0 = 원래, 1 = 조정): 그늘의 바닥 밝기를 올려 밑동·풀·캐릭터가 그늘에서도 갈리게 한다. 전역 값이 없으면 0 이라 원래 모습이다.
 float _GtShadeLift;
+// 비에 젖은 정도(WeatherView, 0~1).
+float _GtWetness;
+// 비가 지금 내리는가(0~1). 젖음과 달리 그치면 바로 0 으로 내려가 바닥 물 튀김을 멈춘다.
+float _GtRainFall;
+
+// 거리 안개. PROVISIONAL(확정 아님): 값은 DioramaPreviewController 가 군계 하늘색으로 넣는다.
+// rgb = 안개 색(군계 하늘), a = 가장 먼 곳의 최대 농도
+float4 _GtFogColor;
+// xyz = 기준점(플레이어 발, 월드), w = 켜짐(1) / 꺼짐(0)
+float4 _GtFogAnchor;
+// x = 기준점보다 이만큼(월드) 멀어지면 시작, y = 최대 농도까지의 거리, z = 기준 높이보다 낮은 곳 추가 안개(골짜기), w = 그 높이 범위
+float4 _GtFogParams;
+// xyz = 서 있는 면의 위쪽(월드)
+float4 _GtFogUp;
 
 // 그늘 끝 색: 조금 밝고 덜 푸르게. 햇빛 쪽은 그대로라 열린 평지와의 밝기 차는 남는다.
 half3 GtLiftShade(half3 shadeTint)
 {
     return shadeTint * lerp(half3(1.0, 1.0, 1.0), half3(1.30, 1.27, 1.16), saturate(_GtShadeLift));
 }
-// 국소 광원(월드 위치 xyz, 반경 w)과 색(rgb = 색 x 세기)
-float4 _GtLightPos[4];
-float4 _GtLightCol[4];
+// 국소 광원(월드 위치 xyz, 반경 w)과 색(rgb = 색 x 세기). 랜턴(최대 4) 뒤에 무드 조명(F12) 광원이 붙는다.
+// 이름 끝 12: 전역 배열 길이는 처음 넣은 길이로 굳어 에디터 세션 동안 바뀌지 않는다. 길이를 바꿀 때마다 이름도 바꾼다.
+#define GT_MAX_LIGHTS 12
+float4 _GtLightPos12[GT_MAX_LIGHTS];
+float4 _GtLightCol12[GT_MAX_LIGHTS];
 float _GtLightCount;
+
+// 무드 조명(F12, Graytail 비교 시안): 0 = 기존, 1 = 주변을 어둡게 누르고 국소 광원·모서리 하이라이트를 키운다.
+// PROVISIONAL(확정 아님): 아래 계수는 모두 시험값이다.
+float _GtMood;
+// 무드 조명 밝기 배율: x = 그늘(lit 0), y = 햇빛(lit 1). 군계마다 다르다(숲은 수관 그늘이 넓어 조금 밝게). GraytailAtmosphereDriver 가 넣는다.
+float4 _GtMoodDim;
+// 무드 바닥 잔무늬 군계 색(곱): A = 밝은 잎·결, B = 짙은 얼룩, C = 강조 도트(낙엽·불씨·포자 등). GraytailAtmosphereDriver 가 군계마다 넣는다.
+float4 _GtDetailA;
+float4 _GtDetailB;
+float4 _GtDetailC;
+
+// 무드 조명의 햇빛·그늘 밝기 배율. lit(0 = 그늘, 1 = 햇빛)에 따라 그늘을 더 깊게 누른다.
+half GtMoodDim(float lit)
+{
+    return lerp(1.0, lerp(_GtMoodDim.x, _GtMoodDim.y, saturate(lit)), saturate(_GtMood));
+}
+
+// 무드 조명에서 국소 광원 세기 배율.
+half GtMoodLightBoost()
+{
+    return lerp(1.0, 1.9, saturate(_GtMood));
+}
 
 float GtHash21(float2 p)
 {
@@ -60,25 +98,48 @@ float GtCloudMask(float3 positionWS)
 }
 
 // 국소 점광원들이 더하는 따뜻한 빛(rgb). normalWS 가 광원을 향할수록 강하다.
+// 무드 조명 광원 그림자: 같은 자리에 둔 URP 점광원(GraytailLightShadows)의 그림자 감쇠. 그런 광원이 없거나 광원 키워드가 없는 셰이더면 1.
+float GtLightShadow(float3 lightPos, float3 positionWS)
+{
+#if defined(_ADDITIONAL_LIGHTS) && defined(_ADDITIONAL_LIGHT_SHADOWS)
+    uint lightCount = GetAdditionalLightsCount();
+    for (uint j = 0u; j < lightCount; j++)
+    {
+        int index = GetPerObjectLightIndex(j);
+        float3 urpPos = _AdditionalLightsPosition[index].xyz;
+        float3 delta = urpPos - lightPos;
+        if (dot(delta, delta) < 0.0025)
+        {
+            float shadow = AdditionalLightRealtimeShadow(index, positionWS, normalize(urpPos - positionWS));
+            // 그림자 속도 완전히 검지 않게 바닥을 남긴다. PROVISIONAL(확정 아님).
+            return lerp(0.12, 1.0, shadow);
+        }
+    }
+#endif
+    return 1.0;
+}
+
 float3 GtWarmLights(float3 positionWS, float3 normalWS)
 {
     float3 sum = 0;
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < GT_MAX_LIGHTS; i++)
     {
         if (i >= (int)_GtLightCount)
         {
             break;
         }
 
-        float3 toLight = _GtLightPos[i].xyz - positionWS;
+        float3 toLight = _GtLightPos12[i].xyz - positionWS;
         float dist = max(0.001, length(toLight));
-        float falloff = saturate(1.0 - dist / max(0.01, _GtLightPos[i].w));
-        falloff *= falloff;
+        float falloff = saturate(1.0 - dist / max(0.01, _GtLightPos12[i].w));
+        // 무드 조명은 빛 웅덩이가 넓고 부드럽게 보이도록 제곱 감쇠를 조금 푼다.
+        falloff = lerp(falloff * falloff, pow(falloff, 1.4), saturate(_GtMood));
         float facing = saturate(dot(normalWS, toLight / dist) * 0.55 + 0.45);
-        sum += _GtLightCol[i].rgb * falloff * facing;
+        sum += _GtLightCol12[i].rgb * falloff * facing * GtLightShadow(_GtLightPos12[i].xyz, positionWS);
     }
 
-    return sum;
+    // 무드 조명: 광원이 겹치거나 밝은 상자 바로 곁에서 하얗게 날아가지 않도록 세기를 부드럽게 누른다(낮은 세기는 거의 그대로).
+    return lerp(sum, sum / (1.0 + sum * 0.45), saturate(_GtMood));
 }
 
 float GtBayer4(float2 pixel)
@@ -86,6 +147,29 @@ float GtBayer4(float2 pixel)
     int2 p = (int2)fmod(pixel, 4.0);
     const float m[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
     return (m[p.y * 4 + p.x] + 0.5) / 16.0;
+}
+
+// 0 = 맑음, 1 = 안개 색. 카메라 시선 방향으로 기준점보다 먼 곳과 기준 높이보다 낮은 골짜기가 흐려진다.
+// 단으로 끊으면 평지에 가로 띠가 생겨 부드러운 그라데이션으로 둔다.
+float GtFogAmount(float3 positionWS)
+{
+    if (_GtFogAnchor.w < 0.5)
+    {
+        return 0.0;
+    }
+
+    float depth = -TransformWorldToView(positionWS).z;
+    float anchorDepth = -TransformWorldToView(_GtFogAnchor.xyz).z;
+    float far = saturate((depth - anchorDepth - _GtFogParams.x) / max(0.01, _GtFogParams.y));
+    far = far * far * (3.0 - 2.0 * far);
+    float below = dot(_GtFogAnchor.xyz - positionWS, _GtFogUp.xyz);
+    float valley = saturate(below / max(0.01, _GtFogParams.w)) * _GtFogParams.z;
+    return saturate(far + valley * (1.0 - far)) * _GtFogColor.a;
+}
+
+half3 GtApplyFog(half3 color, float3 positionWS)
+{
+    return lerp(color, _GtFogColor.rgb, GtFogAmount(positionWS));
 }
 
 // ── 플레이어 주변 지형 컷아웃(원형 Bayer 도트 망점) ──

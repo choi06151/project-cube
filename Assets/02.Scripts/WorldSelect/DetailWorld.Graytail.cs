@@ -68,22 +68,28 @@ namespace CUBE.WorldSelect
             return _comparisonOverride != null && _comparisonOverride.Graytail && UseMeadow(u, v, source);
         }
 
-        /// <summary>읽는 높이를 두툼한 단으로 묶는 필터. 구역과 면, 초원·마른 땅·굴 입구 밖에서만 바꾼다.</summary>
+        /// <summary>
+        /// 읽는 높이 필터: ① 두툼한 단(시안 초원 구역) ② 평지의 1블록 둔덕·움푹(<see cref="GroundRelief"/>, 탐험 화면 전체).
+        /// 단을 먼저 적용한 높이를 기준으로 높낮이를 얹는다. 시안 재질이 꺼져 있으면 원본 그대로다.
+        /// </summary>
         private Func<int, int, int, int> BuildHeightFilter(GrasslandComparisonOverride comparison)
         {
-            if (comparison == null || comparison.Terrace == null)
+            if (comparison == null)
             {
                 return null;
             }
 
-            if (comparison.FaceNormal.HasValue && !comparison.FaceNormal.Value.Equals(_surface.FaceNormal))
+            bool terraceOnFace = comparison.Terrace != null
+                && (!comparison.FaceNormal.HasValue || comparison.FaceNormal.Value.Equals(_surface.FaceNormal));
+            GroundRelief relief = comparison.Graytail ? new GroundRelief(ReliefSeed()) : null;
+            if (!terraceOnFace && relief == null)
             {
                 return null;
             }
 
-            return (u, v, raw) =>
+            int Terraced(int u, int v, int raw)
             {
-                if (raw <= 0 || !comparison.Contains(u, v) || _surface.IsInEdgeBand(u + 0.5f, v + 0.5f))
+                if (!terraceOnFace || raw <= 0 || !comparison.Contains(u, v) || _surface.IsInEdgeBand(u + 0.5f, v + 0.5f))
                 {
                     return raw;
                 }
@@ -95,7 +101,57 @@ namespace CUBE.WorldSelect
                 }
 
                 return comparison.Terrace.Apply(u, v, raw);
-            };
+            }
+
+            if (relief == null)
+            {
+                return Terraced;
+            }
+
+            int BaseAt(int u, int v)
+            {
+                int cu = Mathf.Clamp(u, 0, _surface.Width - 1);
+                int cv = Mathf.Clamp(v, 0, _surface.Width - 1);
+                return Terraced(cu, cv, _surface.UnfilteredHeightAt(cu, cv));
+            }
+
+            return (u, v, raw) => relief.Apply(u, v, Terraced(u, v, raw), BaseAt, IsReliefExcluded);
+        }
+
+        // 면마다 다른 둔덕 무늬가 나오도록 지형 시드에 면 법선을 섞는다.
+        private int ReliefSeed()
+        {
+            Int3 n = _surface.FaceNormal;
+            return unchecked(_surface.Terrain.Seed ^ (((n.X + 2) * 73856093) + ((n.Y + 2) * 19349663) + ((n.Z + 2) * 83492791)));
+        }
+
+        // 높낮이를 넣지 않는 열: 모서리 둥근 띠, 물·물가, 굴 입구 둘레, 매끈해야 하는 바닥(빙판·물틈·용암 골·수레길·버섯 선반).
+        private bool IsReliefExcluded(int u, int v)
+        {
+            if (u < 1 || v < 1 || u >= _surface.Width - 1 || v >= _surface.Width - 1 || _surface.IsInEdgeBand(u + 0.5f, v + 0.5f))
+            {
+                return true;
+            }
+
+            if (_surface.IsWaterAt(u, v) || _surface.IsShoreAt(u, v) || _surface.MouthDistanceSquared(u, v) <= TerraceMouthKeepOutSquared)
+            {
+                return true;
+            }
+
+            switch (_surface.ZoneAt(u, v))
+            {
+                case SurfaceZone.SmoothIce:
+                case SurfaceZone.Crevasse:
+                case SurfaceZone.LavaGroove:
+                case SurfaceZone.Shore:
+                case SurfaceZone.ShallowWater:
+                case SurfaceZone.DeepWater:
+                case SurfaceZone.CartPath:
+                case SurfaceZone.CapShelf:
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         private void ConfigureGraytailMaterials(GrasslandComparisonOverride comparison)
@@ -111,13 +167,20 @@ namespace CUBE.WorldSelect
                 _materials[i].SetVector("_GtFaceF", faceForward);
             }
 
+            for (int i = 0; _grainLow != null && i < _grainLow.Length; i++)
+            {
+                _grainLow[i]?.SetVector("_GtFaceUp", faceUp);
+                _grainLow[i]?.SetVector("_GtFaceR", faceRight);
+                _grainLow[i]?.SetVector("_GtFaceF", faceForward);
+            }
+
             for (int i = 0; i < 3; i++)
             {
-                foreach (int index in new[] { CompGrass + i, CompTreeShadow + i })
+                foreach (int index in new[] { CompGrass + i, CompTreeShadow + i, CompPale + i })
                 {
                     Material top = _materials[index];
                     top.SetFloat("_VoxelStep", BlockSize);
-                    top.SetFloat("_PatchStrength", comparison.PatchStrength);
+                    top.SetFloat("_PatchStrength", index == CompPale + i ? 0f : comparison.PatchStrength);
                     top.SetFloat("_LipStrength", comparison.LipStrength);
                     top.SetFloat("_SideBottomAO", comparison.ContactAO);
                 }
@@ -298,7 +361,7 @@ namespace CUBE.WorldSelect
                 {
                     if (tree != null)
                     {
-                        UnityEngine.Object.Destroy(tree);
+                        DestroyFadeTree(tree);
                     }
                 }
 
@@ -321,6 +384,13 @@ namespace CUBE.WorldSelect
             _billboards.Remove(key);
         }
 
+        // 메시는 오브젝트를 지워도 남으므로 함께 지운다.
+        private static void DestroyFadeTree(GameObject tree)
+        {
+            UnityEngine.Object.Destroy(tree.GetComponent<MeshFilter>().sharedMesh);
+            UnityEngine.Object.Destroy(tree);
+        }
+
         private void ClearAllBillboards()
         {
             foreach (List<GameObject> trees in _fadeTreeObjects.Values)
@@ -329,7 +399,7 @@ namespace CUBE.WorldSelect
                 {
                     if (tree != null)
                     {
-                        UnityEngine.Object.Destroy(tree);
+                        DestroyFadeTree(tree);
                     }
                 }
             }
@@ -349,8 +419,37 @@ namespace CUBE.WorldSelect
             _billboards.Clear();
         }
 
+        // 나무 한 그루 전용 빌더를 비우고 청크 빌더의 UV·색 설정을 물려준다.
+        private MeshBuilder BeginFadeTree(MeshBuilder chunkBuilder)
+        {
+            _treeBuilder.Clear();
+            _treeBuilder.UvScale = chunkBuilder.UvScale;
+            _treeBuilder.BlockUvFirst = chunkBuilder.BlockUvFirst;
+            _treeBuilder.BlockUvLast = chunkBuilder.BlockUvLast;
+            _treeBuilder.UseSecondUv = chunkBuilder.UseSecondUv;
+            _treeBuilder.ColorOffset = chunkBuilder.ColorOffset;
+            return _treeBuilder;
+        }
+
+        // 복셀 나무: 모양이 종류마다 달라 가림 판정 구를 실제 면에서 얻는다.
+        private void FinishBlockFadeTree(MeshBuilder treeBuilder)
+        {
+            var group = new TreeFadeGroup();
+            BuildFadeMesh(treeBuilder, group);
+            treeBuilder.AddSpheresTo(group, 2f * TreeScale * BlockSize);
+        }
+
         // 나무 전용 메시를 만들고 줄기 가림 판정 구 3개를 정한다(수관은 잎 빌보드가 등록될 때 잎마다 구를 더한다). 구 크기는 블록 단위 시험값. PROVISIONAL(확정 아님).
         private void FinishFadeTree(MeshBuilder treeBuilder, TreeFadeGroup group, int u, int v, int ground, float trunkTop)
+        {
+            BuildFadeMesh(treeBuilder, group);
+            group.Anchor = ToPosition(u + 2f, ground, v + 2f);
+            group.AddSphere(ToPosition(u + 2f, ground + 2f, v + 2f), 2.8f * BlockSize);
+            group.AddSphere(ToPosition(u + 2f, ground + 5f, v + 2f), 2.8f * BlockSize);
+            group.AddSphere(ToPosition(u + 2f, ground + trunkTop + 1.5f, v + 2f), 3.2f * BlockSize);
+        }
+
+        private void BuildFadeMesh(MeshBuilder treeBuilder, TreeFadeGroup group)
         {
             var go = new GameObject("FadeTree");
             go.transform.SetParent(_root, false);
@@ -366,9 +465,6 @@ namespace CUBE.WorldSelect
 
             renderer.sharedMaterials = materials;
             group.SetMesh(renderer);
-            group.AddSphere(ToPosition(u + 2f, ground + 2f, v + 2f), 2.8f * BlockSize);
-            group.AddSphere(ToPosition(u + 2f, ground + 5f, v + 2f), 2.8f * BlockSize);
-            group.AddSphere(ToPosition(u + 2f, ground + trunkTop + 1.5f, v + 2f), 3.2f * BlockSize);
             _fadeTreeBuffer.Add(go);
             _fadeTreeGroupBuffer.Add(group);
         }
@@ -387,13 +483,7 @@ namespace CUBE.WorldSelect
 
             // 줄기·수관 심은 청크 메시가 아니라 이 나무 전용 메시에 담는다.
             MeshBuilder chunkBuilder = builder;
-            builder = _treeBuilder;
-            builder.Clear();
-            builder.UvScale = chunkBuilder.UvScale;
-            builder.BlockUvFirst = chunkBuilder.BlockUvFirst;
-            builder.BlockUvLast = chunkBuilder.BlockUvLast;
-            builder.UseSecondUv = chunkBuilder.UseSecondUv;
-            builder.ColorOffset = chunkBuilder.ColorOffset;
+            builder = BeginFadeTree(chunkBuilder);
             var fadeGroup = new TreeFadeGroup();
 
             bool shaped = UseShapedLandmarks;

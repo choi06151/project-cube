@@ -227,11 +227,8 @@ namespace CUBE.Integrated
             altar.transform.SetParent(_parent, false);
             altar.transform.position = node.Ground + (Vector3.up * 0.75f);
             altar.transform.localScale = new Vector3(0.85f, 1.35f, 0.85f);
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            var mat = new Material(shader);
             Color col = Color.Lerp(BiomePalette.AccentOf(node.Brain.Biome), new Color(1f, 0.85f, 0.25f), 0.35f);
-            mat.SetColor("_BaseColor", col);
-            altar.GetComponent<Renderer>().sharedMaterial = mat;
+            altar.GetComponent<Renderer>().sharedMaterial = PropSurfaceMaterial.Create(col, PropSurfaceMaterial.PrimitiveEdgeLine);
             node.AltarObject = altar;
         }
 
@@ -265,10 +262,7 @@ namespace CUBE.Integrated
             cube.transform.SetParent(_parent, false);
             cube.transform.position = node.Ground + (Vector3.up * 1.1f);
             cube.transform.localScale = new Vector3(1.8f, 2.2f, 1.8f);
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            var mat = new Material(shader);
-            mat.SetColor("_BaseColor", BiomePalette.AccentOf(node.Brain.Biome));
-            cube.GetComponent<Renderer>().sharedMaterial = mat;
+            cube.GetComponent<Renderer>().sharedMaterial = PropSurfaceMaterial.Create(BiomePalette.AccentOf(node.Brain.Biome), PropSurfaceMaterial.PrimitiveEdgeLine);
             node.BossObject = cube;
         }
 

@@ -54,6 +54,11 @@ namespace CUBE.World
             };
         }
 
+        // PROVISIONAL(확정 아님): 건물 자리를 찾는 격자 간격(슬롯 변의 1/이 값)·최대 고리 수·발밑 허용 높이 차(칸).
+        private const int SearchSteps = 44;
+        private const int SearchRings = 18;
+        private const int FlatSpan = 3;
+
         public static SignatureBuildingPlan ForTerrain(TerrainField terrain, BiomeMap biomes)
         {
             if (terrain == null)
@@ -93,19 +98,83 @@ namespace CUBE.World
                 int faceSlotId = bestSlot[biome];
                 Int3 cell = FaceSlots.CellOf(faceSlotId);
                 int cellId = CubePlacement.IdOf(cell);
-                Int3 surfaceCell = FindSlotSurfaceCenter(terrain, cell, FaceSlots.FaceOf(faceSlotId), size);
+                Int3 surfaceCell = FindSlotSurface(terrain, cell, FaceSlots.FaceOf(faceSlotId), size);
                 chosen.Add(new SignatureBuildingSpot($"sig-{BiomeMap.IdOf(biome)}-{cellId}", biome, cellId, surfaceCell));
             }
 
             return new SignatureBuildingPlan(chosen);
         }
 
-        // 슬롯(작은 큐브 cell 의 face 쪽 노출 면) 중심 열에서 바깥부터 안쪽으로 훑어 첫 표면 칸을 찾는다.
-        private static Int3 FindSlotSurfaceCenter(TerrainField terrain, Int3 cell, int face, int size)
+        // 슬롯 중심에서 가까운 순서로 훑어 건물이 앉을 마르고 평평한 자리를 찾는다. 평평한 곳이 없으면 안전하기만 한 가장 가까운 자리, 그것도 없으면 중심이다.
+        private static Int3 FindSlotSurface(TerrainField terrain, Int3 cell, int face, int size)
         {
-            int cx = (cell.X * size) + (size / 2);
-            int cy = (cell.Y * size) + (size / 2);
-            int cz = (cell.Z * size) + (size / 2);
+            Int3 center = SurfaceAt(terrain, cell, face, size, 0, 0);
+            int step = Math.Max(1, size / SearchSteps);
+            Int3? fallback = null;
+            for (int ring = 0; ring <= SearchRings; ring++)
+            {
+                for (int i = -ring; i <= ring; i++)
+                {
+                    for (int j = -ring; j <= ring; j++)
+                    {
+                        if (Math.Max(Math.Abs(i), Math.Abs(j)) != ring)
+                        {
+                            continue;
+                        }
+
+                        Int3 here = SurfaceAt(terrain, cell, face, size, i * step, j * step);
+                        if (!IsSafe(terrain, here))
+                        {
+                            continue;
+                        }
+
+                        fallback ??= here;
+                        if (IsFlat(terrain, cell, face, size, i * step, j * step, step))
+                        {
+                            return here;
+                        }
+                    }
+                }
+            }
+
+            return fallback ?? center;
+        }
+
+        private static bool IsSafe(TerrainField terrain, Int3 cell)
+        {
+            GroundEffect effect = GroundEffects.Evaluate(terrain.ZoneAt(cell), WeatherKind.Clear);
+            return !effect.Blocked && !effect.Wet && effect.BurnPerSecond <= 0f;
+        }
+
+        private static bool IsFlat(TerrainField terrain, Int3 cell, int face, int size, int du, int dv, int reach)
+        {
+            int lowest = int.MaxValue;
+            int highest = int.MinValue;
+            for (int i = -1; i <= 1; i++)
+            {
+                for (int j = -1; j <= 1; j++)
+                {
+                    Int3 here = SurfaceAt(terrain, cell, face, size, du + (i * reach), dv + (j * reach));
+                    if (!IsSafe(terrain, here))
+                    {
+                        return false;
+                    }
+
+                    int elevation = terrain.ElevationAt(here);
+                    lowest = Math.Min(lowest, elevation);
+                    highest = Math.Max(highest, elevation);
+                }
+            }
+
+            return highest - lowest <= FlatSpan;
+        }
+
+        // 슬롯(작은 큐브 cell 의 face 쪽 노출 면) 중심에서 (du, dv) 떨어진 열을 바깥부터 안쪽으로 훑어 첫 표면 칸을 찾는다.
+        private static Int3 SurfaceAt(TerrainField terrain, Int3 cell, int face, int size, int du, int dv)
+        {
+            int cx = (cell.X * size) + (size / 2) + (face / 2 == 1 ? dv : face / 2 == 2 ? du : 0);
+            int cy = (cell.Y * size) + (size / 2) + (face / 2 == 0 ? du : face / 2 == 2 ? dv : 0);
+            int cz = (cell.Z * size) + (size / 2) + (face / 2 == 0 ? dv : face / 2 == 1 ? du : 0);
             int max = terrain.WorldSize - 1;
             Int3 normal = FaceSlots.Normal(face);
             int dir = -(normal.X + normal.Y + normal.Z);

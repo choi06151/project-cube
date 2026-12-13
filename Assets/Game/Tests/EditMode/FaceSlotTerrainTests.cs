@@ -67,14 +67,20 @@ namespace CUBE.Tests
                     {
                         for (int v = 0; v < terrain.WorldSize; v += 12)
                         {
-                            bool water = terrain.IsWaterAt(frame.ToWorldCell(new Int3(u, terrain.WorldSize - 1, v)));
+                            Int3 cell = frame.ToWorldCell(new Int3(u, terrain.WorldSize - 1, v));
+                            bool water = terrain.IsWaterAt(cell);
                             if (face == lakeFace)
                             {
                                 waterOnLake += water ? 1 : 0;
                             }
+                            else if (biomes.FaceBiomes[face] == BiomeKind.Grass || biomes.FaceBiomes[face] == BiomeKind.Forest)
+                            {
+                                // 초원·숲에는 작은 얕은 연못만 있다(디렉터 결정 2026-12-12).
+                                Assert.That(terrain.WaterDepthAt(cell), Is.LessThanOrEqualTo(2), $"seed {seed}: 면 {face} 연못이 깊다 ({u},{v})");
+                            }
                             else
                             {
-                                Assert.IsFalse(water, $"seed {seed}: 호수가 아닌 면 {face} 에 물이 있다 ({u},{v})");
+                                Assert.IsFalse(water, $"seed {seed}: 호수·연못이 아닌 면 {face} 에 물이 있다 ({u},{v})");
                             }
                         }
                     }

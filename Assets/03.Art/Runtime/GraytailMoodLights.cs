@@ -1,0 +1,300 @@
+using System.Collections.Generic;
+using CUBE.World;
+using CUBE.WorldSelect;
+using UnityEngine;
+
+namespace CUBE.Art
+{
+    /// <summary>
+    /// 무드 조명(F12, Graytail 비교 시안)의 국소 광원 목록. 플레이어 둘레의 발광 구역(용암 홈·수정 광맥·균사 바닥·숲 공터·숲 수관 틈)을
+    /// 격자 칸으로 묶어 칸마다 광원 하나를 두고, 가까운 것부터 몇 개만 셰이더에 넘긴다. 플레이어 머리 위 약한 빛 하나는 늘 첫 칸이다.
+    /// 광원은 격자 칸에 고정돼 걸어도 제자리에 남는다. PROVISIONAL(확정 아님): 색·세기·반경·격자 크기·문턱은 시험값이다.
+    /// </summary>
+    public sealed class GraytailMoodLights
+    {
+        /// <summary>셰이더에 넘길 수 있는 광원 수(GraytailAtmosphere.hlsl 의 배열 크기와 같다).</summary>
+        public const int ShaderLightCount = 12;
+
+        // 몇 초마다 둘레를 다시 훑는다.
+        private const float RescanSeconds = 0.6f;
+        // 둘레 몇 열까지 훑는가(세밀한 열 단위)와 광원 하나가 맡는 격자 칸 크기.
+        private const int ScanRadius = 44;
+        private const int CellColumns = 12;
+        private const int SampleStep = 2;
+        // 칸 안 표본 중 이만큼 이상이 발광 구역이어야 광원을 둔다.
+        private const float MinShare = 0.10f;
+        // 광원 높이(지면 위, 월드).
+        private const float LiftAboveGround = 1.6f;
+
+        // 플레이어 머리 위 약한 빛: 어두운 무드에서도 발밑과 몸이 읽히게 한다.
+        private static readonly Color HeroColor = new(1.00f, 0.86f, 0.68f);
+        private const float HeroIntensity = 0.9f;
+        private const float HeroRange = 7.0f;
+        private const float HeroLift = 2.2f;
+
+        private readonly List<Candidate> _candidates = new();
+        private readonly Vector4[] _positions = new Vector4[ShaderLightCount];
+        private readonly Vector4[] _colors = new Vector4[ShaderLightCount];
+        private float _nextScan;
+        private SlotExplorer _scanned;
+
+        private struct Candidate
+        {
+            public Vector3 Position;
+            public Color Color;
+            public float Range;
+            public float Distance;
+        }
+
+        /// <summary>지금 넘길 광원 수(머리 위 빛 포함).</summary>
+        public int Count { get; private set; }
+
+        /// <summary>광원 위치(xyz)와 반경(w).</summary>
+        public Vector4[] Positions => _positions;
+
+        /// <summary>광원 색 x 세기(rgb).</summary>
+        public Vector4[] Colors => _colors;
+
+        /// <summary>목록을 비운다(무드 끔, 탐험 밖).</summary>
+        public void Clear()
+        {
+            Count = 0;
+            _candidates.Clear();
+            _scanned = null;
+            _nextScan = 0f;
+        }
+
+        /// <summary>둘레를 훑어 광원을 고르고 머리 위 빛을 플레이어에 붙인다.</summary>
+        /// <param name="explorer">탐험자.</param>
+        /// <param name="reserved">앞에서 이미 쓴 칸 수(초원 랜턴). 그만큼 덜 넘긴다.</param>
+        public void Tick(SlotExplorer explorer, int reserved)
+        {
+            if (explorer == null)
+            {
+                Clear();
+                return;
+            }
+
+            if (explorer != _scanned || Time.unscaledTime >= _nextScan)
+            {
+                _scanned = explorer;
+                _nextScan = Time.unscaledTime + RescanSeconds;
+                Scan(explorer);
+            }
+
+            Vector3 up = explorer.SurfaceNormal;
+            Vector3 hero = explorer.Focus + (up * HeroLift);
+            int budget = Mathf.Max(0, ShaderLightCount - reserved);
+            int count = 0;
+            if (budget > 0)
+            {
+                _positions[0] = new Vector4(hero.x, hero.y, hero.z, HeroRange);
+                Color heroColor = HeroColor * HeroIntensity;
+                _colors[0] = new Vector4(heroColor.r, heroColor.g, heroColor.b, 1f);
+                count = 1;
+            }
+
+            for (int i = 0; i < _candidates.Count; i++)
+            {
+                Candidate c = _candidates[i];
+                c.Distance = Vector3.Distance(c.Position, explorer.Focus);
+                _candidates[i] = c;
+            }
+
+            _candidates.Sort((a, b) => a.Distance.CompareTo(b.Distance));
+            for (int i = 0; i < _candidates.Count && count < budget; i++)
+            {
+                Candidate c = _candidates[i];
+                _positions[count] = new Vector4(c.Position.x, c.Position.y, c.Position.z, c.Range);
+                _colors[count] = new Vector4(c.Color.r, c.Color.g, c.Color.b, 1f);
+                count++;
+            }
+
+            Count = count;
+        }
+
+        private void Scan(SlotExplorer explorer)
+        {
+            _candidates.Clear();
+            int width = explorer.FaceWidth;
+            Vector2 fraction = explorer.FaceFraction;
+            int cu = Mathf.FloorToInt(fraction.x * width);
+            int cv = Mathf.FloorToInt(fraction.y * width);
+            int cellU0 = FloorDiv(cu - ScanRadius, CellColumns);
+            int cellU1 = FloorDiv(cu + ScanRadius, CellColumns);
+            int cellV0 = FloorDiv(cv - ScanRadius, CellColumns);
+            int cellV1 = FloorDiv(cv + ScanRadius, CellColumns);
+            for (int gu = cellU0; gu <= cellU1; gu++)
+            {
+                for (int gv = cellV0; gv <= cellV1; gv++)
+                {
+                    TryCell(explorer, width, gu, gv);
+                }
+            }
+        }
+
+        // 한 격자 칸: 발광 구역 표본을 세어 가장 많은 종류로 광원 하나를 둔다(자리는 그 구역 표본의 무게중심).
+        private void TryCell(SlotExplorer explorer, int width, int gu, int gv)
+        {
+            int total = 0;
+            int bestKind = -1;
+            int bestCount = 0;
+            KindTally counts = default;
+            KindTally sumU = default;
+            KindTally sumV = default;
+            for (int u = gu * CellColumns; u < (gu + 1) * CellColumns; u += SampleStep)
+            {
+                for (int v = gv * CellColumns; v < (gv + 1) * CellColumns; v += SampleStep)
+                {
+                    if ((uint)u >= (uint)width || (uint)v >= (uint)width)
+                    {
+                        continue;
+                    }
+
+                    total++;
+                    int kind = KindOf(explorer.ZoneAtColumn(u, v));
+                    if (kind < 0)
+                    {
+                        continue;
+                    }
+
+                    counts[kind]++;
+                    sumU[kind] += u;
+                    sumV[kind] += v;
+                    if (counts[kind] > bestCount)
+                    {
+                        bestCount = (int)counts[kind];
+                        bestKind = kind;
+                    }
+                }
+            }
+
+            if (bestKind < 0 || total == 0 || (float)bestCount / total < MinShare)
+            {
+                return;
+            }
+
+            // 균사 바닥은 넓게 깔려 칸마다 빛이 서면 밋밋하다: 칸 셋 중 하나만 발광 버섯 무리로 본다.
+            if (bestKind == KindMycelium && Hash(gu, gv) % 3 != 0)
+            {
+                return;
+            }
+
+            int au = Mathf.RoundToInt(sumU[bestKind] / bestCount);
+            int av = Mathf.RoundToInt(sumV[bestKind] / bestCount);
+            if (bestKind == KindCanopyGap)
+            {
+                // 수관 틈 햇살: 숲 전체에 빛이 서면 다시 고르게 밝아지므로 칸 셋 중 하나만, 자리는 칸 안 아무 곳(무게중심이면 줄 맞춰 선다).
+                int roll = Hash(gu, gv);
+                if (roll % 3 != 0)
+                {
+                    return;
+                }
+
+                au = (gu * CellColumns) + ((roll >> 3) % CellColumns);
+                av = (gv * CellColumns) + ((roll >> 9) % CellColumns);
+            }
+
+            if (!explorer.TrySurfaceGroundPoint(au, av, out Vector3 ground))
+            {
+                return;
+            }
+
+            Vector3 up = explorer.GroundNormalAt(au, av);
+            float share = Mathf.Clamp01((float)bestCount / total);
+            LookOf(bestKind, share, out Color color, out float range);
+            _candidates.Add(new Candidate { Position = ground + (up * LiftAboveGround), Color = color, Range = range });
+        }
+
+        private const int KindLava = 0;
+        private const int KindCrystal = 1;
+        private const int KindMycelium = 2;
+        private const int KindClearing = 3;
+        private const int KindCanopyGap = 4;
+
+        private static int KindOf(SurfaceZone zone)
+        {
+            switch (zone)
+            {
+                case SurfaceZone.LavaGroove: return KindLava;
+                case SurfaceZone.CrystalVein: return KindCrystal;
+                case SurfaceZone.MyceliumFloor: return KindMycelium;
+                case SurfaceZone.Clearing: return KindClearing;
+                case SurfaceZone.Grove: return KindCanopyGap;
+                default: return -1;
+            }
+        }
+
+        // 종류별 빛. 구역이 넓을수록 조금 더 세고 넓다.
+        private static void LookOf(int kind, float share, out Color color, out float range)
+        {
+            float grow = Mathf.Lerp(0.8f, 1.2f, Mathf.Clamp01(share * 2f));
+            switch (kind)
+            {
+                case KindLava:
+                    color = new Color(1.00f, 0.42f, 0.14f) * (2.6f * grow);
+                    range = 8.5f * grow;
+                    break;
+                case KindCrystal:
+                    color = new Color(0.62f, 0.48f, 1.00f) * (2.0f * grow);
+                    range = 7.0f * grow;
+                    break;
+                case KindMycelium:
+                    color = new Color(0.28f, 0.92f, 0.80f) * 1.5f;
+                    range = 6.0f;
+                    break;
+                case KindCanopyGap:
+                    // 빽빽한 숲 수관 틈으로 떨어지는 작은 햇살 웅덩이(연둣빛 섞인 따뜻한 빛).
+                    color = new Color(1.00f, 0.94f, 0.66f) * 2.0f;
+                    range = 4.5f;
+                    break;
+                default:
+                    // 숲 공터: 수관 틈으로 떨어지는 햇살 웅덩이.
+                    color = new Color(1.00f, 0.88f, 0.62f) * (2.4f * grow);
+                    range = 7.0f * grow;
+                    break;
+            }
+        }
+
+        private static int FloorDiv(int a, int b)
+        {
+            return a >= 0 ? a / b : ((a + 1) / b) - 1;
+        }
+
+        private static int Hash(int x, int y)
+        {
+            unchecked
+            {
+                int h = (x * 73856093) ^ (y * 19349663);
+                h ^= h >> 13;
+                return h & 0x7fffffff;
+            }
+        }
+
+        // 종류 5개짜리 작은 고정 배열(할당 없이 칸마다 센다).
+        private struct KindTally
+        {
+            private float _a;
+            private float _b;
+            private float _c;
+            private float _d;
+            private float _e;
+
+            public float this[int index]
+            {
+                get => index == 0 ? _a : index == 1 ? _b : index == 2 ? _c : index == 3 ? _d : _e;
+                set
+                {
+                    switch (index)
+                    {
+                        case 0: _a = value; break;
+                        case 1: _b = value; break;
+                        case 2: _c = value; break;
+                        case 3: _d = value; break;
+                        default: _e = value; break;
+                    }
+                }
+            }
+        }
+    }
+}

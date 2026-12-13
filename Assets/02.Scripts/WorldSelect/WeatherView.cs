@@ -10,27 +10,35 @@ namespace CUBE.WorldSelect
     /// </summary>
     public sealed class WeatherView : IDisposable
     {
-        // PROVISIONAL(확정 아님): 날씨 큐브 풀 크기·속도·낙뢰 주기/반경.
-        private const int RainCount = 36;
+        // PROVISIONAL(확정 아님): 빗줄기·떠다니는 입자 수, 바람 큐브 풀 크기·속도, 낙뢰 주기/반경.
+        private const int RainCount = 360;
+        private const int MoteCount = 160;
         private const int WindCount = 22;
         private const float AreaRadius = 13f;
-        private const float RainTop = 12f;
-        private const float RainSpeed = 18f;
         private const float WindSpeed = 16f;
         private const float LightningInterval = 4.5f;
         private const float LightningTelegraphSeconds = 1.2f;
         private const float LightningBoltSeconds = 0.25f;
+
+        // PROVISIONAL(확정 아님): 비가 오면 바닥이 젖는 데 걸리는 시간, 그친 뒤 마르는 시간(초).
+        private const float WetInSeconds = 3f;
+        private const float DryOutSeconds = 8f;
+
+        private static readonly int WetnessId = Shader.PropertyToID("_GtWetness");
+        private static readonly int RainFallId = Shader.PropertyToID("_GtRainFall");
+        private float _wetness;
+        private float _rainFall;
         private const float LightningRadius = 1.35f;
 
         private readonly Transform _root;
-        private readonly Transform[] _rain = new Transform[RainCount];
-        private readonly Vector3[] _rainOffsets = new Vector3[RainCount];
+        // 빗줄기와 군계별 떠다니는 입자(먼지·포자·꽃가루·반짝이·눈송이·불티). 셰이더가 움직인다.
+        private readonly AmbientParticleField _rain;
+        private readonly AmbientParticleField _motes;
         private readonly Transform[] _wind = new Transform[WindCount];
         private readonly Vector3[] _windOffsets = new Vector3[WindCount];
         private readonly GameObject _lightningWarning;
         private readonly Renderer _lightningWarningRenderer;
         private readonly GameObject _lightningBolt;
-        private readonly Material _rainMaterial;
         private readonly Material _windMaterial;
         private readonly Material _warningMaterial;
         private readonly Material _boltMaterial;
@@ -58,20 +66,13 @@ namespace CUBE.WorldSelect
             _root.SetParent(parent, false);
 
             Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
-            _rainMaterial = CreateMaterial(shader, new Color(0.45f, 0.72f, 1.0f, 0.85f));
             _windMaterial = CreateMaterial(shader, new Color(0.92f, 0.96f, 1.0f, 0.75f));
             _warningMaterial = CreateMaterial(shader, new Color(1.0f, 0.82f, 0.18f, 0.85f));
             _boltMaterial = CreateMaterial(shader, new Color(1.0f, 0.96f, 0.45f, 1.0f));
 
-            for (int i = 0; i < RainCount; i++)
-            {
-                GameObject drop = CreateCube($"RainDrop_{i}", new Vector3(0.05f, 0.65f, 0.05f), _rainMaterial);
-                _rain[i] = drop.transform;
-                float angle = (i * 2.39996f);
-                float dist = Mathf.Sqrt((i + 0.5f) / RainCount) * AreaRadius;
-                _rainOffsets[i] = new Vector3(Mathf.Cos(angle) * dist, (i % 12) * (RainTop / 12f), Mathf.Sin(angle) * dist);
-                drop.SetActive(false);
-            }
+            _rain = new AmbientParticleField(_root, "RainStreaks", RainCount, 7);
+            _rain.SetLook(AmbientParticleLook.Rain);
+            _motes = new AmbientParticleField(_root, "AmbientMotes", MoteCount, 11);
 
             for (int i = 0; i < WindCount; i++)
             {
@@ -98,6 +99,8 @@ namespace CUBE.WorldSelect
             _root.gameObject.SetActive(visible);
             if (!visible)
             {
+                SetWetness(0f);
+                SetRainFall(0f);
                 IsExposedToRain = false;
                 CurrentWindDirection = Vector3.zero;
                 ResetLightning();
@@ -119,7 +122,6 @@ namespace CUBE.WorldSelect
             if (weather != _activeWeather)
             {
                 _activeWeather = weather;
-                SetPoolActive(_rain, weather == WeatherKind.Rain && !underRoof);
                 SetPoolActive(_wind, weather == WeatherKind.WindStorm && !underRoof);
                 if (weather != WeatherKind.LightningStorm)
                 {
@@ -132,26 +134,18 @@ namespace CUBE.WorldSelect
             Quaternion basis = Quaternion.FromToRotation(Vector3.up, up);
 
             IsExposedToRain = weather == WeatherKind.Rain && !underRoof;
-            if (weather == WeatherKind.Rain)
-            {
-                bool showRain = !underRoof;
-                SetPoolActive(_rain, showRain);
-                if (showRain)
-                {
-                    for (int i = 0; i < RainCount; i++)
-                    {
-                        Vector3 o = _rainOffsets[i];
-                        o.y -= RainSpeed * deltaTime;
-                        if (o.y < 0f)
-                        {
-                            o.y += RainTop;
-                        }
 
-                        _rainOffsets[i] = o;
-                        _rain[i].SetPositionAndRotation(center + (basis * o), basis);
-                    }
-                }
-            }
+            // 지붕 아래에 있어도 둘레 바닥은 젖어 있다: 날씨만 본다.
+            float wetTarget = weather == WeatherKind.Rain ? 1f : 0f;
+            float wetRate = deltaTime / (wetTarget > _wetness ? WetInSeconds : DryOutSeconds);
+            SetWetness(Mathf.MoveTowards(_wetness, wetTarget, wetRate));
+            // 물 튀김은 비가 그치면 바로 멎는다(젖은 바닥은 천천히 마른다).
+            SetRainFall(Mathf.MoveTowards(_rainFall, wetTarget, deltaTime * 2f));
+            _rain.Tick(center, basis, weather == WeatherKind.Rain && !underRoof);
+            // 비·폭풍 속에서는 떠다니는 입자를 숨긴다(빗줄기·바람 줄과 겹치지 않게).
+            _motes.SetLook(AmbientParticleLook.ForBiome(explorer.StandingBiome));
+            _motes.Tick(center, basis, weather == WeatherKind.Clear);
+            MeadowBillboardField.GustScale = weather == WeatherKind.WindStorm ? 2.2f : weather == WeatherKind.Clear ? 1f : 1.4f;
 
             if (weather == WeatherKind.WindStorm && !underRoof)
             {
@@ -198,9 +192,26 @@ namespace CUBE.WorldSelect
             }
         }
 
+        // 셰이더 전역 젖음(0 마름 ~ 1 흠뻑). 바닥이 어두워지고 얼룩 속 웅덩이가 하늘을 비춘다.
+        private void SetWetness(float value)
+        {
+            _wetness = value;
+            Shader.SetGlobalFloat(WetnessId, value);
+        }
+
+        // 셰이더 전역 비 내림(0~1). 윗면에 빗방울 튀김이 생긴다.
+        private void SetRainFall(float value)
+        {
+            _rainFall = value;
+            Shader.SetGlobalFloat(RainFallId, value);
+        }
+
         public void Dispose()
         {
-            UnityEngine.Object.Destroy(_rainMaterial);
+            SetWetness(0f);
+            SetRainFall(0f);
+            _rain.Dispose();
+            _motes.Dispose();
             UnityEngine.Object.Destroy(_windMaterial);
             UnityEngine.Object.Destroy(_warningMaterial);
             UnityEngine.Object.Destroy(_boltMaterial);

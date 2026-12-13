@@ -1,4 +1,5 @@
 using System;
+using CUBE.Combat;
 using UnityEngine;
 
 namespace CUBE.Workshop
@@ -11,7 +12,7 @@ namespace CUBE.Workshop
         public const int MaxCount = 12;
 
         [CatalogId(CatalogKind.Enemy)]
-        [SerializeField] private string _slug = "bison";
+        [SerializeField] private string _slug = "field_mouse";
 
         [Range(1, MaxCount)]
         [SerializeField] private int _count = 1;
@@ -20,22 +21,28 @@ namespace CUBE.Workshop
         [Min(0)]
         [SerializeField] private int _spawnPoint;
 
+        [Tooltip("이 무리에 덧씌울 변이. None 이면 보통 적이다.")]
+        [SerializeField] private EnemyMutation _mutation;
+
         public WorkshopEnemyGroup()
         {
         }
 
-        public WorkshopEnemyGroup(string slug, int count, int spawnPoint)
+        public WorkshopEnemyGroup(string slug, int count, int spawnPoint, EnemyMutation mutation = EnemyMutation.None)
         {
             _slug = slug;
             _count = Mathf.Clamp(count, 1, MaxCount);
             _spawnPoint = Mathf.Max(0, spawnPoint);
+            _mutation = mutation;
         }
 
-        /// <summary>적 종류(<c>BiomeEnemySpec.Slug</c>).</summary>
+        /// <summary>적 종류(<c>EnemyKind.Slug</c>).</summary>
         public string Slug => _slug;
 
         public int Count => _count;
 
         public int SpawnPoint => _spawnPoint;
+
+        public EnemyMutation Mutation => _mutation;
     }
 }

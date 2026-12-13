@@ -39,7 +39,7 @@ namespace CUBE.WorldSelect
             for (int i = 0; i < 3; i++)
             {
                 // 윗면은 큐브 한 변(월드 1.0) 격자에 맞춰 은은한 테두리를 둔다.
-                foreach (int index in new[] { CompGrass + i, CompTreeShadow + i })
+                foreach (int index in new[] { CompGrass + i, CompTreeShadow + i, CompPale + i })
                 {
                     _materials[index].SetFloat("_VoxelStep", 1f);
                     _materials[index].SetFloat("_EdgeHighlight", comparison.TopEdgeHighlight);

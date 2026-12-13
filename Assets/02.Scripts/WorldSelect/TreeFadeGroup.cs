@@ -14,6 +14,14 @@ namespace CUBE.WorldSelect
         /// <summary>반투명일 때 나무의 불투명도(약 25~35%). PROVISIONAL(확정 아님).</summary>
         public const float TargetAlpha = 0.30f;
 
+        /// <summary>블록 나무(초원·숲 외 군계)가 반투명일 때의 불투명도. 색이 밝아 같은 농도면 주인공이 묻힌다. PROVISIONAL(확정 아님).</summary>
+        public const float BlockTargetAlpha = 0.16f;
+
+        /// <summary>
+        /// 카메라 쪽(화면에서 플레이어보다 아래)에 선 나무의 불투명도. 가리는 나무보다 덜 비워 앞쪽 틀은 남기고 땅은 보이게 한다. PROVISIONAL(확정 아님).
+        /// </summary>
+        public const float ForegroundAlpha = 0.45f;
+
         /// <summary>불투명도가 바뀌는 속도(1/초). PROVISIONAL(확정 아님).</summary>
         public const float FadeRate = 3.5f;
 
@@ -25,6 +33,7 @@ namespace CUBE.WorldSelect
 
         private static readonly int FadeAlphaId = Shader.PropertyToID("_FadeAlpha");
         private static readonly int OccCutId = Shader.PropertyToID("_OccCut");
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         private readonly List<Sphere> _spheres = new();
         private readonly List<SpriteRenderer> _leaves = new();
@@ -34,11 +43,19 @@ namespace CUBE.WorldSelect
         private MeshRenderer _mesh;
         private MeshRenderer _meshClone;
         private Material[] _meshOriginal;
+        private Bounds _reach;
         private bool _fading;
         private float _alpha = 1f;
+        private float _targetAlpha = TargetAlpha;
 
         /// <summary>현재 불투명도(1 = 불투명).</summary>
         public float Alpha => _alpha;
+
+        /// <summary>나무가 땅에 선 자리(월드). 화면에서 카메라 쪽인지 볼 때 쓴다. 없으면 가림 구 전체의 중심을 쓴다.</summary>
+        public Vector3? Anchor { get; set; }
+
+        /// <summary>카메라 쪽 판정에 쓰는 자리: 밑동이 있으면 밑동, 없으면 가림 구 전체의 중심.</summary>
+        public Vector3 GroundPoint => Anchor ?? _reach.center;
 
         /// <summary>그룹이 아직 살아 있는가(청크가 지워지면 false).</summary>
         public bool IsAlive => _mesh != null || (_leaves.Count > 0 && _leaves[0] != null);
@@ -46,6 +63,16 @@ namespace CUBE.WorldSelect
         /// <summary>가림 판정용 구(월드). 줄기와 수관을 몇 개의 구로 덮는다.</summary>
         public void AddSphere(Vector3 center, float radius)
         {
+            var bounds = new Bounds(center, Vector3.one * (radius * 2f));
+            if (_spheres.Count == 0)
+            {
+                _reach = bounds;
+            }
+            else
+            {
+                _reach.Encapsulate(bounds);
+            }
+
             _spheres.Add(new Sphere(center, radius));
         }
 
@@ -54,6 +81,14 @@ namespace CUBE.WorldSelect
         {
             _mesh = mesh;
             _meshOriginal = mesh.sharedMaterials;
+            if (!System.Array.Exists(_meshOriginal, TreeFadeMaterials.HasFadeAlpha))
+            {
+                _targetAlpha = BlockTargetAlpha;
+
+                // 컷아웃이 없는 재질뿐이면 속성 블록을 걸지 않는다(걸면 SRP Batcher 에서 빠진다).
+                return;
+            }
+
             _block.Clear();
             _block.SetFloat(OccCutId, 0f);
             mesh.SetPropertyBlock(_block);
@@ -77,18 +112,15 @@ namespace CUBE.WorldSelect
         /// <param name="pad">플레이어 몸 크기만큼 넉넉히 보는 여유(월드).</param>
         public bool Occludes(Vector3 heroChest, Vector3 towardCamera, float pad)
         {
+            // 나무가 수백 그루라 대부분은 전체 크기만 보고 거른다.
+            if (!Crosses(new Sphere(_reach.center, _reach.extents.magnitude), heroChest, towardCamera, pad))
+            {
+                return false;
+            }
+
             foreach (Sphere sphere in _spheres)
             {
-                Vector3 toSphere = sphere.Center - heroChest;
-                float along = Vector3.Dot(toSphere, towardCamera);
-                if (along < -sphere.Radius * 0.25f)
-                {
-                    continue;
-                }
-
-                Vector3 offset = toSphere - (towardCamera * Mathf.Max(0f, along));
-                float reach = sphere.Radius + pad;
-                if (offset.sqrMagnitude < reach * reach)
+                if (Crosses(sphere, heroChest, towardCamera, pad))
                 {
                     return true;
                 }
@@ -97,10 +129,30 @@ namespace CUBE.WorldSelect
             return false;
         }
 
+        private static bool Crosses(Sphere sphere, Vector3 heroChest, Vector3 towardCamera, float pad)
+        {
+            Vector3 toSphere = sphere.Center - heroChest;
+            float along = Vector3.Dot(toSphere, towardCamera);
+            if (along < -sphere.Radius * 0.25f)
+            {
+                return false;
+            }
+
+            Vector3 offset = toSphere - (towardCamera * Mathf.Max(0f, along));
+            float reach = sphere.Radius + pad;
+            return offset.sqrMagnitude < reach * reach;
+        }
+
         /// <summary>목표를 향해 불투명도를 옮기고 렌더러 상태를 맞춘다.</summary>
         public void Tick(float deltaTime, bool occluding)
         {
-            float target = occluding ? TargetAlpha : 1f;
+            Tick(deltaTime, occluding, false);
+        }
+
+        /// <summary>목표를 향해 불투명도를 옮긴다. foreground 면 가리지 않아도 카메라 쪽 나무 농도(<see cref="ForegroundAlpha"/>)로 비운다.</summary>
+        public void Tick(float deltaTime, bool occluding, bool foreground)
+        {
+            float target = occluding ? _targetAlpha : (foreground ? Mathf.Max(_targetAlpha, ForegroundAlpha) : 1f);
             _alpha = Mathf.MoveTowards(_alpha, target, FadeRate * deltaTime);
             if (_alpha >= 0.999f)
             {
@@ -157,6 +209,7 @@ namespace CUBE.WorldSelect
                 if (_leafClones[i] == null)
                 {
                     _leafClones[i] = CloneLeaf(leaf);
+                    _leafClones[i].color = _leafTints[i];
                 }
 
                 _leafClones[i].sharedMaterial = TreeFadeMaterials.For(leaf.sharedMaterial, TreeFadeMaterials.Mode.Color);
@@ -208,18 +261,33 @@ namespace CUBE.WorldSelect
         {
             if (_meshClone != null)
             {
-                _block.Clear();
-                _block.SetFloat(FadeAlphaId, _alpha);
-                _block.SetFloat(OccCutId, 0f);
-                _meshClone.SetPropertyBlock(_block);
+                for (int i = 0; i < _meshOriginal.Length; i++)
+                {
+                    _block.Clear();
+                    if (TreeFadeMaterials.HasFadeAlpha(_meshOriginal[i]))
+                    {
+                        _block.SetFloat(FadeAlphaId, _alpha);
+                        _block.SetFloat(OccCutId, 0f);
+                    }
+                    else
+                    {
+                        Color color = _meshOriginal[i].GetColor(BaseColorId);
+                        color.a = _alpha;
+                        _block.SetColor(BaseColorId, color);
+                    }
+
+                    _meshClone.SetPropertyBlock(_block, i);
+                }
             }
 
             for (int i = 0; i < _leafClones.Count; i++)
             {
                 if (_leafClones[i] != null)
                 {
-                    Color tint = _leafTints[i];
-                    _leafClones[i].color = new Color(tint.r, tint.g, tint.b, _alpha);
+                    // 스프라이트가 스스로 넣은 값(텍스처)을 지키려고 읽어 와서 농도만 더한다.
+                    _leafClones[i].GetPropertyBlock(_block);
+                    _block.SetFloat(FadeAlphaId, _alpha);
+                    _leafClones[i].SetPropertyBlock(_block);
                 }
             }
         }

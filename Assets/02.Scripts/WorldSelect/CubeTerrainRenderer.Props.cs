@@ -186,7 +186,8 @@ namespace CUBE.WorldSelect
                     spacing = 24;
                     break;
                 case BiomeKind.Volcano:
-                    chance = zone == SurfaceZone.LavaGroove ? 0f : 0.5f;
+                    // 면 하나가 큰 화산 하나이므로 작은 분화구는 드물게만 둔다.
+                    chance = zone == SurfaceZone.LavaGroove ? 0f : 0.12f;
                     spacing = 24;
                     break;
                 case BiomeKind.Desert:

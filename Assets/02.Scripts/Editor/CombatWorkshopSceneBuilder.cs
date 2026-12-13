@@ -100,7 +100,7 @@ namespace CUBE.EditorTools
                 Marker(points, "EnemySpawn_C", WorkshopMarkerKind.EnemySpawn, new Vector3(-3f, 0f, 7f)),
             };
             CreateBlocks(workshop);
-            workshop.Configure(floor, start, drop, spawns, new List<WorkshopEnemyGroup> { new("bison", 1, 0) });
+            workshop.Configure(floor, start, drop, spawns, new List<WorkshopEnemyGroup> { new("field_mouse", 6, 0) });
 
             // 통합 전투 장면과 같은 그림(IntegratedCombatSceneBuilder 와 같은 경로).
             workshop.ConfigureArt(

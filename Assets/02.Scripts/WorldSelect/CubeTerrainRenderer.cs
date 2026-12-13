@@ -83,7 +83,8 @@ namespace CUBE.WorldSelect
         public CubeTerrainRenderer(Transform[] slots)
         {
             _slots = slots;
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            // 블록 모서리 그늘을 정점색으로 받는 전용 셰이더. 없으면(빌드에서 빠진 경우) 예전처럼 URP Lit 을 쓴다.
+            Shader shader = Resources.Load<Shader>("Overview/OverviewVoxel") ?? Shader.Find("Universal Render Pipeline/Lit");
             for (int i = 0; i < BasePalette.Length; i++)
             {
                 _normal[i] = CreateMaterial(shader, BasePalette[i]);
@@ -258,7 +259,14 @@ namespace CUBE.WorldSelect
 
             var vertices = new List<Vector3>();
             var normals = new List<Vector3>();
+            var colors = new List<Color>();
             var triangles = new List<int>[TotalPaletteCount];
+            bool SolidAt(Int3 cell)
+            {
+                return cell.X >= low[0] && cell.X < high[0] && cell.Y >= low[1] && cell.Y < high[1] && cell.Z >= low[2] && cell.Z < high[2]
+                    && solid[(cell.X - low[0]) + (dimX * ((cell.Y - low[1]) + (dimY * (cell.Z - low[2]))))];
+            }
+
             for (int z = low[2]; z < high[2]; z++)
             {
                 for (int y = low[1]; y < high[1]; y++)
@@ -298,6 +306,7 @@ namespace CUBE.WorldSelect
                                 : ColorIndex(terrain, worldCell, direction, biome, stride);
                             triangles[faceColor] ??= new List<int>();
                             AddFace(vertices, normals, triangles[faceColor], local, direction, gridSize);
+                            AddFaceShade(colors, local, direction, CellHash(worldCell, stride), SolidAt);
                         }
                     }
                 }
@@ -308,10 +317,17 @@ namespace CUBE.WorldSelect
                 AddProps(terrain, biomes, buildings, slotId, solid, low, high, stride, gridSize, vertices, normals, triangles);
             }
 
+            // 소품(나무·건물)은 그늘 없이 바탕색 그대로다.
+            while (colors.Count < vertices.Count)
+            {
+                colors.Add(Color.white);
+            }
+
             Mesh mesh = _meshes[slotId];
             mesh.Clear();
             mesh.SetVertices(vertices);
             mesh.SetNormals(normals);
+            mesh.SetColors(colors);
 
             var used = new List<int>();
             for (int i = 0; i < triangles.Length; i++)
@@ -345,7 +361,8 @@ namespace CUBE.WorldSelect
             int depth = terrain.DepthOf(cell);
             if (depth < -(terrain.EverestHeight * SnowLinePercent / 100))
             {
-                return SnowColor; // 에베레스트 위쪽만 눈(보통 능선은 이 높이에 못 미친다)
+                // 화산 꼭대기는 눈 대신 재(중간층 회색)다. 탐험 화면과 같다.
+                return biome == BiomeKind.Volcano ? StrataIndex(biome, 2) : SnowColor; // 에베레스트 위쪽만 눈(보통 능선은 이 높이에 못 미친다)
             }
 
             int surface = terrain.SurfaceDepthAt(cell);
@@ -512,6 +529,36 @@ namespace CUBE.WorldSelect
             triangles.Add(start);
             triangles.Add(start + 2);
             triangles.Add(start + 3);
+        }
+
+        // PROVISIONAL(확정 아님): 모서리 그늘 단계(막힌 이웃 0~3)와 블록마다 다른 밝기 폭.
+        private static readonly float[] CornerShade = { 1f, 0.84f, 0.72f, 0.6f };
+        private const float BlockJitter = 0.08f;
+
+        // 드러난 면의 네 모서리 색. 면 앞 빈칸 둘레의 이웃 블록이 막을수록 어둡다(마인크래프트식 모서리 그늘).
+        // 꼭짓점 순서는 AddFace 와 같다.
+        private static void AddFaceShade(List<Color> colors, Int3 local, Int3 direction, int hash, Func<Int3, bool> solidAt)
+        {
+            Int3 side = direction.Y != 0 ? new Int3(1, 0, 0) : new Int3(0, 1, 0);
+            var other = new Int3(
+                (direction.Y * side.Z) - (direction.Z * side.Y),
+                (direction.Z * side.X) - (direction.X * side.Z),
+                (direction.X * side.Y) - (direction.Y * side.X));
+            Int3 air = local + direction;
+            float tint = 1f - (BlockJitter * 0.5f) + (BlockJitter * ((hash & 255) / 255f));
+            for (int corner = 0; corner < 4; corner++)
+            {
+                int s = corner == 0 || corner == 3 ? -1 : 1;
+                int o = corner < 2 ? -1 : 1;
+                var alongSide = new Int3(side.X * s, side.Y * s, side.Z * s);
+                var alongOther = new Int3(other.X * o, other.Y * o, other.Z * o);
+                bool a = solidAt(air + alongSide);
+                bool b = solidAt(air + alongOther);
+                bool c = solidAt(air + alongSide + alongOther);
+                int blocked = a && b ? 3 : (a ? 1 : 0) + (b ? 1 : 0) + (c ? 1 : 0);
+                float shade = CornerShade[blocked] * tint;
+                colors.Add(new Color(shade, shade, shade, 1f));
+            }
         }
 
         private static void AddVertex(List<Vector3> vertices, List<Vector3> normals, Vector3 cellPoint, Vector3 normal, int size)

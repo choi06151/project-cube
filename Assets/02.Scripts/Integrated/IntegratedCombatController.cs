@@ -538,10 +538,53 @@ namespace CUBE.Integrated
                 return;
             }
 
+            // 그 군계 전용 주무기와 누적 아이템 가운데 가치 높은 것 하나를 반반으로 준다(PRD "아이템·적 개편 결정").
             string biomeId = BiomeMap.IdOf(biome);
-            ChestOpenResult reward = _opener.Open($"miniboss-reward-{biomeId}", biomeId);
-            string itemName = reward.Item != null ? ThreeBiomeCatalogData.NameOf(reward.Item.Id) : "보상 없음";
-            _combat.ShowBanner($"중간보스 처치! {itemName} 획득");
+            var weaponIds = new List<string>();
+            foreach (Weapon weapon in WeaponCatalog.All)
+            {
+                if (weapon.BiomeId == biomeId)
+                {
+                    weaponIds.Add(weapon.Id);
+                }
+            }
+
+            var itemIds = new List<string>();
+            foreach (ItemDefinition item in ThreeBiomeCatalogData.Catalog.ForBiome(biomeId))
+            {
+                if (item.BiomeId == biomeId)
+                {
+                    itemIds.Add(item.Id);
+                }
+            }
+
+            MinibossReward reward = MinibossRewardPlan.Roll(
+                _runSeed, biomeId, weaponIds, itemIds, WeaponGradeOf, ItemGradeOf, Items.Contains, _combat.Weapon.Current?.Id);
+            switch (reward.Kind)
+            {
+                case MinibossRewardKind.Weapon:
+                    Weapon dropped = WeaponCatalog.ById(reward.Id);
+                    _combat.Pickups.DropWeapon(dropped, -1, _combat.Player.Position);
+                    _combat.ShowBanner($"중간보스 처치! {dropped.DisplayName} 을(를) 떨어뜨렸다");
+                    break;
+                case MinibossRewardKind.Item:
+                    Items.Add(reward.Id);
+                    _combat.ShowBanner($"중간보스 처치! {ThreeBiomeCatalogData.NameOf(reward.Id)} 획득");
+                    break;
+                default:
+                    _combat.ShowBanner("중간보스 처치! 이 군계에서 더 얻을 것이 없다");
+                    break;
+            }
+        }
+
+        private static ItemGrade? WeaponGradeOf(string weaponId)
+        {
+            return ItemGradeCatalog.TryGetWeaponGrade(weaponId, out ItemGrade grade) ? grade : (ItemGrade?)null;
+        }
+
+        private static ItemGrade? ItemGradeOf(string itemId)
+        {
+            return ItemGradeCatalog.TryGetItemGrade(itemId, out ItemGrade grade) ? grade : (ItemGrade?)null;
         }
 
         private void DamagePlayerFromBoss(string source)

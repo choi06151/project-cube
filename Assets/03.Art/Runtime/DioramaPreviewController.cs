@@ -69,6 +69,17 @@ namespace CUBE.Art
         private Shader _gtShader;
         private Shader _gtPostShader;
         private Material _gtPostMat;
+        // 거리 안개·군계 색 보정(시안 v3). F5 로 화면 후처리를 켜고 끈다(비교용).
+        private readonly GraytailAtmosphereDriver _atmosphere = new();
+        private bool _postBypass;
+
+        // 무드 조명(F12, Graytail 비교 시안): 주변을 누르고 발광 구역 광원·모서리 하이라이트·강한 피사계 심도를 켠다.
+        // PROVISIONAL(확정 아님): 채택은 디렉터 결정이다. 켜고 끌 때 MoodBlendRate 로 서서히 옮긴다.
+        private bool _mood = true;
+        private float _moodAmount;
+        private const float MoodBlendRate = 4f;
+        private readonly GraytailMoodLights _moodLights = new();
+        private static readonly int PostBypassId = Shader.PropertyToID("_Bypass");
         private MeadowV3Rig _v3Rig;
         private bool _terraceWasActive;
         private bool _explorerSheetOff;
@@ -119,6 +130,7 @@ namespace CUBE.Art
 
         // 대표 환경 모델(초원 나무·화산 현무암 기둥) 새 모양. 끄면 이전 모양이다(전후 비교용). PROVISIONAL(확정 아님).
         private bool _shapedLandmarks = true;
+        private bool _voxelCrowns = true;
         private Color _sunSetColor;
         private float _sunSetIntensity;
         private bool _sunSetByUs;
@@ -155,6 +167,7 @@ namespace CUBE.Art
         {
             RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
             SetPixelPassActive(false);
+            _atmosphere.Disable();
             RestorePostProcessing();
         }
 
@@ -202,6 +215,16 @@ namespace CUBE.Art
                     _bigBlock = !_bigBlock;
                 }
 
+                if (keyboard != null && keyboard.f5Key.wasPressedThisFrame)
+                {
+                    SetPostBypass(!_postBypass);
+                }
+
+                if (keyboard != null && keyboard.f12Key.wasPressedThisFrame)
+                {
+                    SetMood(!_mood);
+                }
+
                 if (keyboard != null && keyboard.f10Key.wasPressedThisFrame)
                 {
                     _explorerSheetOff = !_explorerSheetOff;
@@ -244,6 +267,7 @@ namespace CUBE.Art
                 ApplyBigBlock(explorer, _bigBlock && _preset == PreviewPreset.MeadowV3);
                 SyncEntityDots(_preset == PreviewPreset.Graytail ? GraytailEntityDotScale
                     : _bigBlockApplied ? MeadowCandidateSpec.BigBlockScale : 0f);
+                TickMood(explorer);
                 _v3Rig?.Tick(Camera.main, explorer);
             }
             else if (_lastMode == WorldSelectMode.InSlot)
@@ -253,6 +277,9 @@ namespace CUBE.Art
                 _v3Rig?.SetActive(false, Camera.main);
                 _appliedExplorer = null;
                 ApplyLook(false);
+                _atmosphere.Disable();
+                _moodLights.Clear();
+                _moodAmount = 0f;
                 RestoreLighting();
                 _characterIsCandidate = false;
                 if (_worldView.ActiveExplorer != null)
@@ -475,7 +502,7 @@ namespace CUBE.Art
                 PreviewPreset.PixelBg3x => "[F6] 시안: 픽셀 배경 3x (7번)",
                 PreviewPreset.CalmDiorama => "[F6] 시안: 차분한 3D 디오라마 (9번)",
                 PreviewPreset.Graytail => "[F6] 시안: Graytail 비율",
-                PreviewPreset.MeadowV3 => $"[F6] 초원 시안 v3 (Graytail 분위기) · [F7] 구도 {ShotLabel(_shot)} · [F10] 탐험가 {(_characterIsCandidate ? "후보" : "기존")} · [F8] 풀·흙 재질 A/B · [F11] 큰 블록 {(_bigBlock ? "켬" : "끔")}",
+                PreviewPreset.MeadowV3 => $"[F6] 초원 시안 v3 (Graytail 분위기) · [F7] 구도 {ShotLabel(_shot)} · [F10] 탐험가 {(_characterIsCandidate ? "후보" : "기존")} · [F8] 풀·흙 재질 A/B · [F11] 큰 블록 {(_bigBlock ? "켬" : "끔")} · [F5] 후처리 {(_postBypass ? "끔" : "켬")} · [F12] 무드 조명 {(_mood ? "켬" : "끔")}",
                 PreviewPreset.Meadow => $"[F6] 초원 시안 v2 · [F7] 구도 {ShotLabel(_shot)} · [F10] 탐험가 {(_characterIsCandidate ? "후보" : "기존")}",
                 _ => "[F6] 시안: 기본 원본",
             };
@@ -685,6 +712,7 @@ namespace CUBE.Art
             o.MeadowPlaces = _meadowPlaces;
             o.MeadowLedges = _meadowPlaces && _meadowLedges;
             o.ShapedLandmarks = _shapedLandmarks;
+            o.VoxelCrowns = _voxelCrowns;
             o.PatchStrength = 0.55f;
             o.LipStrength = 0.85f;
             o.HighlightTint = look.Highlight;
@@ -796,6 +824,31 @@ namespace CUBE.Art
             }
         }
 
+        /// <summary>나무 수관을 3D 복셀 잎(true)과 잎 빌보드(false) 사이에서 바꾼다(전후 비교용). 지형을 다시 그린다.</summary>
+        public void SetVoxelCrowns(bool enabled)
+        {
+            _voxelCrowns = enabled;
+            if (_appliedExplorer != null)
+            {
+                ApplyToExplorer(_appliedExplorer);
+            }
+        }
+
+        /// <summary>무드 조명 때 바닥 잔무늬를 켜고 끈다(전후 비교용).</summary>
+        public void SetGroundDetail(bool enabled)
+        {
+            _atmosphere.GroundDetail = enabled;
+        }
+
+        /// <summary>무드 조명 광원 그림자를 켜고 끈다(전후 비교용).</summary>
+        public void SetMoodShadows(bool enabled)
+        {
+            if (_v3Rig != null)
+            {
+                _v3Rig.MoodShadows = enabled;
+            }
+        }
+
         /// <summary>그늘 가독성 조명 조정을 켜고 끈다(전후 비교용). 셰이더 전역값과 캐릭터 그늘 빛만 바뀐다.</summary>
         public void SetLightingTuned(bool enabled)
         {
@@ -836,6 +889,7 @@ namespace CUBE.Art
                 cam.backgroundColor = Color.Lerp(cam.backgroundColor, look.Sky, t);
             }
 
+            _atmosphere.Tick(explorer, _lookBiome, cam != null ? cam.backgroundColor : look.Sky, _gtPostMat, t);
             if (_sun != null && _sunSetByUs)
             {
                 _sun.color = Color.Lerp(_sun.color, look.Sun, t);
@@ -843,6 +897,82 @@ namespace CUBE.Art
                 _sunSetColor = _sun.color;
                 _sunSetIntensity = _sun.intensity;
             }
+        }
+
+        /// <summary>화면 후처리를 끄고(원본 화면) 켠다. 비교용이며 시안 v3 에서만 의미가 있다.</summary>
+        public void SetPostBypass(bool bypass)
+        {
+            _postBypass = bypass;
+            if (_gtPostMat != null)
+            {
+                _gtPostMat.SetFloat(PostBypassId, bypass ? 1f : 0f);
+            }
+        }
+
+        /// <summary>무드 조명(Graytail 비교 시안)을 켜고 끈다. 시안 v3 탐험 화면에서만 적용된다.</summary>
+        public void SetMood(bool enabled)
+        {
+            _mood = enabled;
+        }
+
+        /// <summary>무드 조명을 바로(서서히 옮기지 않고) 목표값으로 맞춘다. 캡처 비교용.</summary>
+        public void SnapMood()
+        {
+            _moodAmount = _mood ? 1f : 0f;
+        }
+
+        /// <summary>무드 조명이 켜져 있는가.</summary>
+        public bool MoodEnabled => _mood;
+
+        // 무드 세기를 목표로 옮기고, 켜져 있으면 둘레 발광 구역 광원을 골라 v3 연출(랜턴 뒤 칸)에 넘긴다.
+        private void TickMood(SlotExplorer explorer)
+        {
+            bool want = _mood && _preset == PreviewPreset.MeadowV3;
+            float target = want ? 1f : 0f;
+            _moodAmount = Mathf.MoveTowards(_moodAmount, target, MoodBlendRate * Time.unscaledDeltaTime);
+            _atmosphere.Mood = _moodAmount;
+            _atmosphere.BaseVignette = MeadowCandidateSpec.V3Vignette;
+            if (_moodAmount > 0f)
+            {
+                _moodLights.Tick(explorer, 0);
+                ScaleMoodLights(_moodAmount);
+            }
+            else
+            {
+                _moodLights.Clear();
+            }
+
+            if (_v3Rig != null)
+            {
+                _v3Rig.MoodLights = _moodAmount > 0f ? _moodLights : null;
+            }
+        }
+
+        // 켜고 끄는 사이에는 광원 세기도 같이 옮긴다.
+        private void ScaleMoodLights(float amount)
+        {
+            if (amount >= 1f)
+            {
+                return;
+            }
+
+            Vector4[] colors = _moodLights.Colors;
+            for (int i = 0; i < _moodLights.Count; i++)
+            {
+                colors[i] *= amount;
+            }
+        }
+
+        /// <summary>거리 안개를 켜고 끈다(비교용).</summary>
+        public void SetFogEnabled(bool enabled)
+        {
+            _atmosphere.FogEnabled = enabled;
+        }
+
+        /// <summary>군계 색 보정을 켜고 끈다(비교용). 끄면 초원 값이다.</summary>
+        public void SetGradeEnabled(bool enabled)
+        {
+            _atmosphere.GradeEnabled = enabled;
         }
 
         private static string ShotLabel(MeadowCandidateSpec.CameraShot shot)
@@ -987,6 +1117,11 @@ namespace CUBE.Art
             }
 
             bool isV3 = active && _preset == PreviewPreset.MeadowV3;
+            if (!isV3)
+            {
+                _atmosphere.Disable();
+            }
+
             ApplyMeadowLighting(active && (_preset == PreviewPreset.Meadow || isV3));
             if (_v3Rig != null)
             {

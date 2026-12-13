@@ -108,6 +108,9 @@ namespace CUBE.WorldSelect
         /// <summary>true 이면 대표 환경 모델(초원 나무·화산 현무암 기둥)을 새 모양으로 그린다. false 면 이전 모양(전후 비교용). PROVISIONAL(확정 아님).</summary>
         public bool ShapedLandmarks { get; set; }
 
+        /// <summary>true 이면 새 모양 나무의 수관을 잎 빌보드 대신 3D 복셀 잎 덩어리로 그린다(그림자·광원 가림용). PROVISIONAL(확정 아님).</summary>
+        public bool VoxelCrowns { get; set; }
+
         /// <summary>
         /// 시안 재질·소품·빌보드를 입힐 군계. 기본은 초원이며 시안 v3 는 서 있는 군계로 바꾼다(그 군계의 열에만 적용, 이웃 군계 열은 기존 모습).
         /// PROVISIONAL(확정 아님).

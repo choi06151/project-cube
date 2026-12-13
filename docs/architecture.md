@@ -19,12 +19,16 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | 파일 | 하는 일 |
 |---|---|
 | `TerrainField` | 시드로 만든 큐브 원본 3D 지형(고체 여부, 지면 깊이, 동굴: `CaveNetwork` 가 판 항상 이어진 망 + 던전 방 `CaveRooms`). 상자 겉 `MinRelief`칸은 항상 빈 공간 |
+| `TerrainField.Faces.cs`, `TerrainField.Zones.cs` | 군계 적용 지형. 큰 면 하나를 면 좌표의 노이즈로 한 풍경으로 만들고(슬롯 번호를 읽지 않음), 지표 구역도 같은 함수에서 읽는다 |
 | `CubePlacement`, `SlotPose`, `Orientation`, `SlotCellMapper` | 작은 큐브(셀) 27개 배치(코드의 기존 "슬롯 번호" 0~26), 층 회전·복원, 월드 칸 ↔ 원본 칸 |
 | `FaceSlots`, `FaceSlotPose`, `LayerMove`, `RunLayout` | **슬롯 = 노출 면 54개**(번호 0~53), 회전 뒤 위치·방향(`CubePlacement.GetFaceSlotPose`), 한 판의 군계 6종 배정 + 섞인 시작 배치(`RunLayout.ForSeed`) |
 | `StartLight` | 시드로 정하는 시작 빛 칸(보이는 면만) |
 | `GameRun` | 탐험 시작 뒤 시드 초기화 잠금 |
 | `FaceFrame`, `FaceWalker`, `DetailSurface` | 한 바깥면을 바닥으로 보는 좌표계, 걷기 판정, 확대 화면 지형(열 단위 지연 캐시) |
 | `BiomeKind`, `BiomeMap`, `WeatherKind`, `WeatherMap`, `RunPhase`, `CoreEntrancePlan`, `SignatureBuildingPlan`, `CaveRoomThemePlan` | 군계 배정(후보 9종 중 6종을 면 슬롯 54개에 배정, 슬롯 고유), 월드 고정 날씨 4종, 런 단계, 지하 코어 입구·시그니처 건물 9종·지하 던전 6종 테마 계획 |
+| `GroundTone`, `DetailScatter.GroundToneAt` | 넓은 한 색 바닥(매끈한 얼음·깊은 물·깊은 눈·흘러내린 모래·현무암·모암·초원 풀밭·숲 바닥·균사 바닥)의 무늬. 색만 나누고 구역·기믹은 바꾸지 않는다 |
+| `CoverPlace`, `TerrainField.Cover`, `DetailScatter.Cover` | 아홉 군계 식생이 읽는 지형 자리(물가·연못가·둑·턱 발치·물틈 가장자리·용암 곁·광맥·버섯 갓)와 자리별 배치. 이웃을 원본 지형에서 읽으므로 층을 돌려도 식생이 슬롯과 함께 움직인다. 모양은 뷰의 `DetailWorld.Cover` |
+| `TerrainField.Ponds` | 초원·숲 면에 가끔 생기는 작은 얕은 연못(깊이 1~2, 얕은 물 규칙 그대로). 면 격자 칸마다 하나 이하로, 평평하고 수레길·면 경계에서 먼 곳에만 판다. 물높이는 둑의 가장 낮은 땅과 같아 넘치지 않는다 |
 | `MeadowPlaces`, `MeadowBlend`, `MeadowPlace`, `MeadowCover`, `DetailScatter.Meadow` | 초원을 빈터·나무 그늘·턱 아래로 나누는 비중과 장소별 작은 식생. 나무 거리와 **보이는 지면 높이**(`DetailSurface.GroundElevationAt`)만 읽는다. 열 높이(`HeightAt`)는 화면의 턱 위치와 몇 칸 어긋나므로 쓰지 않는다 |
 | `Player/*` | 플레이어 동작 상태 계산 |
 | `Combat/Weapon*`, `PlayerProjectile`, `EnemyStatus`, `PlayerStats`, `ItemEffectEngine`, `MinibossBrain`, `CoreBossEncounter`, `BossHazardShape` | 주무기 도감 54종, 투척·도탄·관통·회수, 적 상태이상, 스탯 4종·누적 아이템 효과 10종, 9군계 중간보스, 최종 코어 보스 9군계 판 합성('여섯잎 심장') |
@@ -51,19 +55,29 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `SeamVeilView` | 슬롯 사이 틈에서 올라오는 빛기둥(슬롯의 자식) |
 | `CloudShellView` | 큐브를 감싸는 이어진 구름, 시작 칸만 뚫림(월드 고정, 셰이더 `Resources/Clouds/CloudShell`) |
 | `CubeTerrainRenderer`, `BiomePalette` | `TerrainField`·`BiomeMap` 을 작은 큐브별 메시로 그리되 칸마다 `TerrainField.BiomeAt`(그 칸의 노출 면 슬롯 군계)로 색칠 |
-| `WeatherView` | 큐브 기반 4종 날씨 연출(비·바람 폭풍·번개 폭풍) 및 노출·낙뢰 이벤트 |
+| `WeatherView` | 4종 날씨 연출(비·바람 폭풍·번개 폭풍) 및 노출·낙뢰 이벤트. 빗줄기와 군계별 떠다니는 입자는 `AmbientParticleField`(셰이더 `AmbientParticles`, 모양 `AmbientParticleLook`)로 그리고, 젖음·비 내림을 전역 `_GtWetness`·`_GtRainFall` 로 넘긴다 |
 | `SlotExplorer`, `DetailWorld`, `MinimapView` | 확대 화면의 캐릭터 이동·카메라 중심, 3군계 복셀 메시·굴, 미니맵 군계색 및 `군계 · 날씨` 표기 |
 | `DetailWorld.MeadowPlaces` | 초원 장소 비중을 블록 꼭짓점(uv2)으로 셰이더 `VoxelDioramaGraytail` 에 넘기고 장소별 풀·돌을 세운다. 시안 v3 의 초원 군계 열에만 적용 |
 | `DetailWorld.MeadowLedges` | 초원 턱 벽·디딤면에 잔디·흙·돌 구간(uv3, 계산은 Runtime `MeadowLedges`). 높이·충돌 불변 |
+| `DetailWorld.PropGrain`, `PropSurfaceMaterial` | 단색 상자(지형 소품·기믹·건물·동굴·보스 큐브)를 `VoxelDioramaGraytail` 의 소품 모드(`_PlainProp`)로 그린다. 바닥과 같은 도트 잔무늬(전역 `_GtPropGrain`)·면별 명암·기본 큐브 모서리선. `Integrated` 뷰의 불투명 상자는 이 팩토리로 재질을 만든다 |
+| `GroundRelief`, `GroundLitter`(Runtime/World) + `DetailWorld.Litter` | 탐험 화면 평지의 1블록 둔덕·움푹(읽는 높이 필터로 합성)과 블록 단위 작은 바닥 장식. 배치 규칙은 순수 계산(EditMode 테스트), 모양·색은 화면 쪽 |
+| `DetailWorld.GroundLook`, `ContactShadow` | 바닥 색 얼룩(셰이더 `_Macro*`, 군계별 색)과 상자 밑 접지 그림자 판. 비에 젖은 바닥은 `WeatherView` 가 전역 `_GtWetness` 로 넘긴다 |
 | `MeadowBillboardField`(돌풍), 03.Art `LanternMoths`·`MeadowV3Rig`(그늘 조명 `_GtShadeLift`) | 시안 v3 환경 연출: 풀 무리 돌풍 흔들림, 켜진 랜턴 날벌레, 그늘 가독성 조명. 날씨 효과(`WeatherView`)와 별개 |
 | `DetailWorld.Landmarks` | 대표 환경 모델: 초원 나무 밑동·뿌리·수관 덩어리(시안 v3 나무 경로, `TreeFadeGroup` 그대로), 화산 현무암 기둥(`ObsidianPillar`). 충돌은 기존 줄기 상자 |
-| `TreeFadeGroup`, `TreeFadeMaterials`, `MeadowBillboardField` | 시안 v3 나무 한 그루(전용 메시 + 잎 빌보드)를 플레이어를 가릴 때 통째로 반투명화(깊이 선기록 + 알파 블렌딩 복제). 03.Art 의 `HeroDepthOcclusion` 이 플레이어 위치를 `MeadowBillboardField.HeroChest` 로 넘기고, 같은 클래스가 플레이어 스프라이트를 메인 패스(깊이 기록, 알파 0 표식)로 그리게 하며 지형 셰이더의 원형 Bayer 컷아웃 전역 값(`_GtOcc*`)을 넣는다 |
+| `DetailWorld.FineVoxels` | 잘게 쪼갠 복셀(§86): 블록 나무·군계 대형 오브젝트의 2블록 복셀을 1블록 여덟 칸으로 나누고 겉을 다듬는다(잎·버섯 갓은 듬성듬성 깎고 내밀기, 단단한 것은 모서리만). `VoxelCrowns` 토글을 같이 쓴다 |
+| `DetailWorld.VoxelCrown` | 3D 수관(§86): 새 모양 나무의 수관을 잎 빌보드 대신 블록 격자 복셀 잎 덩어리로(드러난 면만). `GrasslandComparisonOverride.VoxelCrowns` 로 켜고 끈다. 나무 반투명(`TreeFadeGroup`)·그림자 그대로 |
+| `TreeFadeGroup`, `TreeFadeMaterials`, `MeadowBillboardField` | 모든 군계의 나무·대형 오브젝트 한 그루(전용 메시, 초원·숲은 잎 빌보드 포함)를 플레이어를 가릴 때 통째로 반투명화(깊이 선기록 + 알파 블렌딩 복제). 03.Art 의 `HeroDepthOcclusion` 이 플레이어 위치를 `MeadowBillboardField.HeroChest` 로 넘기고, 같은 클래스가 플레이어 스프라이트를 메인 패스(깊이 기록, 알파 0 표식)로 그리게 하며 지형 셰이더의 원형 Bayer 컷아웃 전역 값(`_GtOcc*`)을 넣는다 |
 
 ## 전투 (CUBE.Combat 계산 + CUBE.CombatView 화면)
 | 위치 | 하는 일 |
 |---|---|
 | `Assets/Game/Runtime/Combat/EnemyBrain` | 일반 적 공통 사이클(배회→접근/후퇴→예고→공격→회복), 방향 고정, 피격·사망, 공격당 대상별 1회 타격 |
 | `IEnemyMovement`, `IEnemyAttack`, `EnemyStats` | 몬스터별로 바꿔 끼우는 접근 움직임 / 공격 궤적·범위 / 수치. 슬라임은 `HopMovement`, `LeapAttack`, 씨앗꽃은 `GlideMovement`, `SeedShot` |
+| `EnemyCatalog`, `EnemyKind`, `EnemyRole`, `EnemyMoveStyle`, `RootedMovement` | **일반 적 36종 명단**(9군계 × 떼·돌격·사수·중장, `docs/design/적-도감-개편.md`). 종마다 수치·이동·공격을 만들어 준다. 새 적이나 수치 변경은 여기서 하고 `EnemyCatalogTests` 가 역할별 관계(떼가 가장 약하고 빠름, 중장이 가장 단단함 등)를 지킨다 |
+| `EnemyPackPlan`, `EnemyPackMember`, `EnemySeparation` | 슬롯 하나의 순찰 조우 구성(떼 6~12 + 돌격·사수 한둘 + 가끔 중장)과, 겹친 적을 서로 밀어내는 계산. 화면 쪽은 `BiomeEnemyField.PlanPatrol`(지형에 올림)과 `CombatSession.Crowd`(매 프레임 밀어냄) |
+| `IVolleyAttack`, `VolleyShot`, `VolleyToken` | 한 번에 여러 발(연발·부채꼴·사방). `EnemyBrain.TryTakeShot` 을 false 가 나올 때까지 불러 비운다. 한 번의 연발은 대상을 한 번만 다치게 한다 |
+| `EnemyMutation`, `EnemyMutationSet`, `EnemyMutationPlan`, `EnemyMutations` | 변이: 안정도로 굴리고(`Roll`), 수치에 덧씌운다(`Apply`). 새 변이는 효과를 만든 뒤 `EnemyMutationPlan` 의 `Working` 에 넣어야 나온다 |
+| `MinibossRewardPlan`, `MinibossReward`, `MinibossRewardKind` (`Runtime/Loot`) | 중간보스 보상: 그 군계 전용 주무기 또는 누적 아이템을 반반으로, 영웅 이상에서 하나. 후보 목록과 등급 조회는 호출하는 쪽(`IntegratedCombatController.GrantMinibossReward`)이 넘긴다 |
 | `IProjectileAttack`, `Projectile` | 발사체 공격. 한 번 나간 발사체는 쏜 적의 상태와 무관하게 날아간다 |
 | `Assets/02.Scripts/Combat/EnemyActor`, `EnemyAppearance` | 장면 연결과 외형의 공통 부모. `SlimeActor`, `FlowerActor` |
 | `SpriteSheetAppearance`, `ScreenFacing`, `GroundSorting` | 2D 도트 외형 공용(4방향 + 예고 바닥 화살표), 화면 방향 계산, 스프라이트 앞뒤 정렬. 슬라임만 `SwitchableAppearance` 로 3D 복셀 외형(`SlimeAppearance`)과 V 키 비교 |
@@ -81,6 +95,9 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `Integrated/ICombatSurroundings` | 장소가 더하는 대상(중간보스·코어 심장)과 엄폐물. 탐험의 `IntegratedCombatController` 만 구현한다 |
 | `Workshop/CombatWorkshop` | 평지 작업장 진행자. 시작 조건·소환·재시작만 다루고 전투 규칙은 갖지 않는다 |
 | `Workshop/WorkshopPanel`, `WorkshopMarker`, `CatalogIdAttribute` | 접이식 패널(IMGUI) · Scene 뷰 지점 · Inspector 카탈로그 선택 |
+| `03.Art/Runtime/GraytailAtmosphereDriver`, WorldSelect `GraytailBiomeGrade` | 탐험 화면(시안 v3)의 거리 안개 전역 값(`_GtFog*`, `GraytailAtmosphere.hlsl`)과 화면 후처리의 군계별 색 보정. `DioramaPreviewController` 가 매 프레임 넣고, F5 로 후처리를 켜고 끈다 |
+| `03.Art/Runtime/GraytailMoodLights` | 무드 조명(F12, Graytail 비교 시안): 플레이어 둘레 발광 구역(용암 홈·수정 광맥·균사 바닥·숲 공터)을 격자 칸으로 묶어 국소 광원을 고르고, 머리 위 약한 빛을 더한다. `MeadowV3Rig` 가 랜턴 뒤 칸에 넣어 `_GtLightPos12`/`_GtLightCol12`(12칸)로 넘긴다. 전역 `_GtMood` 는 `GraytailAtmosphereDriver` 가 넣는다 |
+| `03.Art/Runtime/GraytailLightShadows` | 무드 조명 광원 그림자(§86): 주인공 광원을 뺀 가까운 무드 광원 4개 자리에 그림자만 맡는 URP 점광원을 둔다. 셰이더(`GtLightShadow`)가 위치가 같은 URP 광원의 그림자 감쇠를 가상 광원 빛에 곱한다. `UniversalRP.asset` 추가 광원 그림자 켬 |
 | `03.Art/Runtime/FlatArenaLook` | 평지를 시안 v3 재질·햇빛·후처리로 표시. 픽셀 패스 순서는 `DioramaPreviewController` 와 같게 유지한다 |
 | `ItemEffectCatalog`, `WeaponEffectSupport` (Runtime) | 효과 작동 상태(작동/연결 미확인/효과 미구현)와 발동 조건. 아이템 쪽은 엔진과 어긋나면 `ItemEffectCatalogTests` 가 실패한다 |
 | `WorldSelect/IDetailCameraTarget` | 확대 화면 카메라가 따라가는 대상(탐험 지형·작업장 평지가 같은 카메라를 쓴다) |
@@ -90,7 +107,7 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 작업장의 벽·기둥·턱: 씬 `Blocks` 아래 상자 → `Combat/ArenaBlocks`(순수 로직, 0.5 칸 높이 지도·미끄러짐·탄 차단) → `03.Art/Runtime/ArenaBlockMesh`(탐험 지형 셰이더용 메시).
 적이 걷다가 벽에 멈추는 것은 `ICombatSurroundings.StopAtWalls` 로 묻는다(탐험은 아직 막지 않는다). 근접·몸 공격이 벽에 막히는지는 `FieldArts.IsWalledOff` 하나로 정하며 탐험과 작업장이 같다.
 
-새 일반 적 = 이동·공격 구현(필요할 때만) + `EnemyActor` 하위 클래스 + 도트 시트(같은 열 구성이면 `SpriteSheetAppearance` 그대로). 새로운 종류의 행동(후퇴·발사체처럼)이 필요할 때만 `EnemyBrain` 을 테스트 먼저 넓히고, 안 쓰는 적은 영향이 없게 한다(`RetreatDistance` 0).
+새 일반 적 = `EnemyCatalog` 에 한 줄 + `Resources/Enemies/<slug>.png` 도트 시트(한 줄 6칸, 칸 크기 = 시트 높이라 큰 적은 칸을 키운다. `BiomeEnemyAppearance`). 이동·공격 구현은 새 방식이 필요할 때만 더한다. 새로운 종류의 행동(후퇴·발사체처럼)이 필요할 때만 `EnemyBrain` 을 테스트 먼저 넓히고, 안 쓰는 적은 영향이 없게 한다(`RetreatDistance` 0).
 
 ## 슬롯 용어 (2026-12-11)
 - **슬롯(확정 기획)** = 작은 큐브의 노출 면, 54개: `FaceSlots` / `faceSlotId`. 군계는 여기에 붙는다(`BiomeMap.OfFaceSlot`).

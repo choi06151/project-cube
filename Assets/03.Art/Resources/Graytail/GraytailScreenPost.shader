@@ -14,8 +14,12 @@ Shader "CUBE/Comparison/GraytailScreenPost"
         _Saturation ("Saturation", Float) = 0.92
         _Exposure ("Exposure", Float) = 0.94
         _Bloom ("Bloom", Float) = 0.30
+        // 이 밝기 위만 번진다. 무드 조명(F12)은 낮춰 국소 광원 둘레가 넓게 번진다.
+        _BloomThreshold ("Bloom Threshold", Float) = 0.62
         _ShadowTone ("Shadow Tone", Color) = (0.90, 0.97, 1.08, 1)
         _HighlightTone ("Highlight Tone", Color) = (1.07, 1.00, 0.90, 1)
+        // 1 = 후처리를 건너뛴 원본 화면(비교용).
+        _Bypass ("Bypass", Float) = 0
     }
 
     SubShader
@@ -49,8 +53,10 @@ Shader "CUBE/Comparison/GraytailScreenPost"
                 float _Saturation;
                 float _Exposure;
                 float _Bloom;
+                float _BloomThreshold;
                 half4 _ShadowTone;
                 half4 _HighlightTone;
+                float _Bypass;
             CBUFFER_END
 
             struct Attributes
@@ -99,6 +105,11 @@ Shader "CUBE/Comparison/GraytailScreenPost"
                 // 플레이어 픽셀(알파 0 표식)은 흐림·블룸만 건너뛰어 도트 선명도를 지킨다.
                 // 색 보정까지 건너뛰면 무기·지형과 대비가 달라 플레이어만 뿌옇게 뜬다.
                 half4 raw = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, saturate(uv));
+                if (_Bypass > 0.5)
+                {
+                    return half4(raw.rgb, 1.0);
+                }
+
                 if (raw.a < 0.5)
                 {
                     return half4(Grade(raw.rgb, uv), 1.0);
@@ -135,7 +146,7 @@ Shader "CUBE/Comparison/GraytailScreenPost"
                 }
 
                 wide /= bloomTaps;
-                col += max(wide - 0.62, 0.0) * _Bloom * float3(1.0, 0.92, 0.80);
+                col += max(wide - _BloomThreshold, 0.0) * _Bloom * float3(1.0, 0.92, 0.80);
 
                 return half4(Grade(col, uv), 1.0);
             }
