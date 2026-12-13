@@ -48,7 +48,7 @@ namespace CUBE.WorldSelect
         }
 
         // 시안이 켜지면 단색 재질을 잔무늬 재질로 바꾸고, 꺼지면 원래 재질로 되돌린다. _materials 가 기본 재질 배열일 때 부른다.
-        private void SwapGrainMaterials(GrasslandComparisonOverride comparison)
+        private void SwapGrainMaterials(DetailLookProfile comparison)
         {
             bool grain = comparison != null && comparison.Graytail && comparison.CustomShader != null;
             if (_litLow == null)
@@ -66,7 +66,7 @@ namespace CUBE.WorldSelect
                     comparison.CustomShader,
                     comparison.GrassTexture != null ? comparison.GrassTexture.width : 64,
                     comparison.TileWorldSize,
-                    comparison.FinerSteps ? 0.5f * BlockSize : BlockSize,
+                    BlockSize,
                     comparison.BaseWorldHeight);
                 _grainLow = new Material[CompGrass];
                 for (int i = 0; i < CompGrass; i++)

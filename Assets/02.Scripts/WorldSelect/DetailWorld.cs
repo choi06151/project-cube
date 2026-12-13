@@ -12,7 +12,7 @@ namespace CUBE.WorldSelect
     /// </summary>
     public sealed partial class DetailWorld : IDisposable
     {
-        // PROVISIONAL(확정 아님): 배치·색 수치는 모두 시험용이다(색은 DioramaTestView 의 파스텔 팔레트).
+        // PROVISIONAL(확정 아님): 배치·색 수치는 모두 시험용이다(초기 파스텔 팔레트에서 출발).
         private const int ChunkSize = 16;
 
         /// <summary>상세 지면의 해상도 배율. 블록 한 변이 큐브 칸의 1/Refine 이다(디렉터 요청 2026-12-09: 블록을 더 작게, 화면 스케일은 유지).</summary>
@@ -250,7 +250,7 @@ namespace CUBE.WorldSelect
                 }
                 else
                 {
-                    // 비교용 초원 시안 슬롯: SetComparisonOverride 호출 시 파스텔 텍스처와 명암 틴트가 설정된다.
+                    // 비교용 초원 시안 슬롯: SetLookProfile 호출 시 파스텔 텍스처와 명암 틴트가 설정된다.
                     c = Color.white;
                 }
 
@@ -301,12 +301,12 @@ namespace CUBE.WorldSelect
         private CaveMap _cave;
         private CaveCutaway _cutaway;
         private bool _caveChanged;
-        private GrasslandComparisonOverride _comparisonOverride;
+        private DetailLookProfile _lookProfile;
 
         /// <summary>비교용 초원 한 구간에 파스텔 재질·촘촘한 단차 시안을 적용한다. null 이면 원래 표시로 복원한다.</summary>
-        public void SetComparisonOverride(GrasslandComparisonOverride comparison)
+        public void SetLookProfile(DetailLookProfile comparison)
         {
-            _comparisonOverride = comparison;
+            _lookProfile = comparison;
             SwapGrainMaterials(comparison);
             _trees.Clear();
             ClearAllBillboards();
@@ -369,12 +369,12 @@ namespace CUBE.WorldSelect
         }
 
         // 지금 _materials 에 비교 시안 재질을 설정한다.
-        private void ApplyComparisonMaterials(GrasslandComparisonOverride comparison)
+        private void ApplyComparisonMaterials(DetailLookProfile comparison)
         {
             Shader targetShader = comparison.CustomShader != null
                 ? comparison.CustomShader
                 : Shader.Find("Universal Render Pipeline/Lit");
-            float voxelStep = comparison.FinerSteps ? 0.5f * BlockSize : BlockSize;
+            float voxelStep = BlockSize;
             Color[] tierTints = { new(0.96f, 0.96f, 0.96f), Color.white, new(1.04f, 1.04f, 1.04f) };
             Color[] shadowTints = { new(0.75f, 0.80f, 0.77f), new(0.78f, 0.83f, 0.80f), new(0.81f, 0.86f, 0.83f) };
             Color[] dirtTints = { new(0.94f, 0.94f, 0.94f), Color.white, new(1.05f, 1.05f, 1.05f) };
@@ -855,8 +855,8 @@ namespace CUBE.WorldSelect
                 int height = _surface.HeightAt(u, v);
                 bool walkableGround = height > 0 && height <= _surface.RockHeight && !_surface.IsWaterAt(u, v);
                 // 시안 v3 의 두툼한 절벽 단에서는 줄기 발치가 단 경계에 걸쳐 공중에 뜨지 않게 거의 평평한 땅만 쓴다.
-                int footTolerance = _comparisonOverride != null && _comparisonOverride.Terrace != null
-                    && _comparisonOverride.ContainsOnFace(_surface.FaceNormal, u, v) ? 1 : PropScale;
+                int footTolerance = _lookProfile != null && _lookProfile.Terrace != null
+                    && _lookProfile.ContainsOnFace(_surface.FaceNormal, u, v) ? 1 : PropScale;
                 for (int du = 0; du < PropScale && walkableGround; du++)
                 {
                     for (int dv = 0; dv < PropScale && walkableGround; dv++)
@@ -897,10 +897,10 @@ namespace CUBE.WorldSelect
         {
             MeshBuilder builder = _builder;
             builder.Clear();
-            builder.UvScale = 1f / Mathf.Max(0.25f, _comparisonOverride != null ? _comparisonOverride.TileWorldSize : 4f);
-            builder.BlockUvFirst = _comparisonOverride != null && _comparisonOverride.Meadow ? CompDirt : -1;
+            builder.UvScale = 1f / Mathf.Max(0.25f, _lookProfile != null ? _lookProfile.TileWorldSize : 4f);
+            builder.BlockUvFirst = _lookProfile != null && _lookProfile.Meadow ? CompDirt : -1;
             builder.BlockUvLast = CompGrassSide + 2;
-            builder.UseSecondUv = _comparisonOverride != null && _comparisonOverride.Graytail;
+            builder.UseSecondUv = _lookProfile != null && _lookProfile.Graytail;
             _billboardBuffer.Clear();
             _fadeTreeBuffer.Clear();
             _fadeTreeGroupBuffer.Clear();
@@ -909,7 +909,7 @@ namespace CUBE.WorldSelect
             int firstV = key.y * ChunkSize;
             var voxels = new ChunkVoxels(this, firstU, firstV);
             BeginPlaces();
-            bool perBiome = _comparisonOverride != null && _comparisonOverride.Graytail && _comparisonOverride.BiomeLooks != null;
+            bool perBiome = _lookProfile != null && _lookProfile.Graytail && _lookProfile.BiomeLooks != null;
             for (int u = firstU; u < Mathf.Min(firstU + ChunkSize, _surface.Width); u++)
             {
                 for (int v = firstV; v < Mathf.Min(firstV + ChunkSize, _surface.Width); v++)
@@ -923,7 +923,7 @@ namespace CUBE.WorldSelect
                     }
 
                     AddColumn(builder, voxels, u, v);
-                    if (_comparisonOverride != null && _comparisonOverride.Meadow)
+                    if (_lookProfile != null && _lookProfile.Meadow)
                     {
                         AddMeadowClusters(builder, u, v);
                     }
@@ -940,7 +940,7 @@ namespace CUBE.WorldSelect
             builder.ColorOffset = 0;
             if (perBiome)
             {
-                MeadowBillboardSprites.Look = _comparisonOverride.LookBiome;
+                MeadowBillboardSprites.Look = _lookProfile.LookBiome;
             }
 
             if (_torchBuffer.Count > 0)
@@ -995,12 +995,12 @@ namespace CUBE.WorldSelect
         // 시안 재질을 입히는 군계의 열인가(기본 초원, 시안 v3 는 서 있는 군계).
         private bool IsLookBiome(Int3 source)
         {
-            if (_comparisonOverride != null && _comparisonOverride.BiomeLooks != null)
+            if (_lookProfile != null && _lookProfile.BiomeLooks != null)
             {
                 return true;
             }
 
-            BiomeKind look = _comparisonOverride != null ? _comparisonOverride.LookBiome : BiomeKind.Grass;
+            BiomeKind look = _lookProfile != null ? _lookProfile.LookBiome : BiomeKind.Grass;
             return SlotBiomeAt(source) == look;
         }
 
@@ -1158,70 +1158,6 @@ namespace CUBE.WorldSelect
             return signature & 0x7fffffff;
         }
 
-        // 비교용 초원 한 구간(3번 시안): 같은 언덕 높이와 큰 형태를 유지하면서 경사·절벽 턱을 2x2 폭·반칸 높이 단차로 쪼갠다.
-        // RoundedSurface 의 연속 지면 높이(ToPosition, normalOffset=0)를 반칸(0.5블록 = 0.25 월드 단위) 격자로 양자화해
-        // 구멍·이중 오프셋 없이 능선과 경사 턱에 촘촘한 계단을 만든다. PROVISIONAL(확정 아님).
-        private void AddFinerComparisonColumn(MeshBuilder builder, int u, int v, int height, int surfaceColor)
-        {
-            MeshBasis basis = BasisAt(u + 0.5f, v + 0.5f);
-            var subSize = new Vector3(0.5f, 0.5f, 0.5f);
-            float stepWorld = 0.5f * BlockSize;
-            int soilHalfDepth = SoilDepth * 2;
-            int baseSu = u * 2;
-            int baseSv = v * 2;
-
-            for (int du = 0; du < 2; du++)
-            {
-                for (int dv = 0; dv < 2; dv++)
-                {
-                    int su = baseSu + du;
-                    int sv = baseSv + dv;
-                    int topStep = SubColumnStepIndex(su, sv, out Vector3 topPoint);
-                    Vector3 topCenter = topPoint - (basis.Up * (stepWorld * 0.5f));
-                    builder.AddFace(topCenter, subSize, Vector3Int.up, surfaceColor + (Mathf.Abs(topStep) % 3), basis);
-
-                    foreach (Vector3Int side in Sides)
-                    {
-                        int nSu = su + side.x;
-                        int nSv = sv + side.z;
-                        int neighborStep = (uint)nSu >= (uint)(_surface.Width * 2) || (uint)nSv >= (uint)(_surface.Width * 2)
-                            ? topStep - (EdgeCliff * 2)
-                            : SubColumnStepIndex(nSu, nSv, out _);
-                        int minStep = Mathf.Max(neighborStep, topStep - (EdgeCliff * 2));
-                        for (int step = topStep - 1; step >= minStep; step--)
-                        {
-                            int depthSteps = topStep - 1 - step;
-                            int color = depthSteps < soilHalfDepth
-                                ? CompDirt + (Mathf.Abs(step / 2) % 3)
-                                : CompStone;
-                            float dropWorld = (topStep - step - 0.5f) * stepWorld;
-                            Vector3 sideCenter = topPoint - (basis.Up * dropWorld);
-                            builder.AddFace(sideCenter, subSize, side, color, basis);
-                        }
-                    }
-                }
-            }
-        }
-
-        // 세밀한 2x2 부열 (su, sv) 의 연속 지면 높이를 반칸(0.5블록 = 0.25 월드 단위) 단차 격자로 양자화한다.
-        private int SubColumnStepIndex(int su, int sv, out Vector3 quantizedTop)
-        {
-            int u = su >> 1;
-            int v = sv >> 1;
-            float fu = u + 0.25f + ((su & 1) * 0.5f);
-            float fv = v + 0.25f + ((sv & 1) * 0.5f);
-            int columnHeight = _surface.HeightAt(u, v);
-            // normalOffset = 0 으로 호출하면 RoundedSurface.GroundPoint(fu, fv) 의 연속 지면 좌표를 그대로 얻는다.
-            Vector3 raw = ToPosition(fu, columnHeight, fv);
-            float stepWorld = 0.5f * BlockSize;
-            MeshBasis basis = BasisAt(fu, fv);
-            float alongUp = Vector3.Dot(raw, basis.Up);
-            int stepIndex = Mathf.RoundToInt(alongUp / stepWorld);
-            float delta = (stepIndex * stepWorld) - alongUp;
-            quantizedTop = raw + (basis.Up * delta);
-            return stepIndex;
-        }
-
         // 둥근 모서리 띠의 열: 복셀 열 높이는 투영 때문에 수백 블록씩 달라 그대로 쌓으면 기둥·구멍이 생긴다.
         // 윗면을 곡면 지면 위에 놓고, 옆벽은 이웃 열과의 실제 곡면 높이 차이만큼만 그린다.
         private void AddBandColumn(MeshBuilder builder, int u, int v)
@@ -1325,8 +1261,8 @@ namespace CUBE.WorldSelect
                 ? mouth
                 : snowy ? snow : rocky ? Rock : SurfaceColorFor(source, biome, InTreeShadow(u, v));
 
-            bool useComparison = _comparisonOverride != null
-                && _comparisonOverride.ContainsOnFace(_surface.FaceNormal, u, v)
+            bool useComparison = _lookProfile != null
+                && _lookProfile.ContainsOnFace(_surface.FaceNormal, u, v)
                 && IsLookBiome(source)
                 && !clipped
                 && (volcano || (!snowy && !rocky))
@@ -1342,19 +1278,9 @@ namespace CUBE.WorldSelect
 
                 snowy = false;
                 rocky = false;
-                if (_comparisonOverride.FinerSteps)
-                {
-                    AddFinerComparisonColumn(builder, u, v, height, surfaceColor);
-                    if (height >= _surface.GroundFloor && !IsTrunk(u, v))
-                    {
-                        AddDecoration(builder, u, v, height, source, biome);
-                    }
-
-                    return;
-                }
             }
 
-            bool graytailColumn = useComparison && _comparisonOverride.Graytail;
+            bool graytailColumn = useComparison && _lookProfile.Graytail;
             bool ledgeColumn = graytailColumn && UseLedges && !clipped && UsePlaces(u, v, source);
 
             // 그리는 깊이 아래까지 뚫린 곳은 어두운 바닥으로 막아 하늘이 비치지 않게 한다.
@@ -1435,7 +1361,7 @@ namespace CUBE.WorldSelect
                     int color = snowy ? snow + Shade(u, h, v)
                         : h < _surface.GroundFloor || (readsVoxels && h < realTop - SoilDepth) ? CaveWall + (h % 3)
                         : rocky ? Rock + Shade(u, h, v)
-                        : useComparison && _comparisonOverride.Meadow && realTop - 1 - h == 0 ? CompGrassSide + (h % 3)
+                        : useComparison && _lookProfile.Meadow && realTop - 1 - h == 0 ? CompGrassSide + (h % 3)
                         : !useComparison && _biomes != null ? StratumColor(columnBiome, realTop - 1 - h, h)
                         : realTop - 1 - h < SoilDepth ? (useComparison ? CompDirt : Dirt) + (h % 3)
                         : useComparison ? CompStone : Stone;
@@ -1543,7 +1469,7 @@ namespace CUBE.WorldSelect
                     int color = clipped ? CaveWall + (h % 3)
                         : snowy ? (_biomes != null && SlotBiomeAt(_surface.SourceColumn(u, v)) == BiomeKind.Volcano ? PC(PropColor.AshCap) : Snow) + Shade(u, h, v)
                         : rocky ? Rock + Shade(u, h, v)
-                        : useComparison && _comparisonOverride.Meadow && h == height - 1 ? CompGrassSide + (h % 3)
+                        : useComparison && _lookProfile.Meadow && h == height - 1 ? CompGrassSide + (h % 3)
                         : !useComparison && _biomes != null ? StratumColor(SlotBiomeAt(_surface.SourceColumn(u, v)), k, h)
                         : k < SoilDepth ? (useComparison ? CompDirt : Dirt) + (h % 3)
                         : useComparison ? CompStone : Stone;
@@ -1618,12 +1544,8 @@ namespace CUBE.WorldSelect
             }
 
             // 아래 치수는 장식 단위. (u, v) 열 모서리 기준 위치와 크기에 PropScale 을 곱한다.
-            // 비교 구역 밖·다른 군계에는 크기 배율이 새지 않게 한다(구역과 초원 군계 안에서만 적용).
-            float propSize = _comparisonOverride != null && _comparisonOverride.ContainsOnFace(_surface.FaceNormal, u, v) && IsLookBiome(source)
-                ? _comparisonOverride.PropSizeFactor
-                : 1f;
             void Box(float du, float up, float dv, Vector3 boxSize, int color) =>
-                builder.AddBox(ToPosition(u + (du * PropScale), height + (up * PropScale * propSize), v + (dv * PropScale)), boxSize * (PropScale * propSize), color, BasisAt(u + (du * PropScale), v + (dv * PropScale)));
+                builder.AddBox(ToPosition(u + (du * PropScale), height + (up * PropScale), v + (dv * PropScale)), boxSize * PropScale, color, BasisAt(u + (du * PropScale), v + (dv * PropScale)));
 
             int pick = (hash >> 7) % FlowerCount;
             switch (kind)

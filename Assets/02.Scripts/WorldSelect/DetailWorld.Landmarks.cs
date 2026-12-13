@@ -15,7 +15,7 @@ namespace CUBE.WorldSelect
         // 나무 밑 풀·작은 식생이 뿌리를 덮지 않게, 뿌리가 닿는 반경(블록, 줄기 중심 기준).
         private const float RootReach = 7f;
 
-        private bool UseShapedLandmarks => _comparisonOverride != null && _comparisonOverride.ShapedLandmarks;
+        private bool UseShapedLandmarks => _lookProfile != null && _lookProfile.ShapedLandmarks;
 
         // ── 초원 나무 ──
 

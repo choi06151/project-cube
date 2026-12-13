@@ -86,7 +86,7 @@ namespace CUBE.WorldSelect
         private readonly BiomeMap _biomes;
         private readonly WeatherMap _weather;
         private readonly List<FaceContext> _faceContexts = new();
-        private GrasslandComparisonOverride _comparisonOverride;
+        private DetailLookProfile _lookProfile;
         private DetailSurface _surface;
         private DetailWorld _world;
         private FaceWalker _walker;
@@ -922,15 +922,15 @@ namespace CUBE.WorldSelect
         public int SurfaceWidth => _surface != null ? _surface.Width : 0;
 
         /// <summary>두꺼운 단(Terrace) 높이 필터가 켜져 있는가.</summary>
-        public bool HasTerrace => _comparisonOverride != null && _comparisonOverride.Terrace != null;
+        public bool HasTerrace => _lookProfile != null && _lookProfile.Terrace != null;
 
         /// <summary>실시간 시안 체험용 지형 재질·단차 오버라이드를 모든 면에 적용한다(null 이면 기본으로 복원).</summary>
-        public void SetComparisonOverride(GrasslandComparisonOverride comparison)
+        public void SetLookProfile(DetailLookProfile comparison)
         {
-            _comparisonOverride = comparison;
+            _lookProfile = comparison;
             foreach (FaceContext context in _faceContexts)
             {
-                context.World.SetComparisonOverride(comparison);
+                context.World.SetLookProfile(comparison);
             }
 
             if (_world != null)
@@ -944,9 +944,9 @@ namespace CUBE.WorldSelect
             FaceFrame frame = FaceFrame.ForNormal(normal, _terrain.WorldSize);
             var surface = new DetailSurface(_terrain, _placement, normal, DetailWorld.Refine);
             var world = new DetailWorld(_parent, surface, new DetailScatter(_terrain.Seed), _biomes);
-            if (_comparisonOverride != null)
+            if (_lookProfile != null)
             {
-                world.SetComparisonOverride(_comparisonOverride);
+                world.SetLookProfile(_lookProfile);
             }
             var walker = new FaceWalker(
                 FaceFrame.ForNormal(new Int3(0, 1, 0), surface.Width),

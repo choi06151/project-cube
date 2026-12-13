@@ -28,7 +28,7 @@ namespace CUBE.WorldSelect
 
         private readonly Vector3[] _ledgeCorners = new Vector3[PlaceSide * PlaceSide];
 
-        private bool UseLedges => _comparisonOverride != null && _comparisonOverride.MeadowLedges;
+        private bool UseLedges => _lookProfile != null && _lookProfile.MeadowLedges;
 
         // 블록 꼭짓점의 (계단 비중, 구간 값, 변화 세기).
         private Vector3 LedgeCornerAt(int u, int v)

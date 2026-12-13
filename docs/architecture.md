@@ -10,9 +10,9 @@ CUBE.Shared    (Assets/02.Scripts/Shared)       여러 화면이 같이 쓰는 �
    ▲
 CUBE.WorldSelect (Assets/02.Scripts/WorldSelect) 월드 선택·큐브 화면·탐험 화면. Runtime·Shared·Unity.InputSystem 만 참조.
    ▲
-Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 등. asmdef 가 없어 모든 asmdef 어셈블리를 본다.
+Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    Integrated·Combat·Workshop·03.Art·Player 등. asmdef 가 없어 모든 asmdef 어셈블리를 본다.
 ```
-- 화살표 반대 방향 참조는 금지다(Runtime 이 UnityEngine 을, WorldSelect 가 DioramaTest 를 쓰지 않는다). `tools\check-view-compile.ps1` 이 이 경계를 컴파일로 확인한다.
+- 화살표 반대 방향 참조는 금지다(Runtime 이 UnityEngine 을, WorldSelect 가 Integrated·03.Art 를 쓰지 않는다). `tools\check-view-compile.ps1` 이 이 경계를 컴파일로 확인한다.
 - 게임 코드는 `tools/`나 AI 도구에 의존하지 않는다(`AGENTS.md` §3).
 
 ## CUBE.Runtime (계산)
@@ -63,7 +63,7 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `MeadowBillboardField`(돌풍), 03.Art `LanternMoths`·`MeadowV3Rig`(그늘 조명 `_GtShadeLift`) | 시안 v3 환경 연출: 풀 무리 돌풍 흔들림, 켜진 랜턴 날벌레, 그늘 가독성 조명. 날씨 효과(`WeatherView`)와 별개 |
 | `DetailWorld.Landmarks` | 대표 환경 모델: 초원 나무 밑동·뿌리·수관 덩어리(시안 v3 나무 경로, `TreeFadeGroup` 그대로), 화산 현무암 기둥(`ObsidianPillar`). 충돌은 기존 줄기 상자 |
 | `DetailWorld.FineVoxels` | 잘게 쪼갠 복셀(§86): 블록 나무·군계 대형 오브젝트의 2블록 복셀을 1블록 여덟 칸으로 나누고 겉을 다듬는다(잎·버섯 갓은 듬성듬성 깎고 내밀기, 단단한 것은 모서리만). `VoxelCrowns` 토글을 같이 쓴다 |
-| `DetailWorld.VoxelCrown` | 3D 수관(§86): 새 모양 나무의 수관을 잎 빌보드 대신 블록 격자 복셀 잎 덩어리로(드러난 면만). `GrasslandComparisonOverride.VoxelCrowns` 로 켜고 끈다. 나무 반투명(`TreeFadeGroup`)·그림자 그대로 |
+| `DetailWorld.VoxelCrown` | 3D 수관(§86): 새 모양 나무의 수관을 잎 빌보드 대신 블록 격자 복셀 잎 덩어리로(드러난 면만). `DetailLookProfile.VoxelCrowns` 로 켜고 끈다. 나무 반투명(`TreeFadeGroup`)·그림자 그대로 |
 | `TreeFadeGroup`, `TreeFadeMaterials`, `MeadowBillboardField` | 모든 군계의 나무·대형 오브젝트 한 그루(전용 메시, 초원·숲은 잎 빌보드 포함)를 플레이어를 가릴 때 통째로 반투명화(깊이 선기록 + 알파 블렌딩 복제). 03.Art 의 `HeroDepthOcclusion` 이 플레이어 위치를 `MeadowBillboardField.HeroChest` 로 넘기고, 같은 클래스가 플레이어 스프라이트를 메인 패스(깊이 기록, 알파 0 표식)로 그리게 하며 지형 셰이더의 원형 Bayer 컷아웃 전역 값(`_GtOcc*`)을 넣는다. 원형 컷아웃은 동굴 안(`SlotExplorer.InCave`)과 아레나에서만 쓰고, 지상에서는 플레이어 복제 스프라이트(`GraytailHeroXRay` 셰이더, `_GtHeroXRay`)가 가려진 부분만 반투명하게 덧그린다 |
 
 ## 전투 (CUBE.Combat 계산 + CUBE.CombatView 화면)

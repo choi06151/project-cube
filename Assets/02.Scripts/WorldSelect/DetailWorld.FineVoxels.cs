@@ -7,7 +7,7 @@ namespace CUBE.WorldSelect
     /// 잘게 쪼갠 복셀(§86, Graytail 비교 시안): 블록 나무·군계 대형 오브젝트의 굵은 복셀(2블록)을 1블록 복셀 여덟 개로 나눈 뒤
     /// 겉면을 칸마다 다르게 다듬는다. 잎·버섯 갓처럼 무른 덩어리는 겉 칸을 듬성듬성 깎고 몇 칸을 밖으로 내밀어 숲 3D 수관처럼 들쭉날쭉하게,
     /// 줄기·돌·수정처럼 단단한 것은 모서리 칸만 가끔 깎는다. 명암을 주는 색(3단)은 작은 칸마다 명암이 달라진다.
-    /// <see cref="GrasslandComparisonOverride.VoxelCrowns"/> 가 켜져 있을 때만 쓴다. PROVISIONAL(확정 아님): 깎기·내밀기 비율은 시험값이다.
+    /// <see cref="DetailLookProfile.VoxelCrowns"/> 가 켜져 있을 때만 쓴다. PROVISIONAL(확정 아님): 깎기·내밀기 비율은 시험값이다.
     /// </summary>
     public sealed partial class DetailWorld
     {

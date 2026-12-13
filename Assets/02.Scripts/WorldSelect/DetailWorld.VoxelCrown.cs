@@ -17,7 +17,7 @@ namespace CUBE.WorldSelect
 
         private readonly HashSet<Vector3Int> _crownVoxels = new();
 
-        private bool UseVoxelCrowns => _comparisonOverride != null && _comparisonOverride.VoxelCrowns;
+        private bool UseVoxelCrowns => _lookProfile != null && _lookProfile.VoxelCrowns;
 
         // AddMeadowCrown 과 같은 덩어리 넷(중심·크기)을 복셀로 채운다. 굵은 가지 둘은 그대로 둔다.
         private void AddVoxelMeadowCrown(MeshBuilder builder, int u, int v, int ground, float crownBase, float spread, float mirror, int dark, int hash, TreeFadeGroup fade)

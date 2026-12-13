@@ -2,6 +2,7 @@
 
 ## 현재 요약 (2026-12-11)
 
+- 2026-12-13 §91 추가: **리팩터링 2단계 일부 + 디렉터 결정 (a)~(d) 적용.** 옛 시안·시험 코드 삭제(F6 순환 포함), 탐험 룩 설정을 `DetailLookProfile` 로 개명, 무드 광원 그림자 4→2개·아틀라스 1024, 화면 밖 빌보드 처리 생략(0.245→0.060ms), `DioramaPreviewController` 1404→약 720줄(픽셀 패스·도트 배율 분리). 화면 불변 확인. 그림자 2개 장면 시각은 미검증(§91).
 - 2026-12-13 §90 추가: **구조 리팩터링·최적화 1단계(화면 변화 없음).** 재질 누수 2곳, 큐브 메시 생성 할당, HUD 프레임당 1회 계산, F8 중복 동작 버그, 매 프레임 속성 이름 → 번호. 시그니처 건물 고정값 테스트 추가. `-Batch` PASS 926/926 (`production/evidence/20261213-220603-refactor-p1/results.xml`). 2단계 이후 계획과 디렉터 결정 항목은 §90.
 - 2026-12-13 §89 추가: **큐브 전체 화면 4차(후보).** 큐브 화면 전용 후처리(블룸·색 보정·비네트), 물 반사·반짝임, 용암 맥동, 큐브 둘레 대기광. `-Batch` PASS 924/924 (`production/evidence/20261213-213732-cube-overview-4/results.xml`). 채택은 디렉터 결정.
 - 2026-12-13 §88 추가: **큐브 전체 화면 3차 — 디렉터 채택(2026-12-13), 블록 크기 슬롯당 33칸 포함.** 지형 블록을 상징물 복셀 크기로 통일(슬롯당 33칸), 태양 그림자, 그늘 면 보조광, 고도 색, 틈·틈빛 축소, 초원 나무, 배경·HUD 정리. `-Batch` PASS 924/924 (`production/evidence/20261213-210721-cube-overview-3/results.xml`).
@@ -1853,3 +1854,41 @@ OverviewCellsPerSlot 33, BuildingCells 1, 그림자 잔량 0.12, `_FillColor`, L
   - (b) 탐험 화면 실제 모습이 "비교 시안"(`GrasslandComparisonOverride`)으로 03.Art 에서 주입되는 구조를 정식 기본값(`DetailLookProfile`)으로 올릴지.
   - (c) F7·F10·F11·F12 후보 토글을 유지할지.
   - (d) 무드 조명 그림자 점광원 4개(부드러운 그림자, 2048 아틀라스)를 1~2개·단단한 그림자·1024 로 줄일지(GPU 큰 절감, 그림자 모양이 조금 바뀜).
+
+## §91 구조 리팩터링·최적화 2단계 일부 + 디렉터 결정 (a)~(d) 적용 (2026-12-13)
+디렉터 지시 "전반적으로 다 진행해줘"(§90의 계획·결정 항목 전부 승인)에 따라 진행했다.
+### (a) 쓰지 않는 시안·시험 코드 삭제 (파일 삭제 승인됨)
+- 지운 파일(참조는 장면·프리팹·에셋 GUID와 코드 양쪽에서 없음을 확인):
+  - `02.Scripts/DioramaTest/DioramaTestView.cs`, `Editor/DioramaTestSceneBuilder.cs`, `Editor/IntegratedSceneBuilder.cs`
+  - `Integrated/IntegratedWorldView.cs`, `Integrated/DetailCombat.cs`
+  - `03.Art/Runtime/DioramaSkin.cs`·`SkinKind.cs`·`VoxelSkinProfile.cs`·`VoxelPropMesh.cs`, `03.Art/Editor/VoxelSkinProfileBuilder.cs`, `03.Art/Resources/VoxelSkinProfile.asset`
+  - `03.Art/Runtime/MeadowTextures.cs`(초원 v2 텍스처), `GraytailCubeTextures.cs`(Graytail 비율 시안 텍스처)
+  - `03.Art/Resources/CalmDiorama/`(차분한 디오라마·파스텔 텍스처·셰이더), `03.Art/Generated/GrasslandPastelComparison/` 와 그 생성기 `03.Art/Editor/GrasslandPastelComparisonBuilder.cs`
+- `DioramaPreviewController`: `PreviewPreset`(픽셀 2x·3x, CalmDiorama, Original, Graytail, Meadow)와 F6 순환을 지우고 v3 경로만 남겼다. 호출자 없는 시안 설정자(`SetMeadowPlaces` 등 11개)와 차분한 디오라마 볼륨도 지웠다.
+- 상세 지면의 `FinerSteps`(반칸 단차)·`PropSizeFactor`(소품 배율) 설정과 반칸 단차 메시 코드를 지웠다(위 시안만 썼다).
+- `tools/view-compile/rest/ViewCompile.csproj` 에서 지운 파일 항목을 뺐고, `docs/architecture.md` 문구를 맞췄다.
+### (b) 탐험 화면 모습 설정을 정식 이름으로
+- `GrasslandComparisonOverride` → `DetailLookProfile`(같은 GUID로 파일 이동), `SlotExplorer.SetComparisonOverride` → `SetLookProfile`, 필드 `_comparisonOverride` → `_lookProfile`.
+- 룩을 채우는 코드(`BuildMeadowV3Override`·`BuildBiomeLookSet`)는 텍스처 생성기(`GraytailMeadowTextures`, 03.Art)에 의존하므로 03.Art 에 남겼다. WorldSelect 로 옮기려면 텍스처 생성기를 함께 옮겨야 한다(3단계 asmdef 작업과 같이).
+### (c) 단축키
+- F5·F7·F10·F11·F12·Shift+F8 은 유지, F6 시안 순환만 지웠다. 안내 문구에서 "[F6]"을 뺐다.
+### (d) 무드 조명 광원 그림자 축소
+- `GraytailLightShadows.Count` 4 → 2 (PROVISIONAL), 그림자 종류 Soft → Hard(파이프라인이 부드러운 그림자를 끈 상태라 실제 모양은 전과 같다).
+- `Assets/Settings/UniversalRP.asset` 의 추가 광원 그림자 아틀라스 2048 → 1024.
+- **미검증(시각)**: 무드 광원이 2개 이상 잡히는 장면(용암 홈·수정 광맥·균사 바닥 근처)에서 그림자 모양을 아직 보지 못했다. 시드 310893167·12345·1 의 시작 슬롯은 무드 광원이 주인공 광원 하나뿐이라 그림자 광원이 켜지지 않았다. 재검증: 화산·수정·버섯 슬롯에서 F12 무드를 켠 채 발광 구역 옆에 서서 캡처한다.
+### 2단계(성능)에서 한 것
+- `MeadowBillboardField.LateUpdate`: 화면 밖(`isVisible == false`) 빌보드는 돌리거나 비우지 않는다. 시드 310893167 시작 자리, 빌보드 625개 기준 프레임당 0.245ms → 0.060ms(에디터, 리플렉션 호출 포함 측정).
+### 3단계(구조)에서 한 것
+- `DioramaPreviewController` 1404줄 → 약 720줄. 새 파일:
+  - `03.Art/Runtime/GraytailPixelPass.cs`: 분리 픽셀 패스(렌더 텍스처·표시 카메라·쿼드·카메라 렌더 이벤트 구독).
+  - `03.Art/Runtime/EntityDotScaler.cs`: 큰 블록 시험(F11)의 도트 배율·드롭 고리·예고 화살표 분리. 고리 텍스처를 정리 때 지운다(전에는 남았다).
+### 검증
+- `check-view-compile` PASS. Unity 재컴파일 오류 0.
+- 슬롯 진입·이탈(시드 310893167), F11 큰 블록 켬·끔(배율·고리 복원 확인), 나간 뒤 메인 카메라 렌더 텍스처 해제·표시 카메라 꺼짐 확인. 콘솔 오류 0, 경고 2(기존 SRP Batcher 안내).
+- 캡처(열어서 확인): `production/evidence/20261213-refactor-p2/overview.png`, `inslot.png`, `inslot-billboard-visible.png`, `inslot-split-bigblock.png`, `inslot-final.png`. 탐험 화면·큐브 화면이 이전과 같다.
+- Unity `-Batch`:
+  - 삭제 단계: PASS 종료 0 total=926 passed=926 (`production/evidence/20261213-224147-refactor-p2-deadcode/results.xml`).
+  - 전체(삭제+(b)(d)+빌보드+분리): PASS 종료 0 total=926 passed=926 (`production/evidence/20261213-224952-refactor-p2/results.xml`).
+### 남은 일 (§90 목록 중)
+- 성능: 기복 노이즈 가속(고정값 테스트 먼저), 동굴 망 생성 가속, 청크 메시 작업 스레드, 빌보드 바라보기 셰이더화, `MeadowV3Rig` 스프라이트 검색 → 등록, 큐브 화면 재질 310개 통합, 지형 캐시 재사용.
+- 구조: `DetailWorld`·`SlotExplorer` 분리, 정적 전역 정리, 해시·노이즈 헬퍼·`Shader.Find("Standard")`·셰이더 속성 번호 상수, asmdef(Integrated·Combat·Workshop·03.Art), `FlatArenaLook` 이 `GraytailPixelPass` 를 쓰게 하기.

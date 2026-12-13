@@ -10,7 +10,8 @@ namespace CUBE.Art
     internal sealed class GraytailLightShadows
     {
         /// <summary>그림자를 주는 광원 수(URP 점광원 그림자는 광원당 6면을 아틀라스에 그린다).</summary>
-        public const int Count = 4;
+        /// <remarks>PROVISIONAL(확정 아님): 4개→2개(2026-12-13 최적화, 디렉터 승인). 가장 가까운 둘만 그림자를 주고 나머지는 빛만 준다.</remarks>
+        public const int Count = 2;
 
         // 다른 URP Lit 재질을 거의 밝히지 않을 만큼만 둔다. 지형 셰이더는 이 빛을 쓰지 않고 그림자만 읽는다.
         private const float CarrierIntensity = 0.02f;
@@ -75,7 +76,8 @@ namespace CUBE.Art
             light.type = LightType.Point;
             light.color = Color.white;
             light.intensity = CarrierIntensity;
-            light.shadows = LightShadows.Soft;
+            // 파이프라인이 부드러운 그림자를 지원하지 않게 설정돼 있어 Soft 를 줘도 Hard 로 그려진다. 의도를 코드에 맞춘다.
+            light.shadows = LightShadows.Hard;
             light.shadowStrength = 1f;
             light.shadowBias = ShadowBias;
             light.shadowNormalBias = ShadowNormalBias;

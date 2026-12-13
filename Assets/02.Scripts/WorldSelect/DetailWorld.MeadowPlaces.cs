@@ -32,7 +32,7 @@ namespace CUBE.WorldSelect
         /// <summary>이 열이 장소 규칙을 쓰는 초원 군계인가. 숲·다른 군계는 기존 규칙을 쓴다.</summary>
         private bool UsePlaces(int u, int v, Int3 source)
         {
-            return _comparisonOverride != null && _comparisonOverride.MeadowPlaces && _comparisonOverride.Graytail
+            return _lookProfile != null && _lookProfile.MeadowPlaces && _lookProfile.Graytail
                 && SlotBiomeAt(source) == BiomeKind.Grass && UseMeadow(u, v, source);
         }
 
@@ -223,8 +223,8 @@ namespace CUBE.WorldSelect
                 return;
             }
 
-            int clearU = u - _comparisonOverride.ClearU;
-            int clearV = v - _comparisonOverride.ClearV;
+            int clearU = u - _lookProfile.ClearU;
+            int clearV = v - _lookProfile.ClearV;
             if ((clearU * clearU) + (clearV * clearV) < PlaceClearRadius * PlaceClearRadius)
             {
                 return;

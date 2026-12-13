@@ -26,14 +26,14 @@ namespace CUBE.WorldSelect
         private bool UseMeadow(int u, int v, Int3 source)
         {
             // 초원 시안(색·빌보드)은 초원과 숲 열에서만 쓴다. 다른 군계는 색만 바꾼 초원 소품 대신 전용 대형 오브젝트·소품을 쓴다.
-            return _comparisonOverride != null
-                && _comparisonOverride.Meadow
-                && _comparisonOverride.ContainsOnFace(_surface.FaceNormal, u, v)
+            return _lookProfile != null
+                && _lookProfile.Meadow
+                && _lookProfile.ContainsOnFace(_surface.FaceNormal, u, v)
                 && IsLookBiome(source)
                 && (_biomes == null || SlotBiomeAt(source) == BiomeKind.Grass || SlotBiomeAt(source) == BiomeKind.Forest);
         }
 
-        private void ConfigureMeadowMaterials(GrasslandComparisonOverride comparison, Shader shader, Color[] tierTints, Color[] dirtTints)
+        private void ConfigureMeadowMaterials(DetailLookProfile comparison, Shader shader, Color[] tierTints, Color[] dirtTints)
         {
             Color[] lightDark = { Color.white, new(1.10f, 1.08f, 1.00f), new(0.80f, 0.86f, 0.92f) };
             for (int i = 0; i < 3; i++)
@@ -117,20 +117,20 @@ namespace CUBE.WorldSelect
 
         private bool InMeadowClear(int u, int v)
         {
-            if (_comparisonOverride.ClearRadius <= 0)
+            if (_lookProfile.ClearRadius <= 0)
             {
                 return false;
             }
 
-            int du = u - _comparisonOverride.ClearU;
-            int dv = v - _comparisonOverride.ClearV;
-            return (du * du) + (dv * dv) <= _comparisonOverride.ClearRadius * _comparisonOverride.ClearRadius;
+            int du = u - _lookProfile.ClearU;
+            int dv = v - _lookProfile.ClearV;
+            return (du * du) + (dv * dv) <= _lookProfile.ClearRadius * _lookProfile.ClearRadius;
         }
 
         // 나무: 줄기 충돌(4x4 칸, 높이 6칸)을 덮는 십자 밑동 + 가는 윗줄기 + 크기가 다른 수관 덩어리들. 해시로 크기·덩어리 배치가 달라진다.
         private void AddMeadowTree(MeshBuilder builder, int u, int v, int ground, TreeKind kind)
         {
-            if (_comparisonOverride.Graytail)
+            if (_lookProfile.Graytail)
             {
                 AddGraytailTree(builder, u, v, ground, kind);
                 return;
@@ -181,7 +181,7 @@ namespace CUBE.WorldSelect
                 return;
             }
 
-            if (_comparisonOverride.Graytail)
+            if (_lookProfile.Graytail)
             {
                 AddGraytailDecoration(builder, u, v, height, kind, hash);
                 return;
@@ -233,7 +233,7 @@ namespace CUBE.WorldSelect
         // 길 가장자리(턱 위쪽 모서리)와 나무 밑동 둘레에 작은 풀·꽃 군집을 더한다. 기존 장식과 별개이며 충돌은 없다.
         private void AddMeadowClusters(MeshBuilder builder, int u, int v)
         {
-            if (_comparisonOverride.Graytail)
+            if (_lookProfile.Graytail)
             {
                 AddGraytailClusters(builder, u, v);
                 return;

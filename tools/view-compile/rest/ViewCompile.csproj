@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     Unity 없이 뷰 코드가 컴파일되는지만 확인한다(실행 아님). 어셈블리 경계는 asmdef 와 같게 나눴다.
-    이 프로젝트는 asmdef 가 없는 나머지 스크립트(Assembly-CSharp 에 해당: DioramaTest 등)이며 모든 asmdef 어셈블리를 참조한다.
+    이 프로젝트는 asmdef 가 없는 나머지 스크립트(Assembly-CSharp 에 해당: Player·Combat 등)이며 모든 asmdef 어셈블리를 참조한다.
     UnityEngine.Modules 2021.3 어셈블리를 쓰므로 Unity 6 API 와 다른 부분은 검증하지 못한다.
   -->
   <PropertyGroup>
@@ -16,7 +16,6 @@
     <ProjectReference Include="../shared/CUBE.Shared.csproj" />
     <ProjectReference Include="../worldselect/CUBE.WorldSelect.csproj" />
     <ProjectReference Include="../inputsystem/Unity.InputSystem.csproj" />
-    <Compile Include="../../../Assets/02.Scripts/DioramaTest/DioramaTestView.cs" />
     <Compile Include="../../../Assets/02.Scripts/Player/PlayerController.cs" />
     <Compile Include="../../../Assets/02.Scripts/Combat/*.cs" />
   </ItemGroup>

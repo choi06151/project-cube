@@ -373,10 +373,7 @@ namespace CUBE.WorldSelect
                 return;
             }
 
-            float propSize = _comparisonOverride != null && _comparisonOverride.ContainsOnFace(_surface.FaceNormal, u, v) && IsLookBiome(source)
-                ? _comparisonOverride.PropSizeFactor
-                : 1f;
-            float scale = PropScale * propSize;
+            float scale = PropScale;
             builder.AddBox(
                 ToPosition(u + (0.5f * PropScale), height + (0.6f * scale), v + (0.5f * PropScale)),
                 new Vector3(1.5f, 1.2f, 1.5f) * scale,

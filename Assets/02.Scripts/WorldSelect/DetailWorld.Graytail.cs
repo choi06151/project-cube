@@ -65,14 +65,14 @@ namespace CUBE.WorldSelect
         /// <summary>시안 v3 구역 안의 초원 열인가(재질·소품·빌보드·단 규칙을 쓰는 열).</summary>
         private bool UseGraytail(int u, int v, Int3 source)
         {
-            return _comparisonOverride != null && _comparisonOverride.Graytail && UseMeadow(u, v, source);
+            return _lookProfile != null && _lookProfile.Graytail && UseMeadow(u, v, source);
         }
 
         /// <summary>
         /// 읽는 높이 필터: ① 두툼한 단(시안 초원 구역) ② 평지의 1블록 둔덕·움푹(<see cref="GroundRelief"/>, 탐험 화면 전체).
         /// 단을 먼저 적용한 높이를 기준으로 높낮이를 얹는다. 시안 재질이 꺼져 있으면 원본 그대로다.
         /// </summary>
-        private Func<int, int, int, int> BuildHeightFilter(GrasslandComparisonOverride comparison)
+        private Func<int, int, int, int> BuildHeightFilter(DetailLookProfile comparison)
         {
             if (comparison == null)
             {
@@ -154,7 +154,7 @@ namespace CUBE.WorldSelect
             }
         }
 
-        private void ConfigureGraytailMaterials(GrasslandComparisonOverride comparison)
+        private void ConfigureGraytailMaterials(DetailLookProfile comparison)
         {
             // 이 면의 위·오른쪽·앞쪽(월드). 셰이더가 윗면 판정·블록 격자·구름 평면을 면 기준으로 그린다.
             var faceUp = (Vector4)FaceVector(_faceFrame.Up);
@@ -300,7 +300,7 @@ namespace CUBE.WorldSelect
                 _fadeTreeObjects[key] = new List<GameObject>(_fadeTreeBuffer);
             }
 
-            bool noBillboards = _billboardBuffer.Count == 0 || _comparisonOverride == null || _comparisonOverride.BillboardMaterial == null;
+            bool noBillboards = _billboardBuffer.Count == 0 || _lookProfile == null || _lookProfile.BillboardMaterial == null;
             if (noBillboards && _fadeTreeGroupBuffer.Count == 0)
             {
                 return;
@@ -332,7 +332,7 @@ namespace CUBE.WorldSelect
                 go.transform.localScale = Vector3.one * spec.Scale;
                 var renderer = go.AddComponent<SpriteRenderer>();
                 renderer.sprite = spec.Sprite;
-                renderer.sharedMaterial = spec.Flat ? _comparisonOverride.ShadowDecalMaterial : _comparisonOverride.BillboardMaterial;
+                renderer.sharedMaterial = spec.Flat ? _lookProfile.ShadowDecalMaterial : _lookProfile.BillboardMaterial;
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
                 if (spec.Flat)
@@ -637,12 +637,12 @@ namespace CUBE.WorldSelect
         // 절벽 윗모서리 수풀·들꽃 다발과 나무 밑동 둘레 풀. 랜턴은 지정한 열에만 세운다.
         private void AddGraytailClusters(MeshBuilder builder, int u, int v)
         {
-            Vector2Int[] lanterns = _comparisonOverride.Lanterns;
+            Vector2Int[] lanterns = _lookProfile.Lanterns;
             if (lanterns != null)
             {
                 for (int i = 0; i < lanterns.Length; i++)
                 {
-                    if (lanterns[i].x == u && lanterns[i].y == v && _comparisonOverride.ContainsOnFace(_surface.FaceNormal, u, v))
+                    if (lanterns[i].x == u && lanterns[i].y == v && _lookProfile.ContainsOnFace(_surface.FaceNormal, u, v))
                     {
                         AddLantern(builder, u, v, _surface.HeightAt(u, v));
                     }

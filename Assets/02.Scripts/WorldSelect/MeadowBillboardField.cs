@@ -95,6 +95,13 @@ namespace CUBE.WorldSelect
                     continue;
                 }
 
+                // 화면 밖(지난 프레임에 어느 카메라에도 그려지지 않은) 빌보드는 돌리거나 비울 필요가 없다. 수천 개라 매 프레임 비용의 대부분이다.
+                // 화면에 들어오는 첫 프레임만 이전 각도로 그려진다(카메라 각도는 거의 바뀌지 않는다).
+                if (!entry.Sprite.isVisible)
+                {
+                    continue;
+                }
+
                 if (entry.Facing)
                 {
                     entry.Sprite.transform.rotation = entry.Sways && WindEnabled
