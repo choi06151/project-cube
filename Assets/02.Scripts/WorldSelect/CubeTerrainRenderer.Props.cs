@@ -10,10 +10,18 @@ namespace CUBE.WorldSelect
     public sealed partial class CubeTerrainRenderer
     {
         // 큐브 바깥 면 가장자리에서 이 칸 수 안쪽에는 상징물을 두지 않는다(이웃 면의 상징물과 겹치지 않게). PROVISIONAL(확정 아님).
-        private const int PropEdgeMargin = 7;
+        // 2026-12-13 큐브 전체 화면 3차: 격자가 슬롯당 33 칸이 되어 칸 단위 거리를 반으로 줄였다(월드 거리는 같다).
+        private const int PropEdgeMargin = 4;
 
         // 건물 가까이(칸)에는 일반 상징물을 두지 않는다.
-        private const int BuildingClearRadius = 16;
+        private const int BuildingClearRadius = 8;
+
+        // 상징물 후보 격자 한 칸(격자 칸 수). 숲(가장 촘촘한 군계)의 간격이다.
+        private const int Bucket = 4;
+
+        // 상징물 높이 음영의 밑동 밝기와 복셀별 밝기 폭. PROVISIONAL(확정 아님).
+        private const float PropShadeBase = 0.72f;
+        private const float PropJitter = 0.12f;
 
         private void AddProps(
             TerrainField terrain,
@@ -27,6 +35,7 @@ namespace CUBE.WorldSelect
             int gridSize,
             List<Vector3> vertices,
             List<Vector3> normals,
+            List<Color> colors,
             List<int>[] triangles)
         {
             Int3 origin = CubePlacement.OriginalPositionOf(slotId);
@@ -69,12 +78,12 @@ namespace CUBE.WorldSelect
                             continue;
                         }
 
-                        EmitShape(OverviewProps.Signature(spot.Biome), axis, sign, t1, t2, p + 0.5f, q + 0.5f, top[p, q], gridSize, vertices, normals, triangles);
+                        EmitShape(OverviewProps.Signature(spot.Biome), axis, sign, t1, t2, p + 0.5f, q + 0.5f, top[p, q], gridSize, vertices, normals, colors, triangles);
                         placed.Add(new Vector2Int(p, q));
                     }
                 }
 
-                PlaceBiomeProps(terrain, biomes, slotId, dirIndex, axis, sign, t1, t2, top, first, stride, sampleOffset, gridSize, placed, vertices, normals, triangles);
+                PlaceBiomeProps(terrain, biomes, slotId, dirIndex, axis, sign, t1, t2, top, first, stride, sampleOffset, gridSize, placed, vertices, normals, colors, triangles);
             }
         }
 
@@ -95,27 +104,28 @@ namespace CUBE.WorldSelect
             List<Vector2Int> placed,
             List<Vector3> vertices,
             List<Vector3> normals,
+            List<Color> colors,
             List<int>[] triangles)
         {
             // 군계에 따라 버킷(상징물 사이 간격, 격자 칸)이 다르다. 한 면 슬롯 안에서 군계는 하나지만 꼭짓점·모서리 큐브는 면마다 다르다.
             for (int pass = 0; pass < 1; pass++)
             {
-                for (int bu = 0; bu * 8 < gridSize; bu++)
+                for (int bu = 0; bu * Bucket < gridSize; bu++)
                 {
-                    for (int bv = 0; bv * 8 < gridSize; bv++)
+                    for (int bv = 0; bv * Bucket < gridSize; bv++)
                     {
-                        // 가장 촘촘한 군계(숲, 8칸)를 기준 격자로 쓰고, 성긴 군계는 격자를 건너뛰어 간격을 넓힌다.
-                        int pa = (bu * 8) + 4;
-                        int qa = (bv * 8) + 4;
+                        // 가장 촘촘한 군계(숲)를 기준 격자로 쓰고, 성긴 군계는 격자를 건너뛰어 간격을 넓힌다.
+                        int pa = (bu * Bucket) + (Bucket / 2);
+                        int qa = (bv * Bucket) + (Bucket / 2);
                         if (pa < PropEdgeMargin || qa < PropEdgeMargin || pa >= gridSize - PropEdgeMargin || qa >= gridSize - PropEdgeMargin)
                         {
                             continue;
                         }
 
                         uint h = Hash(terrain.Seed, slotId, dirIndex, bu, bv);
-                        int jitter = (int)(h % 5u) - 2;
+                        int jitter = (int)(h % 3u) - 1;
                         int p = pa + jitter;
-                        int q = qa + (int)((h >> 5) % 5u) - 2;
+                        int q = qa + (int)((h >> 5) % 3u) - 1;
                         if (p < PropEdgeMargin || q < PropEdgeMargin || p >= gridSize - PropEdgeMargin || q >= gridSize - PropEdgeMargin)
                         {
                             continue;
@@ -135,7 +145,7 @@ namespace CUBE.WorldSelect
                             continue;
                         }
 
-                        // 간격: 격자(8칸)의 spacing/8 칸마다 하나만 후보로 삼는다.
+                        // 간격: 기준 격자의 spacing/8 칸마다 하나만 후보로 삼는다(spacing 은 기준 격자 8 단위로 적은 값).
                         int step = Math.Max(1, spacing / 8);
                         if ((bu % step) != 0 || (bv % step) != 0)
                         {
@@ -159,7 +169,7 @@ namespace CUBE.WorldSelect
                             continue;
                         }
 
-                        EmitShape(shape, axis, sign, t1, t2, p + 0.5f, q + 0.5f, a, gridSize, vertices, normals, triangles);
+                        EmitShape(shape, axis, sign, t1, t2, p + 0.5f, q + 0.5f, a, gridSize, vertices, normals, colors, triangles);
                         placed.Add(new Vector2Int(p, q));
                     }
                 }
@@ -173,6 +183,11 @@ namespace CUBE.WorldSelect
             chance = 0f;
             switch (biome)
             {
+                case BiomeKind.Grass:
+                    // 2026-12-13 큐브 전체 화면 3차: 넓은 초록 평면이 밋밋해 드문드문 작은 나무를 둔다. PROVISIONAL(확정 아님).
+                    chance = 0.35f;
+                    spacing = 16;
+                    break;
                 case BiomeKind.Forest:
                     chance = zone == SurfaceZone.Grove ? 0.92f : 0f;
                     spacing = 8;
@@ -211,6 +226,7 @@ namespace CUBE.WorldSelect
         {
             return biome switch
             {
+                BiomeKind.Grass => OverviewProps.MeadowTree(variant),
                 BiomeKind.Forest => OverviewProps.ForestCanopy(variant),
                 BiomeKind.Snow => OverviewProps.SnowPine(variant),
                 BiomeKind.Ice => OverviewProps.IceRibs(variant),
@@ -226,12 +242,12 @@ namespace CUBE.WorldSelect
         private static bool IsGentle(int[,] top, int p, int q, int gridSize)
         {
             int center = top[p, q];
-            int[] offsets = { -3, 3 };
+            int[] offsets = { -2, 2 };
             foreach (int o in offsets)
             {
                 int a = top[Math.Clamp(p + o, 0, gridSize - 1), q];
                 int b = top[p, Math.Clamp(q + o, 0, gridSize - 1)];
-                if (a == int.MinValue || b == int.MinValue || Math.Abs(a - center) > 2 || Math.Abs(b - center) > 2)
+                if (a == int.MinValue || b == int.MinValue || Math.Abs(a - center) > 1 || Math.Abs(b - center) > 1)
                 {
                     return false;
                 }
@@ -352,14 +368,26 @@ namespace CUBE.WorldSelect
             int gridSize,
             List<Vector3> vertices,
             List<Vector3> normals,
+            List<Color> colors,
             List<int>[] triangles)
         {
             float cells = shape.CellsPerVoxel;
             float plane = sign > 0 ? top + 1f : top;
+            int tallest = 1;
+            foreach (KeyValuePair<int, PropColor> voxel in shape.Voxels)
+            {
+                OverviewProps.Shape.Unpack(voxel.Key, out _, out _, out int voxelHeight);
+                tallest = Math.Max(tallest, voxelHeight);
+            }
+
             foreach (KeyValuePair<int, PropColor> voxel in shape.Voxels)
             {
                 OverviewProps.Shape.Unpack(voxel.Key, out int u, out int v, out int h);
                 int paletteIndex = PropBase + (int)voxel.Value;
+
+                // 상징물 음영: 밑동은 어둡고 위로 갈수록 밝다. 복셀마다 밝기 폭을 줘 단색 덩어리로 보이지 않게 한다. PROVISIONAL(확정 아님).
+                float rise = PropShadeBase + ((1f - PropShadeBase) * Mathf.Clamp01(h / (float)tallest));
+                float jitter = 1f - (PropJitter * 0.5f) + (PropJitter * (((u * 73) ^ (v * 151) ^ (h * 37) ^ top) & 255) / 255f);
                 for (int face = 0; face < 6; face++)
                 {
                     int du = face == 0 ? 1 : face == 1 ? -1 : 0;
@@ -388,6 +416,11 @@ namespace CUBE.WorldSelect
                         cells * 0.5f,
                         new Int3(normalVector[0], normalVector[1], normalVector[2]),
                         gridSize);
+                    float shade = rise * jitter * (dh < 0 ? 0.7f : 1f);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        colors.Add(new Color(shade, shade, shade, 0f));
+                    }
                 }
             }
         }

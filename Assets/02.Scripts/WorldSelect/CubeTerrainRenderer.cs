@@ -73,6 +73,8 @@ namespace CUBE.WorldSelect
             new Int3(0, 0, 1), new Int3(0, 0, -1),
         };
 
+        // 스스로 빛나는 색(용암·마그마 열맥·발광 구역). 둘레 블록에 빛이 번진다.
+        private readonly bool[] _glows = new bool[TotalPaletteCount];
         private readonly Material[] _normal = new Material[TotalPaletteCount];
         private readonly Material[] _highlighted = new Material[TotalPaletteCount];
         private readonly MeshRenderer[] _renderers = new MeshRenderer[CubePlacement.SlotCount];
@@ -110,6 +112,7 @@ namespace CUBE.WorldSelect
                     Color c = BiomePalette.Stratum((BiomeKind)b, t);
                     bool glow = (BiomeKind)b == BiomeKind.Volcano && t == 4;
                     _normal[idx] = CreateMaterial(shader, c, glow);
+                    _glows[idx] = glow;
                     _highlighted[idx] = CreateMaterial(shader, Color.Lerp(c, Color.white, 0.18f), glow);
                 }
             }
@@ -119,6 +122,7 @@ namespace CUBE.WorldSelect
                 if (BiomePalette.TryZoneColor((SurfaceZone)z, out Color zoneColor, out bool glow))
                 {
                     _normal[ZoneBase + z] = CreateMaterial(shader, zoneColor, glow);
+                    _glows[ZoneBase + z] = glow;
                     _highlighted[ZoneBase + z] = CreateMaterial(shader, Color.Lerp(zoneColor, Color.white, 0.18f), glow);
                 }
             }
@@ -129,6 +133,7 @@ namespace CUBE.WorldSelect
                 Color c = OverviewProps.ColorOf(propColor);
                 bool glow = OverviewProps.IsEmissive(propColor);
                 _normal[PropBase + p] = CreateMaterial(shader, c, glow);
+                _glows[PropBase + p] = glow;
                 _highlighted[PropBase + p] = CreateMaterial(shader, Color.Lerp(c, Color.white, 0.18f), glow);
             }
 
@@ -209,7 +214,7 @@ namespace CUBE.WorldSelect
         private void BuildSlot(TerrainField terrain, int slotId, BiomeMap biomes, SignatureBuildingPlan buildings)
         {
             int size = terrain.SlotSize;
-            int stride = SlotScale.OverviewSampleStride(size);
+            int stride = SlotScale.OverviewSampleStride(size, OverviewCellsPerSlot);
             int gridSize = size / stride;
             int sampleOffset = stride / 2;
             Int3 origin = CubePlacement.OriginalPositionOf(slotId);
@@ -261,6 +266,8 @@ namespace CUBE.WorldSelect
             var normals = new List<Vector3>();
             var colors = new List<Color>();
             var triangles = new List<int>[TotalPaletteCount];
+            var glowSources = new HashSet<Int3>();
+            var litFaces = new List<GlowFace>();
             bool SolidAt(Int3 cell)
             {
                 return cell.X >= low[0] && cell.X < high[0] && cell.Y >= low[1] && cell.Y < high[1] && cell.Z >= low[2] && cell.Z < high[2]
@@ -305,8 +312,17 @@ namespace CUBE.WorldSelect
                                 ? SurfaceColorForBiome(biome, 1)
                                 : ColorIndex(terrain, worldCell, direction, biome, stride);
                             triangles[faceColor] ??= new List<int>();
+                            if (_glows[faceColor])
+                            {
+                                glowSources.Add(next);
+                            }
+                            else
+                            {
+                                litFaces.Add(new GlowFace(vertices.Count, next));
+                            }
+
                             AddFace(vertices, normals, triangles[faceColor], local, direction, gridSize);
-                            AddFaceShade(colors, local, direction, CellHash(worldCell, stride), SolidAt);
+                            AddFaceShade(colors, local, direction, CellHash(worldCell, stride), HeightTint(terrain, worldCell) * Patch(worldCell, stride), SolidAt);
                         }
                     }
                 }
@@ -314,14 +330,15 @@ namespace CUBE.WorldSelect
 
             if (biomes != null)
             {
-                AddProps(terrain, biomes, buildings, slotId, solid, low, high, stride, gridSize, vertices, normals, triangles);
+                AddProps(terrain, biomes, buildings, slotId, solid, low, high, stride, gridSize, vertices, normals, colors, triangles);
             }
 
-            // 소품(나무·건물)은 그늘 없이 바탕색 그대로다.
             while (colors.Count < vertices.Count)
             {
-                colors.Add(Color.white);
+                colors.Add(new Color(1f, 1f, 1f, 0f));
             }
+
+            SpreadGlow(colors, glowSources, litFaces);
 
             Mesh mesh = _meshes[slotId];
             mesh.Clear();
@@ -532,12 +549,145 @@ namespace CUBE.WorldSelect
         }
 
         // PROVISIONAL(확정 아님): 모서리 그늘 단계(막힌 이웃 0~3)와 블록마다 다른 밝기 폭.
+        // 2026-12-13 큐브 전체 화면 2차: 면이 단색으로 보이지 않게 블록 밝기 폭을 0.08 → 0.14 로 키우고 넓은 얼룩(Patch)을 곱한다.
         private static readonly float[] CornerShade = { 1f, 0.84f, 0.72f, 0.6f };
-        private const float BlockJitter = 0.08f;
+        private const float BlockJitter = 0.14f;
+
+        // 2026-12-13 큐브 전체 화면 3차: 지형 블록을 상징물 복셀과 같은 크기로 맞춘다(슬롯당 66 → 33 칸, 원본 12칸 = 블록 하나).
+        // 한 화면에 블록 크기가 여럿 섞이면 서로 다른 에셋을 붙인 것처럼 보여서다. PROVISIONAL(확정 아님).
+        private const int OverviewCellsPerSlot = 33;
+
+        // 고도 색: 골짜기·물가는 어둡고 차갑게, 능선·산은 밝고 따뜻하게. 이 거리에서 지형 굴곡이 읽히는 것은 블록 잡무늬보다 큰 색 덩어리다.
+        // PROVISIONAL(확정 아님): 색과 범위.
+        private static readonly Color LowTint = new(0.80f, 0.85f, 0.96f, 1f);
+        private static readonly Color HighTint = new(1.08f, 1.04f, 0.96f, 1f);
+
+        private static Color HeightTint(TerrainField terrain, Int3 worldCell)
+        {
+            float depth = terrain.DepthOf(worldCell);
+            float t = Mathf.InverseLerp(terrain.MaxRelief, -terrain.EverestHeight * 0.6f, depth);
+            return Color.LerpUnclamped(LowTint, HighTint, t * t * (3f - (2f * t)));
+        }
+
+        // 넓은 얼룩: 원본 칸 좌표의 저주파 값 노이즈(블록 여러 개에 걸친 밝고 어두운 무늬). PROVISIONAL(확정 아님): 크기 7 표본 칸, 폭 ±10%.
+        private const float PatchCells = 4f;
+        private const float PatchAmount = 0.10f;
+
+        // 발광 블록 빛 번짐: 표본 칸 반지름과 세기(정점색 알파 = 번짐 정도, 셰이더가 따뜻한 빛을 더한다). PROVISIONAL(확정 아님).
+        private const int GlowRadius = 2;
+        private const float GlowStrength = 0.85f;
+
+        private readonly struct GlowFace
+        {
+            public GlowFace(int firstVertex, Int3 air)
+            {
+                FirstVertex = firstVertex;
+                Air = air;
+            }
+
+            public int FirstVertex { get; }
+
+            public Int3 Air { get; }
+        }
+
+        // 발광 면 앞 빈칸에서 GlowRadius 칸까지 거리(체비쇼프 대신 6방향 걸음 수)를 넓혀, 둘레 면의 정점 알파에 번짐 세기를 넣는다.
+        private static void SpreadGlow(List<Color> colors, HashSet<Int3> sources, List<GlowFace> faces)
+        {
+            if (sources.Count == 0)
+            {
+                return;
+            }
+
+            var distance = new Dictionary<Int3, int>();
+            var frontier = new List<Int3>(sources);
+            foreach (Int3 cell in sources)
+            {
+                distance[cell] = 0;
+            }
+
+            for (int step = 1; step <= GlowRadius; step++)
+            {
+                var next = new List<Int3>();
+                foreach (Int3 cell in frontier)
+                {
+                    foreach (Int3 direction in Directions)
+                    {
+                        Int3 n = cell + direction;
+                        if (!distance.ContainsKey(n))
+                        {
+                            distance[n] = step;
+                            next.Add(n);
+                        }
+                    }
+                }
+
+                frontier = next;
+            }
+
+            foreach (GlowFace face in faces)
+            {
+                if (!distance.TryGetValue(face.Air, out int d))
+                {
+                    continue;
+                }
+
+                float t = 1f - (d / (GlowRadius + 1f));
+                float glow = GlowStrength * t * t;
+                for (int i = 0; i < 4; i++)
+                {
+                    Color c = colors[face.FirstVertex + i];
+                    c.a = Mathf.Max(c.a, glow);
+                    colors[face.FirstVertex + i] = c;
+                }
+            }
+        }
+
+        private static Color Patch(Int3 worldCell, int stride)
+        {
+            float s = stride * PatchCells;
+            float n = ValueNoise(worldCell.X / s, worldCell.Y / s, worldCell.Z / s);
+            float v = 1f + (PatchAmount * ((n * 2f) - 1f));
+            return new Color(v, v, v, 1f);
+        }
+
+        private static float ValueNoise(float x, float y, float z)
+        {
+            int ix = Mathf.FloorToInt(x);
+            int iy = Mathf.FloorToInt(y);
+            int iz = Mathf.FloorToInt(z);
+            float fx = Smooth(x - ix);
+            float fy = Smooth(y - iy);
+            float fz = Smooth(z - iz);
+            float Lerp3(int ox, int oy)
+            {
+                return Mathf.Lerp(Lattice(ix + ox, iy + oy, iz), Lattice(ix + ox, iy + oy, iz + 1), fz);
+            }
+
+            float a = Mathf.Lerp(Lerp3(0, 0), Lerp3(1, 0), fx);
+            float b = Mathf.Lerp(Lerp3(0, 1), Lerp3(1, 1), fx);
+            return Mathf.Lerp(a, b, fy);
+        }
+
+        private static float Smooth(float t)
+        {
+            return t * t * (3f - (2f * t));
+        }
+
+        private static float Lattice(int x, int y, int z)
+        {
+            unchecked
+            {
+                uint h = ((uint)x * 73856093u) ^ ((uint)y * 19349663u) ^ ((uint)z * 83492791u);
+                h ^= h >> 13;
+                h *= 1274126177u;
+                h ^= h >> 16;
+                return (h & 1023u) / 1023f;
+            }
+        }
 
         // 드러난 면의 네 모서리 색. 면 앞 빈칸 둘레의 이웃 블록이 막을수록 어둡다(마인크래프트식 모서리 그늘).
-        // 꼭짓점 순서는 AddFace 와 같다.
-        private static void AddFaceShade(List<Color> colors, Int3 local, Int3 direction, int hash, Func<Int3, bool> solidAt)
+        // 꼭짓점 순서는 AddFace 와 같다. 알파는 발광 번짐 자리(0 = 없음, SpreadGlow 가 채운다).
+        private static void AddFaceShade(List<Color> colors, Int3 local, Int3 direction, int hash, Color patch, Func<Int3, bool> solidAt)
         {
             Int3 side = direction.Y != 0 ? new Int3(1, 0, 0) : new Int3(0, 1, 0);
             var other = new Int3(
@@ -557,7 +707,7 @@ namespace CUBE.WorldSelect
                 bool c = solidAt(air + alongSide + alongOther);
                 int blocked = a && b ? 3 : (a ? 1 : 0) + (b ? 1 : 0) + (c ? 1 : 0);
                 float shade = CornerShade[blocked] * tint;
-                colors.Add(new Color(shade, shade, shade, 1f));
+                colors.Add(new Color(shade * patch.r, shade * patch.g, shade * patch.b, 0f));
             }
         }
 

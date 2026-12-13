@@ -27,10 +27,12 @@ namespace CUBE.WorldSelect
     public static class OverviewProps
     {
         /// <summary>일반 상징물 복셀 한 변의 격자 칸 수.</summary>
-        public const int PropCells = 2;
+        // 2026-12-13 큐브 전체 화면 3차: 지형 블록(슬롯당 33 칸)과 같은 크기의 복셀. 월드 크기는 예전(66 칸 격자의 2칸)과 같다.
+        public const int PropCells = 1;
 
         /// <summary>시그니처 건물 복셀 한 변의 격자 칸 수.</summary>
-        public const int BuildingCells = 3;
+        // 2026-12-13 큐브 전체 화면 3차: 지형 블록과 같은 크기로 통일(예전보다 2/3 크기). PROVISIONAL(확정 아님).
+        public const int BuildingCells = 1;
 
         public static int Count => Enum.GetValues(typeof(PropColor)).Length;
 
@@ -232,22 +234,59 @@ namespace CUBE.WorldSelect
             return s;
         }
 
-        /// <summary>설원: 흰 눈 모자 쓴 원뿔 침엽수.</summary>
+        /// <summary>초원: 홀로 선 작고 둥근 활엽수.</summary>
+        public static Shape MeadowTree(float variant)
+        {
+            var s = new Shape(PropCells);
+            int tall = variant > 0.5f ? 1 : 0;
+            s.Box(0, 0, 0, 0, 0, 1 + tall, PropColor.Trunk);
+            s.Disc(2 + tall, 1.5f, PropColor.ForestMid);
+            s.Disc(3 + tall, 1.5f, PropColor.ForestLight);
+            s.Disc(4 + tall, 0.8f, PropColor.ForestLight);
+            return s;
+        }
+
+        /// <summary>설원: 층층이 가늘어지는 초록 원뿔 침엽수. 눈은 위가 트인 칸(가지 윗면)에만 얹힌다.</summary>
         public static Shape SnowPine(float variant)
         {
+            // 2026-12-13 큐브 전체 화면 2차: 초록·흰 원반을 번갈아 쌓던 줄무늬를, 초록 덩어리 + 윗면 눈으로 바꿨다. PROVISIONAL(확정 아님).
             var s = new Shape(PropCells);
             s.Box(0, 0, 0, 0, 0, 1, PropColor.Trunk);
             int tiers = 3 + ((int)(variant * 17f) % 2);
+            int h = 2;
             for (int i = 0; i < tiers; i++)
             {
-                float r = tiers - i + 0.6f;
-                int h = 2 + (i * 2);
+                float r = tiers - i + 0.8f;
                 s.Disc(h, r, PropColor.PineGreen);
-                s.Disc(h + 1, r - 1f, PropColor.SnowWhite);
+                s.Disc(h + 1, r - 0.9f, PropColor.PineGreen);
+                s.Disc(h + 2, r - 1.8f, PropColor.PineGreen);
+                h += 2;
             }
 
-            s.Set(0, 0, 2 + (tiers * 2), PropColor.SnowWhite);
-            s.Set(0, 0, 3 + (tiers * 2), PropColor.SnowWhite);
+            s.Set(0, 0, h + 1, PropColor.PineGreen);
+            s.Set(0, 0, h + 2, PropColor.SnowWhite);
+
+            var tops = new List<int>();
+            foreach (KeyValuePair<int, PropColor> voxel in s.Voxels)
+            {
+                Shape.Unpack(voxel.Key, out int u, out int v, out int k);
+                if (voxel.Value == PropColor.PineGreen && !s.Has(u, v, k + 1))
+                {
+                    // 결정적 얼룩: 윗면 칸의 약 3/4 만 눈을 얹어 초록이 조금 비친다.
+                    int hash = ((u * 92821) ^ (v * 68917) ^ (k * 31337) ^ (int)(variant * 1000f)) & 15;
+                    if (hash < 12)
+                    {
+                        tops.Add(voxel.Key);
+                    }
+                }
+            }
+
+            foreach (int key in tops)
+            {
+                Shape.Unpack(key, out int u, out int v, out int k);
+                s.Set(u, v, k, PropColor.SnowWhite);
+            }
+
             return s;
         }
 

@@ -156,7 +156,9 @@ namespace CUBE.WorldSelect
             if (_sun != null)
             {
                 _sun.intensity = 0.95f;
-                _sun.shadows = LightShadows.None;
+
+                // 2026-12-13 큐브 전체 화면 3차: 큐브 화면에도 태양 그림자(나무·건물·산이 땅에 드리움). PROVISIONAL(확정 아님).
+                _sun.shadows = LightShadows.Soft;
             }
         }
 

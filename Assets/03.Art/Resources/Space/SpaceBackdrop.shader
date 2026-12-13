@@ -1,4 +1,5 @@
 // 큐브 화면의 우주 배경. 화면 전체를 덮는 사각형을 깊이와 상관없이 가장 먼저 그린다(직교 카메라라 스카이박스를 쓰지 않는다).
+// 2026-12-13 큐브 전체 화면 3차: 성운·별을 줄여 큐브가 주인공이 되게(PROVISIONAL(확정 아님)).
 // 도트 격자(_PixelSize 화면 픽셀 = 1도트)에 맞춘 별 세 겹 + 계단식으로 끊어 낸 성운 + 가장자리 어둡힘. 월드 좌표를 읽지 않아 큐브를 돌려도 제자리다.
 Shader "CUBE/SpaceBackdrop"
 {
@@ -9,8 +10,8 @@ Shader "CUBE/SpaceBackdrop"
         _Mid ("Horizon Glow", Color) = (0.045, 0.040, 0.120, 1)
         _NebulaA ("Nebula A", Color) = (0.34, 0.14, 0.52, 1)
         _NebulaB ("Nebula B", Color) = (0.10, 0.36, 0.52, 1)
-        _NebulaStrength ("Nebula Strength", Range(0, 1)) = 0.42
-        _StarDensity ("Star Density", Range(0, 1)) = 1
+        _NebulaStrength ("Nebula Strength", Range(0, 1)) = 0.24
+        _StarDensity ("Star Density", Range(0, 1)) = 0.65
         _Twinkle ("Twinkle Speed", Float) = 1.4
         _Drift ("Nebula Drift", Float) = 0.004
     }

@@ -1,5 +1,6 @@
 // 큐브를 감싸는 한 겹의 이어진 구름. 무늬와 부풀림을 월드 좌표 노이즈로 만들어 모서리에서 끊기지 않고,
 // 층을 돌려도 구름은 제자리에 있다. 시작 칸의 땅이 보이는 시선에 걸린 부분만 걷어낸다.
+// 2026-12-13 큐브 전체 화면 2차: 지형이 더 읽히게 구름 양만 줄였다(_Cover 0.58 → 0.645). 3차: 구름 칸(_Grain 33)을 지형 블록(슬롯당 33 칸)과 같게. 큰 칸·부풀림 없음 안은 구멍 난 조각처럼 보여 버렸다. PROVISIONAL(확정 아님).
 Shader "CUBE/CloudShell"
 {
     Properties
@@ -8,11 +9,11 @@ Shader "CUBE/CloudShell"
         _Shade ("Shade", Color) = (0.70, 0.76, 0.90, 1)
         _Opacity ("Opacity", Range(0, 1)) = 0.92
         _Thin ("Thin Opacity", Range(0, 1)) = 0.82
-        _Cover ("Cloud Threshold (higher = sparser)", Range(0, 1)) = 0.58
+        _Cover ("Cloud Threshold (higher = sparser)", Range(0, 1)) = 0.645
         _Puff ("Puff Height", Float) = 0.12
         _Scale ("Noise Scale", Float) = 1.7
         _Drift ("Drift Speed", Float) = 0.05
-        _Grain ("Pixels Per Unit", Float) = 28
+        _Grain ("Pixels Per Unit", Float) = 33
         _ShadowColor ("Shadow Color", Color) = (0.08, 0.10, 0.22, 0.30)
         _ShadowShift ("Shadow Shift", Vector) = (0.07, -0.10, 0.05, 0)
         _ShadowDrop ("Shadow Drop", Float) = 0.045

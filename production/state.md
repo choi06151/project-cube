@@ -2,6 +2,9 @@
 
 ## 현재 요약 (2026-12-11)
 
+- 2026-12-13 §88 추가: **큐브 전체 화면 3차 — 디렉터 채택(2026-12-13), 블록 크기 슬롯당 33칸 포함.** 지형 블록을 상징물 복셀 크기로 통일(슬롯당 33칸), 태양 그림자, 그늘 면 보조광, 고도 색, 틈·틈빛 축소, 초원 나무, 배경·HUD 정리. `-Batch` PASS 924/924 (`production/evidence/20261213-210721-cube-overview-3/results.xml`).
+- 2026-12-13 §87 추가: **큐브 전체 화면 2차(후보).** 면 얼룩·블록 밝기 폭 확대, 용암·발광 구역 둘레 따뜻한 빛 번짐, 상징물 높이 음영, 설원 소나무를 초록 원뿔+윗면 눈으로, 대비 강화, 구름 양 축소. `-Batch` PASS 924/924 (`production/evidence/20261213-204721-cube-overview-2/results.xml`). 채택은 디렉터 결정.
+- 2026-12-13 §86 추가: **수정·사암·흑요석·현무암 기둥 들쭉날쭉 + 탐험 화면 위아래 흐림(틸트시프트) 기본 끔.** `-Batch` PASS 924/924 (`production/evidence/20261213-181154-jagged-noblur/results.xml`). 화산의 흰 상자는 증기 기믹(버그 아님).
 - 2026-12-13 §86: **Graytail 근접 2차 — 숲 3D 수관·광원 그림자·바닥 잔무늬(무드 조명 위, 후보).** 나무 수관을 복셀 잎 덩어리로(그림자 드리움), 주변 무드 광원 4개에 실제 그림자, 숲 바닥 블록마다 풀잎·이끼·낙엽 도트. Unity `-Batch` PASS 종료 0 total=924 passed=924 (`production/evidence/20261213-134935-forest-3d/results.xml`). 채택은 디렉터 결정. 상세는 §86.
 - 2026-12-13 §85: **Graytail 근접 1차 — 무드 조명(F12) 시안(카메라 거리 그대로).** 어두운 바탕 + 발광 구역 자동 광원(용암·수정 광맥·균사·숲 공터) + 머리 위 약한 빛, 나무 외곽선 제거, 블록 모서리 하이라이트·윗면 타일 밝기 차, 강한 틸트시프트·블룸·비네트. 기본 켬, F12 로 기존과 비교. 채택은 디렉터 결정. 상세는 §85.
 - 2026-12-12 §84: **탐험 화면 배경 품질 1~9 (완료, A~E단계).** 평지 1블록 둔덕·움푹(`GroundRelief`), 블록 단위 작은 바닥 장식(`GroundLitter`). 디렉터 결정: 9개 한 번에, 높낮이 1블록까지, 후처리는 탐험 화면만.
@@ -1649,8 +1652,116 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - 관찰: 수정 스파이어·사암 기둥처럼 큰 단단한 덩어리는 모서리만 깎여 차이가 작다. 설원·버섯·사막 캡처는 마을 근처라 나무가 적다.
 - PROVISIONAL(확정 아님): 깎기 26%·내밀기 10%·모서리 12%, 군계별 잔무늬 색.
 
+### 추가: 수정·기둥 들쭉날쭉 + 탐험 화면 위아래 흐림 제거 (디렉터 요청 2026-12-13)
+- **들쭉날쭉**: 수정 스파이어·사암 기둥·흑요석 기둥은 `_fineJagged` 로 겉 칸을 크게 깎는다(두 면 이상 드러난 칸 34%, 한 면 14%, 옆으로 내밀기 10%, 맨 아래 1블록은 보호).
+- **화산 현무암 기둥**: `AddBasaltPillar` 의 상자들을 `BeginBoxCapture`/`EndBoxCapture` 로 1블록 칸에 찍어 같은 들쭉날쭉 깎기를 한다. 얇은 판 상자는 버리고, 용암 띠 색은 남긴다. `VoxelCrowns` 토글을 같이 쓴다.
+- **흐림 제거**: 틸트시프트(화면 위·아래 흐림)를 `GraytailAtmosphereDriver.TiltShift` 로 빼고 기본값을 끔으로 했다(`_BlurPixels` 0). 무드 조명의 다른 후처리는 그대로다.
+- 증거: `production/evidence/20261213-jagged-noblur/crystal.png`, `volcano-clean.png`(계단진 현무암, 화면 전체 선명), `volcano-before.png`.
+- 검증: Unity `-Batch` PASS 종료 0 total=924 passed=924 failed=0 (`production/evidence/20261213-181154-jagged-noblur/results.xml`). 이후 코드 변경 없음. 콘솔의 오류 2건은 디버그 eval 이 없는 재질 속성을 조회해 생긴 것이다(게임 코드 아님).
+- 관찰(버그 아님): 화산 캡처의 크고 하얀 반투명 상자는 증기 분출구 기믹의 `Steam` 기둥(`GroundGimmickView.BuildVent`, Unlit 흰 상자)이 분출하는 순간이다. 처음엔 반투명 복제본 문제로 의심했으나 아니었다. 매끈한 흰 상자라 복셀 화면에서 튄다. 증기 연출 개선은 디렉터 결정 대기다.
+- PROVISIONAL(확정 아님): 34%·14%·10% 깎기 비율, TiltShift 기본 끔.
+- **증기 복셀 뭉치(디렉터 요청 "증기도 복셀 뭉치로 바꿔줘")**: `GroundGimmickView.BuildVent` 의 흰 상자 하나를 복셀 뭉치 14개로 바꿨다. 뭉치는 회백색·짙은 회색 두 톤이고, 위치·크기는 1/8 칸 단위로 끊는다. `TickSteamPuffs` 가 각 뭉치를 자기 위상대로 분기공에서 6 높이까지 올린다. 중간에서 가장 크고 위로 갈수록 작아지며 옆으로 흔들린다. 기둥이 아직 덜 솟은 높이보다 위에 있는 뭉치는 숨긴다. 시야 가림·밀기 규칙(`SteamVent`)은 그대로다. 블룸에 하얗게 날려 색을 한 단 낮췄다.
+  - 증거: `production/evidence/20261213-jagged-noblur/steam-voxel.png`. Unity `-Batch` PASS 종료 0 total=924 passed=924 (`production/evidence/20261213-185256-steam-voxel/results.xml`).
+  - PROVISIONAL(확정 아님): 뭉치 14개, 1/8 칸, 오르는 속도 0.55, 색·알파.
+  - 디렉터 요청 "더 작게 작게"(두 번): 뭉치 60개, 1/16 칸 단위, 크기는 폭 × (0.06 + 0.07 × 부풂). 증거 `steam-voxel-small.png`(중간 단계), `steam-voxel-smaller.png`(최종). Unity `-Batch` PASS 종료 0 total=924 passed=924 (`production/evidence/20261213-190832-steam-smaller/results.xml`). PROVISIONAL(확정 아님).
+
+### 추가: 가림 시야 확보 로직 점검 (디렉터 요청 2026-12-13 "가려질 때 명확하게 잘 안 된다")
+- 재현(숲, 시드 1 아랫면): `production/evidence/20261213-occlusion-check/forest-behind-cliff.png`. 캐릭터를 가리지 않는 발 앞 낮은 턱이 망점으로 뚫려 지형 껍데기 뒤 빈 배경(하늘색)이 비쳤다. `forest-behind-tree.png`: 카메라 쪽 나무 여러 그루가 45% 로 겹쳐 뿌옇다.
+- 원인과 수정:
+  1. 지형 컷아웃(`GtOcclusionCutout`)이 가슴 중심의 큰 원(키 1.15~2.3배)이라 발 아래·옆까지 뚫었다. 화면에서 캐릭터를 덮는 세로로 긴 타원만 열도록 바꿨다. 가로 반폭 0.85 키, 발 아래는 0.12 키까지만, 머리 위는 한 뼘이다. 망점 띠도 좁혀(바깥 1.2배) 경계를 또렷하게 했다. `HeroDepthOcclusion` InnerRadius 0.85, OuterRadius 1.2.
+  2. 나무 가림 판정이 몸통 한 점의 선만 봤다. 발목·몸통·머리 세 점에서 보도록 바꾸고 여유를 0.4→0.3 키로 줄였다(`MeadowBillboardField.TickTrees`).
+  3. 가리는 나무 불투명도 0.30→0.18, 블록 나무 0.16→0.10(`TreeFadeGroup`).
+- 확인: `forest-behind-cliff-after.png`(엉뚱한 구멍 없음), `forest-behind-tree-after.png`(가리는 나무 0.18, 캐릭터 또렷). Unity `-Batch` PASS 종료 0 total=924 passed=924 (`production/evidence/20261213-192511-occlusion-clear/results.xml`). 콘솔 새 오류 0.
+- **디렉터 결정(2026-12-13): 카메라 쪽 나무는 캐릭터 가까이 있는 것만 비운다.** 밑동이 캐릭터 발에서 5.5(월드) 안인 나무만 45% 로 둔다(`MeadowBillboardField.NearHero`, `NearHeroDistance` PROVISIONAL(확정 아님)). 화면 거리로 재면 수관이 큰 먼 나무까지 걸려서 월드 거리로 쟀다. 증거는 `production/evidence/20261213-occlusion-check/forest-near-only.png`(먼 카메라 쪽 나무는 불투명, 뿌연 막 없음). Unity `-Batch` PASS 종료 0 total=924 passed=924 (`production/evidence/20261213-193433-near-fade/results.xml`).
+- **디렉터 결정(2026-12-13): 원형 망점은 동굴 안에서만 쓰고, 지상에서는 반투명으로 한다.**
+  - 지상: 지형은 뚫지 않는다. 앞 물체에 가려진 캐릭터 부분만 60% 로 덧그려 앞 물체가 반투명해진 것처럼 보인다. 새 셰이더 `GraytailHeroXRay`(ZTest Greater, 알파 표식 보존)를 쓴다. `HeroDepthOcclusion.SyncXRay` 는 플레이어에 복제 스프라이트("Bb")를 붙이고 정렬 순서를 최댓값으로 둔다. 플레이어 정렬 순서가 지면 높이에 따라 음수(예 -26174)가 되면 지형보다 먼저 그려져 같은 셰이더의 둘째 패스로는 가림을 알 수 없어서다.
+  - 동굴: `SlotExplorer.InCave`(동굴 단면 보기)일 때만 원형 망점 컷아웃을 켠다. 아레나(`FlatArenaLook`)는 닫힌 공간이라 망점을 그대로 쓴다.
+  - 증거: `production/evidence/20261213-occlusion-check/snow-xray.png`(설원 비탈 뒤 캐릭터가 반투명으로 보임, 지형 구멍 없음), `snow-open.png`(가리지 않을 때 이상 없음). Unity `-Batch` PASS 종료 0 total=924 passed=924 (`production/evidence/20261213-201421-surface-xray/results.xml`). 콘솔 오류는 중간 컴파일 오류 1건(FlatArenaLook 인자 누락, 바로 고침)뿐이다.
+  - 미검증: 동굴 안 원형 망점이 그대로 동작하는지는 화면으로 보지 못했다(동굴 입구를 찾는 구동 스크립트가 없음). 재검증: 동굴에 들어가 벽 뒤에서 캡처한다.
+  - PROVISIONAL(확정 아님): 비추기 농도 0.6.
+  - `tools/check-view-compile.ps1` 이 `FlatArenaLook.cs` 의 컴파일 오류를 잡지 못했다(검사 대상 밖으로 보임).
+- 남은 점: 블록 나무는 밑동 기준점(Anchor)이 없어 카메라 쪽 판정에 중심 높이를 쓴다. 기믹 소품(Unlit 증기·URP Lit)은 컷아웃 대상이 아니다. 캐릭터를 실제로 가리는 높은 절벽 벽 사례는 이번에 재현하지 못했다.
+- PROVISIONAL(확정 아님): 타원 크기·망점 띠·세 점 위치·불투명도 값.
+
 ### Notion
 - §85 페이지에 '2차' 절로 추가: https://app.notion.com/p/435e0826c84c812e9850ff8c492b125b
 
 ### 다음
 - 디렉터 확인: 3D 수관·광원 그림자·바닥 잔무늬 채택 여부, 화면 아래쪽 수관 가림 처리 방식(카메라 쪽 나무 반투명 확대 등).
+
+## §87 큐브 전체 화면 2차 (2026-12-13, 후보)
+디렉터 요청: "전체적으로 큐브상태도 한번 개선하자" → 범위 위임("너 판단하에 여러가지로 다 개선해봐").
+### 바꾼 것
+- 면 질감(`CubeTerrainRenderer`): 블록마다 다른 밝기 폭을 0.08에서 0.14로 키웠다. 7칸 크기의 넓은 얼룩(`Patch`, ±10%)을 곱해 큰 면이 단색으로 보이지 않게 했다.
+- 발광 번짐(`SpreadGlow` + `OverviewVoxel.shader` `_GlowColor`): 발광 팔레트(용암 지층·발광 구역·발광 소품) 면 앞 빈칸에서 3칸까지 퍼진다. 둘레 면의 정점색 알파에 번짐 세기를 넣고, 셰이더가 따뜻한 주황 빛을 더한다.
+- 상징물 음영(`CubeTerrainRenderer.Props.cs` `EmitShape`): 밑동 0.72에서 위로 갈수록 밝아지고, 복셀마다 ±6% 밝기 차, 아랫면은 0.7배다. 이전에는 상징물 정점색이 없었다.
+- 설원 소나무(`OverviewProps.SnowPine`): 초록·흰 원반을 번갈아 쌓아 줄무늬로 보이던 것을, 층층이 가늘어지는 초록 덩어리에 위가 트인 칸 약 3/4만 눈을 얹는 방식으로 바꿨다.
+- 조명 대비(`OverviewVoxel.shader`): 땅빛 (0.38,0.35,0.46)→(0.33,0.31,0.43), 태양 0.85→0.95.
+- 구름(`CloudShell.shader` `_Cover` 0.58→0.645, `CloudShellView.Roundness` 0.22→0.08): 지형이 더 보이게 양을 줄였다.
+  - 시도 후 버림: 큰 칸·부풀림 없음·두꺼운 판의 각진 구름은 구멍 난 조각처럼 지저분했다(`after.png`, `after-cloudB.png`).
+### 증거 (`production/evidence/20261213-cube-overview-2/`, 시드 1)
+- `before.png`(작업 전), `after-final.png`(최종).
+- 중간 단계: `after.png`(각진 구름), `after-cloudB.png`, `after-cloudC.png`(채택 구름 값).
+- 확인한 것:
+  - 화산 면의 용암 균열 둘레가 주황으로 번진다.
+  - 설원 소나무가 눈 덮인 침엽수로 읽힌다.
+  - 큰 면에 얼룩이 생겼다.
+  - 구름이 줄어 위·옆면 지형이 더 보인다.
+### 검증
+- `tools\check-view-compile.ps1` PASS.
+- Unity `-Batch` PASS 종료 0 total=924 passed=924 (`production/evidence/20261213-204721-cube-overview-2/results.xml`).
+- 콘솔 오류 0(재컴파일·플레이 전후).
+### PROVISIONAL(확정 아님)
+BlockJitter 0.14, PatchCells 7·PatchAmount 0.10, GlowRadius 3·GlowStrength 0.85, `_GlowColor`(1,0.48,0.16), 셰이더 번짐 계수 1.6/0.12, PropShadeBase 0.72·PropJitter 0.12, 소나무 눈 비율 12/16, 땅빛·태양 세기, `_Cover` 0.645, Roundness 0.08.
+### 미검증
+- 시드 1의 보이는 세 면(호수·화산·설원)만 봤다. 숲·빙판·초원 면과 수정·버섯·사막 군계 시드는 캡처하지 않았다. 재검증: 층을 돌리거나 다른 시드로 캡처한다.
+- 발광 번짐 색이 수정·균사 발광(차가운 색)에도 주황으로 들어간다. 해당 시드에서 어색하면 팔레트별 번짐 색으로 나눈다.
+### 다음
+- 디렉터 확인: §87 큐브 전체 화면 2차 채택 여부.
+### Notion
+- 같은 페이지에 '§87' 절 추가: https://app.notion.com/p/435e0826c84c812e9850ff8c492b125b
+
+## §88 큐브 전체 화면 3차 (2026-12-13, 후보)
+디렉터 질문 "퀄리티가 낮아 보이는 이유"에 원인을 진단했다. 이어서 "개선점 전부 적용" 요청을 받았다.
+진단한 원인: 한 화면에 블록 크기 4종이 섞임, 큰 면이 평평한 판, 그림자 없음, 이음매가 테이프처럼 보임, 스티커 같은 구름, 산만한 배경과 글자.
+### 바꾼 것
+- 블록 크기 통일:
+  - `CubeTerrainRenderer.OverviewCellsPerSlot` 를 33으로 했다(기존 66, 원본 12칸 = 블록 하나).
+  - `OverviewProps.PropCells` 2→1(상징물 월드 크기는 같음), `BuildingCells` 3→1(건물이 예전의 2/3 크기).
+  - 구름 `_Grain` 28→33.
+  - 상징물 배치의 칸 단위 상수를 반으로 줄였다(가장자리 여백 4, 건물 주변 8, 후보 격자 4, 지터 ±1, 경사 판정 ±2칸·차이 1).
+  - 얼룩 4칸, 번짐 반경 2칸.
+  - 계산 함수 `SlotScale.OverviewSampleStride` 는 그대로 두고 인자만 넘긴다.
+- 그림자:
+  - `OverviewVoxel.shader` 에 ShadowCaster 패스와 그림자 받기를 넣었다(그림자 속 햇빛 잔량 `_ShadowFloor` 0.12).
+  - `WorldSelectCamera.ApplyOverviewLighting` 태양 그림자 None→Soft.
+- 보조광: 태양 반대쪽에서 수평으로 차가운 빛(`_FillColor`)을 비춘다. 그늘진 옆면이 검게 묻히지 않게 하려는 것이다.
+- 고도 색(`HeightTint`): 깊이(`TerrainField.DepthOf`) 기준으로 골짜기는 어둡고 차갑게(0.80,0.85,0.96), 능선은 밝고 따뜻하게(1.08,1.04,0.96) 했다.
+- 이음매:
+  - `CubeRig.AssembledSpacing` 1.08→1.05. 층 격자가 읽히도록 틈은 남겼다.
+  - `SeamVeilView.Strength` 0.55→0.25.
+- 초원: 작은 활엽수 `OverviewProps.MeadowTree` 를 넣었다(확률 0.35, 간격 16).
+- 배경·글자:
+  - `SpaceBackdrop` 성운 0.42→0.24, 별 1→0.65.
+  - 큐브 화면 안내 글자는 14pt로 줄이고 반투명 어두운 판 위에 올렸다.
+### 증거 (`production/evidence/20261213-cube-overview-3/`)
+- `a1.png`: 1차 적용. 화산 면이 너무 어두웠다.
+- `a2.png`: 보조광 추가.
+- `seed1-final.png`: 시드 1 최종(호수·화산·설원).
+- `seed7.png`·`seed7-final.png`: 버섯·호수·초원 면, 초원 나무 전·후.
+- 비교 기준: §87 `production/evidence/20261213-cube-overview-2/after-final.png`.
+### 검증
+- `check-view-compile` PASS.
+- Unity `-Batch` PASS 종료 0 total=924 passed=924 (`production/evidence/20261213-210721-cube-overview-3/results.xml`).
+- 콘솔 오류 0.
+### PROVISIONAL(확정 아님)
+OverviewCellsPerSlot 33, BuildingCells 1, 그림자 잔량 0.12, `_FillColor`, Low/HighTint, AssembledSpacing 1.05, 틈빛 0.25, 초원 나무 확률·간격, 성운·별, HUD 판.
+### 미검증
+- 슬롯 확대(줌인) 전환 중 큐브 메시가 거칠어진 해상도로 어색하지 않은지 보지 않았다. 재검증: 시작 위치로 진입하며 중간 프레임을 캡처한다.
+- 층 회전·벌려 보기(Space) 중 그림자 떨림을 보지 않았다.
+- 빙판·사막·수정·숲 면은 캡처하지 않았다.
+- 건물이 작아져 군계 상징성이 약해졌을 수 있다.
+### 다음
+- **디렉터 채택(2026-12-13): 3차 전체와 블록 크기(슬롯당 33칸).** 수치는 계속 PROVISIONAL(확정 아님) 표기를 유지한다(PRD 미반영).
+### Notion
+- 같은 페이지에 '§88' 절 추가: https://app.notion.com/p/435e0826c84c812e9850ff8c492b125b

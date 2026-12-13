@@ -10,7 +10,8 @@ namespace CUBE.WorldSelect
     public sealed class CubeRig
     {
         /// <summary>조립 상태의 슬롯 간격. 1보다 커서 슬롯 사이에 깊은 틈이 보인다. PROVISIONAL(확정 아님): 레퍼런스 큐브처럼 3×3 격자로 보이게.</summary>
-        public const float AssembledSpacing = 1.08f;
+        // 2026-12-13 큐브 전체 화면 3차: 1.08 → 1.05. 층 격자는 읽히되 지형이 틈으로 덜 끊겨 보이게.
+        public const float AssembledSpacing = 1.05f;
 
         private readonly Transform[] _slots = new Transform[CubePlacement.SlotCount];
         private readonly bool[] _layerSlots = new bool[CubePlacement.SlotCount];

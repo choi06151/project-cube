@@ -169,7 +169,7 @@ namespace CUBE.WorldSelect
         {
             if (_style == null)
             {
-                _style = new GUIStyle(GUI.skin.label) { fontSize = 16, richText = true };
+                _style = new GUIStyle(GUI.skin.label) { fontSize = 14, richText = true };
                 _style.normal.textColor = new Color(0.12f, 0.12f, 0.2f);
             }
 
@@ -193,8 +193,12 @@ namespace CUBE.WorldSelect
             string extra = string.IsNullOrEmpty(state.StartSummary)
                 ? string.Empty
                 : $"\n시작 위치: <b>{state.StartSummary}</b>   코어 6면: {state.CoreSummary}";
+            // 2026-12-13 큐브 전체 화면 3차: 글자가 우주 배경·큐브와 섞이지 않게 반투명 어두운 판 위에 둔다.
+            GUI.color = new Color(0f, 0f, 0f, 0.45f);
+            GUI.DrawTexture(new Rect(8f, 6f, 780f, 84f), Texture2D.whiteTexture);
+            GUI.color = Color.white;
             GUI.Label(
-                new Rect(12, 8, 960, 140),
+                new Rect(14, 9, 960, 140),
                 $"Project CUBE (9군계 프로토타입)   World seed: <b>{state.Seed}</b>\nAxis: <b>{state.SelectedAxis}</b>   Layer: <b>{state.SelectedLayer + 1}</b>   Moves: {state.MoveCount}   Placement: {placement}{extra}\n"
                 + "드래그: 층 회전   Enter / 배치 확정: 시작 위치로 탐험 시작   X/Y/Z 축, 1/2/3 층, Q/E 회전, N 새 게임, Space 벌려 보기",
                 _style);

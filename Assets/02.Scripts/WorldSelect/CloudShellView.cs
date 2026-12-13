@@ -13,7 +13,7 @@ namespace CUBE.WorldSelect
     {
         // PROVISIONAL(확정 아님): 상자 겉에서 구름 바닥까지의 높이, 모서리 둥글기, 면당 분할 수.
         private const float Height = 0.05f;
-        private const float Roundness = 0.22f;
+        private const float Roundness = 0.08f;
         private const int Segments = 48;
 
         private readonly GameObject _shell;

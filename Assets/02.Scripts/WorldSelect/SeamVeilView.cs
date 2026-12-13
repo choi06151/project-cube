@@ -23,7 +23,8 @@ namespace CUBE.WorldSelect
         internal static readonly float MaskHalf = 0.5f + ((CubeRig.AssembledSpacing - 1f) * 0.5f);
 
         // PROVISIONAL(확정 아님): 격자 빛의 세기(1 = 시트 그대로).
-        private const float Strength = 0.55f;
+        // 2026-12-13 큐브 전체 화면 3차: 0.55 → 0.25(틈 빛이 지형 위 테이프처럼 보여 낮춤).
+        private const float Strength = 0.25f;
 
         // 시트 배치는 pixelfx 내보내기 JSON(meta.pixelfx)과 같아야 한다.
         private const int Columns = 4;
