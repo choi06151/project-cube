@@ -81,6 +81,15 @@ namespace CUBE.Combat
         /// <summary>모래 군주의 홀이 일으킨 모래 병사(아군). 가까운 적을 치고 적의 주의를 끈다.</summary>
         SandSoldier,
 
+        /// <summary>버섯 곤봉이 남긴 포자 구름. 안의 적이 느려진다(각성하면 번지며 중독시킨다).</summary>
+        SporeCloud,
+
+        /// <summary>대균류의 낫으로 쓰러뜨린 자리에 자란 버섯. 잠시 뒤 터지며 중독을 옮긴다.</summary>
+        Mushroom,
+
+        /// <summary>죽으면 무언가 일어나는 적에게 붙은 보이지 않는 표식(역병 독침·환각 폭발·버섯 병사).</summary>
+        DeathMark,
+
         /// <summary>표시 전용: 휘두른 부채꼴.</summary>
         Slash,
 

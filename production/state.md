@@ -2010,3 +2010,74 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - 브랜치 `choi06151/플레이어-무기-전투-작업`에 main(c047b40e) 병합 → 8d2b6b3c. 충돌 해결: `BiomeEnemyAppearance.cs`(동결·화상·중독 틴트 유지 + main의 `Tint` 기본값), `tools/required-tests.txt`·`state.md` 양쪽 합침, `누적-아이템-도감-개편.md`는 디렉터 결정(제비 1마리) 쪽, `적-도감-개편.md`는 main 쪽.
 - 검증: 로직 dotnet `production/evidence/20261213-174101-logic-merge-main`, Unity `-Batch` `production/evidence/20261213-174847-merge-main` total=1205 passed=1204 failed=1 (exit 1).
 - 실패 1건 `EnemyMutationAuraTests.Brain_BlinksOnlyWhileApproaching`(Approach 기대, Attack 실제)은 **main 단독 체크아웃에서도 같은 실패**(975 중 1 FAIL) → 이번 병합이 만든 것 아님. 미해결, main 쪽 적 변이 작업에서 고칠 대상.
+
+## 92. 수정 지대 주무기 5종 + 광선 계속 쏘기 (2026-12-13, 계산 TDD + 시각 확인)
+
+- 요청: "다음 단계 진행해" → 수정 W045~W049의 도감 공격과 진화·각성 공격. 새 파일 `WeaponArts.Crystal.cs`, 테스트 `WeaponCrystalArtsTests`(18).
+  - W045 수정 단검: 기본은 옛 SideSplit(맞으면 양옆 파편) 그대로. 진화는 ±15° 두 자루를 함께 던지고 그 단검도 양옆으로 갈라진다. 각성은 다섯 자루(±12°·±24°)가 모두 멈춘 뒤 0.3초 뒤 꽂힌 자리마다 반경 1.5로 터지고 8방향 파편이 튄다.
+  - W046 번개 음차: 칠 때마다 맞은 적이 방전(0.3초 비틀거림), 세 번째마다 맞은 적에게서 가까운 적 셋에게 번개가 번진다(호수 `Fork` 재사용). 진화는 매번 번진다. 각성은 + 휘두른 방향으로 화면 끝(10)까지 번개 줄기, 닿은 적마다 4 안의 새 적으로 끝없이 옮겨 붙는다(한 적 한 번).
+  - W047 프리즘 활: 벽에서 꺾일 때마다 맞히는 피해 +1(`BendBonus`). 진화는 ±12° 세 갈래, 각성은 일곱 갈래이고 꺾일 때마다 아직 안 맞힌 가장 가까운(벽에 안 가린) 적을 노린다.
+  - W048 공명 대검: 벨 때마다 앞 1.7에 수정이 솟고(둘레 0.8에 1 피해, 10초), 세 번째 베기 0.2초 뒤 그 검의 수정이 전부 반경 1.6으로 터진다. 진화는 + 터진 자리에서 반경 3.5 땅 파문(이어진 땅만). 각성은 + 세 번째에 열두 조각이 화면 안 적에게 고루 꽂히고(조각당 1) 0.4초 뒤 꽂힌 적마다 반경 1.2로 함께 터진다. 수정 그림은 반경만큼 커지게 바꿨다(`WeaponZoneView`).
+  - W049 성좌의 지팡이: 던진 순간 탄 대신 굵은 광선(반폭 0.45, 사거리 10)이 벽에서 꺾이며(기본 2번) 지나는 적을 한 번씩 친다. 좌클릭을 누르고 있는 동안 공격 속도대로 계속 쏜다(`WeaponArts.Streams`, `CombatSession.FilterCharge`). 진화는 ±5° 두 줄 + 꺾임 2번 더(`StageBounces`). 각성은 + 광선 길 1.5마다 0.15초 뒤 별이 터진다(반경 0.8, 1 피해).
+- 공용 변경: 벽 면 방향 계산을 `WallNormal`로 뽑아 투척물·광선이 같이 쓴다. 옛 삼각금(`PlantCrystal`)은 같은 무기의 수정만 센다(공명 대검 수정과 섞이지 않게).
+- RED→GREEN(로직 dotnet): `production/evidence/20261213-180733-logic-crystal-red`(새 17 FAIL + main의 기존 1 FAIL, 진화 화살 비추적 1건은 보호용 PASS) → `20261213-181436-logic-crystal-green`(1222/1223, 남은 1건은 main 기존 `Brain_BlinksOnlyWhileApproaching`). 사이 한 번(`181129-logic-crystal-try`)은 공명 수정이 벽 너머를 치는 것을 기존 `EveryMeleeWeapon_CannotReachThroughAWall`이 잡아 지웠고, 솟음·폭발에 벽 가림(`Reachable`)을 넣었다. 18건 중 8건을 required-tests에 넣었다.
+- 시각 확인(`production/evidence/20261213-weapon-stage-arts/crystal-strip.png` 외 `crystal-daggers-aw-*`·`thunder-fork-aw-*`·`prism-bow-aw-*`·`resonance-ev-*`·`constellation-aw-*`·`resonance-crystal-standing.png`, 열어서 확인): 각성 단검 다섯 자루가 벽에 꽂힌 뒤 고리 다섯 개로 함께 터진다. 각성 음차는 번개 줄기가 화면을 가로지른다. 각성 활은 일곱 갈래로 퍼진다. 진화 대검은 동쪽에 수정이 서 있다가 세 번째 베기에 공명 폭발과 파문이 퍼진다. 각성 지팡이는 누르고 있는 동안 광선 두 줄과 별 고리가 이어서 나온다.
+  - 캡처 중 고친 것: 광선 유지 0.15초는 계속 쏘는 사이 끊겨 보여 0.4초로 늘렸다. 북쪽으로 솟은 수정은 카메라에서 플레이어 몸에 가려 보이지 않아 수정 그림을 1.5배로 키웠다(동쪽으로 휘둘러 확인).
+- `check-view-compile` PASS. `verify.ps1 -Batch -Label weapon-crystal-arts` 종료 1, total=1223 passed=1222 failed=1(`production/evidence/20261213-183336-weapon-crystal-arts/results.xml`) — 실패는 main 기존 `Brain_BlinksOnlyWhileApproaching`(§91)뿐, 새 FAIL 없음. 콘솔 오류 0.
+- PROVISIONAL: 위 모든 거리·시간·개수·배수, 광선 유지 0.4초, 광선 무기의 내구는 누를 때마다 1(누르고 있는 동안의 다음 발은 닳지 않음).
+- 미검증: 각성 음차가 여러 적에게 옮겨 붙는 장면·프리즘 화살이 벽에서 꺾여 적을 쫓는 장면·광선이 벽에서 꺾이는 장면의 화면 캡처(시험장에 적이 하나뿐이고 벽 각도를 맞추지 못함, 로직 테스트로만 확인). 같은 플레이 세션에서 스크립트 클릭을 연달아 넣으면 두 번째부터 입력이 잘 안 먹어 무기마다 플레이 모드를 다시 켰다(게임 문제인지 시험 스크립트 문제인지 미확인).
+- 디렉터 결정 대기: 광선 무기의 내구 규칙(지금 누를 때마다 1), 계속 쏘기 속도를 공격 속도에 맡길지, 번개 "끝없이 옮겨 붙음"에 상한을 둘지.
+- Notion(비공개 초안): https://app.notion.com/p/435e0826c84c81e8be82dbdf0168d130
+- 다음: 버섯(W050~W054).
+
+## 93. 버섯 숲 주무기 5종 + 환각·내리꽂기 (2026-12-13, 계산 TDD + 시각 확인)
+- 범위: W050~W054의 진화와 각성. 로직은 `Assets/Game/Runtime/Combat/WeaponArts.Mushroom.cs`에 있다. 공용으로 손댄 곳은 다음과 같다.
+  - `EnemyInfighting`(환각 적의 표적): 새로 만들었다.
+  - `EnemyStatus`: 환각을 추가했다.
+  - `WeaponZoneKind`: SporeCloud·Mushroom·DeathMark를 추가했다.
+  - `WeaponZone.Radius`: `internal set`으로 바꿨다.
+  - `AirbornePhysics`: 활공과 내리꽂기를 추가했다(이 둘 동안에는 낙하 피해가 없다).
+  - 뷰 쪽: `CombatSession.Umbrella.cs`를 새로 만들었고 `DetailPlayer`(공중·착지 추적), `WeaponZoneView`(포자 구름·버섯·버섯 병사), `BiomeEnemyAppearance`(환각 무지개 색)를 고쳤다.
+- 동작
+  - **W050 포자 곤봉**: 휘두르면 독 포자 구름이 생긴다. 진화하면 구름이 5초 머문다. 각성하면 구름이 사라지지 않고 초당 0.25씩 커지며(반경 최대 4), 최대 6개까지 있다. 아직 중독되지 않은 적만 중독시킨다.
+  - **W051 독침 바람총**: 독침 세 발을 ±8°로 퍼뜨린다. 각성하면 중독된 적이 죽을 때 독침 8발로 터지고, 그 독침에 죽은 적도 다시 터진다. 이미 터진 적은 다시 터지지 않는다.
+  - **W052 우산창**: 떨어지는 동안 누르고 있으면 천천히 내려온다(활공). 공중에서 공격하면 내리꽂고, 착지하면 충격파가 퍼진다(반경 1.6).
+    - 진화: 충격파 반경 ×2, 착지 후 튀어 오름 1.5.
+    - 각성: 충격파 반경은 1.6 + 떨어진 높이×0.6, 튀어 오름은 min(8, 떨어진 높이 + 1.5)이다. 튀어 올라 꼭대기에 닿으면 다시 내리꽂는다. 연속 횟수는 최대 4이고, 3초 동안 이어지지 않으면 처음부터 센다.
+  - **W053 환각 피리**: 반각 35° 부채꼴 소리를 낸다.
+    - 맞은 적은 환각에 빠진다(3초, Base가 아니면 6초). 환각에 빠진 적은 플레이어 대신 가장 가까운 다른 적을 친다(사거리 8).
+    - 진화: 환각에 빠진 적이 죽으면 꿈 폭발이 일어난다(반경 1.5, 피해 2).
+    - 각성: 화면 전체에 소리가 닿고, 쓰러진 적이 버섯 병사로 일어난다. 피리 소리 자체에 죽은 적도 일어나도록 표식을 먼저 건 뒤 피해를 준다.
+  - **W054 균사 낫**: 맞은 적에게 독을 Base 2중첩, 그 밖은 3중첩 건다. 적이 죽은 자리에 버섯이 자란다. 버섯은 1.2초 뒤(진화하면 0.05초 뒤) 반경 1.8로 터지며 독을 퍼뜨린다. 각성하면 화면 안의 중독된 적이 모두 함께 터지고, 터질 때마다 회복 1이 쌓인다(다음 근접 공격 때 받는다).
+- RED→GREEN(로직 dotnet)
+  - 첫 RED: `production/evidence/20261213-185022-logic-mushroom-red`.
+  - 피리 순서 회귀 RED: `20261213-191338-logic-mushroom-flute-red`. 피해를 먼저 주면 2HP 적이 표식 없이 죽는다. 이 회귀 테스트를 추가하고 RED를 확인한 뒤 순서를 고쳤다.
+  - GREEN: `20261213-191542-logic-mushroom-green`(1241/1242). 남은 1건은 main 기존 실패 `Brain_BlinksOnlyWhileApproaching`이다.
+  - 21건 중 8건을 required-tests에 넣었다.
+- 시각 확인
+  - 증거: `production/evidence/20261213-weapon-stage-arts/mushroom-strip.png`와 `spore-club-aw-*`·`blowgun-aw-*`·`umbrella-aw-*`·`flute-aw-*`·`scythe-aw-*`. 모두 열어서 확인했다.
+  - 각성 곤봉: 보라 구름이 남아 커진다.
+  - 각성 바람총: 쓰러진 적에서 독침 8발이 퍼진다.
+  - 각성 우산: 점프→내리꽂기→붉은 충격파→높이 튀어 오른다.
+  - 각성 피리: 분홍 부채꼴이 퍼지고, 쓰러진 적이 빨간 갓의 버섯 병사로 일어난다.
+  - 각성 낫: 넓게 베고 화면에 파문이 퍼진다.
+- `check-view-compile` PASS.
+- `verify.ps1 -Batch -Label weapon-mushroom-arts`: 종료 1, total=1242 passed=1241 failed=1(`production/evidence/20261213-191933-weapon-mushroom-arts/results.xml`). 실패는 main 기존 `Brain_BlinksOnlyWhileApproaching`(§91)뿐이고 새 FAIL은 없다. 콘솔 오류 0.
+- PROVISIONAL: 위의 모든 거리·시간·개수·배수. 그 밖에 다음 값도 임시다.
+  - 활공 낙하 속도 2.5, 내리꽂기 속도 24.
+  - 환각 지속 3초/6초, 환각 적의 표적 사거리 8.
+  - 회복량(버섯 하나당 1).
+  - 버섯 병사는 모래 병사와 같은 상한 10을 쓴다.
+- 미검증
+  - 환각 무지개 색과 적끼리 싸우는 장면: 시험장 적이 2HP 하나뿐이라 바로 죽는다.
+  - 활공 자체의 체감: 캡처에서 낙하 속도 차이가 잘 드러나지 않았다.
+  - 여러 적 사이의 독 퍼짐 연쇄.
+  - 위 셋은 로직 테스트로만 확인했다. 재검증 방법: 적이 여럿이고 체력이 높은 시험장에서 플레이 캡처.
+- 디렉터 결정 대기
+  - 환각 지속 시간과 환각 적이 플레이어를 완전히 무시할지 여부.
+  - 내리꽂기 수치(튀어 오름 상한 8, 연속 4회).
+  - 각성 낫이 화면 전체 중독 적을 터뜨리는 범위.
+  - 회복량.
+  - 버섯 병사와 모래 병사의 상한을 같이 쓸지.
+- 다음: 9개 군계의 주무기 진화·각성이 모두 들어갔다. 다음 단계는 디렉터가 정한다. 후보는 수치 조정 플레이 테스트, `Brain_BlinksOnlyWhileApproaching` 수정, 커밋·병합이다.
+- Notion(비공개 초안): https://app.notion.com/p/435e0826c84c81a09484ca32805a79b5

@@ -223,6 +223,7 @@ namespace CUBE.Integrated
         /// <summary>플레이어 공격 동작을 보고 근접 타격이나 투척을 일으킨다.</summary>
         public void TickPlayerAttack(Camera camera, bool isWindStorm)
         {
+            TickUmbrella();
             PlayerMotion motion = Player.Motion;
             bool swinging = !PlayerHealth.IsDead && motion.Action == PlayerAction.Attack;
             if (swinging && motion.AttackCount != _swing)
@@ -243,7 +244,12 @@ namespace CUBE.Integrated
 
             // 공격력 보너스는 여기서 한 번만 더한다(HUD 의 공격력 표시와 같은 값).
             int damage = StagedDamage(current) + Effects.CurrentStats.AttackPower;
-            if (current.AttackKind == WeaponAttackKind.Melee)
+            if (current.AttackKind == WeaponAttackKind.Melee && WeaponArts.Glides(current) && Player.IsAirborne)
+            {
+                // 우산버섯 창: 공중에서 공격하면 갓을 접고 내리꽂는다. 땅에 닿을 때 터진다(TickUmbrella).
+                StartPlunge(current, damage);
+            }
+            else if (current.AttackKind == WeaponAttackKind.Melee)
             {
                 SwingMelee(current, Flat(position), facing, damage);
             }
@@ -380,6 +386,38 @@ namespace CUBE.Integrated
             }
         }
 
+        // 환각에 빠진 적이 노릴 가장 가까운 다른 적. 매 프레임 할당하지 않도록 목록을 다시 쓴다.
+        private CombatVector? InfightTargetFor(BiomeEnemyField.SpawnEntry self)
+        {
+            _infightBuffer.Clear();
+            foreach (BiomeEnemyField.SpawnEntry other in Enemies.Entries)
+            {
+                if (IsAlive(other))
+                {
+                    _infightBuffer.Add((other.CombatId, other.Actor.Brain.Position));
+                }
+            }
+
+            return EnemyInfighting.TargetFor(self.CombatId, self.Actor.Brain.Position, _infightBuffer, InfightRange);
+        }
+
+        // 환각에 빠진 적의 공격은 플레이어 대신 닿은 다른 적을 친다. 그 처치는 플레이어 몫이다.
+        private void StrikeFellowEnemies(BiomeEnemyField.SpawnEntry attacker)
+        {
+            EnemyBrain brain = attacker.Actor.Brain;
+            foreach (BiomeEnemyField.SpawnEntry other in Enemies.Entries)
+            {
+                if (other == attacker || !IsAlive(other)
+                    || !brain.TryHit(other.CombatId, other.Actor.Brain.Position, other.Actor.BodyRadius))
+                {
+                    continue;
+                }
+
+                other.Actor.Brain.TakeDamage(brain.Stats.Damage, brain.Position);
+                Enemies.NotifyDamaged(other);
+            }
+        }
+
         /// <summary>적의 움직임·공격을 진행하고 플레이어 피격을 판정한다.</summary>
         public void TickEnemies(float deltaTime, Camera camera)
         {
@@ -395,7 +433,9 @@ namespace CUBE.Integrated
                 EnemyActor enemy = entry.Actor;
 
                 // 미끼가 들리는 적은 플레이어 대신 그쪽으로 몰려가 헛치게 된다.
-                CombatVector? target = PlayerHealth.IsDead ? null : LureFor(enemy.Brain.Position) ?? playerPosition;
+                bool dreaming = enemy.Brain.Status.IsHallucinating;
+                CombatVector? target = dreaming ? InfightTargetFor(entry)
+                    : PlayerHealth.IsDead ? null : LureFor(enemy.Brain.Position) ?? playerPosition;
                 CombatVector before = enemy.Brain.Position;
                 int healthBefore = enemy.Brain.Health.Current;
                 enemy.Brain.Tick(deltaTime, target);
@@ -412,6 +452,13 @@ namespace CUBE.Integrated
                 }
 
                 // 벽 검사는 지형을 여러 번 읽으므로 방금 공격이 지나간 적만 한다.
+                if (dreaming)
+                {
+                    StrikeFellowEnemies(entry);
+                    enemy.Present(deltaTime);
+                    continue;
+                }
+
                 bool walledOff = enemy.Brain.IsStriking && _arts.IsWalledOff(enemy.Brain.Position, playerPosition);
                 if (!PlayerHealth.IsDead && !walledOff && enemy.Brain.TryHit(PlayerId, playerPosition, PlayerRadius))
                 {
@@ -667,11 +714,13 @@ namespace CUBE.Integrated
             // 진화한 무기는 손에 남거나(돌) 돌아온다(물 단지·양철 원반).
             Weapon held = Weapon.Current;
             WeaponStage stage = StageOfWeapon(held);
-            if (!Weapon.TryConsumeThrow(
-                out Weapon thrown, out int generation, WeaponArts.KeepsAfterThrow(held, stage), WeaponArts.ReturnsHome(held, stage)))
+            bool keep = WeaponArts.KeepsAfterThrow(held, stage) || (WeaponArts.Streams(held) && _streaming);
+            if (!Weapon.TryConsumeThrow(out Weapon thrown, out int generation, keep, WeaponArts.ReturnsHome(held, stage)))
             {
                 return;
             }
+
+            MarkStreamed(thrown);
 
             float charge = TakeCharge();
             var projectile = new PlayerProjectile(

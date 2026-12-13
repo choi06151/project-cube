@@ -31,7 +31,7 @@ namespace CUBE.Combat
 
         public CombatVector Direction { get; internal set; }
 
-        public float Radius { get; }
+        public float Radius { get; internal set; }
 
         /// <summary>부채꼴 표시의 반각(도).</summary>
         public float HalfAngleDegrees { get; internal set; }

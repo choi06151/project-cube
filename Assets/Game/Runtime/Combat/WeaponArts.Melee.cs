@@ -54,7 +54,8 @@ namespace CUBE.Combat
                 || TrySwingSnow(weapon, stage, origin, facing, damage, charge)
                 || TrySwingIce(weapon, stage, origin, facing, damage) || TrySwingVolcano(weapon, stage, origin, facing, damage)
                 || TrySwingLake(weapon, stage, origin, facing, damage)
-                || TrySwingDesert(weapon, stage, origin, facing, damage, charge))
+                || TrySwingDesert(weapon, stage, origin, facing, damage, charge)
+                || TrySwingCrystal(weapon, stage, origin, facing, damage) || TrySwingMushroom(weapon, stage, origin, facing, damage))
             {
                 return;
             }

@@ -62,6 +62,7 @@ namespace CUBE.Combat
             _zones.RemoveAll(zone => zone.Weapon == weapon
                 && zone.Kind != WeaponZoneKind.LightPool && zone.Kind != WeaponZoneKind.Decoy && zone.Kind != WeaponZoneKind.Puffball
                 && zone.Kind != WeaponZoneKind.LavaPool && zone.Kind != WeaponZoneKind.SandSoldier
+                && zone.Kind != WeaponZoneKind.SporeCloud && zone.Kind != WeaponZoneKind.Mushroom && zone.Kind != WeaponZoneKind.DeathMark
                 && !IsVisualOnly(zone.Kind));
         }
 
@@ -85,6 +86,8 @@ namespace CUBE.Combat
             _soldierCooldowns.Clear();
             _soldierStages.Clear();
             _stoppedCuts.Clear();
+            ClearCrystal();
+            ClearMushroom();
         }
 
         private static bool IsVisualOnly(WeaponZoneKind kind)
@@ -142,6 +145,11 @@ namespace CUBE.Combat
                     return TickSeaAnchor(zone, owner);
                 case WeaponZoneKind.SandSoldier:
                     return TickSandSoldier(zone);
+                case WeaponZoneKind.SporeCloud:
+                    TickSporeCloud(zone);
+                    return true;
+                case WeaponZoneKind.DeathMark:
+                    return TickDeathMark(zone);
                 case WeaponZoneKind.LavaPool:
                     Around(zone.Position, zone.Radius).ForEach(target => target.Brain.Status.ApplyBurn(LavaBurnSeconds));
                     return true;

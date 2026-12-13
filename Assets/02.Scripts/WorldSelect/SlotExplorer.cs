@@ -658,6 +658,9 @@ namespace CUBE.WorldSelect
         /// <summary>땅을 딛고 있는가(공중이면 false).</summary>
         public bool IsGrounded => _motor.Grounded;
 
+        /// <summary>캡슐의 수직 물리(우산버섯 창의 활강·내리꽂기가 쓴다).</summary>
+        public AirbornePhysics Air => _motor.Air;
+
         /// <summary>발 아래 바닥까지의 높이(월드 단위). 땅에 있으면 0. 그림자·조준 화살표를 바닥에 두는 데 쓴다.</summary>
         public float AirHeight => _airHeight;
 

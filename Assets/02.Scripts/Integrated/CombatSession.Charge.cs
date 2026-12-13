@@ -16,6 +16,7 @@ namespace CUBE.Integrated
 
         private readonly AttackCharge _charge = new();
         private float _releasedCharge;
+        private bool _streaming;
 
         /// <summary>모으는 무기를 들었으면 누르는 동안 공격을 미루고, 뗄 때 내보낸다.</summary>
         public PlayerInput FilterCharge(PlayerInput input, float deltaTime)
@@ -23,12 +24,32 @@ namespace CUBE.Integrated
             Weapon held = HeldWeapon();
             bool chargeable = !PlayerHealth.IsDead && held != null && WeaponArts.Charges(held);
             input.Attack = _charge.Update(chargeable, input.Attack, input.AttackHeld, deltaTime);
+            bool streams = !PlayerHealth.IsDead && held != null && WeaponArts.Streams(held);
+            if (streams && input.AttackHeld)
+            {
+                // 누르고 있는 동안 공격 속도대로 계속 쏜다.
+                input.Attack = true;
+            }
+            else
+            {
+                _streaming = false;
+            }
+
             if (input.Attack)
             {
                 _releasedCharge = _charge.ReleasedLevel;
             }
 
             return input;
+        }
+
+        /// <summary>
+        /// 계속 쏘는 무기를 쐈다. 떼기 전까지의 다음 발은 내구를 깎지 않는다.
+        /// PROVISIONAL(확정 아님): 광선 무기의 내구는 누를 때마다 1 닳는다.
+        /// </summary>
+        private void MarkStreamed(Weapon thrown)
+        {
+            _streaming = WeaponArts.Streams(thrown);
         }
 
         /// <summary>던질 때 쓸 모은 정도를 꺼낸다(한 번만).</summary>

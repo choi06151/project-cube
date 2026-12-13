@@ -48,6 +48,11 @@ namespace CUBE.Combat
                 return stage == WeaponStage.Base ? RingBounces : RingBounces + 1;
             }
 
+            if (IsBookWeapon(weapon, "W049"))
+            {
+                return stage == WeaponStage.Base ? 0 : TwinBeamBends;
+            }
+
             return weapon.Id == "W008" && stage != WeaponStage.Base ? SawDiscExtraBounces : 0;
         }
 
@@ -64,6 +69,8 @@ namespace CUBE.Combat
             ThrownVolcano(shot, stage, owner);
             ThrownLake(shot, stage, owner);
             ThrownDesert(shot, stage, owner);
+            ThrownCrystal(shot, stage, owner);
+            ThrownMushroom(shot, stage, owner);
             if (shot.Weapon.Id == "W007" && stage == WeaponStage.Awakened)
             {
                 AddZone(WeaponZoneKind.Ripple, shot.Weapon, owner, SpinRadius, 0.3f);

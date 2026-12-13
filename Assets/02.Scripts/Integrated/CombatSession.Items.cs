@@ -92,6 +92,13 @@ namespace CUBE.Integrated
             }
 
             _reactions.EndSwing(weapon, origin, facing, damage, canMiss: !wasPlanted && !_arts.IsPlanted(weapon));
+
+            // 부패의 계절: 터진 버섯만큼 체력이 찬다.
+            int heal = _arts.TakeHeal();
+            if (heal > 0)
+            {
+                _reactions.Heal(heal);
+            }
         }
     }
 }

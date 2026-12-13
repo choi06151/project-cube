@@ -115,6 +115,24 @@ namespace CUBE.CombatView
                     Flat(PixelShapes.Ring(1f + (0.2f * beat), 2), zone.Position, Faded(new Color(0.45f, 0.75f, 1f), 0.8f * fade), 3);
                     Standing(zone, 0f, 0.35f);
                     break;
+                case WeaponZoneKind.SandSoldier when zone.Weapon != null && zone.Weapon.Id == "W053":
+                    // 버섯 병사(환각 피리): 하얀 대에 붉은 갓.
+                    Flat(PixelShapes.Ring(0.45f, 2), zone.Position, Faded(new Color(0.85f, 0.5f, 0.9f), 0.8f * fade), 3);
+                    Upright(PixelShapes.Ball(12), zone.Position, 0.3f, Faded(new Color(0.95f, 0.9f, 0.8f), fade), 0f);
+                    Upright(PixelShapes.Ball(18), zone.Position, 0.7f, Faded(new Color(0.85f, 0.2f, 0.25f), fade), 0f);
+                    break;
+                case WeaponZoneKind.SporeCloud:
+                    // 포자 구름: 숨 쉬듯 일렁이는 연보랏빛 원판과 테두리.
+                    Flat(PixelShapes.Disc(zone.Radius), zone.Position, Faded(new Color(0.7f, 0.55f, 0.85f), (0.35f + (0.15f * beat)) * fade), 2);
+                    Flat(PixelShapes.Ring(zone.Radius, 2), zone.Position, Faded(new Color(0.85f, 0.75f, 0.95f), 0.7f * fade), 3);
+                    break;
+                case WeaponZoneKind.Mushroom:
+                    // 자라는 버섯: 시간이 갈수록 부풀다가 터진다.
+                    float swell = 0.7f + (0.3f * beat);
+                    Flat(PixelShapes.Ring(0.5f, 2), zone.Position, Faded(new Color(0.6f, 0.9f, 0.4f), 0.8f), 3);
+                    Upright(PixelShapes.Ball(10), zone.Position, 0.25f, new Color(0.92f, 0.88f, 0.78f), 0f);
+                    Upright(PixelShapes.Ball(18), zone.Position, 0.55f, new Color(0.55f, 0.85f, 0.35f), 0f).transform.localScale = Vector3.one * swell;
+                    break;
                 case WeaponZoneKind.SandSoldier:
                     // 모래 병사: 발밑 모래 고리와 서 있는 모래빛 몸(머리·몸통).
                     Flat(PixelShapes.Ring(0.45f, 2), zone.Position, Faded(new Color(0.95f, 0.8f, 0.45f), 0.8f * fade), 3);
@@ -184,9 +202,11 @@ namespace CUBE.CombatView
                     Flat(PixelShapes.Ring(zone.Radius, 2), zone.Position, Faded(color, fade), 3);
                     break;
                 case WeaponZoneKind.Crystal:
-                    Flat(PixelShapes.Ring(0.3f, 2), zone.Position, Faded(color, fade), 3);
-                    Upright(PixelShapes.Bolt(18, 7), zone.Position, 0.4f, color, 90f);
-                    Upright(PixelShapes.Bolt(10, 3), zone.Position, 0.42f, Color.white, 90f);
+                    // 큰 수정(공명 대검)은 반경만큼 키운다.
+                    float crystalScale = Mathf.Max(1f, zone.Radius / 0.3f);
+                    Flat(PixelShapes.Ring(zone.Radius, 2), zone.Position, Faded(color, fade), 3);
+                    Upright(PixelShapes.Bolt(18, 7), zone.Position, 0.4f * crystalScale, color, 90f).transform.localScale = Vector3.one * crystalScale;
+                    Upright(PixelShapes.Bolt(10, 3), zone.Position, 0.42f * crystalScale, Color.white, 90f).transform.localScale = Vector3.one * crystalScale;
                     break;
                 case WeaponZoneKind.Puffball:
                     int size = 17 + (2 * Mathf.RoundToInt(1f + Mathf.Sin(Time.time * 4f)));
@@ -312,12 +332,13 @@ namespace CUBE.CombatView
         }
 
         // 화면을 보고 선 그림.
-        private void Upright(Sprite sprite, CombatVector at, float height, Color color, float degrees)
+        private SpriteRenderer Upright(Sprite sprite, CombatVector at, float height, Color color, float degrees)
         {
             Vector3 ground = Ground(at);
             SpriteRenderer renderer = Borrow(sprite, color, GroundSorting.Order(ground, _camera));
             renderer.transform.SetPositionAndRotation(
                 ground + (Vector3.up * height) + (_view * (Vector3.back * DepthLift)), _view * Quaternion.Euler(0f, 0f, degrees));
+            return renderer;
         }
 
         private SpriteRenderer Borrow(Sprite sprite, Color color, int order)

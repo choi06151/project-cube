@@ -47,6 +47,21 @@ namespace CUBE.Combat
 
         public float BurnRemaining { get; private set; }
 
+        /// <summary>환각이 남은 시간. 환각에 빠진 적은 플레이어 대신 가까운 다른 적을 공격한다.</summary>
+        public float HallucinationRemaining { get; private set; }
+
+        /// <summary>환각에 빠져 다른 적을 공격하는 중인가.</summary>
+        public bool IsHallucinating => HallucinationRemaining > 0f;
+
+        /// <summary>환각을 건다. 이미 빠져 있으면 더 긴 쪽이 남는다.</summary>
+        public void ApplyHallucination(float seconds)
+        {
+            if (seconds > HallucinationRemaining)
+            {
+                HallucinationRemaining = seconds;
+            }
+        }
+
         /// <summary>불이 붙어 일정 시간 계속 다친다. 이동과 공격은 막지 않는다.</summary>
         public bool IsBurning => BurnRemaining > 0f;
 
@@ -143,6 +158,7 @@ namespace CUBE.Combat
             RootRemaining = Math.Max(0f, RootRemaining - deltaTime);
             WetRemaining = Math.Max(0f, WetRemaining - deltaTime);
             FreezeRemaining = Math.Max(0f, FreezeRemaining - deltaTime);
+            HallucinationRemaining = Math.Max(0f, HallucinationRemaining - deltaTime);
             if (IsBurning)
             {
                 _burnClock += Math.Min(deltaTime, BurnRemaining);
@@ -178,6 +194,7 @@ namespace CUBE.Combat
             WetRemaining = 0f;
             FreezeRemaining = 0f;
             BurnRemaining = 0f;
+            HallucinationRemaining = 0f;
             _burnClock = 0f;
             _poisonClock = 0f;
             _lingeringDamage = 0;
