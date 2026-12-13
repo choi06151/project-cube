@@ -15,7 +15,6 @@ namespace CUBE.Integrated
 
         private readonly List<BuildingNode> _nodes = new();
         private Transform _parent;
-        private Shader _litShader;
 
         public sealed class BuildingNode
         {
@@ -30,7 +29,6 @@ namespace CUBE.Integrated
         {
             ClearFace();
             _parent = parent;
-            _litShader ??= Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             if (explorer == null || plan == null)
             {
                 return;
@@ -154,8 +152,8 @@ namespace CUBE.Integrated
 
                 case BiomeKind.Crystal: // 공명 종탑
                     AddPart(root.transform, "TowerBase", new Vector3(0f, 2.6f, 0f), new Vector3(2.2f, 5.2f, 2.2f), new Color(0.76f, 0.74f, 0.84f));
-                    AddPart(root.transform, "BellLarge", new Vector3(0f, 3.8f, -1.2f), new Vector3(0.8f, 1.2f, 0.8f), new Color(0.74f, 0.52f, 0.98f));
-                    AddPart(root.transform, "BellSmall", new Vector3(1.1f, 2.6f, -1.0f), new Vector3(0.5f, 0.8f, 0.5f), new Color(0.84f, 0.68f, 1.0f));
+                    AddPart(root.transform, "BellLarge", new Vector3(0f, 3.8f, -1.2f), new Vector3(0.8f, 1.2f, 0.8f), new Color(0.74f, 0.52f, 0.98f), PropSurfaceMaterial.CrystalGloss);
+                    AddPart(root.transform, "BellSmall", new Vector3(1.1f, 2.6f, -1.0f), new Vector3(0.5f, 0.8f, 0.5f), new Color(0.84f, 0.68f, 1.0f), PropSurfaceMaterial.CrystalGloss);
                     break;
 
                 case BiomeKind.Mushroom: // 포자 건조장
@@ -168,7 +166,7 @@ namespace CUBE.Integrated
             return root;
         }
 
-        private void AddPart(Transform parent, string name, Vector3 localPos, Vector3 scale, Color color)
+        private void AddPart(Transform parent, string name, Vector3 localPos, Vector3 scale, Color color, float gloss = 0f)
         {
             GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             cube.name = name;
@@ -176,10 +174,8 @@ namespace CUBE.Integrated
             cube.transform.SetParent(parent, false);
             cube.transform.localPosition = localPos;
             cube.transform.localScale = scale;
-            var mat = new Material(_litShader);
-            mat.SetColor("_BaseColor", color);
-            mat.color = color;
-            cube.GetComponent<Renderer>().sharedMaterial = mat;
+            cube.GetComponent<Renderer>().sharedMaterial = PropSurfaceMaterial.Create(color, PropSurfaceMaterial.PrimitiveEdgeLine, gloss);
+            ContactShadow.AttachUnder(parent, localPos, scale);
         }
     }
 }

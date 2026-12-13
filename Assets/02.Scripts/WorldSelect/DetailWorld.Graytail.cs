@@ -68,22 +68,28 @@ namespace CUBE.WorldSelect
             return _comparisonOverride != null && _comparisonOverride.Graytail && UseMeadow(u, v, source);
         }
 
-        /// <summary>읽는 높이를 두툼한 단으로 묶는 필터. 구역과 면, 초원·마른 땅·굴 입구 밖에서만 바꾼다.</summary>
+        /// <summary>
+        /// 읽는 높이 필터: ① 두툼한 단(시안 초원 구역) ② 평지의 1블록 둔덕·움푹(<see cref="GroundRelief"/>, 탐험 화면 전체).
+        /// 단을 먼저 적용한 높이를 기준으로 높낮이를 얹는다. 시안 재질이 꺼져 있으면 원본 그대로다.
+        /// </summary>
         private Func<int, int, int, int> BuildHeightFilter(GrasslandComparisonOverride comparison)
         {
-            if (comparison == null || comparison.Terrace == null)
+            if (comparison == null)
             {
                 return null;
             }
 
-            if (comparison.FaceNormal.HasValue && !comparison.FaceNormal.Value.Equals(_surface.FaceNormal))
+            bool terraceOnFace = comparison.Terrace != null
+                && (!comparison.FaceNormal.HasValue || comparison.FaceNormal.Value.Equals(_surface.FaceNormal));
+            GroundRelief relief = comparison.Graytail ? new GroundRelief(ReliefSeed()) : null;
+            if (!terraceOnFace && relief == null)
             {
                 return null;
             }
 
-            return (u, v, raw) =>
+            int Terraced(int u, int v, int raw)
             {
-                if (raw <= 0 || !comparison.Contains(u, v) || _surface.IsInEdgeBand(u + 0.5f, v + 0.5f))
+                if (!terraceOnFace || raw <= 0 || !comparison.Contains(u, v) || _surface.IsInEdgeBand(u + 0.5f, v + 0.5f))
                 {
                     return raw;
                 }
@@ -95,7 +101,57 @@ namespace CUBE.WorldSelect
                 }
 
                 return comparison.Terrace.Apply(u, v, raw);
-            };
+            }
+
+            if (relief == null)
+            {
+                return Terraced;
+            }
+
+            int BaseAt(int u, int v)
+            {
+                int cu = Mathf.Clamp(u, 0, _surface.Width - 1);
+                int cv = Mathf.Clamp(v, 0, _surface.Width - 1);
+                return Terraced(cu, cv, _surface.UnfilteredHeightAt(cu, cv));
+            }
+
+            return (u, v, raw) => relief.Apply(u, v, Terraced(u, v, raw), BaseAt, IsReliefExcluded);
+        }
+
+        // 면마다 다른 둔덕 무늬가 나오도록 지형 시드에 면 법선을 섞는다.
+        private int ReliefSeed()
+        {
+            Int3 n = _surface.FaceNormal;
+            return unchecked(_surface.Terrain.Seed ^ (((n.X + 2) * 73856093) + ((n.Y + 2) * 19349663) + ((n.Z + 2) * 83492791)));
+        }
+
+        // 높낮이를 넣지 않는 열: 모서리 둥근 띠, 물·물가, 굴 입구 둘레, 매끈해야 하는 바닥(빙판·물틈·용암 골·수레길·버섯 선반).
+        private bool IsReliefExcluded(int u, int v)
+        {
+            if (u < 1 || v < 1 || u >= _surface.Width - 1 || v >= _surface.Width - 1 || _surface.IsInEdgeBand(u + 0.5f, v + 0.5f))
+            {
+                return true;
+            }
+
+            if (_surface.IsWaterAt(u, v) || _surface.IsShoreAt(u, v) || _surface.MouthDistanceSquared(u, v) <= TerraceMouthKeepOutSquared)
+            {
+                return true;
+            }
+
+            switch (_surface.ZoneAt(u, v))
+            {
+                case SurfaceZone.SmoothIce:
+                case SurfaceZone.Crevasse:
+                case SurfaceZone.LavaGroove:
+                case SurfaceZone.Shore:
+                case SurfaceZone.ShallowWater:
+                case SurfaceZone.DeepWater:
+                case SurfaceZone.CartPath:
+                case SurfaceZone.CapShelf:
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         private void ConfigureGraytailMaterials(GrasslandComparisonOverride comparison)
@@ -109,6 +165,13 @@ namespace CUBE.WorldSelect
                 _materials[i].SetVector("_GtFaceUp", faceUp);
                 _materials[i].SetVector("_GtFaceR", faceRight);
                 _materials[i].SetVector("_GtFaceF", faceForward);
+            }
+
+            for (int i = 0; _grainLow != null && i < _grainLow.Length; i++)
+            {
+                _grainLow[i]?.SetVector("_GtFaceUp", faceUp);
+                _grainLow[i]?.SetVector("_GtFaceR", faceRight);
+                _grainLow[i]?.SetVector("_GtFaceF", faceForward);
             }
 
             for (int i = 0; i < 3; i++)
@@ -380,6 +443,7 @@ namespace CUBE.WorldSelect
         private void FinishFadeTree(MeshBuilder treeBuilder, TreeFadeGroup group, int u, int v, int ground, float trunkTop)
         {
             BuildFadeMesh(treeBuilder, group);
+            group.Anchor = ToPosition(u + 2f, ground, v + 2f);
             group.AddSphere(ToPosition(u + 2f, ground + 2f, v + 2f), 2.8f * BlockSize);
             group.AddSphere(ToPosition(u + 2f, ground + 5f, v + 2f), 2.8f * BlockSize);
             group.AddSphere(ToPosition(u + 2f, ground + trunkTop + 1.5f, v + 2f), 3.2f * BlockSize);

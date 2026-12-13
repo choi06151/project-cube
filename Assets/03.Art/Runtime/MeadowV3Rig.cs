@@ -15,6 +15,8 @@ namespace CUBE.Art
     {
         private const float ScanSeconds = 0.5f;
         private const int MaxLights = 4;
+        // 셰이더 광원 배열 크기(GraytailAtmosphere.hlsl). 랜턴 뒤 남는 칸은 무드 조명(F12)이 쓴다.
+        private const int ShaderLights = GraytailMoodLights.ShaderLightCount;
 
         private static readonly Color SpriteSun = new(1.00f, 0.97f, 0.90f);
         private static readonly Color SpriteShade = new(0.58f, 0.64f, 0.76f);
@@ -28,8 +30,8 @@ namespace CUBE.Art
         private readonly Transform _host;
         private readonly Transform _worldRoot;
         private readonly List<Light> _lights = new();
-        private readonly Vector4[] _lightPositions = new Vector4[MaxLights];
-        private readonly Vector4[] _lightColors = new Vector4[MaxLights];
+        private readonly Vector4[] _lightPositions = new Vector4[ShaderLights];
+        private readonly Vector4[] _lightColors = new Vector4[ShaderLights];
         private readonly Dictionary<SpriteRenderer, SpriteTint> _sprites = new();
         private readonly Dictionary<Transform, GameObject> _blobs = new();
         private readonly List<SpriteRenderer> _removeBuffer = new();
@@ -151,10 +153,17 @@ namespace CUBE.Art
         /// <summary>그늘 가독성 조정(그늘 바닥 밝기·캐릭터 그늘 빛). 끄면 원래 조명이다.</summary>
         public bool LightingTuned { get; set; } = true;
 
+        /// <summary>무드 조명(F12)의 국소 광원. null 이면 랜턴만 넘긴다.</summary>
+        public GraytailMoodLights MoodLights { get; set; }
+
         /// <summary>켜진 랜턴 둘레 날벌레.</summary>
         public bool MothsEnabled { get; set; } = true;
 
         private readonly LanternMoths _moths = new();
+        private GraytailLightShadows _shadowLights;
+
+        /// <summary>무드 조명 광원 중 가까운 몇 개에 실제 그림자를 줄지(전후 비교용). PROVISIONAL(확정 아님).</summary>
+        public bool MoodShadows { get; set; } = true;
 
         private float CloudShade => LightingTuned ? CloudShadeTuned : MeadowCandidateSpec.CloudShadeShare;
 
@@ -236,6 +245,9 @@ namespace CUBE.Art
             {
                 Object.Destroy(_decalMaterial);
             }
+
+            _shadowLights?.Dispose();
+            _shadowLights = null;
         }
 
         // ── 전역 셰이더 값 ──
@@ -249,9 +261,15 @@ namespace CUBE.Art
             Shader.SetGlobalFloat("_GtCloudShade", _active ? CloudShade : 1f);
             Shader.SetGlobalFloat("_GtShadeLift", _active && LightingTuned ? 1f : 0f);
             int count = _active ? _lights.Count : 0;
-            for (int i = 0; i < MaxLights; i++)
+            int mood = _active && MoodLights != null ? Mathf.Min(MoodLights.Count, ShaderLights - count) : 0;
+            for (int i = 0; i < ShaderLights; i++)
             {
-                if (i < count && _lights[i] != null)
+                if (i >= count && i < count + mood)
+                {
+                    _lightPositions[i] = MoodLights.Positions[i - count];
+                    _lightColors[i] = MoodLights.Colors[i - count];
+                }
+                else if (i < count && _lights[i] != null)
                 {
                     Vector3 p = _lights[i].transform.position;
                     _lightPositions[i] = new Vector4(p.x, p.y, p.z, _lights[i].range);
@@ -265,9 +283,17 @@ namespace CUBE.Art
                 }
             }
 
-            Shader.SetGlobalVectorArray("_GtLightPos", _lightPositions);
-            Shader.SetGlobalVectorArray("_GtLightCol", _lightColors);
-            Shader.SetGlobalFloat("_GtLightCount", count);
+            Shader.SetGlobalVectorArray("_GtLightPos12", _lightPositions);
+            Shader.SetGlobalVectorArray("_GtLightCol12", _lightColors);
+            Shader.SetGlobalFloat("_GtLightCount", count + mood);
+            if (_shadowLights == null && mood > 0 && MoodShadows)
+            {
+                _shadowLights = new GraytailLightShadows(_host);
+            }
+
+            // 주인공을 따라다니는 광원(무드 첫 칸)은 머리 위 수관에 가려 발밑 빛 웅덩이가 통째로 꺼지므로 그림자를 주지 않는다.
+            int shadowed = MoodShadows ? Mathf.Clamp(mood - 1, 0, GraytailLightShadows.Count) : 0;
+            _shadowLights?.Sync(_lightPositions, count + 1, shadowed);
         }
 
         private void DestroyLights()
@@ -442,6 +468,21 @@ namespace CUBE.Art
                 light.r += warm.r;
                 light.g += warm.g;
                 light.b += warm.b;
+            }
+
+            if (MoodLights != null)
+            {
+                // 무드 조명: 머리 위 빛(0번)은 몸을 따라다니므로 빼고, 둘레 발광 구역 빛만 몸에 번지게 한다.
+                for (int i = 1; i < MoodLights.Count; i++)
+                {
+                    Vector4 p = MoodLights.Positions[i];
+                    float distance = Vector3.Distance(position, new Vector3(p.x, p.y, p.z));
+                    float falloff = Mathf.Clamp01(1f - (distance / Mathf.Max(0.01f, p.w)));
+                    falloff *= falloff * 0.45f;
+                    light.r += MoodLights.Colors[i].x * falloff;
+                    light.g += MoodLights.Colors[i].y * falloff;
+                    light.b += MoodLights.Colors[i].z * falloff;
+                }
             }
 
             light.r = Mathf.Min(light.r, 1.15f);

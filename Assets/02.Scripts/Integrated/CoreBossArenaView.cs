@@ -232,16 +232,15 @@ namespace CUBE.Integrated
             _arenaRoot.SetParent(_parent, false);
             _arenaRoot.position = ArenaOrigin;
 
-            Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             float full = CoreBossEncounter.ArenaHalfExtent * 2f;
 
             // 바닥
-            CreateArenaCube("Floor", new Vector3(0f, -0.5f, 0f), new Vector3(full, 1f, full), new Color(0.24f, 0.23f, 0.30f), lit);
+            CreateArenaCube("Floor", new Vector3(0f, -0.5f, 0f), new Vector3(full, 1f, full), new Color(0.24f, 0.23f, 0.30f));
             // 4면 낮은 벽
-            CreateArenaCube("WallN", new Vector3(0f, 0.7f, CoreBossEncounter.ArenaHalfExtent + 0.5f), new Vector3(full + 1f, 1.8f, 1f), new Color(0.32f, 0.30f, 0.38f), lit);
-            CreateArenaCube("WallS", new Vector3(0f, 0.7f, -CoreBossEncounter.ArenaHalfExtent - 0.5f), new Vector3(full + 1f, 1.8f, 1f), new Color(0.32f, 0.30f, 0.38f), lit);
-            CreateArenaCube("WallE", new Vector3(CoreBossEncounter.ArenaHalfExtent + 0.5f, 0.7f, 0f), new Vector3(1f, 1.8f, full + 1f), new Color(0.32f, 0.30f, 0.38f), lit);
-            CreateArenaCube("WallW", new Vector3(-CoreBossEncounter.ArenaHalfExtent - 0.5f, 0.7f, 0f), new Vector3(1f, 1.8f, full + 1f), new Color(0.32f, 0.30f, 0.38f), lit);
+            CreateArenaCube("WallN", new Vector3(0f, 0.7f, CoreBossEncounter.ArenaHalfExtent + 0.5f), new Vector3(full + 1f, 1.8f, 1f), new Color(0.32f, 0.30f, 0.38f));
+            CreateArenaCube("WallS", new Vector3(0f, 0.7f, -CoreBossEncounter.ArenaHalfExtent - 0.5f), new Vector3(full + 1f, 1.8f, 1f), new Color(0.32f, 0.30f, 0.38f));
+            CreateArenaCube("WallE", new Vector3(CoreBossEncounter.ArenaHalfExtent + 0.5f, 0.7f, 0f), new Vector3(1f, 1.8f, full + 1f), new Color(0.32f, 0.30f, 0.38f));
+            CreateArenaCube("WallW", new Vector3(-CoreBossEncounter.ArenaHalfExtent - 0.5f, 0.7f, 0f), new Vector3(1f, 1.8f, full + 1f), new Color(0.32f, 0.30f, 0.38f));
 
             // 6면 군계 껍질 판 큐브
             Vector3[] plateOffsets =
@@ -252,7 +251,7 @@ namespace CUBE.Integrated
             };
             for (int i = 0; i < 6; i++)
             {
-                _shellPlates[i] = CreateArenaCube($"ShellPlate_{i}", plateOffsets[i], new Vector3(1.1f, 1.1f, 0.3f), BiomePalette.AccentOf(sixBiomes[i]), lit);
+                _shellPlates[i] = CreateArenaCube($"ShellPlate_{i}", plateOffsets[i], new Vector3(1.1f, 1.1f, 0.3f), BiomePalette.AccentOf(sixBiomes[i]));
             }
 
             // 중앙 심장(도트 시트 우선, 없으면 발광 큐브)
@@ -275,7 +274,7 @@ namespace CUBE.Integrated
             }
             else
             {
-                _heartObject = CreateArenaCube("CoreHeartCube", new Vector3(0f, 1.3f, 0f), new Vector3(1.2f, 1.2f, 1.2f), new Color(1f, 0.80f, 0.30f), lit);
+                _heartObject = CreateArenaCube("CoreHeartCube", new Vector3(0f, 1.3f, 0f), new Vector3(1.2f, 1.2f, 1.2f), new Color(1f, 0.80f, 0.30f));
             }
         }
 
@@ -364,7 +363,7 @@ namespace CUBE.Integrated
             _hazardVisuals.Clear();
         }
 
-        private GameObject CreateArenaCube(string name, Vector3 localPos, Vector3 scale, Color color, Shader shader)
+        private GameObject CreateArenaCube(string name, Vector3 localPos, Vector3 scale, Color color)
         {
             GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             cube.name = name;
@@ -372,10 +371,7 @@ namespace CUBE.Integrated
             cube.transform.SetParent(_arenaRoot, false);
             cube.transform.localPosition = localPos;
             cube.transform.localScale = scale;
-            var mat = new Material(shader);
-            mat.SetColor("_BaseColor", color);
-            mat.color = color;
-            cube.GetComponent<Renderer>().sharedMaterial = mat;
+            cube.GetComponent<Renderer>().sharedMaterial = PropSurfaceMaterial.Create(color, PropSurfaceMaterial.PrimitiveEdgeLine);
             return cube;
         }
 

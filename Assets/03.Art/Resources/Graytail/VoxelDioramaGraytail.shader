@@ -18,6 +18,10 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
         _RimStrength ("Rim", Range(0, 0.3)) = 0.0
         _PatchStrength ("Big Patch Variation", Range(0, 1)) = 0.0
         _LipStrength ("Top Lip Line", Range(0, 1)) = 0.0
+        // 바닥 색 얼룩(블록 칸 단위): 넓은 밝은 무늬와 짙은 흙·이끼 무늬. 군계마다 색이 다르다. 0 이면 끈다.
+        _MacroStrength ("Macro Ground Patch", Range(0, 1)) = 0.0
+        _MacroLight ("Macro Light Tint", Color) = (1, 1, 1, 1)
+        _MacroDark ("Macro Dark Tint", Color) = (1, 1, 1, 1)
         // 초원 장소(uv2: x 나무 그늘, y 턱 아래, z 빈터)의 바닥색. 비중이 0 인 면은 바뀌지 않는다.
         _PlaceSoil ("Shade Soil", Color) = (0.49, 0.40, 0.29, 1)
         _PlaceLeafA ("Leaf Litter Ochre", Color) = (0.56, 0.42, 0.24, 1)
@@ -30,6 +34,13 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
         _OccCut ("Player Cutout", Float) = 1
         // 나무 통째 반투명: 코드가 만든 사본 재질만 쓴다(Blend·깊이·색 마스크). 기본값은 불투명 한 패스.
         _FadeAlpha ("Fade Alpha", Range(0, 1)) = 1
+        // 소품 모드(1): 메시 uv 대신 월드 좌표로 잔무늬를 깔고 uv1~3 지형 정보(언덕 벽·풀밭·AO)를 무시한다. 단색 상자·기본 큐브용.
+        _PlainProp ("Plain Prop", Float) = 0
+        // 면 uv(0~1) 가장자리를 어둡게 해 상자 모서리를 읽히게 한다. 면마다 uv 가 0~1 인 기본 큐브에만 쓴다.
+        _EdgeLine ("Face Edge Line", Range(0, 1)) = 0
+        // 결정 광택(0 = 무광). 햇빛 반사 점(2단으로 끊은 도트 하이라이트) + 흐린 날에도 보이는 가장자리 하늘빛 반사.
+        _Gloss ("Crystal Gloss", Range(0, 1)) = 0
+        _GlossSky ("Gloss Sky Color", Color) = (0.86, 0.92, 1.0, 1)
         [HideInInspector] _SrcBlend ("Src Blend", Float) = 1
         [HideInInspector] _DstBlend ("Dst Blend", Float) = 0
         [HideInInspector] _ZWrite ("ZWrite", Float) = 1
@@ -57,6 +68,8 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _SHADOWS_SOFT
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -67,6 +80,10 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
 
             // 큰 블록 시험(F11): 1이면 블록 경계선과 블록별 밝기 차이를 그린다. 전역 값이라 머티리얼과 무관. PROVISIONAL(확정 아님).
             float _GtBlockGrid;
+            // 소품 모드 잔무늬(전역): 바닥 텍스처와 같은 도트 크기가 되도록 코드가 한 번 정한다. 재질마다 두지 않아 먼저 만든 재질도 따라간다.
+            TEXTURE2D(_GtPropGrain);
+            SAMPLER(sampler_GtPropGrain);
+            float _GtPropTile;
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
@@ -82,6 +99,9 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 half _RimStrength;
                 half _PatchStrength;
                 half _LipStrength;
+                half _MacroStrength;
+                half4 _MacroLight;
+                half4 _MacroDark;
                 half4 _PlaceSoil;
                 half4 _PlaceLeafA;
                 half4 _PlaceLeafB;
@@ -90,6 +110,10 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 half4 _LedgeStone;
                 float _OccCut;
                 half _FadeAlpha;
+                half _PlainProp;
+                half _EdgeLine;
+                half _Gloss;
+                half4 _GlossSky;
                 // 이 재질이 입히는 큐브 면의 위쪽·오른쪽·앞쪽(월드 방향). 0 이면 +Y 면(위 = y, 평면 = x,z)으로 본다.
                 float4 _GtFaceUp;
                 float4 _GtFaceR;
@@ -249,12 +273,42 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 return output;
             }
 
+            // 바닥 얼룩의 짙은 무늬 노이즈(위 얼룩과 같은 값)가 문턱 아래면 웅덩이 칸.
+            float PuddleAt(float2 cellIdx, float cellStep, float cut)
+            {
+                float2 cell = (cellIdx + 0.5) * cellStep;
+                float nB = GtValueNoise(cell * 0.12 + 19.1) * 0.7 + GtValueNoise(cell * 0.41 + 2.9) * 0.3;
+                return step(nB, cut);
+            }
+
             half4 frag(Varyings input) : SV_Target
             {
-                half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
-                half3 albedo = tex.rgb * _BaseColor.rgb;
-
                 float3 N = normalize(input.normalWS);
+                bool plain = _PlainProp > 0.5;
+                half4 tex;
+                if (plain)
+                {
+                    // 가장 가까운 축 평면에 월드 좌표를 투영해 바닥과 같은 도트 크기로 잔무늬를 깐다(기울어진 수정도 끊기지 않게).
+                    float3 a = abs(N);
+                    float3 p = input.positionWS / max(0.05, _GtPropTile);
+                    float2 uv = a.y >= a.x && a.y >= a.z ? p.xz : (a.x >= a.z ? p.zy : p.xy);
+                    tex = SAMPLE_TEXTURE2D(_GtPropGrain, sampler_GtPropGrain, uv);
+                    // 결정은 매끈해야 광택으로 읽힌다: 잔무늬를 거의 지운다(0.909 = 잔무늬 평균, 바탕색 1.1 배와 맞물린다).
+                    tex.rgb = lerp(tex.rgb, half3(0.909, 0.909, 0.909), _Gloss * 0.85);
+                }
+                else
+                {
+                    tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+                }
+
+                half3 albedo = tex.rgb * _BaseColor.rgb;
+                if (_EdgeLine > 0.001)
+                {
+                    float2 g = input.faceUv;
+                    float edge = min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y));
+                    albedo *= 1.0 - (1.0 - step(0.045, edge)) * _EdgeLine;
+                }
+
                 float3 faceUp = float3(0, 1, 0);
                 float3 faceR = float3(1, 0, 0);
                 float3 faceF = float3(0, 0, 1);
@@ -268,7 +322,15 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 GtOcclusionCutout(input.positionWS, N, _OccCut);
 
                 bool isTop = dot(N, faceUp) > 0.5;
-                bool hasInfo = input.info.x > -0.5;
+                if (plain)
+                {
+                    // 소품 모드: 흐린 날(그늘)에도 상자가 읽히도록 면 방향별 고정 명암(윗면 > 오른쪽 축 > 앞쪽 축 > 아랫면). PROVISIONAL(확정 아님).
+                    float up = dot(N, faceUp);
+                    float side = abs(dot(N, faceR));
+                    albedo *= up > 0.5 ? 1.0 : (up < -0.5 ? 0.6 : lerp(0.74, 0.86, saturate(side * side)));
+                }
+
+                bool hasInfo = !plain && input.info.x > -0.5;
                 float3 pos = input.positionWS;
                 // 면 평면 좌표(블록 격자·패치·구름 모양은 이 좌표로 그린다). +Y 면에서는 (x, z) 와 같다.
                 float2 plane = float2(dot(pos, faceR), dot(pos, faceF));
@@ -284,18 +346,77 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                     albedo *= lerp(half3(1, 1, 1), lerp(cool, warm, level), _PatchStrength);
                 }
 
-                if (isTop && dot(input.place, float3(1, 1, 1)) > 0.001)
+                // 바닥 색 얼룩: 블록 칸마다 끊어 도트 느낌을 유지한다. 밝은 무늬(큰 덩어리)와 짙은 무늬(작은 덩어리)가 겹치지 않게 짙은 쪽이 이긴다.
+                if (isTop && _MacroStrength > 0.001)
+                {
+                    float cellStep = _VoxelStep > 0.05 ? _VoxelStep : 0.5;
+                    float2 cell = (floor(plane / cellStep) + 0.5) * cellStep;
+                    float nA = GtValueNoise(cell * 0.075) * 0.75 + GtValueNoise(cell * 0.23 + 7.3) * 0.25;
+                    float nB = GtValueNoise(cell * 0.12 + 19.1) * 0.7 + GtValueNoise(cell * 0.41 + 2.9) * 0.3;
+                    float lightAmt = step(0.58, nA) * 0.55 + step(0.66, nA) * 0.45;
+                    float darkAmt = step(nB, 0.36) * 0.6 + step(nB, 0.29) * 0.4;
+                    half3 tint = lerp(half3(1, 1, 1), _MacroLight.rgb, lightAmt);
+                    tint = lerp(tint, _MacroDark.rgb, darkAmt);
+                    albedo *= lerp(half3(1, 1, 1), tint, _MacroStrength);
+                }
+
+                if (!plain && isTop && dot(input.place, float3(1, 1, 1)) > 0.001)
                 {
                     albedo = ApplyMeadowPlace(albedo, input.place, plane);
                 }
 
-                if (isTop && input.ledge.x > 0.01 && input.ledge.x < 1.5)
+                if (!plain && isTop && input.ledge.x > 0.01 && input.ledge.x < 1.5)
                 {
                     albedo = ApplyLedgeTread(albedo, input.ledge, plane);
                 }
-                else if (!isTop && input.ledge.x > 1.5)
+                else if (!plain && !isTop && input.ledge.x > 1.5)
                 {
                     albedo = ApplyLedgeWall(_BaseColor.rgb, input.ledge, dot(pos, cross(faceUp, N)), input.faceUv.y);
+                }
+
+                // 무드 조명: 윗면 블록 칸마다 밝기를 조금씩 달리해 손으로 깐 타일처럼 읽히게 한다(경계선은 긋지 않는다).
+                if (_GtMood > 0.001 && isTop && !plain)
+                {
+                    float2 moodCell = floor(plane / max(0.05, _VoxelStep));
+                    albedo *= lerp(1.0, 0.95 + GtHash21(moodCell * 0.917 + 3.1) * 0.10, saturate(_GtMood));
+                }
+
+                // 무드 조명 바닥 잔무늬(_GtMoodDim.z = 세기): 블록 칸마다 네 무늬 중 하나 — 밝은 결(풀잎 등), 짙은 얼룩, 강조 도트(낙엽 등), 잔점. 색은 군계마다(_GtDetailA/B/C).
+                // 블록 한 칸을 8x8 도트로 나눠 찍어 도트 그림처럼 읽힌다. 바닥 윗면 재질(_MacroStrength 가 켜진 것)에만 둔다. PROVISIONAL(확정 아님).
+                float groundDetail = saturate(_GtMood) * _GtMoodDim.z;
+                if (groundDetail > 0.001 && isTop && !plain && _MacroStrength > 0.001)
+                {
+                    float cellSize = max(0.05, _VoxelStep);
+                    float2 blockId = floor(plane / cellSize);
+                    float2 px = floor(frac(plane / cellSize) * 8.0);
+                    float pick = GtHash21(blockId * 1.731 + 11.7);
+                    float texel = GtHash21(blockId * 3.17 + px * 0.913 + 5.3);
+                    half3 detail = half3(1, 1, 1);
+                    if (pick < 0.30)
+                    {
+                        // 풀잎: 세로 2도트 잎이 드문드문 밝게 선다.
+                        float blade = step(0.78, GtHash21(blockId * 2.1 + float2(px.x, floor(px.y * 0.5)) * 1.37));
+                        detail = lerp(detail, _GtDetailA.rgb, blade);
+                    }
+                    else if (pick < 0.50)
+                    {
+                        // 이끼·젖은 흙 얼룩: 칸 안의 둥근 도트 덩어리.
+                        float2 center = 3.5 + (float2(GtHash21(blockId + 1.3), GtHash21(blockId + 7.9)) - 0.5) * 3.0;
+                        float2 offset = px - center;
+                        detail = lerp(detail, _GtDetailB.rgb, step(dot(offset, offset), 6.0 + texel * 7.0));
+                    }
+                    else if (pick < 0.66)
+                    {
+                        // 낙엽: 따뜻한 갈색·주황 도트가 흩어진다.
+                        half3 leafColor = _GtDetailC.rgb * lerp(1.0, 0.8, GtHash21(px + blockId * 0.37));
+                        detail = lerp(detail, leafColor, step(0.74, texel));
+                    }
+                    else
+                    {
+                        detail *= 1.0 + step(0.90, texel) * 0.32 - step(texel, 0.08) * 0.26;
+                    }
+
+                    albedo *= lerp(half3(1, 1, 1), detail, groundDetail);
                 }
 
                 // 큰 블록 시험: 윗면은 월드 블록 칸(_VoxelStep)마다, 옆면은 면 UV 칸마다 어두운 경계선과 칸별 밝기 차이를 넣어 큐브로 읽히게 한다.
@@ -320,6 +441,7 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 float sunShare = lerp(_GtCloudShade, 1.0, cloud);
                 float lit = saturate(diffuseBand * shadowFactor * sunShare);
                 half3 lightColor = lerp(GtLiftShade(_ShadowTint.rgb), _HighlightTint.rgb * mainLight.color.rgb, lit);
+                lightColor *= GtMoodDim(lit);
 
                 half shade = 1.0;
                 if (hasInfo)
@@ -333,6 +455,13 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                         float overhang = exp(-depthBelowTop * 2.1) * _SideOverhangAO;
                         float crease = exp(-heightAboveFloor * 1.45) * _SideBottomAO;
                         shade *= (1.0 - overhang) * (1.0 - crease);
+                        // 무드 조명: 벽 맨 윗칸의 위쪽 도트 한 줄은 모서리가 빛을 받아 밝다(처마 음영 위에 얹는다).
+                        if (_GtMood > 0.001 && input.info.x < 0.5)
+                        {
+                            float rimTexel = (1.0 / 16.0) / max(0.05, _VoxelStep);
+                            float rimRow = step(1.0 - rimTexel, yUp);
+                            shade *= lerp(1.0, 1.12, rimRow * saturate(_GtMood) * lit);
+                        }
                     }
                     else if (input.info.x > 99.0)
                     {
@@ -358,16 +487,127 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                         if ((lower & 4) != 0) lip = max(lip, step(1.0 - edgeWidth, cell.y));
                         if ((lower & 8) != 0) lip = max(lip, step(cell.y, edgeWidth));
                         albedo = lerp(albedo, albedo * half3(0.50, 0.52, 0.42), lip * _LipStrength);
+
+                        // 무드 조명: 낭떠러지 쪽 맨 바깥 도트 한 줄을 밝혀 깎인 모서리처럼 빛을 받게 한다(Graytail 타일 테두리).
+                        if (_GtMood > 0.001 && lower != 0)
+                        {
+                            float texelCell = (1.0 / 16.0) / cellSize;
+                            float bevel = 0.0;
+                            if ((lower & 1) != 0) bevel = max(bevel, step(1.0 - texelCell, cell.x));
+                            if ((lower & 2) != 0) bevel = max(bevel, step(cell.x, texelCell));
+                            if ((lower & 4) != 0) bevel = max(bevel, step(1.0 - texelCell, cell.y));
+                            if ((lower & 8) != 0) bevel = max(bevel, step(cell.y, texelCell));
+                            // 그늘에서는 약하게: 어두운 계단 비탈에 밝은 줄만 남으면 격자선처럼 보인다.
+                            albedo = lerp(albedo, albedo * 1.35 + 0.02, bevel * saturate(_GtMood) * lerp(0.2, 1.0, lit));
+                        }
                     }
                 }
 
                 float heightT = saturate((dot(pos, faceUp) - _BaseHeight) / 6.0);
                 half3 heightTint = lerp(half3(0.98, 0.99, 1.01), half3(1.0 + _HeightLift, 1.0 + _HeightLift * 0.75, 1.0 + _HeightLift * 0.3), heightT);
 
+                // 젖은 바닥: 색이 짙어지고(물을 머금은 흙), 바닥 얼룩의 짙은 무늬 속은 웅덩이가 되어 하늘빛을 비춘다. 발광·결정은 제외.
+                float wet = saturate(_GtWetness) * (1.0 - saturate(_Gloss * 2.0));
+                half puddle = 0.0;
+                half puddleRim = 0.0;
+                if (wet > 0.001)
+                {
+                    albedo *= lerp(1.0, isTop ? 0.76 : 0.86, wet);
+                    if (isTop && !plain && _MacroStrength > 0.001)
+                    {
+                        float cellStep = _VoxelStep > 0.05 ? _VoxelStep : 0.5;
+                        float2 cellIdx = floor(plane / cellStep);
+                        float cut = lerp(0.0, 0.23, wet);
+                        puddle = PuddleAt(cellIdx, cellStep, cut);
+                        if (puddle > 0.5)
+                        {
+                            // 웅덩이 가장자리 칸(이웃 중 하나라도 마른 땅): 물가가 하늘빛으로 밝게 테를 두른다.
+                            float dry = (1.0 - PuddleAt(cellIdx + float2(1, 0), cellStep, cut)) + (1.0 - PuddleAt(cellIdx - float2(1, 0), cellStep, cut))
+                                + (1.0 - PuddleAt(cellIdx + float2(0, 1), cellStep, cut)) + (1.0 - PuddleAt(cellIdx - float2(0, 1), cellStep, cut));
+                            puddleRim = saturate(dry);
+                        }
+                    }
+                }
+
                 half3 color = albedo * lightColor * shade * heightTint;
+                if (wet > 0.001)
+                {
+                    // 하늘을 비추는 젖은 윗면: 시선이 비스듬할수록 밝다. 웅덩이는 거의 거울이고 빗방울 도트가 반짝인다.
+                    float3 Vw = normalize(_WorldSpaceCameraPos.xyz - pos);
+                    float grazing = 1.0 - saturate(dot(N, Vw));
+                    half3 sky = half3(0.62, 0.70, 0.80);
+                    float sheen = isTop ? (0.03 + grazing * 0.12) * wet : 0.0;
+                    color = lerp(color, sky * (0.55 + 0.45 * lit), saturate(sheen));
+                    // 웅덩이: 바닥보다 짙고 푸른 물(바닥 결이 비친다). 가장자리 테와 하늘 반사 줄만 밝게. 전체를 밝게 띄우면 눈밭처럼 보인다.
+                    // 화면 후처리 블룸이 더해지면 하얗게 떠서 물빛을 한 단 더 짙게 둔다.
+                    half3 pool = color * half3(0.42, 0.48, 0.58) + sky * 0.06;
+                    float streak = step(0.84, GtHash21(float2(floor(plane.x * 1.5), floor(plane.y * 8.0)) * 0.53));
+                    pool = lerp(pool, sky * (0.58 + 0.22 * lit), saturate(streak * 0.40 + puddleRim * 0.22));
+                    color = lerp(color, pool, puddle);
+                    if (puddle > 0.5)
+                    {
+                        float2 dropCell = floor(plane * 4.0);
+                        float phase = frac(GtHash21(dropCell * 0.71) + _Time.y * 0.9);
+                        float ring = step(0.93, GtHash21(dropCell + floor(_Time.y * 2.0))) * step(phase, 0.35);
+                        color = lerp(color, half3(0.92, 0.95, 1.0), ring * 0.5);
+                    }
+                }
+                // 빗방울 튀김: 비가 내리는 동안 윗면 곳곳에 도트 한 칸 → 십자 → 넓은 십자로 퍼지는 물 튀김이 잠깐 생긴다.
+                // PROVISIONAL(확정 아님): 칸 크기·빈도·밝기는 시험값이다.
+                if (isTop && _GtRainFall > 0.01)
+                {
+                    const float splashCell = 0.75;
+                    const float px = 1.0 / 16.0;
+                    float2 cell = floor(plane / splashCell);
+                    float tt = _Time.y * 1.7 + GtHash21(cell * 1.31) * 7.0;
+                    float slot = floor(tt);
+                    float age = frac(tt);
+                    float on = step(1.0 - 0.30 * _GtRainFall, GtHash21(cell + slot * 0.37));
+                    if (on > 0.5 && age < 0.42)
+                    {
+                        float2 jitter = float2(GtHash21(cell + slot), GtHash21(cell * 1.7 + slot));
+                        float2 centerPx = floor((cell + 0.2 + 0.6 * jitter) * splashCell / px);
+                        float2 d = abs(floor(plane / px) - centerPx);
+                        float frame = floor(age / 0.14);
+                        float manhattan = d.x + d.y;
+                        float hit = frame < 0.5 ? step(manhattan, 0.5)
+                            : frame < 1.5 ? step(abs(manhattan - 1.0), 0.1)
+                            : step(abs(max(d.x, d.y) - 2.0), 0.1) * step(min(d.x, d.y), 0.1);
+                        color = lerp(color, half3(0.86, 0.91, 0.97), hit * 0.65 * saturate(_GtRainFall));
+                    }
+                }
                 // 국소 광원: 그늘 쪽 면에 따뜻한 주황빛이 번진다(색온도 대비).
-                float3 warm = GtWarmLights(pos, N);
+                float3 warm = GtWarmLights(pos, N) * GtMoodLightBoost();
                 color += albedo * warm * (0.55 + 0.45 * shade) + warm * 0.035;
+                if (_Gloss > 0.001)
+                {
+                    // 양면 그리기라 뒷면이 보이면 법선을 뒤집어 반사를 계산한다.
+                    float3 V = normalize(_WorldSpaceCameraPos.xyz - pos);
+                    float3 gN = dot(N, V) < 0.0 ? -N : N;
+                    float3 H = normalize(mainLight.direction + V);
+                    float specRaw = pow(saturate(dot(gN, H)), lerp(18.0, 90.0, _Gloss));
+                    // 부드러운 번짐 대신 도트처럼 두 단으로 끊는다.
+                    float spec = (step(0.35, specRaw) * 0.45 + step(0.75, specRaw) * 0.55) * _Gloss * max(0.35, shadowFactor * sunShare);
+                    // 깎인 면마다 밝기 차를 크게(흐린 날에도 면이 또렷하게 갈린다).
+                    // 해가 높아도 면 차이가 나도록 빛 방향을 면 평면으로 눕혀 쓴다.
+                    float3 flatL = mainLight.direction - faceUp * (dot(mainLight.direction, faceUp) * 0.8);
+                    flatL = normalize(flatL + faceUp * 0.001);
+                    float facetDot = dot(gN, flatL);
+                    float facet = saturate(facetDot * 0.5 + 0.5);
+                    color *= lerp(1.0, lerp(0.70, 1.28, facet), _Gloss);
+                    // 빛 쪽으로 비스듬히 선 면(옆 모서리)은 하얗게 번쩍인다.
+                    float rim = step(0.45, 1.0 - saturate(dot(gN, V))) * step(0.2, facetDot) * _Gloss;
+                    color = lerp(color, _GlossSky.rgb * 1.25, saturate(rim * 0.55));
+                    // 하늘을 비추는 면은 해가 없어도 하얗게 번쩍인다(도트 하이라이트).
+                    float skyGlint = step(0.90, dot(gN, normalize(V + faceUp * 0.5))) * _Gloss;
+                    float fresnel = pow(1.0 - saturate(dot(gN, V)), 3.0) * _Gloss;
+                    color += mainLight.color.rgb * spec * 0.85;
+                    color = lerp(color, _GlossSky.rgb * 1.15, saturate(skyGlint * 0.45 + fresnel * 0.35));
+                    // 그늘에서도 결정이 속에서 빛나 보이게 살짝 밝힌다.
+                    color += albedo * 0.12 * _Gloss * (1.0 - lit);
+                }
+
+                color = GtApplyFog(color, input.positionWS);
                 return half4(color, _FadeAlpha);
             }
             ENDHLSL
@@ -385,12 +625,14 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
             HLSLPROGRAM
             #pragma vertex ShadowPassVertex
             #pragma fragment ShadowPassFragment
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
 
             float3 _LightDirection;
+            float3 _LightPosition;
 
             struct Attributes
             {
@@ -408,7 +650,12 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 Varyings output;
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
-                output.positionCS = TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, _LightDirection));
+                #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
+                    float3 lightDirectionWS = normalize(_LightPosition - positionWS);
+                #else
+                    float3 lightDirectionWS = _LightDirection;
+                #endif
+                output.positionCS = TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, lightDirectionWS));
                 #if UNITY_REVERSED_Z
                     output.positionCS.z = min(output.positionCS.z, UNITY_NEAR_CLIP_VALUE);
                 #else

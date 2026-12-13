@@ -306,12 +306,19 @@ namespace CUBE.WorldSelect
         public void SetComparisonOverride(GrasslandComparisonOverride comparison)
         {
             _comparisonOverride = comparison;
+            SwapGrainMaterials(comparison);
             _trees.Clear();
             ClearAllBillboards();
             _surface.HeightFilter = BuildHeightFilter(comparison);
             if (comparison != null)
             {
                 ApplyComparisonMaterials(comparison);
+                if (comparison.Graytail)
+                {
+                    ApplyMacroPatches(_materials, comparison.LookBiome);
+                    ApplyZoneMacroPatches();
+                }
+
                 if (comparison.Graytail && comparison.BiomeLooks != null)
                 {
                     Material[] baseMaterials = _materials;
@@ -340,6 +347,8 @@ namespace CUBE.WorldSelect
                         {
                             _materials[CompPale + i].SetColor("_BaseColor", PaleTint((BiomeKind)b) * (0.97f + (i * 0.03f)));
                         }
+
+                        ApplyMacroPatches(_materials, (BiomeKind)b);
                     }
 
                     _materials = baseMaterials;
@@ -767,6 +776,7 @@ namespace CUBE.WorldSelect
             }
 
             _chunks.Clear();
+            ReleaseGrainMaterials();
             foreach (Material material in _materials)
             {
                 UnityEngine.Object.Destroy(material);
@@ -1449,6 +1459,7 @@ namespace CUBE.WorldSelect
 
             AddCausewayStone(builder, u, v, height);
             AddDecoration(builder, u, v, height, source, biome);
+            AddLitter(builder, u, v, height, source);
         }
 
         // 굴 벽 칸 (u, h, v) 의 옆면이 바닥에서 두 칸 위이고 앞이 트여 있으면, 일부에 횃불을 꽂는다. 고르는 기준은 복셀 모양과 해시뿐이라 지붕을 걷어내도 같은 자리다.
@@ -1755,24 +1766,7 @@ namespace CUBE.WorldSelect
                     break;
             }
 
-            foreach (KeyValuePair<Vector3Int, int> voxel in voxels)
-            {
-                Vector3Int cell = voxel.Key;
-                var corner = new Vector3(u + cell.x, ground + cell.y, v + cell.z);
-                Vector3 center = new Vector3(u, ground, v) + ((new Vector3(cell.x, cell.y, cell.z) + (Vector3.one * 0.5f)) * TreeScale);
-                foreach (Vector3Int direction in Directions)
-                {
-                    if (!voxels.ContainsKey(cell + direction))
-                    {
-                        builder.AddFace(
-                            ToPosition(center.x, center.y, center.z),
-                            Vector3.one * TreeScale,
-                            direction,
-                            voxel.Value + Shade((int)corner.x, (int)corner.y, (int)corner.z),
-                            BasisAt(center.x, center.z));
-                    }
-                }
-            }
+            EmitVoxels(builder, u, v, ground, voxels, true);
         }
 
         // 굴 입구 가까운 열이면 구멍/테두리 색 번호(윗면 3단 중 첫째), 아니면 null.
