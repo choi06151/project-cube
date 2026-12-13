@@ -53,6 +53,31 @@ namespace CUBE.Inventory
             return false;
         }
 
+        /// <summary><paramref name="id"/> 아이템을 한 개 뺀다. 없으면 false.</summary>
+        public bool Remove(string id)
+        {
+            for (int i = 0; i < _items.Count; i++)
+            {
+                if (_items[i].Id != id)
+                {
+                    continue;
+                }
+
+                if (_items[i].Count > 1)
+                {
+                    _items[i] = new CollectedItem(id, _items[i].Count - 1);
+                }
+                else
+                {
+                    _items.RemoveAt(i);
+                }
+
+                return true;
+            }
+
+            return false;
+        }
+
         public void Clear()
         {
             _items.Clear();

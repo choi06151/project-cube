@@ -1,0 +1,28 @@
+PALETTE
+. transparent
+o #4a4a68
+s #9a9ab4
+m #d4d4e2
+w #fafaff
+f #5a2e14
+g #c4682c
+h #eea25a
+e #c83a3a
+FRAME icon
+................
+...........ff...
+..........fhgf..
+..........fhgf..
+.........fhgf...
+.....oooofhgf...
+...oowwwfhgfoo..
+..owwmmmfhgfmso.
+..owmmmfeefmsso.
+.owmssmmffmmsso.
+.owwmmssmmmmsso.
+.owmmmmmssmmsso.
+.osmmmmmmmsssso.
+..osssssssssso..
+...oooooooooo...
+................
+END

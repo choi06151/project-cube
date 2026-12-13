@@ -1,5 +1,6 @@
 using System;
 using CUBE.Inventory;
+using CUBE.Loot;
 
 namespace CUBE.Combat
 {
@@ -73,6 +74,9 @@ namespace CUBE.Combat
         /// <summary>현재 보유 중인 보호막 겹 수(최대 1겹).</summary>
         public int ShieldLayers { get; private set; }
 
+        /// <summary>모은 아이템들의 스탯 한 줄 합계(누적 아이템 개편안 1절).</summary>
+        public ItemStatBonus StatLines => ItemStatLine.Sum(_items);
+
         /// <summary>누적 아이템과 실시간 이동 보너스가 반영된 현재 기본 스탯 4종.</summary>
         public PlayerStats CurrentStats
         {
@@ -83,11 +87,14 @@ namespace CUBE.Combat
                     : 0f;
                 int bonusDamage = _items.Contains("G098") ? 1 : 0;
                 float bonusAtkSpeed = _items.Contains("G019") ? 0.15f : 0f;
+
+                // 스탯 한 줄 중 공격력·최대 체력은 정수 스탯이라 아직 적용하지 않는다(디렉터 결정 대기, StatLines 로만 노출).
+                ItemStatBonus lines = StatLines;
                 return new PlayerStats(
                     PlayerStats.DefaultMaxHealth,
-                    PlayerStats.DefaultMoveSpeed + speedBonus,
+                    PlayerStats.DefaultMoveSpeed + speedBonus + lines.MoveSpeed,
                     PlayerStats.DefaultAttackPower + bonusDamage,
-                    PlayerStats.DefaultAttackSpeed + bonusAtkSpeed);
+                    PlayerStats.DefaultAttackSpeed + bonusAtkSpeed + lines.AttackSpeed);
             }
         }
 

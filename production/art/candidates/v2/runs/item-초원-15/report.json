@@ -1,0 +1,468 @@
+{
+ "kind": "sprite-gen-pixel-draw-report",
+ "status": "ok",
+ "out_dir": "C:\\Users\\choi0\\orca\\workspaces\\project-cube\\플레이어-무기-전투-작업\\production\\art\\candidates\\v2\\runs\\item-초원-15",
+ "source": "model",
+ "model": "claude-opus-5-5",
+ "auth_source": "claude-login",
+ "request": {
+  "subject": "Project CUBE의 누적 아이템 ‘황금 양털’(초원-15, 영웅 등급)을 투명 배경 픽셀 아이콘 한 점으로 그린다.\n외관 — 곱슬곱슬한 금빛 양털 한 뭉치, 은은한 후광.\n(참고, 그리지 않음) 효과 — 10초마다 보호막 한 겹(최대 두 겹). 보호막이 있으면 이동 속도 +10%.\n효과는 물건의 성격을 정하는 참고다. 물건 하나만 그린다.\n캔버스 중앙에 물건 전체와 여백을 담는다. 등급 외곽선·후광·낙하 그림자·캐릭터·손·글자·UI·공격 궤적은 그리지 않는다.",
+  "size": 32,
+  "kind": "icon",
+  "frames": [
+   "icon"
+  ],
+  "walk_cycle": false,
+  "palette": {
+   "name": "free:16",
+   "limit": 16,
+   "colors": []
+  },
+  "candidates": 2,
+  "effort": "high",
+  "answer_format": "chargrid",
+  "batch": false,
+  "max_tokens": 32000,
+  "pick": "vision",
+  "style": "32px 탑다운 액션 게임의 누적 아이템 픽셀 아이콘. 화면 하단 핫바에 2배(64px)로 놓였을 때 풀밭 위에서도 물건 하나가 바로 읽히는 도트 밀도. 한눈에 읽히는 실루엣 하나와 빛나는 부분 하나를 먼저 잡고, 큰 색면을 나눈 뒤 재질마다 그림자·중간색·빛 받는 면 2~3단으로 묶는다. 빛은 왼쪽 위에서. 어두운 색조 외곽선(검정 대신 재질의 가장 어두운 색). 곡선은 선명한 픽셀 계단, 안티에일리어싱 최소. 광원색을 바탕에 굽지 않는다.",
+  "motion": null,
+  "poses": {},
+  "duration_ms": 150
+ },
+ "chosen": "c2",
+ "files": {
+  "grid": "grid.txt",
+  "palette": "palette.json",
+  "preview": "preview-x8.png",
+  "frames": {
+   "icon": "frame-icon.png"
+  }
+ },
+ "pick": {
+  "by": "vision",
+  "call": "pick",
+  "sheet": "pick-sheet.png",
+  "labels": {
+   "A": "c1",
+   "B": "c2"
+  },
+  "best": "c2",
+  "verdict": {
+   "candidates": [
+    {
+     "label": "A",
+     "subject_read": 2,
+     "craft": 3,
+     "consistency": 0,
+     "verdict": "touch_up",
+     "note": "Regular tiled lumps read more like a waffle/honeycomb than curly fleece, though shading is clean."
+    },
+    {
+     "label": "B",
+     "subject_read": 4,
+     "craft": 4,
+     "consistency": 0,
+     "verdict": "touch_up",
+     "note": "Curly golden wool clump reads well with good top-left lighting; remove the stray floating sparkle and tidy slightly noisy highlights."
+    }
+   ],
+   "best": "B",
+   "any_shippable": true
+  }
+ },
+ "candidates": [
+  {
+   "id": "c1",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c1-gen1"
+   ],
+   "redraws": [],
+   "repairs": [],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [
+     "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): icon:26x27"
+    ],
+    "G2": {
+     "ok": true,
+     "colors_used": 7,
+     "limit": 16,
+     "palette": "free:16",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "icon",
+     "frames": {
+      "icon": {
+       "opaque_pixels": 545,
+       "opaque_fraction": 0.5322,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 46.78,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "icon": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      3,
+      3
+     ],
+     "safe_area": [
+      26,
+      26
+     ],
+     "physical_cap": [
+      32,
+      29
+     ],
+     "safe_box": [
+      3,
+      3,
+      28,
+      28
+     ],
+     "floor_row": null,
+     "over_cap": [],
+     "past_safe_area": [
+      "icon"
+     ],
+     "off_floor": {},
+     "frames": {
+      "icon": {
+       "bbox": [
+        3,
+        3,
+        28,
+        29
+       ],
+       "size": [
+        26,
+        27
+       ],
+       "body_box": [
+        4,
+        4,
+        27,
+        28
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [],
+   "info": [
+    "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): icon:26x27"
+   ],
+   "files": {
+    "grid": "candidates/c1/grid.txt",
+    "palette": "candidates/c1/palette.json",
+    "preview": "candidates/c1/preview-x8.png",
+    "frames": {
+     "icon": "candidates/c1/frame-icon.png"
+    }
+   }
+  },
+  {
+   "id": "c2",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c2-gen1"
+   ],
+   "redraws": [],
+   "repairs": [],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [],
+    "G2": {
+     "ok": true,
+     "colors_used": 7,
+     "limit": 16,
+     "palette": "free:16",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "icon",
+     "frames": {
+      "icon": {
+       "opaque_pixels": 526,
+       "opaque_fraction": 0.5137,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 48.63,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "icon": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      3,
+      3
+     ],
+     "safe_area": [
+      26,
+      26
+     ],
+     "physical_cap": [
+      32,
+      29
+     ],
+     "safe_box": [
+      3,
+      3,
+      28,
+      28
+     ],
+     "floor_row": null,
+     "over_cap": [],
+     "past_safe_area": [],
+     "off_floor": {},
+     "frames": {
+      "icon": {
+       "bbox": [
+        3,
+        3,
+        28,
+        27
+       ],
+       "size": [
+        26,
+        25
+       ],
+       "body_box": [
+        3,
+        4,
+        28,
+        27
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [],
+   "info": [],
+   "files": {
+    "grid": "candidates/c2/grid.txt",
+    "palette": "candidates/c2/palette.json",
+    "preview": "candidates/c2/preview-x8.png",
+    "frames": {
+     "icon": "candidates/c2/frame-icon.png"
+    }
+   }
+  }
+ ],
+ "warnings": [],
+ "info": [],
+ "calls": [
+  {
+   "id": "c1-gen1",
+   "purpose": "generate",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011Chw3ZHTMDYad26wqB91WG",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1660,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 28032,
+    "output_tokens_details": {
+     "thinking_tokens": 27435
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1660,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 28032,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 1660,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1660
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 27435,
+   "cost_usd": 0.0,
+   "seconds": 240.109,
+   "finished_at": "2026-12-12T02:33:59+00:00"
+  },
+  {
+   "id": "c2-gen1",
+   "purpose": "generate",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011Chw3ZHUqHDZEeM7pgeoD7",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1661,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 9149,
+    "output_tokens_details": {
+     "thinking_tokens": 8544
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1661,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 9149,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 1661,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1661
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 8544,
+   "cost_usd": 0.0,
+   "seconds": 85.594,
+   "finished_at": "2026-12-12T02:31:24+00:00"
+  },
+  {
+   "id": "pick",
+   "purpose": "pick",
+   "candidate": null,
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "low",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011Chw3rzQvCXUx9vbhtS3TC",
+   "batch_id": null,
+   "stop_reason": "tool_use",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1836,
+    "cache_read_input_tokens": 725,
+    "output_tokens": 577,
+    "output_tokens_details": {
+     "thinking_tokens": 111
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1836,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 577,
+      "cache_read_input_tokens": 725,
+      "cache_creation_input_tokens": 1836,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1836
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 111,
+   "cost_usd": 0.0,
+   "seconds": 7.687,
+   "finished_at": "2026-12-12T02:34:07+00:00",
+   "image": "pick-sheet.png"
+  }
+ ],
+ "batches": [],
+ "usage": {
+  "input_tokens": 6,
+  "output_tokens": 37758,
+  "thinking_tokens": 36090,
+  "cache_creation_input_tokens": 5157,
+  "cache_read_input_tokens": 725
+ },
+ "cost_usd": 0.0,
+ "seconds": 247.875
+}

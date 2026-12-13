@@ -33,9 +33,9 @@ namespace CUBE.Tests
         {
             Assert.IsNotEmpty(WeaponCatalog.DescriptionOf(WeaponCatalog.ById("W001")));
             Assert.IsNotEmpty(WeaponCatalog.DescriptionOf(WeaponCatalog.ById("W054")));
-            Assert.IsNotEmpty(ThreeBiomeCatalogData.DescriptionOf("001"));
-            Assert.IsNotEmpty(ThreeBiomeCatalogData.DescriptionOf("G001"));
-            Assert.IsNotEmpty(ThreeBiomeCatalogData.DescriptionOf("180"));
+            Assert.IsNotEmpty(ThreeBiomeCatalogData.DescriptionOf("grass-01"));
+            Assert.IsNotEmpty(ThreeBiomeCatalogData.DescriptionOf("common-001"));
+            Assert.IsNotEmpty(ThreeBiomeCatalogData.DescriptionOf("mushroom-20"));
         }
     }
 }

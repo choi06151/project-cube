@@ -13,6 +13,7 @@ namespace CUBE.Combat
         private float _travelled;
         private bool _hasSweep;
         private bool _stopped;
+        private VolleyToken _volley;
 
         public Projectile(CombatVector origin, CombatVector direction, float speed, float distance, float radius)
         {
@@ -32,6 +33,12 @@ namespace CUBE.Combat
 
         /// <summary>마지막 <see cref="Tick"/> 에 실제로 움직였는가.</summary>
         public bool HasSweep => _hasSweep;
+
+        /// <summary>같은 공격에서 나간 탄끼리 묶는다. 묶인 탄 가운데 하나만 대상을 다치게 한다.</summary>
+        public void JoinVolley(VolleyToken token)
+        {
+            _volley = token;
+        }
 
         /// <summary>엄폐물 등에 막혀 사라진다.</summary>
         public void Stop()
@@ -86,7 +93,7 @@ namespace CUBE.Combat
             return false;
         }
 
-        /// <summary>마지막 <see cref="Tick"/> 에 지나간 구간이 대상에 닿았으면 true. 한 번만 true 다.</summary>
+        /// <summary>마지막 <see cref="Tick"/> 에 지나간 구간이 대상에 닿아 다치게 했으면 true. 한 번만 true 다.</summary>
         public bool TryHit(CombatVector target, float targetRadius)
         {
             if (_stopped || !_hasSweep || CombatVector.DistanceToSegment(target, _sweepFrom, Position) > _radius + targetRadius)
@@ -95,7 +102,15 @@ namespace CUBE.Combat
             }
 
             _stopped = true;
-            return true;
+            if (_volley == null)
+            {
+                return true;
+            }
+
+            // 같은 공격의 다른 탄이 이미 다치게 했으면 이 탄은 사라지기만 한다.
+            bool first = !_volley.Spent;
+            _volley.Spent = true;
+            return first;
         }
     }
 }

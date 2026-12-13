@@ -1,0 +1,636 @@
+{
+ "kind": "sprite-gen-pixel-draw-report",
+ "status": "ok",
+ "out_dir": "C:\\Users\\choi0\\orca\\workspaces\\project-cube\\플레이어-무기-전투-작업\\production\\art\\candidates\\v2\\runs16\\item-빙판-19",
+ "source": "model",
+ "model": "claude-opus-5-5",
+ "auth_source": "claude-login",
+ "request": {
+  "subject": "Project CUBE의 누적 아이템 ‘빙하 톱니’(빙판-19, 전설 등급)을 투명 배경 픽셀 아이콘 한 점으로 그린다.\n외관 — 톱니마다 고드름이 돋은 얼음 톱니바퀴.\n(참고, 그리지 않음) 효과 — 적이 밀려나며 지나간 길에 얼음 가시가 줄지어 솟아 뒤의 적을 꿰뚫는다.\n효과는 물건의 성격을 정하는 참고다. 물건 하나만 그린다.\n캔버스 중앙에 물건 전체와 여백을 담는다. 등급 외곽선·후광·낙하 그림자·캐릭터·손·글자·UI·공격 궤적은 그리지 않는다.",
+  "size": 16,
+  "kind": "icon",
+  "frames": [
+   "icon"
+  ],
+  "walk_cycle": false,
+  "palette": {
+   "name": "free:16",
+   "limit": 16,
+   "colors": []
+  },
+  "candidates": 3,
+  "effort": "high",
+  "answer_format": "chargrid",
+  "batch": false,
+  "max_tokens": 32000,
+  "pick": "vision",
+  "style": "16px 탑다운 액션 게임의 누적 아이템 픽셀 아이콘. 16×16 캔버스에 굵은 도트로 그리며, 핫바에 4배(64px)로 놓였을 때 키 50도트 남짓한 플레이어 캐릭터와 도트 굵기가 같아 보여야 한다. 세부 묘사 대신 큰 실루엣 하나와 식별 특징 하나만 남긴다. 빈틈없이 이어진 1px 외곽선(검정 대신 재질의 가장 어두운 색)으로 모양 전체를 감싼다. 재질마다 그림자·중간색·빛 2~3단, 전체 색은 8색 이하. 빛은 왼쪽 위에서. 1px 단독 점·잡음·디더링 금지, 안티에일리어싱 없음. 광원색을 바탕에 굽지 않는다.",
+  "motion": null,
+  "poses": {},
+  "duration_ms": 150
+ },
+ "chosen": "c1",
+ "files": {
+  "grid": "grid.txt",
+  "palette": "palette.json",
+  "preview": "preview-x16.png",
+  "frames": {
+   "icon": "frame-icon.png"
+  }
+ },
+ "pick": {
+  "by": "vision",
+  "call": "pick",
+  "sheet": "pick-sheet.png",
+  "labels": {
+   "A": "c1",
+   "B": "c2",
+   "C": "c3"
+  },
+  "best": "c1",
+  "verdict": {
+   "candidates": [
+    {
+     "label": "A",
+     "subject_read": 3,
+     "craft": 3,
+     "consistency": 0,
+     "verdict": "touch_up",
+     "note": "Clean icy gear with top-left light, but the spikes read more like a star than a gear with icicles, and a few stray single pixels need cleanup."
+    },
+    {
+     "label": "B",
+     "subject_read": 3,
+     "craft": 3,
+     "consistency": 0,
+     "verdict": "touch_up",
+     "note": "Bold silhouette and clear shading, but it fills the whole canvas with no margin and looks more like a shuriken or star than a gear."
+    },
+    {
+     "label": "C",
+     "subject_read": 3,
+     "craft": 3,
+     "consistency": 0,
+     "verdict": "touch_up",
+     "note": "The thick hub ring reads most like a gear, but the teeth are thin and broken up by noisy single-pixel details."
+    }
+   ],
+   "best": "A",
+   "any_shippable": true
+  }
+ },
+ "candidates": [
+  {
+   "id": "c1",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c1-gen1"
+   ],
+   "redraws": [],
+   "repairs": [],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [],
+    "G2": {
+     "ok": true,
+     "colors_used": 5,
+     "limit": 16,
+     "palette": "free:16",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "icon",
+     "frames": {
+      "icon": {
+       "opaque_pixels": 124,
+       "opaque_fraction": 0.4844,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 51.56,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "icon": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      1,
+      1
+     ],
+     "safe_area": [
+      14,
+      14
+     ],
+     "physical_cap": [
+      16,
+      15
+     ],
+     "safe_box": [
+      1,
+      1,
+      14,
+      14
+     ],
+     "floor_row": null,
+     "over_cap": [],
+     "past_safe_area": [],
+     "off_floor": {},
+     "frames": {
+      "icon": {
+       "bbox": [
+        1,
+        1,
+        14,
+        14
+       ],
+       "size": [
+        14,
+        14
+       ],
+       "body_box": [
+        2,
+        2,
+        13,
+        13
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [],
+   "info": [],
+   "files": {
+    "grid": "candidates/c1/grid.txt",
+    "palette": "candidates/c1/palette.json",
+    "preview": "candidates/c1/preview-x16.png",
+    "frames": {
+     "icon": "candidates/c1/frame-icon.png"
+    }
+   }
+  },
+  {
+   "id": "c2",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c2-gen1"
+   ],
+   "redraws": [],
+   "repairs": [],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [
+     "G8: frames exceed the physical cap 16x15 (reroll candidates): icon:16x16"
+    ],
+    "info": [],
+    "G2": {
+     "ok": true,
+     "colors_used": 5,
+     "limit": 16,
+     "palette": "free:16",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "icon",
+     "frames": {
+      "icon": {
+       "opaque_pixels": 164,
+       "opaque_fraction": 0.6406,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 35.94,
+       "border_alpha_zero_pct": 86.67
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "icon": 0
+     }
+    },
+    "G8": {
+     "warn": true,
+     "margin": [
+      1,
+      1
+     ],
+     "safe_area": [
+      14,
+      14
+     ],
+     "physical_cap": [
+      16,
+      15
+     ],
+     "safe_box": [
+      1,
+      1,
+      14,
+      14
+     ],
+     "floor_row": null,
+     "over_cap": [
+      "icon"
+     ],
+     "past_safe_area": [],
+     "off_floor": {},
+     "frames": {
+      "icon": {
+       "bbox": [
+        0,
+        0,
+        15,
+        15
+       ],
+       "size": [
+        16,
+        16
+       ],
+       "body_box": [
+        1,
+        1,
+        14,
+        14
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [
+    "G8: frames exceed the physical cap 16x15 (reroll candidates): icon:16x16"
+   ],
+   "info": [],
+   "files": {
+    "grid": "candidates/c2/grid.txt",
+    "palette": "candidates/c2/palette.json",
+    "preview": "candidates/c2/preview-x16.png",
+    "frames": {
+     "icon": "candidates/c2/frame-icon.png"
+    }
+   }
+  },
+  {
+   "id": "c3",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c3-gen1"
+   ],
+   "redraws": [],
+   "repairs": [],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [],
+    "G2": {
+     "ok": true,
+     "colors_used": 5,
+     "limit": 16,
+     "palette": "free:16",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "icon",
+     "frames": {
+      "icon": {
+       "opaque_pixels": 124,
+       "opaque_fraction": 0.4844,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 51.56,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "icon": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      1,
+      1
+     ],
+     "safe_area": [
+      14,
+      14
+     ],
+     "physical_cap": [
+      16,
+      15
+     ],
+     "safe_box": [
+      1,
+      1,
+      14,
+      14
+     ],
+     "floor_row": null,
+     "over_cap": [],
+     "past_safe_area": [],
+     "off_floor": {},
+     "frames": {
+      "icon": {
+       "bbox": [
+        1,
+        1,
+        14,
+        14
+       ],
+       "size": [
+        14,
+        14
+       ],
+       "body_box": [
+        2,
+        2,
+        13,
+        13
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [],
+   "info": [],
+   "files": {
+    "grid": "candidates/c3/grid.txt",
+    "palette": "candidates/c3/palette.json",
+    "preview": "candidates/c3/preview-x16.png",
+    "frames": {
+     "icon": "candidates/c3/frame-icon.png"
+    }
+   }
+  }
+ ],
+ "warnings": [],
+ "info": [],
+ "calls": [
+  {
+   "id": "c1-gen1",
+   "purpose": "generate",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChwmZ2TqfyzBUK27qW43o",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1698,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 7695,
+    "output_tokens_details": {
+     "thinking_tokens": 7485
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1698,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 7695,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 1698,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1698
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 7485,
+   "cost_usd": 0.0,
+   "seconds": 74.844,
+   "finished_at": "2026-12-12T11:41:57+00:00"
+  },
+  {
+   "id": "c2-gen1",
+   "purpose": "generate",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChwmZ2iy8VQRes3VaN4yp",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1700,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 7463,
+    "output_tokens_details": {
+     "thinking_tokens": 7225
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1700,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 7463,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 1700,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1700
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 7225,
+   "cost_usd": 0.0,
+   "seconds": 73.0,
+   "finished_at": "2026-12-12T11:41:55+00:00"
+  },
+  {
+   "id": "c3-gen1",
+   "purpose": "generate",
+   "candidate": "c3",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChwmZ2d1fi2mDjSi6aJ6z",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1701,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 5613,
+    "output_tokens_details": {
+     "thinking_tokens": 5398
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1701,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 5613,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 1701,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1701
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 5398,
+   "cost_usd": 0.0,
+   "seconds": 53.156,
+   "finished_at": "2026-12-12T11:41:35+00:00"
+  },
+  {
+   "id": "pick",
+   "purpose": "pick",
+   "candidate": null,
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "low",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChwmeYE8ZanT1N13fn3hf",
+   "batch_id": null,
+   "stop_reason": "tool_use",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 2007,
+    "cache_read_input_tokens": 725,
+    "output_tokens": 355,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2007,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 355,
+      "cache_read_input_tokens": 725,
+      "cache_creation_input_tokens": 2007,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2007
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 0,
+   "cost_usd": 0.0,
+   "seconds": 5.5,
+   "finished_at": "2026-12-12T11:42:02+00:00",
+   "image": "pick-sheet.png"
+  }
+ ],
+ "batches": [],
+ "usage": {
+  "input_tokens": 8,
+  "output_tokens": 21126,
+  "thinking_tokens": 20108,
+  "cache_creation_input_tokens": 7106,
+  "cache_read_input_tokens": 725
+ },
+ "cost_usd": 0.0,
+ "seconds": 80.421
+}

@@ -14,7 +14,7 @@ namespace CUBE.CombatView
     public static class ItemStackHud
     {
         // PROVISIONAL(확정 아님): 아이콘 크기·간격·줄 폭·그림자는 시험값이다.
-        private const float SlotSize = 30f;
+        private const float SlotSize = 32f;
         private const float Gap = 4f;
         private const float WeaponGap = 14f;
         private const float RightMargin = 16f;

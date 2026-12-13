@@ -26,8 +26,21 @@ namespace CUBE.Combat
         /// <summary>투척물이 한 프레임 움직인 직후 부른다: 벽 충돌과, 날아가는 동안의 변화를 처리한다.</summary>
         public void TrackShot(PlayerProjectile shot, CombatVector from, CombatVector owner)
         {
+            _owner = owner;
             if (shot.Returning)
             {
+                if (TryPlantAnchor(shot, owner))
+                {
+                    return;
+                }
+
+                if (!shot.IsShard && _turned.Add(shot))
+                {
+                    StageTurn(shot, from);
+                }
+
+                DragSkewered(shot, from, owner);
+
                 if (shot.Weapon.EffectKind == WeaponEffectKind.NetReturn)
                 {
                     shot.Radius = shot.Weapon.EffectRadius;
@@ -38,6 +51,11 @@ namespace CUBE.Combat
             }
 
             CollideWithGround(shot, from);
+            SteerForest(shot, from);
+            SteerIce(shot, from);
+            GrowSnowball(shot, from);
+            TrackVolcano(shot);
+            HoverSun(shot);
             if (shot.IsShard)
             {
                 return;
@@ -66,11 +84,19 @@ namespace CUBE.Combat
             Weapon weapon = shot.Weapon;
             EnemyStatus status = target.Brain.Status;
             CombatVector impact = target.Brain.Position;
-            _field.Strike(weapon, target, shot.Damage, shot.Position, melee: false);
+            _field.Strike(weapon, target, shot.Damage + BendBonus(shot), shot.Position, melee: false);
+            IceShotHit(shot, target);
+            VolcanoShotHit(shot, target);
+            LakeShotHit(shot, target);
+            DesertShotHit(shot, target);
+            CrystalShotHit(shot, target);
+            MushroomShotHit(shot, target);
             if (shot.IsShard)
             {
                 return;
             }
+
+            StageShotHit(shot, target, impact);
 
             switch (weapon.EffectKind)
             {
@@ -125,7 +151,14 @@ namespace CUBE.Combat
                 sound.IsResting = true;
             }
 
-            if (shot.IsShard)
+            EndedGrassShard(shot);
+            EndedSnow(shot);
+            EndedIce(shot);
+            EndedVolcano(shot);
+            EndedDesert(shot);
+            EndedCrystal(shot);
+            EndedMushroom(shot);
+            if (shot.IsShard || StageShotEnded(shot))
             {
                 return;
             }
@@ -177,17 +210,20 @@ namespace CUBE.Combat
                 return;
             }
 
-            // 벽 면 방향은 축마다 따로 나아가 보고 정한다. 지형이 칸으로 이어져 벽은 거의 축을 따른다.
-            CombatVector direction = shot.Direction;
-            bool blockedX = IsWallBetween(from, new CombatVector(to.X, from.Z));
-            bool blockedZ = IsWallBetween(from, new CombatVector(from.X, to.Z));
-            CombatVector normal = blockedX == blockedZ
-                ? direction * -1f
-                : blockedX ? new CombatVector(-Math.Sign(direction.X), 0f) : new CombatVector(0f, -Math.Sign(direction.Z));
-            bool bounced = shot.HitWall(from, normal);
+            bool bounced = shot.HitWall(from, WallNormal(from, to, shot.Direction));
+            if (bounced)
+            {
+                CrystalBounce(shot, from);
+            }
+
             if (bounced && shot.BouncesUsed == 1 && shot.Weapon.EffectKind == WeaponEffectKind.WallBurst && !shot.IsShard)
             {
                 LaunchShards(shot.Weapon, from, shot.Direction, 3f, null, 0f, 40f, -40f);
+            }
+
+            if (bounced && !shot.IsShard)
+            {
+                StageBounce(shot, from);
             }
         }
 
@@ -251,9 +287,9 @@ namespace CUBE.Combat
 
         private void PlantCrystal(Weapon weapon, CombatVector position, int damage)
         {
-            _zones.RemoveAll(zone => zone.Kind == WeaponZoneKind.Crystal && (zone.Position - position).Length < CrystalMinGap);
+            _zones.RemoveAll(zone => zone.Kind == WeaponZoneKind.Crystal && zone.Weapon == weapon && (zone.Position - position).Length < CrystalMinGap);
             AddZone(WeaponZoneKind.Crystal, weapon, position, 0.3f, CrystalSeconds);
-            List<WeaponZone> crystals = _zones.FindAll(zone => zone.Kind == WeaponZoneKind.Crystal);
+            List<WeaponZone> crystals = _zones.FindAll(zone => zone.Kind == WeaponZoneKind.Crystal && zone.Weapon == weapon);
             if (crystals.Count < 3)
             {
                 return;

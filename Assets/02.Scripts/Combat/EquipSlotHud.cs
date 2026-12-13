@@ -65,9 +65,11 @@ namespace CUBE.CombatView
             Rect pixels = icon.textureRect;
             var uv = new Rect(pixels.x / texture.width, pixels.y / texture.height, pixels.width / texture.width, pixels.height / texture.height);
             float fit = Mathf.Min(room.width / pixels.width, room.height / pixels.height);
+            // 도트 굵기가 칸마다 달라지지 않게 정수 배율로 내린다(아트 QA 픽셀 밀도).
+            fit = fit >= 1f ? Mathf.Floor(fit) : fit;
             float w = pixels.width * fit;
             float h = pixels.height * fit;
-            var rect = new Rect(room.center.x - w * 0.5f, room.center.y - h * 0.5f, w, h);
+            var rect = new Rect(Mathf.Round(room.center.x - w * 0.5f), Mathf.Round(room.center.y - h * 0.5f), w, h);
             float shadow = ShadowOffset * scale;
             Color previous = GUI.color;
             GUI.color = ShadowColor;

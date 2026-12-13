@@ -52,9 +52,14 @@ namespace CUBE.Integrated
             EnemyBrain brain = target.Brain;
             EnemySnapshot before = Snapshot(entry);
             var stateBefore = new TargetState(brain);
+            // 처치 시련은 맞기 직전 상태로 센다(이 타격이 거는 상태는 세지 않는다).
+            // 반응 아이템이 이 사이에 다른 적을 치면 그 몫은 뒤에 쌓였다 빠지므로 표시 위치부터 읽는다.
+            int trialsFrom = _killTrials.Count;
+            KillTrials.Collect(brain.Status, _isRaining, _killTrials);
             MeleeItemBonus bonus = melee ? Effects.EvaluateMeleeHit(brain.Status.IsStaggered, entry.CombatId) : default;
             if (!brain.TakeDamage(damage, from))
             {
+                _killTrials.RemoveRange(trialsFrom, _killTrials.Count - trialsFrom);
                 return false;
             }
 
@@ -73,6 +78,9 @@ namespace CUBE.Integrated
                 _reactions.Killed(target, weapon, melee);
             }
 
+            _actionTargets.Add(entry.CombatId);
+            _actionWeapon = weapon;
+            RecordStrike(weapon, brain.Health.IsDead, trialsFrom);
             return true;
         }
 
@@ -156,6 +164,9 @@ namespace CUBE.Integrated
             }
 
             _hits.Clear();
+            RecordAction(_actionWeapon, _actionTargets.Count);
+            _actionTargets.Clear();
+            _actionWeapon = null;
         }
 
         // 손에 보일 무기. 던져서 돌아오는 중이거나 땅에 꽂혀 있으면 손이 비어 있다.
@@ -174,9 +185,13 @@ namespace CUBE.Integrated
 
         private void ReflectShot(ProjectileView shot, Weapon weapon, CombatVector facing)
         {
-            AddPlayerShot(new PlayerProjectile(
-                weapon, shot.Projectile.Position, facing, ReflectedDamage,
-                isShard: true, overrideRange: ReflectedRange, overrideSpeed: ReflectedSpeed));
+            var reflected = new PlayerProjectile(
+                weapon, shot.Projectile.Position, facing, ReflectedDamageOf(weapon),
+                isShard: true, overrideRange: ReflectedRange, overrideSpeed: ReflectedSpeed);
+
+            // 진화한 거울 방패의 되돌린 탄은 적을 쫓아간다(단계를 알아야 휜다).
+            reflected.SetStage(StageOfWeapon(weapon), false);
+            AddPlayerShot(reflected);
             shot.Destroy();
         }
     }

@@ -31,6 +31,12 @@ namespace CUBE.Player
         /// <summary>점프로 턱 위에 올라서려면 정점이 턱 높이보다 이만큼은 더 높아야 한다.</summary>
         public const float JumpClearance = 0.1f;
 
+        /// <summary>갓을 펴고 떨어질 때의 낙하 속도 상한(월드 단위/초). PROVISIONAL(확정 아님).</summary>
+        public const float GlideFallSpeed = 2.5f;
+
+        /// <summary>내리꽂는 속도(월드 단위/초). PROVISIONAL(확정 아님).</summary>
+        public const float PlungeSpeed = 24f;
+
         private const float Epsilon = 0.00001f;
 
         private float _coyote;
@@ -43,6 +49,31 @@ namespace CUBE.Player
 
         /// <summary>위쪽 축 속도(양수 = 상승).</summary>
         public float VerticalSpeed { get; private set; }
+
+        /// <summary>갓을 펴고 천천히 떨어지는 중인가(우산버섯 창). 오르는 동안에는 상관없다.</summary>
+        public bool Gliding { get; set; }
+
+        /// <summary>내리꽂는다: 펴 둔 갓을 접고 곧장 떨어진다.</summary>
+        public void Plunge()
+        {
+            Plunging = true;
+            Grounded = false;
+            _wasGrounded = false;
+            VerticalSpeed = -PlungeSpeed;
+        }
+
+        /// <summary>내리꽂는 중인가. 땅에 닿으면 풀린다.</summary>
+        public bool Plunging { get; private set; }
+
+        /// <summary>땅에서 <paramref name="height"/> 만큼 튀어 오른다(튕김 창).</summary>
+        public void Bounce(float height)
+        {
+            Plunging = false;
+            Grounded = false;
+            _wasGrounded = false;
+            _coyote = 0f;
+            VerticalSpeed = (float)Math.Sqrt(2f * Gravity * Math.Max(0f, height));
+        }
 
         /// <summary>이번 <see cref="Tick"/> 에서 땅에 서 있다고 판정됐는가.</summary>
         public bool Grounded { get; private set; }
@@ -107,11 +138,30 @@ namespace CUBE.Player
             else if (!standing)
             {
                 VerticalSpeed = Math.Max(-MaxFallSpeed, VerticalSpeed - (Gravity * deltaTime));
+                if (Plunging)
+                {
+                    VerticalSpeed = Math.Min(VerticalSpeed, -PlungeSpeed);
+                }
+                else if (Gliding && VerticalSpeed < -GlideFallSpeed)
+                {
+                    VerticalSpeed = -GlideFallSpeed;
+                }
+            }
+
+            if (standing)
+            {
+                Plunging = false;
             }
 
             if (ceilingHit && VerticalSpeed > 0f)
             {
                 VerticalSpeed = 0f;
+            }
+
+            if ((Gliding || Plunging) && VerticalSpeed < 0f)
+            {
+                // 갓을 펴고 내려오거나 내리꽂는 낙하는 다치지 않는다.
+                _peak = height;
             }
 
             _peak = Math.Max(_peak, height);
@@ -122,6 +172,7 @@ namespace CUBE.Player
         public void Reset(float height)
         {
             VerticalSpeed = 0f;
+            Plunging = false;
             Grounded = true;
             JustLanded = false;
             LastLandingDrop = 0f;

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CUBE.CombatView
 {
-    /// <summary>32×32 원화에서 손이 쥐는 점과 무기가 뻗는 방향.</summary>
+    /// <summary>무기 원화(16×16)에서 손이 쥐는 점과 무기가 뻗는 방향.</summary>
     public readonly struct WeaponHold
     {
         public WeaponHold(WeaponHoldStyle style, int gripX, int gripY, int axisDegrees)

@@ -1,0 +1,5 @@
+{
+ "chosen": "c1",
+ "reason": "모양이 꽉 차서 잘 읽힘",
+ "why_manual": "vision pick 호출이 구독 5시간 한도(HTTP 429)로 실패. 두 후보 모두 G1~ 검사 통과."
+}

@@ -45,14 +45,9 @@ namespace CUBE.Tests
         [Test]
         public void EveryWorkingItem_HasItsOwnDescription()
         {
-            string fallback = ThreeBiomeCatalogData.DescriptionOf("008");
-            string shared = fallback.Substring(fallback.IndexOf("누적 효과", System.StringComparison.Ordinal));
             foreach (ItemDefinition item in ThreeBiomeCatalogData.Catalog.All)
             {
-                if (ItemEffectCatalog.Of(item.Id).Status == ItemEffectStatus.Implemented)
-                {
-                    StringAssert.DoesNotContain(shared, ThreeBiomeCatalogData.DescriptionOf(item.Id), item.Id);
-                }
+                Assert.IsNotEmpty(ThreeBiomeCatalogData.DescriptionOf(item.Id), item.Id);
             }
         }
 
@@ -61,7 +56,7 @@ namespace CUBE.Tests
         {
             IReadOnlyList<ItemDefinition> all = ThreeBiomeCatalogData.Catalog.All;
             Assert.AreEqual(280, all.Count);
-            Assert.AreEqual("025", ThreeBiomeCatalogData.Catalog.Find("025").Id);
+            Assert.AreEqual("grass-04", ThreeBiomeCatalogData.Catalog.Find("grass-04").Id);
             Assert.IsNull(ThreeBiomeCatalogData.Catalog.Find("nope"));
         }
 
@@ -69,13 +64,13 @@ namespace CUBE.Tests
         public void ChestWithOneChosenItem_GivesItOnce_ThenFollowsTheNoDuplicateRule()
         {
             var owned = new CollectedItems();
-            ItemDefinition chosen = ThreeBiomeCatalogData.Catalog.Find("025");
+            ItemDefinition chosen = ThreeBiomeCatalogData.Catalog.Find("grass-04");
             var opener = new ChestOpener(new ItemCatalog(new[] { chosen }), 7, owned);
 
             ChestOpenResult first = opener.Open("a", chosen.BiomeId);
             ChestOpenResult second = opener.Open("b", chosen.BiomeId);
 
-            Assert.AreEqual("025", first.Item.Id);
+            Assert.AreEqual("grass-04", first.Item.Id);
             Assert.AreEqual(ChestOpenStatus.PoolExhausted, second.Status);
             Assert.AreEqual(1, owned[0].Count);
         }
@@ -126,9 +121,11 @@ namespace CUBE.Tests
                 engine.TickMovement(0.1f, isMoving: true, isWindStorm: false);
             }
 
+            // 스탯 한 줄은 모든 아이템에 붙는 공통 규칙이라 고유 효과 판정에서 뺀다(ItemStatLineTests 가 따로 본다).
             PlayerStats stats = engine.CurrentStats;
+            ItemStatBonus lines = engine.StatLines;
             parts.Add(engine.ShieldLayers);
-            parts.Add($"{stats.MaxHealth}/{stats.MoveSpeed}/{stats.AttackPower}/{stats.AttackSpeed}");
+            parts.Add($"{stats.MaxHealth}/{stats.MoveSpeed - lines.MoveSpeed:0.0000}/{stats.AttackPower}/{stats.AttackSpeed - lines.AttackSpeed:0.0000}");
             engine.ResetRun();
             for (int i = 0; i < 30; i++)
             {

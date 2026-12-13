@@ -1,0 +1,28 @@
+PALETTE
+. transparent
+a #2a1a14
+b #6b3e24
+c #9a6238
+d #23304a
+e #7d92b0
+f #c8d8ea
+g #8a5a10
+h #f0c040
+FRAME sprite
+...........dddd.
+..........dffeed
+.........dfggged
+.........dfghged
+........dfeegeed
+........dfeghged
+........deeggged
+.......ghggdeed.
+......ghhg..dd..
+.....acba.......
+....acba........
+...acba.........
+..acba..........
+.ghhg...........
+.ggg............
+................
+END

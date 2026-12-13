@@ -8,6 +8,9 @@ namespace CUBE.Combat
     {
         public int MaxHealth { get; set; } = 5;
 
+        /// <summary>한 번 맞혔을 때 대상의 체력을 깎는 양.</summary>
+        public int Damage { get; set; } = 1;
+
         public float WanderSpeed { get; set; } = 0.8f;
 
         public float ApproachSpeed { get; set; } = 2.4f;
@@ -25,6 +28,12 @@ namespace CUBE.Combat
 
         /// <summary>계속 쫓겨도 이 시간 뒤에는 물러나기를 멈추고 공격한다.</summary>
         public float MaxRetreatSeconds { get; set; } = 0.8f;
+
+        /// <summary>보호막 겹 수. 한 겹이 공격 한 번을 통째로 막고 깨진다.</summary>
+        public int ShieldLayers { get; set; }
+
+        /// <summary>몸으로 달려들다 벽에 막히면 이 시간만큼 비틀거린다. 0 이면 그냥 멈춘다.</summary>
+        public float WallStunSeconds { get; set; }
 
         public float TelegraphSeconds { get; set; } = 0.7f;
 

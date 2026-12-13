@@ -1,0 +1,28 @@
+PALETTE
+. transparent
+o #3a2218
+d #6b3a22
+m #9a5a32
+l #c4824a
+p #efe3c0
+s #c9b48a
+r #c8463c
+b #4f7fb8
+FRAME icon
+................
+..oooooooooooo..
+..olllllllldlpo.
+..olrrrmmmdmpo..
+..olrrrmmmdmpo..
+..olmmmmmmdmpo..
+..olmmbbbmdmpo..
+..olmmbbbmdmpo..
+..olmmbbbmdmpo..
+..olmmmmmmdmpo..
+..olrrrmbbdmpo..
+..olrrrmbbdmpo..
+..olmmmmbbdmpo..
+..oddddddddddso.
+..oooooooooooo..
+................
+END

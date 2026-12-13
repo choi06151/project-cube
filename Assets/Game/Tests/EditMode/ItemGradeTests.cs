@@ -6,7 +6,7 @@ namespace CUBE.Tests
 {
     /// <summary>
     /// docs/design/아이템-등장-등급-외곽선.md: 표시 색은 논리 카탈로그의 ID별 등급으로만 정한다.
-    /// 기대값은 docs/design/누적-아이템-도감.md · 공용-누적-아이템-도감.md · 군계별-주무기-개편안.md 의 표에서 옮겼다.
+    /// 기대값은 docs/design/누적-아이템-도감-개편.md · 공용-누적-아이템-도감-개편.md · 군계별-주무기-개편안.md 의 표에서 옮겼다.
     /// </summary>
     public sealed class ItemGradeTests
     {
@@ -36,21 +36,21 @@ namespace CUBE.Tests
                 counts[grade] = counts.TryGetValue(grade, out int n) ? n + 1 : 1;
             }
 
-            // 두 도감 표의 등급 칸을 센 값(2026-12-11).
-            Assert.That(counts[ItemGrade.Common], Is.EqualTo(76));
-            Assert.That(counts[ItemGrade.Rare], Is.EqualTo(97));
-            Assert.That(counts[ItemGrade.Epic], Is.EqualTo(75));
-            Assert.That(counts[ItemGrade.Legendary], Is.EqualTo(26));
-            Assert.That(counts[ItemGrade.Mythic], Is.EqualTo(6));
+            // 개편 도감 배분: 군계마다 5·6·5·3·1, 공용 25·30·25·15·5(2026-12-12).
+            Assert.That(counts[ItemGrade.Common], Is.EqualTo(70));
+            Assert.That(counts[ItemGrade.Rare], Is.EqualTo(84));
+            Assert.That(counts[ItemGrade.Epic], Is.EqualTo(70));
+            Assert.That(counts[ItemGrade.Legendary], Is.EqualTo(42));
+            Assert.That(counts[ItemGrade.Mythic], Is.EqualTo(14));
         }
 
-        [TestCase("001", ItemGrade.Epic)]
-        [TestCase("003", ItemGrade.Rare)]
-        [TestCase("013", ItemGrade.Legendary)]
-        [TestCase("108", ItemGrade.Mythic)]
-        [TestCase("G001", ItemGrade.Epic)]
-        [TestCase("G002", ItemGrade.Common)]
-        [TestCase("G003", ItemGrade.Rare)]
+        [TestCase("grass-01", ItemGrade.Common)]
+        [TestCase("grass-06", ItemGrade.Rare)]
+        [TestCase("grass-12", ItemGrade.Epic)]
+        [TestCase("grass-17", ItemGrade.Legendary)]
+        [TestCase("grass-20", ItemGrade.Mythic)]
+        [TestCase("common-001", ItemGrade.Common)]
+        [TestCase("common-004", ItemGrade.Rare)]
         public void ItemGrade_FollowsTheBook(string id, ItemGrade expected)
         {
             Assert.That(ItemGradeCatalog.TryGetItemGrade(id, out ItemGrade grade), Is.True);
@@ -60,6 +60,7 @@ namespace CUBE.Tests
         [TestCase(null)]
         [TestCase("")]
         [TestCase("999")]
+        [TestCase("001")]
         [TestCase("W010")]
         public void UnknownItem_HasNoGrade(string id)
         {

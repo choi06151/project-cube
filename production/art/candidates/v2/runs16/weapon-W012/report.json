@@ -1,0 +1,650 @@
+{
+ "kind": "sprite-gen-pixel-draw-report",
+ "status": "ok",
+ "out_dir": "C:\\Users\\choi0\\orca\\workspaces\\project-cube\\플레이어-무기-전투-작업\\production\\art\\candidates\\v2\\runs16\\weapon-W012",
+ "source": "model",
+ "model": "claude-opus-5-5",
+ "auth_source": "claude-login",
+ "request": {
+  "subject": "Project CUBE의 주무기 ‘수확의 쌍낫’(W012, 영웅 등급, 근접)를 투명 배경 픽셀 스프라이트 한 점으로 그린다.\n형태와 재질 — 사슬로 이어진 금빛 낫 두 자루.\n그릴 정지 자세 — 무기 전체를 비스듬히(쥐는 쪽이 왼쪽 아래, 맞히는 쪽이 오른쪽 위) 놓아 쥐는 부분과 맞히는 부분이 함께 보이게 한다.\n(참고, 그리지 않음) 공격 — 빠르게 연달아 베고 네 번째에 한 바퀴 돌며 주변을 벤다.\n공격은 쥐는 곳과 맞히는 곳을 정지 모습에서 구별하기 위한 참고다. 무기 한 점만 그린다.\n캔버스 중앙에 무기 전체와 여백을 담는다. 등급 외곽선·후광·낙하 그림자·캐릭터·손·글자·UI·공격 궤적은 그리지 않는다.\n16px 모양 지시 — 금빛 낫 두 자루가 좌우로 놓이고(각각 짧은 나무 자루 + 크게 휜 초승달 날), 두 자루 끝이 가운데 쇠사슬(작은 고리 3~4개)로 이어진다. 날은 크고 단순하게, 선이 엉키지 않게.",
+  "size": 16,
+  "kind": "sprite",
+  "frames": [
+   "sprite"
+  ],
+  "walk_cycle": false,
+  "palette": {
+   "name": "free:16",
+   "limit": 16,
+   "colors": []
+  },
+  "candidates": 3,
+  "effort": "high",
+  "answer_format": "chargrid",
+  "batch": false,
+  "max_tokens": 32000,
+  "pick": "vision",
+  "style": "16px 탑다운 액션 게임의 무기 픽셀 스프라이트. 16×16 캔버스에 굵은 도트로 그리며, 키 50도트 남짓한 회청색 두건 탐험가가 한 손에 쥘 크기와 같은 도트 굵기. 세부 묘사 대신 큰 실루엣 하나와 식별 특징 하나만 남기고, 캔버스를 대각선으로 넉넉히 채운다. 빈틈없이 이어진 1px 외곽선(검정 대신 재질의 가장 어두운 색). 재질마다 그림자·중간색·빛 2~3단, 전체 색은 8색 이하. 빛은 왼쪽 위에서. 1px 단독 점·잡음·디더링 금지, 안티에일리어싱 없음.",
+  "motion": null,
+  "poses": {},
+  "duration_ms": 150
+ },
+ "chosen": "c1",
+ "files": {
+  "grid": "grid.txt",
+  "palette": "palette.json",
+  "preview": "preview-x16.png",
+  "frames": {
+   "sprite": "frame-sprite.png"
+  }
+ },
+ "pick": {
+  "by": "vision",
+  "call": "pick",
+  "sheet": "pick-sheet.png",
+  "labels": {
+   "A": "c2",
+   "B": "c1",
+   "C": "c3"
+  },
+  "best": "c1",
+  "verdict": {
+   "candidates": [
+    {
+     "label": "A",
+     "subject_read": 2,
+     "craft": 3,
+     "consistency": 0,
+     "verdict": "redraw",
+     "note": "Both halves look like cane handles rather than curved sickle blades, and the thin, dotty chain barely reads."
+    },
+    {
+     "label": "B",
+     "subject_read": 3,
+     "craft": 3,
+     "consistency": 0,
+     "verdict": "touch_up",
+     "note": "Hooked gold blades and a chunky chain on a clear diagonal read best as chained sickles, though the blades need more crescent curve."
+    },
+    {
+     "label": "C",
+     "subject_read": 2,
+     "craft": 3,
+     "consistency": 0,
+     "verdict": "redraw",
+     "note": "Same cane-like shapes as A, with a weak single-pixel chain and blades that lack a crescent form."
+    }
+   ],
+   "best": "B",
+   "any_shippable": true
+  }
+ },
+ "candidates": [
+  {
+   "id": "c1",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c1-gen1"
+   ],
+   "redraws": [],
+   "repairs": [],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [
+     "G8: frames exceed the safe area 14x14 but fit within the margin zone (informational, no action): sprite:16x14"
+    ],
+    "G2": {
+     "ok": true,
+     "colors_used": 8,
+     "limit": 16,
+     "palette": "free:16",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 84,
+       "opaque_fraction": 0.3281,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 67.19,
+       "border_alpha_zero_pct": 90.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      1,
+      1
+     ],
+     "safe_area": [
+      14,
+      14
+     ],
+     "physical_cap": [
+      16,
+      15
+     ],
+     "safe_box": [
+      1,
+      1,
+      14,
+      14
+     ],
+     "floor_row": 14,
+     "over_cap": [],
+     "past_safe_area": [
+      "sprite"
+     ],
+     "off_floor": {},
+     "frames": {
+      "sprite": {
+       "bbox": [
+        0,
+        1,
+        15,
+        14
+       ],
+       "size": [
+        16,
+        14
+       ],
+       "body_box": [
+        0,
+        1,
+        15,
+        14
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [],
+   "info": [
+    "G8: frames exceed the safe area 14x14 but fit within the margin zone (informational, no action): sprite:16x14"
+   ],
+   "files": {
+    "grid": "candidates/c1/grid.txt",
+    "palette": "candidates/c1/palette.json",
+    "preview": "candidates/c1/preview-x16.png",
+    "frames": {
+     "sprite": "candidates/c1/frame-sprite.png"
+    }
+   }
+  },
+  {
+   "id": "c2",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c2-gen1"
+   ],
+   "redraws": [],
+   "repairs": [],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [
+     "G8: frames exceed the safe area 14x14 but fit within the margin zone (informational, no action): sprite:15x13"
+    ],
+    "G2": {
+     "ok": true,
+     "colors_used": 7,
+     "limit": 16,
+     "palette": "free:16",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 91,
+       "opaque_fraction": 0.3555,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 64.45,
+       "border_alpha_zero_pct": 96.67
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      1,
+      1
+     ],
+     "safe_area": [
+      14,
+      14
+     ],
+     "physical_cap": [
+      16,
+      15
+     ],
+     "safe_box": [
+      1,
+      1,
+      14,
+      14
+     ],
+     "floor_row": 14,
+     "over_cap": [],
+     "past_safe_area": [
+      "sprite"
+     ],
+     "off_floor": {},
+     "frames": {
+      "sprite": {
+       "bbox": [
+        1,
+        2,
+        15,
+        14
+       ],
+       "size": [
+        15,
+        13
+       ],
+       "body_box": [
+        1,
+        2,
+        14,
+        14
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [],
+   "info": [
+    "G8: frames exceed the safe area 14x14 but fit within the margin zone (informational, no action): sprite:15x13"
+   ],
+   "files": {
+    "grid": "candidates/c2/grid.txt",
+    "palette": "candidates/c2/palette.json",
+    "preview": "candidates/c2/preview-x16.png",
+    "frames": {
+     "sprite": "candidates/c2/frame-sprite.png"
+    }
+   }
+  },
+  {
+   "id": "c3",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c3-gen1"
+   ],
+   "redraws": [],
+   "repairs": [],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [
+     "G8: frames exceed the safe area 14x14 but fit within the margin zone (informational, no action): sprite:15x14"
+    ],
+    "G2": {
+     "ok": true,
+     "colors_used": 7,
+     "limit": 16,
+     "palette": "free:16",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 88,
+       "opaque_fraction": 0.3438,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 65.62,
+       "border_alpha_zero_pct": 96.67
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      1,
+      1
+     ],
+     "safe_area": [
+      14,
+      14
+     ],
+     "physical_cap": [
+      16,
+      15
+     ],
+     "safe_box": [
+      1,
+      1,
+      14,
+      14
+     ],
+     "floor_row": 14,
+     "over_cap": [],
+     "past_safe_area": [
+      "sprite"
+     ],
+     "off_floor": {},
+     "frames": {
+      "sprite": {
+       "bbox": [
+        1,
+        1,
+        15,
+        14
+       ],
+       "size": [
+        15,
+        14
+       ],
+       "body_box": [
+        1,
+        1,
+        14,
+        14
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [],
+   "info": [
+    "G8: frames exceed the safe area 14x14 but fit within the margin zone (informational, no action): sprite:15x14"
+   ],
+   "files": {
+    "grid": "candidates/c3/grid.txt",
+    "palette": "candidates/c3/palette.json",
+    "preview": "candidates/c3/preview-x16.png",
+    "frames": {
+     "sprite": "candidates/c3/frame-sprite.png"
+    }
+   }
+  }
+ ],
+ "warnings": [],
+ "info": [
+  "G8: frames exceed the safe area 14x14 but fit within the margin zone (informational, no action): sprite:16x14"
+ ],
+ "calls": [
+  {
+   "id": "c1-gen1",
+   "purpose": "generate",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChwWchvEqFkZcMH3wUwaW",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1955,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 9183,
+    "output_tokens_details": {
+     "thinking_tokens": 8951
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1955,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 9183,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 1955,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1955
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 8951,
+   "cost_usd": 0.0,
+   "seconds": 96.969,
+   "finished_at": "2026-12-12T08:26:26+00:00"
+  },
+  {
+   "id": "c2-gen1",
+   "purpose": "generate",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChwWchg6ymr8N58gWWn7Y",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1955,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 6362,
+    "output_tokens_details": {
+     "thinking_tokens": 6132
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1955,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 6362,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 1955,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1955
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 6132,
+   "cost_usd": 0.0,
+   "seconds": 66.766,
+   "finished_at": "2026-12-12T08:25:56+00:00"
+  },
+  {
+   "id": "c3-gen1",
+   "purpose": "generate",
+   "candidate": "c3",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChwWchrmSYLx6UzUkQMVa",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1954,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 6568,
+    "output_tokens_details": {
+     "thinking_tokens": 6341
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1954,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 6568,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 1954,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1954
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 6341,
+   "cost_usd": 0.0,
+   "seconds": 67.485,
+   "finished_at": "2026-12-12T08:25:56+00:00"
+  },
+  {
+   "id": "pick",
+   "purpose": "pick",
+   "candidate": null,
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "low",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChwWjoU3ymms99zN55FsJ",
+   "batch_id": null,
+   "stop_reason": "tool_use",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 2212,
+    "cache_read_input_tokens": 725,
+    "output_tokens": 483,
+    "output_tokens_details": {
+     "thinking_tokens": 143
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2212,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 483,
+      "cache_read_input_tokens": 725,
+      "cache_creation_input_tokens": 2212,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2212
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 143,
+   "cost_usd": 0.0,
+   "seconds": 7.093,
+   "finished_at": "2026-12-12T08:26:33+00:00",
+   "image": "pick-sheet.png"
+  }
+ ],
+ "batches": [],
+ "usage": {
+  "input_tokens": 8,
+  "output_tokens": 22596,
+  "thinking_tokens": 21567,
+  "cache_creation_input_tokens": 8076,
+  "cache_read_input_tokens": 725
+ },
+ "cost_usd": 0.0,
+ "seconds": 104.125
+}

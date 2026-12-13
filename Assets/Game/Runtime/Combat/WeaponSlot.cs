@@ -52,7 +52,12 @@ namespace CUBE.Combat
         }
 
         /// <summary>투척 무기를 던진다. 일회 투척과 마지막 발을 쏜 발사형은 즉시 맨손이 되고, 회수형은 돌아올 때까지 잠긴다.</summary>
-        public bool TryConsumeThrow(out Weapon thrown, out int generation)
+        public bool TryConsumeThrow(out Weapon thrown, out int generation) => TryConsumeThrow(out thrown, out generation, false, false);
+
+        /// <summary>
+        /// 던진다. 진화한 무기는 손에 남거나(<paramref name="keepInHand"/>, 끝없이 나오는 돌) 회수형처럼 돌아올 때까지 기다린다(<paramref name="awaitReturn"/>).
+        /// </summary>
+        public bool TryConsumeThrow(out Weapon thrown, out int generation, bool keepInHand, bool awaitReturn)
         {
             thrown = null;
             generation = ThrowGeneration;
@@ -62,6 +67,17 @@ namespace CUBE.Combat
             }
 
             thrown = Current;
+            if (keepInHand)
+            {
+                return true;
+            }
+
+            if (awaitReturn)
+            {
+                IsAwaitingReturn = true;
+                return true;
+            }
+
             if (Current.ConsumeKind == WeaponConsumeKind.HitWear)
             {
                 // 거꾸로 뜨는 등대: 닻을 던지는 것은 공짜고 거둘 때 맞히면 닳는다(RegisterHit).
@@ -94,7 +110,7 @@ namespace CUBE.Combat
         /// <summary>회수형 무기가 손으로 돌아왔다. 그 사이 무기를 바꿨다면 무시한다.</summary>
         public void CompleteReturn(int generation)
         {
-            if (generation == ThrowGeneration && Current.ConsumeKind == WeaponConsumeKind.Returnable)
+            if (generation == ThrowGeneration && IsAwaitingReturn)
             {
                 IsAwaitingReturn = false;
             }

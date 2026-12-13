@@ -43,11 +43,13 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 | `MeadowPlaces`, `MeadowBlend`, `MeadowPlace`, `MeadowCover`, `DetailScatter.Meadow` | 초원을 빈터·나무 그늘·턱 아래로 나누는 비중과 장소별 작은 식생. 나무 거리와 **보이는 지면 높이**(`DetailSurface.GroundElevationAt`)만 읽는다. 열 높이(`HeightAt`)는 화면의 턱 위치와 몇 칸 어긋나므로 쓰지 않는다 |
 | `Player/*` | 플레이어 동작 상태 계산 |
 | `Combat/Weapon*`, `PlayerProjectile`, `EnemyStatus`, `PlayerStats`, `ItemEffectEngine`, `MinibossBrain`, `CoreBossEncounter`, `BossHazardShape` | 주무기 도감 54종, 투척·도탄·관통·회수, 적 상태이상, 스탯 4종·누적 아이템 효과 10종, 9군계 중간보스, 최종 코어 보스 9군계 판 합성('여섯잎 심장') |
-| `WeaponArts`(`.Melee`, `.Shots`), `WeaponZone`, `WeaponZoneKind`, `WeaponTarget`, `IWeaponField` | **주무기 고유 공격의 규칙 전부**: 휘두름·투척물·남는 구역(꽂은 깃발·미끼·실·표식). 엔진 없이 돌고 `WeaponArtsTests` 가 검사한다. 적·땅 높이·피해는 `IWeaponField` 로만 주고받는다 |
+| `Combat/WeaponRosterData`(생성), `WeaponRosterEntry`, `WeaponEvolution`, `WeaponStage`, `WeaponBookKind` | 주무기 개편 도감 54종의 이름·유형·계열·공격 문장·진화·각성(열쇠 3종). `WeaponRosterData.cs` 는 `tools/gen-weapon-roster.py` 가 도감 표에서 만든다(열쇠 이름이 아이템 도감과 다르면 멈춘다). 진화·각성 조건은 `WeaponEvolution.StageOf`. 처치 계열 시련(젖음·동결·화상·중독·날씨)은 `KillTrials` 가 맞기 직전 상태로 고른다(`KillTrialsTests`). 판정 수치(사거리·피해·내구도·효과 종류)는 `WeaponCatalog` 에 손으로 적는다 |
+| `WeaponArts`(`.Melee`, `.Shots`, `.Stages`·`.StageShots` 진화·각성 공격, `.Grass` 초원 5종, `.Forest` 숲 5종, `.Snow` 설원 5종·동결, `.Ice` 빙판 5종, `.Volcano` 화산 5종, `.Lake` 호수 5종, `.Desert` 사막 5종, `.Crystal` 수정 지대 5종·광선, `.Mushroom` 버섯 숲 5종·환각·내리꽂기), `EnemyInfighting`(환각 적의 표적), `AttackCharge`(좌클릭 차징), `WeaponZone`, `WeaponZoneKind`, `WeaponTarget`, `IWeaponField` | **주무기 고유 공격의 규칙 전부**: 휘두름·투척물·남는 구역(꽂은 깃발·미끼·실·표식). 엔진 없이 돌고 `WeaponArtsTests`·`WeaponStageArtsTests`·`WeaponStageThrowTests`·`WeaponGrassArtsTests`·`WeaponForestArtsTests`·`WeaponSnowArtsTests`·`WeaponIceArtsTests`·`WeaponVolcanoArtsTests`·`WeaponLakeArtsTests`·`WeaponDesertArtsTests`·`WeaponCrystalArtsTests`·`WeaponMushroomArtsTests`·`AttackChargeTests` 가 검사한다. 적·땅 높이·피해는 `IWeaponField` 로만 주고받는다 |
 | `FieldArts` | `WeaponArts` 와 `ItemArts` 의 공통 바탕: 남는 구역, 예약된 타격, 미끼, 범위 찾기, 벽까지 밀기 |
 | `ItemArts`(`.Melee`, `.Shots`, `.Body`), `IItemField`, `TargetState` | **누적 아이템의 전투 반응**: 휘두름·적중·헛침·투척·처치·피격·회복·착지에 반응해 땅이나 적에게 하는 일. 새 아이템은 여기에 효과를, `ItemArtsTests` 에 상황 하나를, `ItemEffectCatalog`·`ThreeBiomeCatalogData` 에 조건과 설명을 적는다. 전투 본체와는 `CombatSession.Items.cs` 가 잇는다. 늘 켜져 있는 값(관통 수·이동 속도·보호막 겹)은 `ItemEffectEngine` 에 둔다 |
-| `Loot/ThreeBiomeCatalogData`, `WeaponSpawnPlanner`, `ChestPlanner` | 9군계 180종 + 공용 100종(280종) 카탈로그, 군계별 상자·주무기 배치 계획 |
-| `Loot/ItemGrade`, `ItemGradeCatalog`(`ItemGradeData`), `WeaponGradeStatus`, `GradeOutlineMask` | 아이템·주무기 ID별 5등급(도감 표에서 옮김, 주무기는 번호 순서로 54종 모두), 등급선 1도트가 들어갈 칸 계산(바깥과 이어진 투명 칸만, 사방 1칸 여백) |
+| `Loot/ThreeBiomeCatalogData`, `ItemRosterData`(생성), `ItemRosterEntry`, `ItemFamily`, `WeaponSpawnPlanner`, `ChestPlanner` | 개편 도감 280종(9군계 180 + 공용 100) 카탈로그: 이름·도감 번호·등급·계열·효과 문장. `ItemRosterData.cs` 는 `tools/gen-item-roster.py` 가 개편 도감 표에서 만든다(손으로 고치지 않는다). ID는 `grass-01`·`common-001`. 군계별 상자·주무기 배치 계획 |
+| `Loot/ItemStatLine`, `ItemStat`, `ItemStatBonus` | 모든 아이템의 스탯 한 줄(첫 계열 → 스탯, 등급 → 비율, 합산). `ItemEffectEngine.StatLines` 로 노출 |
+| `Loot/ItemGrade`, `ItemGradeCatalog`(누적 아이템 등급은 카탈로그 표), `WeaponGradeStatus`, `GradeOutlineMask` | 아이템·주무기 ID별 5등급(도감 표에서 옮김, 주무기는 번호 순서로 54종 모두), 등급선 1도트가 들어갈 칸 계산(바깥과 이어진 투명 칸만, 사방 1칸 여백) |
 | `Loot/WeaponSpawnWeights` | 주무기 등급별 출현 가중치(PROVISIONAL) |
 | `Inventory/CollectedItems`, `ItemStackLayout`, `ItemChainTerms`, `ItemChainGroups` | 모은 누적 아이템 목록, 옛 좌측 세로줄 배치(`ItemStackLayout`, 2026-12-12 하단 핫바로 바뀐 뒤 HUD 는 쓰지 않음), 도감 "효과 연계" 칸(작동하는 아이템만)(호버 설명의 "연계" 줄)과 이어지는 아이템을 묶는 규칙(`ItemChainGroups`, 2026-12-12 디렉터가 HUD 에서 묶지 않기로 해 지금은 테스트만 쓴다). 새 아이템이 작동하게 되면 `ItemChainTerms` 에도 연계를 적는다 |
 
@@ -82,13 +84,18 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 |---|---|
 | `Assets/Game/Runtime/Combat/EnemyBrain` | 일반 적 공통 사이클(배회→접근/후퇴→예고→공격→회복), 방향 고정, 피격·사망, 공격당 대상별 1회 타격 |
 | `IEnemyMovement`, `IEnemyAttack`, `EnemyStats` | 몬스터별로 바꿔 끼우는 접근 움직임 / 공격 궤적·범위 / 수치. 슬라임은 `HopMovement`, `LeapAttack`, 씨앗꽃은 `GlideMovement`, `SeedShot` |
+| `EnemyCatalog`, `EnemyKind`, `EnemyRole`, `EnemyMoveStyle`, `RootedMovement` | **일반 적 36종 명단**(9군계 × 떼·돌격·사수·중장, `docs/design/적-도감-개편.md`). 종마다 수치·이동·공격을 만들어 준다. 새 적이나 수치 변경은 여기서 하고 `EnemyCatalogTests` 가 역할별 관계(떼가 가장 약하고 빠름, 중장이 가장 단단함 등)를 지킨다 |
+| `EnemyPackPlan`, `EnemyPackMember`, `EnemySeparation` | 슬롯 하나의 순찰 조우 구성(떼 6~12 + 돌격·사수 한둘 + 가끔 중장)과, 겹친 적을 서로 밀어내는 계산. 화면 쪽은 `BiomeEnemyField.PlanPatrol`(지형에 올림)과 `CombatSession.Crowd`(매 프레임 밀어냄) |
+| `IVolleyAttack`, `VolleyShot`, `VolleyToken` | 한 번에 여러 발(연발·부채꼴·사방). `EnemyBrain.TryTakeShot` 을 false 가 나올 때까지 불러 비운다. 한 번의 연발은 대상을 한 번만 다치게 한다 |
+| `EnemyMutation`, `EnemyMutationSet`, `EnemyMutationPlan`, `EnemyMutations` | 변이: 안정도로 굴리고(`Roll`), 수치에 덧씌운다(`Apply`). 새 변이는 효과를 만든 뒤 `EnemyMutationPlan` 의 `Working` 에 넣어야 나온다 |
+| `MinibossRewardPlan`, `MinibossReward`, `MinibossRewardKind` (`Runtime/Loot`) | 중간보스 보상: 그 군계 전용 주무기 또는 누적 아이템을 반반으로, 영웅 이상에서 하나. 후보 목록과 등급 조회는 호출하는 쪽(`IntegratedCombatController.GrantMinibossReward`)이 넘긴다 |
 | `IProjectileAttack`, `Projectile` | 발사체 공격. 한 번 나간 발사체는 쏜 적의 상태와 무관하게 날아간다 |
 | `Assets/02.Scripts/Combat/EnemyActor`, `EnemyAppearance` | 장면 연결과 외형의 공통 부모. `SlimeActor`, `FlowerActor` |
 | `SpriteSheetAppearance`, `ScreenFacing`, `GroundSorting` | 2D 도트 외형 공용(4방향 + 예고 바닥 화살표), 화면 방향 계산, 스프라이트 앞뒤 정렬. 슬라임만 `SwitchableAppearance` 로 3D 복셀 외형(`SlimeAppearance`)과 V 키 비교 |
 | `ProjectileView` | 날아가는 발사체 표시 |
 | `GradePalette`, `GradeOutlineSprites` | 등급 → 색(한 곳), 등급선을 입힌 표시 스프라이트 캐시(원본 프레임·등급·색마다 한 번 생성, 캐시가 소유). `WeaponPickup.Place`·`ChestActor.BeginOpen` 이 쓴다 |
 | `Weapon`, `WeaponSlot` (Runtime) · `PlayerWeaponView`, `WeaponPickup` | 주무기 수치와 줍기 규칙 · 손에 쥔 모습과 바닥의 무기(화면을 보고 서며, 놓는 쪽이 오브젝트 위쪽을 땅 법선에 맞춘다. `SpriteFootprint` 로 발밑을 잰다) |
-| `WeaponHoldCatalog`(`WeaponHold`, `WeaponHoldStyle`), `RotatedWeaponSprites`, `WeaponZoneView`, `PlayerProjectileView`, `PixelShapes` | 무기마다 쥐는 자리·자세, 15° 단위로 돌려 구운 원화, 고유 공격 구역과 날아가는 무기의 화면 표시(판정 없음), 코드로 만든 도트 도형 |
+| `WeaponHoldCatalog`(`WeaponHold`, `WeaponHoldStyle`), `RotatedWeaponSprites`, `WeaponStageArt`, `WeaponZoneView`, `PlayerProjectileView`, `PixelShapes` | 무기마다 쥐는 자리·자세, 15° 단위로 돌려 구운 원화, 진화(파란 테두리)·각성(금 테두리·반짝이) 원화 덧칠, 고유 공격 구역과 날아가는 무기의 화면 표시(판정 없음), 코드로 만든 도트 도형 |
 | `HeartHud`, `ItemStackHud`, `EquipSlotHud`, `HudTooltip` | 전투 HUD. 하단 핫바식: 주무기(테두리 없음)를 왼쪽 아래에, 누적 아이템을 그 오른쪽에 가로로 붙이고 넘치면 위로 쌓는다. 아이콘만 그리고, 이름·설명·스탯은 마우스를 올렸을 때 `HudTooltip` 이 커서 옆에 띄운다(`CombatSession.DrawStatus` 끝에서 한 번 그린다) |
 | `CombatArena` | 시험 장면 진행자(플레이어 타격 → 발사체 → 적 진행·타격, 발사체 목록 관리). `CUBE.CombatView`, `PlayerController`(`CUBE.PlayerView`) 재사용 |
 
@@ -111,7 +118,7 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 작업장의 벽·기둥·턱: 씬 `Blocks` 아래 상자 → `Combat/ArenaBlocks`(순수 로직, 0.5 칸 높이 지도·미끄러짐·탄 차단) → `03.Art/Runtime/ArenaBlockMesh`(탐험 지형 셰이더용 메시).
 적이 걷다가 벽에 멈추는 것은 `ICombatSurroundings.StopAtWalls` 로 묻는다(탐험은 아직 막지 않는다). 근접·몸 공격이 벽에 막히는지는 `FieldArts.IsWalledOff` 하나로 정하며 탐험과 작업장이 같다.
 
-새 일반 적 = 이동·공격 구현(필요할 때만) + `EnemyActor` 하위 클래스 + 도트 시트(같은 열 구성이면 `SpriteSheetAppearance` 그대로). 새로운 종류의 행동(후퇴·발사체처럼)이 필요할 때만 `EnemyBrain` 을 테스트 먼저 넓히고, 안 쓰는 적은 영향이 없게 한다(`RetreatDistance` 0).
+새 일반 적 = `EnemyCatalog` 에 한 줄 + `Resources/Enemies/<slug>.png` 도트 시트(한 줄 6칸, 칸 크기 = 시트 높이라 큰 적은 칸을 키운다. `BiomeEnemyAppearance`). 이동·공격 구현은 새 방식이 필요할 때만 더한다. 새로운 종류의 행동(후퇴·발사체처럼)이 필요할 때만 `EnemyBrain` 을 테스트 먼저 넓히고, 안 쓰는 적은 영향이 없게 한다(`RetreatDistance` 0).
 
 ## 슬롯 용어 (2026-12-11)
 - **슬롯(확정 기획)** = 작은 큐브의 노출 면, 54개: `FaceSlots` / `faceSlotId`. 군계는 여기에 붙는다(`BiomeMap.OfFaceSlot`).

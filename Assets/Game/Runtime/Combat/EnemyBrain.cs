@@ -26,7 +26,9 @@ namespace CUBE.Combat
         private bool _hasSweep;
         private bool _attackFinished;
         private float _retreatTime;
-        private Projectile _pendingShot;
+        private readonly Queue<Projectile> _pendingShots = new();
+        private int _volleyNext;
+        private VolleyToken _volleyToken;
 
         public EnemyBrain(EnemyStats stats, IEnemyMovement movement, IEnemyAttack attack, CombatVector home, int seed = 0)
         {
@@ -37,6 +39,7 @@ namespace CUBE.Combat
             _random = new Random(seed);
             _wanderPause = stats.WanderPauseSeconds;
             Health = new Health(stats.MaxHealth);
+            ShieldLayers = stats.ShieldLayers;
             Position = home;
             Facing = new CombatVector(0f, -1f);
         }
@@ -50,6 +53,9 @@ namespace CUBE.Combat
         public EnemyStatus Status { get; } = new();
 
         public Health Health { get; }
+
+        /// <summary>남은 보호막 겹 수. 남아 있는 동안은 피해를 받지 않는다.</summary>
+        public int ShieldLayers { get; private set; }
 
         /// <summary>공격 판정 구간의 길이(초). 외형이 궤적 안의 위치를 알 때 쓴다.</summary>
         public float AttackSeconds => _attack.Duration;
@@ -79,6 +85,9 @@ namespace CUBE.Combat
         /// <summary>마지막 <see cref="Tick"/> 에 몸 공격이 지나갔는가. 공격의 마지막 순간은 <see cref="Phase"/> 가 이미 회복이라 단계로는 알 수 없다.</summary>
         public bool IsStriking => _hasSweep;
 
+        /// <summary>방금 달려들다 벽에 박혀 비틀거리는 중인가. 다음 행동을 시작하면 꺼진다.</summary>
+        public bool HitWall { get; private set; }
+
         /// <summary>피격 표시가 남은 시간(초).</summary>
         public float HitFlashRemaining { get; private set; }
 
@@ -94,13 +103,19 @@ namespace CUBE.Combat
             }
 
             Status.Tick(deltaTime);
+            int burn = Status.TakeLingeringDamage();
+            if (burn > 0 && TakeDamage(burn) && Health.IsDead)
+            {
+                return;
+            }
 
             // 넉백은 몸 전체를 옮긴다. 도약 중이면 궤적의 시작점도 같이 옮겨, 공격 모양과 끝나는 시점은 그대로다.
             CombatVector pushed = Reaction.Advance(deltaTime);
             Position += pushed;
             _attackOrigin += pushed;
 
-            if (Status.IsStaggered)
+            // 동결도 진행 중이던 공격을 끊는다(비틀거림으로 세지는 않는다).
+            if (Status.IsStaggered || Status.IsFrozen)
             {
                 if (Phase == EnemyPhase.Telegraph || Phase == EnemyPhase.Attack)
                 {
@@ -211,10 +226,35 @@ namespace CUBE.Combat
             _attackOrigin += offset;
         }
 
+        /// <summary>다가가는 중이면 <paramref name="destination"/> 으로 즉시 옮긴다(그림자 변이). 예고·공격·회복 중이거나 죽었으면 옮기지 않는다.</summary>
+        public bool TryBlink(CombatVector destination)
+        {
+            if (Phase != EnemyPhase.Approach)
+            {
+                return false;
+            }
+
+            Position = destination;
+            return true;
+        }
+
         /// <summary>벽에 막혀 <paramref name="position"/> 에서 멈췄다. 배회 중이면 벽 너머의 목적지를 버리고 잠시 뒤 새로 고른다.</summary>
         public void StopAtWall(CombatVector position)
         {
             Position = position;
+
+            // 달려들다 박으면 공격이 거기서 끝나고 한참 비틀거린다(돌격의 빈틈).
+            if (Phase == EnemyPhase.Attack && Stats.WallStunSeconds > 0f && !(_attack is IProjectileAttack))
+            {
+                Height = 0f;
+                _hasSweep = false;
+                _attackFinished = true;
+                Enter(EnemyPhase.Recover);
+                HitWall = true;
+                Status.ApplyStagger(Stats.WallStunSeconds);
+                return;
+            }
+
             if (Phase == EnemyPhase.Wander && _hasWanderGoal)
             {
                 _hasWanderGoal = false;
@@ -222,12 +262,17 @@ namespace CUBE.Combat
             }
         }
 
-        /// <summary>이번 공격에서 발사한 것이 있으면 한 번만 넘겨준다.</summary>
+        /// <summary>이번 공격에서 발사한 것을 하나씩 넘겨준다. 여러 발을 쏘는 적이 있으므로 false 가 나올 때까지 부른다.</summary>
         public bool TryTakeShot(out Projectile shot)
         {
-            shot = _pendingShot;
-            _pendingShot = null;
-            return shot != null;
+            if (_pendingShots.Count == 0)
+            {
+                shot = null;
+                return false;
+            }
+
+            shot = _pendingShots.Dequeue();
+            return true;
         }
 
         /// <summary>시험 장면 바닥 밖으로 나가지 않게 한다.</summary>
@@ -252,6 +297,14 @@ namespace CUBE.Combat
         /// </summary>
         public bool TakeDamage(int amount, CombatVector? attacker = null)
         {
+            if (ShieldLayers > 0 && amount > 0 && Phase != EnemyPhase.Dead)
+            {
+                // 보호막이 한 번을 통째로 막고 깨진다. 막았다는 것은 피격 표시로 보인다.
+                ShieldLayers--;
+                HitFlashRemaining = Stats.HitFlashSeconds;
+                return false;
+            }
+
             if (!Health.TryDamage(amount))
             {
                 return false;
@@ -309,6 +362,17 @@ namespace CUBE.Combat
         {
             Phase = phase;
             PhaseTime = 0f;
+            if (phase != EnemyPhase.Recover)
+            {
+                HitWall = false;
+            }
+
+            // 공격이 끊기면(비틀거림·사망) 아직 쏘지 않은 탄은 나가지 않는다.
+            if (phase != EnemyPhase.Attack)
+            {
+                _volleyNext = int.MaxValue;
+            }
+
             if (phase == EnemyPhase.Wander || phase == EnemyPhase.Telegraph)
             {
                 _retreatTime = 0f;
@@ -391,9 +455,11 @@ namespace CUBE.Combat
             _hitTargets.Clear();
             _hasSweep = false;
             Enter(EnemyPhase.Attack);
-            if (_attack is IProjectileAttack shooter)
+            _volleyNext = 0;
+            _volleyToken = new VolleyToken();
+            if (_attack is IProjectileAttack shooter && !(_attack is IVolleyAttack))
             {
-                _pendingShot = shooter.Launch(Position, AttackDirection);
+                _pendingShots.Enqueue(shooter.Launch(Position, AttackDirection));
             }
         }
 
@@ -408,6 +474,16 @@ namespace CUBE.Combat
             Position = _attackOrigin + _attack.OffsetAt(AttackDirection, time);
             Height = _attack.HeightAt(time);
             _sweepTo = Position;
+            if (_attack is IVolleyAttack volley)
+            {
+                while (_volleyNext < volley.ShotCount && time >= volley.ShotTimeOf(_volleyNext) - Epsilon)
+                {
+                    Projectile shot = volley.Launch(Position, volley.DirectionOf(_volleyNext, AttackDirection));
+                    shot.JoinVolley(_volleyToken);
+                    _pendingShots.Enqueue(shot);
+                    _volleyNext++;
+                }
+            }
         }
     }
 }

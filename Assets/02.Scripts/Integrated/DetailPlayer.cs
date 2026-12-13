@@ -49,6 +49,9 @@ namespace CUBE.Integrated
         private readonly AirbornePhysics _flatAir = new();
         private float _flatHeight;
         private float _flatPeak;
+        private AirbornePhysics _activeAir;
+        private bool _wasAirborne;
+        private float _airPeak;
 
         // PROVISIONAL(확정 아님): 맞았을 때 밀리는 거리(월드)와 찌그러짐. 조작은 끊지 않는다.
         private const float FlinchDistance = 0.45f;
@@ -167,6 +170,12 @@ namespace CUBE.Integrated
         public void Flinch(CombatVector push)
         {
             _flinch.Trigger(push, FlinchDistance, FlinchSeconds, FlinchSquash, FlinchSquashSeconds);
+        }
+
+        /// <summary>무기 동작으로 앞으로 미끄러진다(빙상검). 벽에서는 밀림과 같이 멈춘다.</summary>
+        public void Lunge(CombatVector direction, float distance, float seconds)
+        {
+            _flinch.Trigger(direction, distance, seconds, 0f, 0f);
         }
 
         /// <summary>착지하며 쌓인 낙하 피해(하트 수)를 꺼낸다. 한 번 꺼내면 비운다.</summary>
@@ -295,6 +304,7 @@ namespace CUBE.Integrated
                 explorer.RequestJump();
             }
 
+            _activeAir = explorer.Air;
             explorer.Tick(deltaTime, null);
             Position = explorer.Focus;
             _up = explorer.SurfaceNormal;
@@ -302,6 +312,7 @@ namespace CUBE.Integrated
             _groundGap = explorer.AirHeight;
             _spriteLift = 0f;
             _pendingFallDamage += explorer.TakeFallDamage();
+            TrackLanding();
             Render(camera);
         }
 
@@ -319,6 +330,48 @@ namespace CUBE.Integrated
         }
 
         /// <summary>평평한 공간에서 <paramref name="height"/> 높이로 들어 올려 떨어뜨린다(낙하 피해 확인용).</summary>
+        /// <summary>발이 땅에서 떠 있는가.</summary>
+        public bool IsAirborne => _airborne;
+
+        /// <summary>이번 틱에 공중에서 땅으로 내려앉았는가.</summary>
+        public bool JustLanded { get; private set; }
+
+        /// <summary>방금 내려앉기 전 가장 높이 떠 있던 높이(월드). 내리꽂기 폭발 크기에 쓴다.</summary>
+        public float LastAirDrop { get; private set; }
+
+        /// <summary>갓을 펴고 천천히 떨어진다(우산버섯 창). 오르는 동안은 상관없다.</summary>
+        public bool Gliding
+        {
+            set
+            {
+                if (_activeAir != null)
+                {
+                    _activeAir.Gliding = value;
+                }
+            }
+        }
+
+        /// <summary>공중에서 곧장 내리꽂는다.</summary>
+        public void Plunge() => _activeAir?.Plunge();
+
+        /// <summary>땅에서 <paramref name="height"/> 만큼 다시 튀어 오른다.</summary>
+        public void Bounce(float height) => _activeAir?.Bounce(height);
+
+        /// <summary>위쪽 축 속도(양수 = 상승).</summary>
+        public float VerticalSpeed => _activeAir != null ? _activeAir.VerticalSpeed : 0f;
+
+        /// <summary>내리꽂는 중인가.</summary>
+        public bool IsPlunging => _activeAir != null && _activeAir.Plunging;
+
+        // 공중에 떠 있던 최고 높이를 재고 내려앉은 순간을 알린다(탐험·평평한 방 공통).
+        private void TrackLanding()
+        {
+            JustLanded = _wasAirborne && !_airborne;
+            LastAirDrop = JustLanded ? _airPeak : 0f;
+            _airPeak = _airborne ? Mathf.Max(_airPeak, _groundGap) : 0f;
+            _wasAirborne = _airborne;
+        }
+
         public void DropFrom(float height)
         {
             _flatHeight = Mathf.Max(0f, height);
@@ -373,6 +426,13 @@ namespace CUBE.Integrated
             }
 
             // 평평한 방: 지형 충돌이 없으므로 같은 수직 물리를 발밑 바닥에서 뜬 높이 하나로 적분한다.
+            _activeAir = _flatAir;
+            if (_flatAir.Gliding || _flatAir.Plunging)
+            {
+                // 갓을 펴고 내려오거나 내리꽂는 낙하는 다치지 않는다.
+                _flatPeak = _flatHeight;
+            }
+
             _flatHeight = Mathf.Max(0f, _flatHeight + _flatAir.Tick(deltaTime, _flatHeight <= 0.0001f, Enabled && input.Jump, false, _flatHeight));
             _flatPeak = Mathf.Max(_flatPeak, _flatHeight);
             if (_flatHeight <= 0.0001f && _flatAir.VerticalSpeed < 0f)
@@ -388,6 +448,7 @@ namespace CUBE.Integrated
             _airborne = _flatHeight > 0.1f;
             _groundGap = _flatHeight;
             _spriteLift = _flatHeight;
+            TrackLanding();
 
             // 접지 그림자는 뿌리에 붙어 있으므로 뿌리도 발밑으로 옮긴다(나머지 자식은 그릴 때마다 월드 위치를 새로 정한다).
             _root.transform.position = Position;

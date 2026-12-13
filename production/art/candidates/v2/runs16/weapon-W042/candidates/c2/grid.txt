@@ -1,0 +1,28 @@
+PALETTE
+. transparent
+o #5c240c
+d #b06018
+m #e8a828
+l #fff09a
+f #f07020
+r #a82c10
+h #a8703c
+g #6e3e22
+FRAME sprite
+................
+.......r.....rr.
+......rfr...rfr.
+......rfr..rmfr.
+......oooorffr..
+.....ollmmmffr..
+...rrolmmmdorr..
+..rffommmmdoffr.
+...rrommmddorr..
+.....omddddo....
+....ohooooo.....
+...ohgo.rfr.....
+..ohgo...r......
+.ohgo...........
+.ooo............
+................
+END

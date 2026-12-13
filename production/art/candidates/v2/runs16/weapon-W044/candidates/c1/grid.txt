@@ -1,0 +1,28 @@
+PALETTE
+. transparent
+o #22202e
+l #dfe8f2
+m #9aaac4
+s #5c6a88
+y #f6d65a
+g #c98a1e
+w #9a6438
+d #5e3a22
+FRAME sprite
+................
+.............oo.
+............olmo
+...........olmso
+..........olmmso
+.........olyygso
+........olmoyoso
+.......olmmyggso
+......oygosssso.
+.....oygoooooo..
+....owdo........
+...owdo.........
+..owdo..........
+.oygo...........
+..oo............
+................
+END

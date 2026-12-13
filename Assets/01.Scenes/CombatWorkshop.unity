@@ -887,7 +887,7 @@ MonoBehaviour:
   - W005
   _startItems: []
   _enemies:
-  - _slug: bison
+  - _slug: field_mouse
     _count: 1
     _spawnPoint: 0
   _lootSeed: 12345

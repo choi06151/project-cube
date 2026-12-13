@@ -1,0 +1,28 @@
+PALETTE
+. transparent
+o #5c4a38
+l #f7f2e6
+m #d8ccb4
+s #a8977a
+p #5e3c12
+y #ffe07a
+g #e0a830
+d #a86a1c
+FRAME sprite
+................
+.........oooo...
+........olllmo..
+.......olmoomso.
+.......olmo.omso
+.......olmo.omso
+......olmo...oo.
+.....olmo....pp.
+....olmo....pygp
+...olmo.....pgdp
+..olmo.....pygdp
+.olmo......ppppp
+olmo............
+omso............
+.oo.............
+................
+END

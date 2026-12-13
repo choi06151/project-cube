@@ -9,13 +9,16 @@ using UnityEngine;
 namespace CUBE.Integrated
 {
     /// <summary>
-    /// 현재 활성 면의 각 슬롯 군계(초원·숲·설원)에 맞춰 기존 3군계 적 9종을 자동 배치·스트리밍한다.
+    /// 현재 활성 면의 각 슬롯 군계에 맞춰 그 군계의 순찰 조우(떼 + 돌격·사수 + 가끔 중장)를 자동 배치·스트리밍한다.
     /// 처치된 적 ID는 런 동안 유지되어 다시 스폰되지 않으며, 피격 후 머리 위 HP 바 표시 타이머를 추적한다.
     /// </summary>
     internal sealed class BiomeEnemyField
     {
-        // PROVISIONAL(확정 아님): 슬롯당 적 수·활성화 거리·전투 배회 반경.
-        private const int EnemiesPerSlot = 4;
+        // PROVISIONAL(확정 아님): 활성화 거리·전투 배회 반경·시작 지점 근처 떼의 수. 슬롯당 구성은 EnemyPackPlan 이 정한다.
+        private const int StartSwarm = 4;
+
+        // 도감의 크기는 플레이어 키를 1 로 본 값이다. 플레이어 도트는 약 30px(28px = 1m)이다.
+        private const float PlayerHeight = 1.07f;
         private const float SpawnDistance = 42f;
         private const float DespawnDistance = 54f;
         private const float ConfineRadius = 9f;
@@ -33,7 +36,8 @@ namespace CUBE.Integrated
         public sealed class SpawnEntry
         {
             public string Id;
-            public BiomeEnemySpec Spec;
+            public EnemyKind Spec;
+            public EnemyMutationSet Mutations;
             public Vector3 Ground;
             public EnemyActor Actor;
             public float HpBarRemaining;
@@ -51,7 +55,7 @@ namespace CUBE.Integrated
             /// <summary>기록에 쓰는 이름. 따로 정하지 않으면 종 이름이다.</summary>
             public string Label
             {
-                get => _label ?? Spec.Name;
+                get => _label ?? Mutations.Label(Spec.Name);
                 set => _label = value;
             }
         }
@@ -90,26 +94,27 @@ namespace CUBE.Integrated
                 return;
             }
 
-            // 플레이어 시작 주변에 즉시 만날 수 있는 현재 군계 적 2마리를 보장 배치한다.
+            // 플레이어 시작 주변에 즉시 만날 수 있는 현재 군계의 떼 몇 마리와 돌격 하나를 보장 배치한다.
             BiomeKind startBiome = explorer.StandingBiome;
-            BiomeEnemySpec[] startRoster = BiomeEnemySpec.Rosters[(int)startBiome];
-            Vector3[] nearOffsets =
-            {
-                new Vector3(5.5f, 0f, -3.5f),
-                new Vector3(-5.0f, 0f, 4.5f),
-            };
-            for (int n = 0; n < nearOffsets.Length; n++)
+            var nearCenter = new Vector3(5.5f, 0f, -3.5f);
+            for (int n = 0; n <= StartSwarm; n++)
             {
                 string nearId = $"enemy-start-{explorer.StandingFaceSlotId}-{n}";
-                if (!_defeated.Contains(nearId))
+                if (_defeated.Contains(nearId))
                 {
-                    _entries.Add(new SpawnEntry
-                    {
-                        Id = nearId,
-                        Spec = startRoster[n % startRoster.Length],
-                        Ground = explorer.SnapToGround(explorer.Focus + nearOffsets[n]),
-                    });
+                    continue;
                 }
+
+                bool charger = n == StartSwarm;
+                Vector3 offset = charger
+                    ? new Vector3(-5.0f, 0f, 4.5f)
+                    : nearCenter + Quaternion.Euler(0f, n * 90f, 0f) * new Vector3(0.9f, 0f, 0f);
+                _entries.Add(new SpawnEntry
+                {
+                    Id = nearId,
+                    Spec = EnemyCatalog.Of(startBiome, charger ? EnemyRole.Charger : EnemyRole.Swarm),
+                    Ground = explorer.SnapToGround(explorer.Focus + offset),
+                });
             }
 
             int slotWidth = explorer.SlotWidth;
@@ -121,27 +126,53 @@ namespace CUBE.Integrated
                     // 슬롯(노출 면) 번호로 군계·적 id·해시를 정한다: 같은 작은 큐브의 다른 면 슬롯과 구분된다.
                     int slotId = explorer.FaceSlotIdAtFace(su, sv);
                     BiomeKind biome = explorer.Biomes != null ? explorer.Biomes.OfFaceSlot(slotId) : BiomeKind.Grass;
-                    BiomeEnemySpec[] roster = BiomeEnemySpec.Rosters[(int)biome];
-                    for (int k = 0; k < EnemiesPerSlot; k++)
-                    {
-                        string id = $"enemy-{slotId}-{k}";
-                        if (_defeated.Contains(id))
-                        {
-                            continue;
-                        }
-
-                        uint h = Hash(seed, slotId, k);
-                        int u = (su * slotWidth) + (slotWidth / 6) + (int)(h % (uint)Mathf.Max(1, (slotWidth * 2) / 3));
-                        int v = (sv * slotWidth) + (slotWidth / 6) + (int)((h >> 12) % (uint)Mathf.Max(1, (slotWidth * 2) / 3));
-                        if (!explorer.TrySurfaceGroundPoint(u, v, out Vector3 ground))
-                        {
-                            continue;
-                        }
-
-                        BiomeEnemySpec spec = roster[(int)((h >> 20) % (uint)roster.Length)];
-                        _entries.Add(new SpawnEntry { Id = id, Spec = spec, Ground = ground });
-                    }
+                    PlanPatrol(explorer, seed, slotId, biome, su * slotWidth, sv * slotWidth, slotWidth);
                 }
+            }
+        }
+
+        // 순찰 조우 하나를 슬롯 안에 놓는다. 무리(0)와 따로 다니는 중장(1)은 슬롯 안의 서로 다른 자리에 선다.
+        private void PlanPatrol(SlotExplorer explorer, int seed, int slotId, BiomeKind biome, int originU, int originV, int slotWidth)
+        {
+            int span = Mathf.Max(1, slotWidth / 2);
+
+            // 변이는 안정도가 낮은 슬롯에서만 나온다(완전·안정 슬롯에는 없다).
+            WorldStability stability = explorer.Biomes != null
+                ? StabilityJudge.Judge(explorer.Biomes, explorer.Placement, slotId)
+                : WorldStability.Stable;
+            foreach (EnemyPackMember member in EnemyPackPlan.Patrol(seed, slotId))
+            {
+                string id = $"enemy-{slotId}-{member.Index}";
+                if (_defeated.Contains(id))
+                {
+                    continue;
+                }
+
+                uint h = Hash(seed, slotId, member.Group);
+                int centerU = originU + (slotWidth / 4) + (int)(h % (uint)span);
+                int centerV = originV + (slotWidth / 4) + (int)((h >> 12) % (uint)span);
+
+                // 자리는 m 단위다. 칸으로 옮기고 남은 만큼은 칸 안에서 비켜 세워 떼가 한 점에 포개지지 않게 한다.
+                float cellsU = member.Offset.X / DetailWorld.BlockSize;
+                float cellsV = member.Offset.Z / DetailWorld.BlockSize;
+                int stepU = Mathf.RoundToInt(cellsU);
+                int stepV = Mathf.RoundToInt(cellsV);
+                int u = Mathf.Clamp(centerU + stepU, originU + 1, originU + slotWidth - 2);
+                int v = Mathf.Clamp(centerV + stepV, originV + 1, originV + slotWidth - 2);
+                if (!explorer.TrySurfaceGroundPoint(u, v, out Vector3 ground))
+                {
+                    continue;
+                }
+
+                ground += new Vector3((cellsU - stepU) * DetailWorld.BlockSize, 0f, (cellsV - stepV) * DetailWorld.BlockSize);
+
+                _entries.Add(new SpawnEntry
+                {
+                    Id = id,
+                    Spec = EnemyCatalog.Of(biome, member.Role),
+                    Mutations = EnemyMutationPlan.Roll(seed, (slotId * 64) + member.Index, stability),
+                    Ground = ground,
+                });
             }
         }
 
@@ -154,9 +185,9 @@ namespace CUBE.Integrated
         }
 
         /// <summary>정한 자리에 적 하나를 바로 만든다. 이후 진행·사망 처리는 탐험의 적과 같다.</summary>
-        public SpawnEntry AddAt(string id, BiomeEnemySpec spec, Vector3 ground, string label)
+        public SpawnEntry AddAt(string id, EnemyKind spec, Vector3 ground, string label, EnemyMutationSet mutations = default)
         {
-            var entry = new SpawnEntry { Id = id, Spec = spec, Ground = ground, Label = label };
+            var entry = new SpawnEntry { Id = id, Spec = spec, Mutations = mutations, Ground = ground, Label = label };
             _entries.Add(entry);
             Spawn(entry);
             return entry;
@@ -303,7 +334,7 @@ namespace CUBE.Integrated
                     continue;
                 }
 
-                Vector3 pos = new(entry.Actor.Brain.Position.X, entry.Ground.y + 1.5f, entry.Actor.Brain.Position.Z);
+                Vector3 pos = new(entry.Actor.Brain.Position.X, entry.Ground.y + Mathf.Max(1.1f, (entry.Spec.Size * EnemyMutations.SizeScale(entry.Mutations)) + 0.5f), entry.Actor.Brain.Position.Z);
                 OverheadHealthBarHud.Draw(camera, pos, entry.Actor.Brain.Health.Current, entry.Actor.Brain.Health.Max, false);
             }
         }
@@ -323,9 +354,14 @@ namespace CUBE.Integrated
             appearanceObject.transform.SetParent(root.transform, false);
             BiomeEnemyAppearance appearance = appearanceObject.AddComponent<BiomeEnemyAppearance>();
             appearance.Configure(sheet, _shadowTexture, _arrowHeadTexture, _arrowShaftTexture);
+            appearance.ShadowScale = Mathf.Max(0.6f, entry.Spec.BodyRadius / 0.5f);
+            appearance.SizeScale = EnemyMutations.SizeScale(entry.Mutations);
+            appearance.BodyHeight = entry.Spec.Size * PlayerHeight;
+            appearance.Tint = MutationTint(entry.Mutations);
             BiomeEnemyActor actor = root.AddComponent<BiomeEnemyActor>();
-            actor.Apply(entry.Spec);
+            actor.Apply(entry.Spec, entry.Mutations);
             actor.Configure(appearance, entry.Spec.Ranged ? _seedTexture : null, entry.Spec.Ranged ? _shadowTexture : null);
+            actor.SetWanderSeed(entry.CombatId);
             actor.Relocate(entry.Ground);
             actor.Respawn();
             entry.Actor = actor;
@@ -374,6 +410,17 @@ namespace CUBE.Integrated
         }
 
         public static float DefaultConfineRadius => ConfineRadius;
+
+        // PROVISIONAL(확정 아님): 변이 색. 쾌속은 희게, 방패는 푸르게 물든다. 거대는 크기로만 구별한다.
+        private static Color MutationTint(EnemyMutationSet mutations)
+        {
+            if (mutations.Has(EnemyMutation.Swift))
+            {
+                return new Color(0.82f, 1f, 1f, 1f);
+            }
+
+            return mutations.Has(EnemyMutation.Shielded) ? new Color(0.8f, 0.9f, 1f, 1f) : Color.white;
+        }
 
         private static uint Hash(int seed, int slotId, int index)
         {

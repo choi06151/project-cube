@@ -9,6 +9,9 @@ namespace CUBE.Integrated
     /// </summary>
     internal sealed partial class CombatSession
     {
+        // PROVISIONAL(확정 아님): 빙상검이 미끄러지는 시간.
+        private const float SlideSeconds = 0.18f;
+
         private readonly ItemArts _reactions;
         private readonly WeaponZoneView _reactionView;
         private bool _isMoving;
@@ -78,8 +81,24 @@ namespace CUBE.Integrated
             // 꽂아 둔 것을 거두거나 새로 꽂는 동작은 빗나가도 헛친 것이 아니다.
             bool wasPlanted = _arts.IsPlanted(weapon);
             _reactions.BeginSwing(facing);
-            _arts.Swing(weapon, origin, facing, damage);
+            WeaponStage stage = StageOfWeapon(weapon);
+            _arts.Swing(weapon, origin, facing, damage, stage, TakeCharge());
+
+            // 빙상검은 베면서 앞으로 미끄러진다.
+            float slide = WeaponArts.SlideDistance(weapon, stage);
+            if (slide > 0f)
+            {
+                Player.Lunge(facing, slide, SlideSeconds);
+            }
+
             _reactions.EndSwing(weapon, origin, facing, damage, canMiss: !wasPlanted && !_arts.IsPlanted(weapon));
+
+            // 부패의 계절: 터진 버섯만큼 체력이 찬다.
+            int heal = _arts.TakeHeal();
+            if (heal > 0)
+            {
+                _reactions.Heal(heal);
+            }
         }
     }
 }

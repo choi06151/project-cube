@@ -92,6 +92,31 @@ namespace CUBE.Combat
 
         public bool Alive { get; private set; }
 
+        /// <summary>던질 때 무기의 진화·각성 단계. 바뀐 던지기는 <see cref="WeaponArts"/> 가 이 값을 본다.</summary>
+        public WeaponStage Stage { get; private set; }
+
+        /// <summary>회수형이 아니어도 끝(튐을 다 쓴 뒤)에서 손으로 돌아온다(진화한 물 단지·양철 원반).</summary>
+        public bool ReturnsHome { get; private set; }
+
+        // 회수형처럼 오가는 무기인가. 파편은 돌아오지 않는다.
+        private bool ComesBack => !IsShard && (Weapon.ConsumeKind == WeaponConsumeKind.Returnable || ReturnsHome);
+
+        /// <summary>회수형이지만 벽에서 튐을 다 쓴 뒤에 돌아온다(얼음 고리).</summary>
+        public bool BouncesBeforeReturning { get; private set; }
+
+        /// <summary>벽에 닿으면 바로 돌아오지 않고 먼저 튀게 한다.</summary>
+        public void BounceBeforeReturning()
+        {
+            BouncesBeforeReturning = true;
+        }
+
+        /// <summary>던질 때 단계와 돌아오는지를 정한다.</summary>
+        public void SetStage(WeaponStage stage, bool returnsHome)
+        {
+            Stage = stage;
+            ReturnsHome = returnsHome;
+        }
+
         /// <summary>한 프레임 이동한다. 회수형 무기는 최대 사거리 도달 후 <paramref name="ownerPosition"/> 으로 되돌아온다.</summary>
         public void Tick(float deltaTime, CombatVector ownerPosition, CombatVector windDrift = default)
         {
@@ -127,7 +152,7 @@ namespace CUBE.Combat
             Traveled += move;
             if (Traveled >= MaxRange)
             {
-                if (Weapon.ConsumeKind == WeaponConsumeKind.Returnable && !IsShard)
+                if (ComesBack)
                 {
                     if (_hoverRemaining > 0f)
                     {
@@ -160,7 +185,9 @@ namespace CUBE.Combat
         public bool HitWall(CombatVector contact, CombatVector surfaceNormal)
         {
             Position = contact;
-            if (Weapon.ConsumeKind == WeaponConsumeKind.Returnable && !IsShard)
+
+            // 회수형은 벽에서 바로 돌아온다. 돌아오는 원반은 튐을 다 쓴 뒤에 돌아온다.
+            if (ComesBack && ((Weapon.ConsumeKind == WeaponConsumeKind.Returnable && !BouncesBeforeReturning) || RemainingBounces <= 0))
             {
                 Traveled = Math.Max(Traveled, MaxRange);
                 return false;
@@ -209,7 +236,7 @@ namespace CUBE.Combat
             }
 
             HitCount++;
-            if (Weapon.ConsumeKind == WeaponConsumeKind.Returnable && !IsShard)
+            if (ComesBack)
             {
                 // 일식환은 오가는 길 모두 뚫고 지나간다.
                 Returning |= Weapon.EffectKind != WeaponEffectKind.HoverReturn;

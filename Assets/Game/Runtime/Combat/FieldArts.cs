@@ -18,6 +18,9 @@ namespace CUBE.Combat
         private readonly List<(float Time, Action Run)> _pending = new();
         protected float _time;
 
+        // 이번 Tick 의 프레임 시간. 구역 효과가 시간에 비례해 끌 때 쓴다.
+        protected float _deltaTime;
+
         protected FieldArts(IWeaponField field)
         {
             _field = field ?? throw new ArgumentNullException(nameof(field));
@@ -33,6 +36,7 @@ namespace CUBE.Combat
         public void Tick(float deltaTime, CombatVector owner)
         {
             _time += deltaTime;
+            _deltaTime = deltaTime;
             for (int i = 0; i < _pending.Count; i++)
             {
                 if (_pending[i].Time > _time)
