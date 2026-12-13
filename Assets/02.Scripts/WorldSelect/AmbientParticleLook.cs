@@ -89,18 +89,18 @@ namespace CUBE.WorldSelect
                 Twinkle = 0.3f,
                 Density = 0.45f,
             };
-            // 숲: 반딧불 같은 연둣빛 점. 수관이 높아 일부는 잎 위로도 뜨게 높이를 넉넉히 둔다.
+            // 숲: 반딧불 같은 연둣빛 점. 수관(발 위 약 4~10, 최대 12)에 가리지 않게 대부분 잎 위로 띄운다.
             table[(int)BiomeKind.Forest] = new AmbientParticleLook
             {
                 ColorA = new Color(0.86f, 1.00f, 0.55f, 0.85f),
                 ColorB = new Color(1.00f, 0.92f, 0.60f, 0.75f),
                 Height = 7f,
-                Lift = 0.4f,
+                Lift = 5f,
                 Velocity = new Vector3(0.10f, 0.05f, 0.08f),
                 Wobble = 0.5f,
                 WobbleSpeed = 0.7f,
                 Twinkle = 0.8f,
-                Density = 0.5f,
+                Density = 0.7f,
                 Additive = true,
             };
             // 설원: 천천히 내리는 눈송이.

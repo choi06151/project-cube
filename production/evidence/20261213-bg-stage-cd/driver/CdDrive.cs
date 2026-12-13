@@ -100,6 +100,36 @@ public static class CdDrive
         return "core started";
     }
 
+    // 플레이어 둘레 반경 안 빌보드(잎·풀)의 발 기준 높이 분포.
+    public static string Canopy(float radius)
+    {
+        SlotExplorer e = Explorer;
+        Vector3 feet = e.Focus;
+        Vector3 up = e.SurfaceNormal;
+        var heights = new System.Collections.Generic.List<float>();
+        foreach (SpriteRenderer r in Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None))
+        {
+            if (r.name != "Bb")
+            {
+                continue;
+            }
+
+            Vector3 d = r.bounds.center - feet;
+            if (Vector3.ProjectOnPlane(d, up).magnitude < radius)
+            {
+                heights.Add(Vector3.Dot(r.bounds.max - feet, up));
+            }
+        }
+
+        heights.Sort();
+        if (heights.Count == 0)
+        {
+            return "none";
+        }
+
+        return "n=" + heights.Count + " p50=" + heights[heights.Count / 2].ToString("0.0") + " p90=" + heights[heights.Count * 9 / 10].ToString("0.0") + " max=" + heights[heights.Count - 1].ToString("0.0");
+    }
+
     // 촬영 중 적에게 쓰러지지 않도록 플레이어 체력을 가득 채운다(촬영 전용).
     public static string Heal()
     {

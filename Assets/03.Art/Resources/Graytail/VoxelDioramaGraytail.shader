@@ -471,16 +471,17 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                     float sheen = isTop ? (0.03 + grazing * 0.12) * wet : 0.0;
                     color = lerp(color, sky * (0.55 + 0.45 * lit), saturate(sheen));
                     // 웅덩이: 바닥보다 짙고 푸른 물(바닥 결이 비친다). 가장자리 테와 하늘 반사 줄만 밝게. 전체를 밝게 띄우면 눈밭처럼 보인다.
-                    half3 pool = color * half3(0.50, 0.56, 0.66) + sky * 0.10;
+                    // 화면 후처리 블룸이 더해지면 하얗게 떠서 물빛을 한 단 더 짙게 둔다.
+                    half3 pool = color * half3(0.42, 0.48, 0.58) + sky * 0.06;
                     float streak = step(0.84, GtHash21(float2(floor(plane.x * 1.5), floor(plane.y * 8.0)) * 0.53));
-                    pool = lerp(pool, sky * (0.70 + 0.30 * lit), saturate(streak * 0.55 + puddleRim * 0.30));
+                    pool = lerp(pool, sky * (0.58 + 0.22 * lit), saturate(streak * 0.40 + puddleRim * 0.22));
                     color = lerp(color, pool, puddle);
                     if (puddle > 0.5)
                     {
                         float2 dropCell = floor(plane * 4.0);
                         float phase = frac(GtHash21(dropCell * 0.71) + _Time.y * 0.9);
                         float ring = step(0.93, GtHash21(dropCell + floor(_Time.y * 2.0))) * step(phase, 0.35);
-                        color = lerp(color, half3(0.92, 0.95, 1.0), ring * 0.7);
+                        color = lerp(color, half3(0.92, 0.95, 1.0), ring * 0.5);
                     }
                 }
                 // 빗방울 튀김: 비가 내리는 동안 윗면 곳곳에 도트 한 칸 → 십자 → 넓은 십자로 퍼지는 물 튀김이 잠깐 생긴다.
