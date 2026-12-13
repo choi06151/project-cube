@@ -443,6 +443,7 @@ namespace CUBE.WorldSelect
         private void FinishFadeTree(MeshBuilder treeBuilder, TreeFadeGroup group, int u, int v, int ground, float trunkTop)
         {
             BuildFadeMesh(treeBuilder, group);
+            group.Anchor = ToPosition(u + 2f, ground, v + 2f);
             group.AddSphere(ToPosition(u + 2f, ground + 2f, v + 2f), 2.8f * BlockSize);
             group.AddSphere(ToPosition(u + 2f, ground + 5f, v + 2f), 2.8f * BlockSize);
             group.AddSphere(ToPosition(u + 2f, ground + trunkTop + 1.5f, v + 2f), 3.2f * BlockSize);

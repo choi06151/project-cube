@@ -34,10 +34,34 @@ half3 GtLiftShade(half3 shadeTint)
 {
     return shadeTint * lerp(half3(1.0, 1.0, 1.0), half3(1.30, 1.27, 1.16), saturate(_GtShadeLift));
 }
-// 국소 광원(월드 위치 xyz, 반경 w)과 색(rgb = 색 x 세기)
-float4 _GtLightPos[4];
-float4 _GtLightCol[4];
+// 국소 광원(월드 위치 xyz, 반경 w)과 색(rgb = 색 x 세기). 랜턴(최대 4) 뒤에 무드 조명(F12) 광원이 붙는다.
+// 이름 끝 12: 전역 배열 길이는 처음 넣은 길이로 굳어 에디터 세션 동안 바뀌지 않는다. 길이를 바꿀 때마다 이름도 바꾼다.
+#define GT_MAX_LIGHTS 12
+float4 _GtLightPos12[GT_MAX_LIGHTS];
+float4 _GtLightCol12[GT_MAX_LIGHTS];
 float _GtLightCount;
+
+// 무드 조명(F12, Graytail 비교 시안): 0 = 기존, 1 = 주변을 어둡게 누르고 국소 광원·모서리 하이라이트를 키운다.
+// PROVISIONAL(확정 아님): 아래 계수는 모두 시험값이다.
+float _GtMood;
+// 무드 조명 밝기 배율: x = 그늘(lit 0), y = 햇빛(lit 1). 군계마다 다르다(숲은 수관 그늘이 넓어 조금 밝게). GraytailAtmosphereDriver 가 넣는다.
+float4 _GtMoodDim;
+// 무드 바닥 잔무늬 군계 색(곱): A = 밝은 잎·결, B = 짙은 얼룩, C = 강조 도트(낙엽·불씨·포자 등). GraytailAtmosphereDriver 가 군계마다 넣는다.
+float4 _GtDetailA;
+float4 _GtDetailB;
+float4 _GtDetailC;
+
+// 무드 조명의 햇빛·그늘 밝기 배율. lit(0 = 그늘, 1 = 햇빛)에 따라 그늘을 더 깊게 누른다.
+half GtMoodDim(float lit)
+{
+    return lerp(1.0, lerp(_GtMoodDim.x, _GtMoodDim.y, saturate(lit)), saturate(_GtMood));
+}
+
+// 무드 조명에서 국소 광원 세기 배율.
+half GtMoodLightBoost()
+{
+    return lerp(1.0, 1.9, saturate(_GtMood));
+}
 
 float GtHash21(float2 p)
 {
@@ -74,25 +98,48 @@ float GtCloudMask(float3 positionWS)
 }
 
 // 국소 점광원들이 더하는 따뜻한 빛(rgb). normalWS 가 광원을 향할수록 강하다.
+// 무드 조명 광원 그림자: 같은 자리에 둔 URP 점광원(GraytailLightShadows)의 그림자 감쇠. 그런 광원이 없거나 광원 키워드가 없는 셰이더면 1.
+float GtLightShadow(float3 lightPos, float3 positionWS)
+{
+#if defined(_ADDITIONAL_LIGHTS) && defined(_ADDITIONAL_LIGHT_SHADOWS)
+    uint lightCount = GetAdditionalLightsCount();
+    for (uint j = 0u; j < lightCount; j++)
+    {
+        int index = GetPerObjectLightIndex(j);
+        float3 urpPos = _AdditionalLightsPosition[index].xyz;
+        float3 delta = urpPos - lightPos;
+        if (dot(delta, delta) < 0.0025)
+        {
+            float shadow = AdditionalLightRealtimeShadow(index, positionWS, normalize(urpPos - positionWS));
+            // 그림자 속도 완전히 검지 않게 바닥을 남긴다. PROVISIONAL(확정 아님).
+            return lerp(0.12, 1.0, shadow);
+        }
+    }
+#endif
+    return 1.0;
+}
+
 float3 GtWarmLights(float3 positionWS, float3 normalWS)
 {
     float3 sum = 0;
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < GT_MAX_LIGHTS; i++)
     {
         if (i >= (int)_GtLightCount)
         {
             break;
         }
 
-        float3 toLight = _GtLightPos[i].xyz - positionWS;
+        float3 toLight = _GtLightPos12[i].xyz - positionWS;
         float dist = max(0.001, length(toLight));
-        float falloff = saturate(1.0 - dist / max(0.01, _GtLightPos[i].w));
-        falloff *= falloff;
+        float falloff = saturate(1.0 - dist / max(0.01, _GtLightPos12[i].w));
+        // 무드 조명은 빛 웅덩이가 넓고 부드럽게 보이도록 제곱 감쇠를 조금 푼다.
+        falloff = lerp(falloff * falloff, pow(falloff, 1.4), saturate(_GtMood));
         float facing = saturate(dot(normalWS, toLight / dist) * 0.55 + 0.45);
-        sum += _GtLightCol[i].rgb * falloff * facing;
+        sum += _GtLightCol12[i].rgb * falloff * facing * GtLightShadow(_GtLightPos12[i].xyz, positionWS);
     }
 
-    return sum;
+    // 무드 조명: 광원이 겹치거나 밝은 상자 바로 곁에서 하얗게 날아가지 않도록 세기를 부드럽게 누른다(낮은 세기는 거의 그대로).
+    return lerp(sum, sum / (1.0 + sum * 0.45), saturate(_GtMood));
 }
 
 float GtBayer4(float2 pixel)

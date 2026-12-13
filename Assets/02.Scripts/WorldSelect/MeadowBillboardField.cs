@@ -38,6 +38,12 @@ namespace CUBE.WorldSelect
         /// <summary>플레이어 몸통 중심(월드). 나무가 플레이어를 가리는지 볼 때 쓴다. 없으면 발 위치를 쓴다.</summary>
         public static Vector3? HeroChest { get; set; }
 
+        /// <summary>카메라 쪽(화면에서 플레이어 발보다 아래에 밑동이 있는) 나무도 반투명하게 할지. PROVISIONAL(확정 아님).</summary>
+        public static bool ForegroundFade { get; set; } = true;
+
+        // 플레이어 발보다 이만큼(화면 높이 비율) 더 아래에 밑동이 있어야 카메라 쪽으로 본다. 바로 옆 나무까지 비우지 않게 둔다. PROVISIONAL(확정 아님).
+        private const float ForegroundMargin = 0.05f;
+
         /// <summary>플레이어 몸 크기(월드). 가림 판정 여유로 쓴다.</summary>
         public static float HeroHeight { get; set; }
 
@@ -154,6 +160,9 @@ namespace CUBE.WorldSelect
             }
 
             float pad = Mathf.Max(0.1f, HeroHeight) * 0.4f;
+            Vector3? feet = FadeTarget ?? chest;
+            float heroScreenY = feet.HasValue ? camera.WorldToViewportPoint(feet.Value).y : 0f;
+            bool foregroundOn = ForegroundFade && feet.HasValue;
             for (int i = _trees.Count - 1; i >= 0; i--)
             {
                 TreeFadeGroup tree = _trees[i];
@@ -163,7 +172,15 @@ namespace CUBE.WorldSelect
                     continue;
                 }
 
-                tree.Tick(Time.deltaTime, chest.HasValue && tree.Occludes(chest.Value, toCamera, pad));
+                bool foreground = false;
+                if (foregroundOn)
+                {
+                    Vector3 base3 = camera.WorldToViewportPoint(tree.GroundPoint);
+                    // 밑동이 화면 아래로 벗어난 나무도 수관은 화면에 걸리므로 아래쪽은 넉넉히 본다.
+                    foreground = base3.z > 0f && base3.y < heroScreenY - ForegroundMargin && base3.y > -0.8f && base3.x > -0.3f && base3.x < 1.3f;
+                }
+
+                tree.Tick(Time.deltaTime, chest.HasValue && tree.Occludes(chest.Value, toCamera, pad), foreground);
             }
         }
 

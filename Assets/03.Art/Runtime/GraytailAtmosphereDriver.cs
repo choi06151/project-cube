@@ -33,6 +33,39 @@ namespace CUBE.Art
         private static readonly int SaturationId = Shader.PropertyToID("_Saturation");
         private static readonly int ContrastId = Shader.PropertyToID("_Contrast");
         private static readonly int ExposureId = Shader.PropertyToID("_Exposure");
+        private static readonly int BlurPixelsId = Shader.PropertyToID("_BlurPixels");
+        private static readonly int FocusBandId = Shader.PropertyToID("_FocusBand");
+        private static readonly int BloomId = Shader.PropertyToID("_Bloom");
+        private static readonly int BloomThresholdId = Shader.PropertyToID("_BloomThreshold");
+        private static readonly int VignetteId = Shader.PropertyToID("_Vignette");
+        private static readonly int MoodId = Shader.PropertyToID("_GtMood");
+        private static readonly int MoodDimId = Shader.PropertyToID("_GtMoodDim");
+        private static readonly int DetailAId = Shader.PropertyToID("_GtDetailA");
+        private static readonly int DetailBId = Shader.PropertyToID("_GtDetailB");
+        private static readonly int DetailCId = Shader.PropertyToID("_GtDetailC");
+
+        // 무드 조명 밝기 배율(그늘, 햇빛). 숲은 수관 그늘이 화면 대부분이라 한 단 밝게 둔다. PROVISIONAL(확정 아님).
+        private static readonly Vector2 MoodDimDefault = new(0.58f, 0.76f);
+        private static readonly Vector2 MoodDimForest = new(0.72f, 0.86f);
+        private Vector2 _moodDim = MoodDimDefault;
+        private float _groundDetail;
+        private Vector3 _detailA = new(1.55f, 1.55f, 1.0f);
+        private Vector3 _detailB = new(0.58f, 0.72f, 0.66f);
+        private Vector3 _detailC = new(1.9f, 1.2f, 0.55f);
+
+        // 무드 조명(F12) 후처리: 앞뒤를 더 흐리고(미니어처 느낌), 밝은 곳을 넓게 번지고, 가장자리를 더 어둡게. 기존 값은 셰이더 기본값이다.
+        // PROVISIONAL(확정 아님): 모두 시험값이다.
+        private const float BaseBlurPixels = 5f;
+        private const float BaseFocusBand = 0.16f;
+        private const float BaseBloom = 0.30f;
+        private const float BaseBloomThreshold = 0.62f;
+        private const float MoodBlurPixels = 9f;
+        private const float MoodFocusBand = 0.10f;
+        private const float MoodBloom = 0.75f;
+        private const float MoodBloomThreshold = 0.42f;
+        private const float MoodVignette = 0.62f;
+        private const float MoodFogScale = 0.55f;
+        private const float MoodContrast = 1.08f;
 
         private readonly GraytailBiomeGrade _current = GraytailBiomeGrade.CreateWorking();
         private bool _hasCurrent;
@@ -42,6 +75,15 @@ namespace CUBE.Art
 
         /// <summary>군계 색 보정을 켜고 끈다(비교용). 끄면 초원 값(기존 후처리)을 쓴다.</summary>
         public bool GradeEnabled { get; set; } = true;
+
+        /// <summary>무드 조명(F12) 세기(0 = 기존, 1 = 무드). 지형 셰이더 전역값과 후처리 값이 같이 바뀐다.</summary>
+        public float Mood { get; set; }
+
+        /// <summary>무드 조명 때 바닥 잔무늬(군계별 결·얼룩·강조 도트)를 깔지(전후 비교용). PROVISIONAL(확정 아님).</summary>
+        public bool GroundDetail { get; set; } = true;
+
+        /// <summary>무드가 아닐 때의 비네트(시안 v3 기본값).</summary>
+        public float BaseVignette { get; set; } = 0.40f;
 
         /// <summary>서 있는 군계 쪽으로 값을 옮기고 전역 안개·후처리 재질에 넣는다.</summary>
         /// <param name="explorer">탐험자(발 위치·면 위쪽).</param>
@@ -59,7 +101,21 @@ namespace CUBE.Art
             Vector3 feet = explorer.Focus;
             Vector3 up = explorer.SurfaceNormal;
             Color fogColor = Color.Lerp(sky, RainFogTint, wet * 0.5f);
-            fogColor.a = Mathf.Clamp01(_current.FogStrength + (RainFogBoost * wet));
+            // 무드에서는 먼 곳을 하늘색 안개로 밝히면 어두운 바탕이 들뜨므로 안개를 줄인다.
+            fogColor.a = Mathf.Clamp01(_current.FogStrength + (RainFogBoost * wet)) * Mathf.Lerp(1f, MoodFogScale, Mood);
+            Shader.SetGlobalFloat(MoodId, Mood);
+            Vector2 dimTarget = biome == BiomeKind.Forest ? MoodDimForest : MoodDimDefault;
+            _moodDim = Vector2.Lerp(_moodDim, dimTarget, _hasCurrent ? blend : 1f);
+            float detailBlend = _hasCurrent ? blend : 1f;
+            _groundDetail = Mathf.Lerp(_groundDetail, GroundDetail ? 1f : 0f, detailBlend);
+            (Vector3 a, Vector3 b, Vector3 c) = DetailTints(biome);
+            _detailA = Vector3.Lerp(_detailA, a, detailBlend);
+            _detailB = Vector3.Lerp(_detailB, b, detailBlend);
+            _detailC = Vector3.Lerp(_detailC, c, detailBlend);
+            Shader.SetGlobalVector(DetailAId, _detailA);
+            Shader.SetGlobalVector(DetailBId, _detailB);
+            Shader.SetGlobalVector(DetailCId, _detailC);
+            Shader.SetGlobalVector(MoodDimId, new Vector4(_moodDim.x, _moodDim.y, _groundDetail, 0f));
             Shader.SetGlobalColor(FogColorId, fogColor);
             Shader.SetGlobalVector(FogAnchorId, new Vector4(feet.x, feet.y, feet.z, FogEnabled ? 1f : 0f));
             Shader.SetGlobalVector(FogParamsId, new Vector4(FogStart, FogRange, ValleyFog, ValleyDepth));
@@ -73,8 +129,31 @@ namespace CUBE.Art
             post.SetColor(ShadowToneId, _current.ShadowTone);
             post.SetColor(HighlightToneId, _current.HighlightTone);
             post.SetFloat(SaturationId, _current.Saturation * Mathf.Lerp(1f, RainSaturation, wet));
-            post.SetFloat(ContrastId, _current.Contrast);
+            post.SetFloat(ContrastId, _current.Contrast * Mathf.Lerp(1f, MoodContrast, Mood));
+            post.SetFloat(BlurPixelsId, Mathf.Lerp(BaseBlurPixels, MoodBlurPixels, Mood));
+            post.SetFloat(FocusBandId, Mathf.Lerp(BaseFocusBand, MoodFocusBand, Mood));
+            post.SetFloat(BloomId, Mathf.Lerp(BaseBloom, MoodBloom, Mood));
+            post.SetFloat(BloomThresholdId, Mathf.Lerp(BaseBloomThreshold, MoodBloomThreshold, Mood));
+            post.SetFloat(VignetteId, Mathf.Lerp(BaseVignette, MoodVignette, Mood));
             post.SetFloat(ExposureId, _current.Exposure * Mathf.Lerp(1f, RainExposure, wet));
+        }
+
+        // 군계별 바닥 잔무늬 곱 색: (밝은 결, 짙은 얼룩, 강조 도트). PROVISIONAL(확정 아님).
+        private static (Vector3 A, Vector3 B, Vector3 C) DetailTints(BiomeKind biome)
+        {
+            switch (biome)
+            {
+                case BiomeKind.Forest: return (new Vector3(1.55f, 1.55f, 1.00f), new Vector3(0.58f, 0.72f, 0.66f), new Vector3(1.90f, 1.20f, 0.55f)); // 풀잎 / 이끼 / 낙엽
+                case BiomeKind.Grass: return (new Vector3(1.45f, 1.45f, 0.95f), new Vector3(0.70f, 0.82f, 0.66f), new Vector3(1.70f, 1.35f, 1.45f)); // 풀잎 / 짙은 풀 / 작은 꽃
+                case BiomeKind.Lake: return (new Vector3(1.40f, 1.45f, 0.95f), new Vector3(0.64f, 0.80f, 0.80f), new Vector3(1.45f, 1.40f, 1.10f)); // 풀잎 / 젖은 흙 / 조약돌
+                case BiomeKind.Snow: return (new Vector3(1.10f, 1.12f, 1.18f), new Vector3(0.80f, 0.87f, 1.02f), new Vector3(0.92f, 0.95f, 1.06f)); // 반짝 눈 / 푸른 골 / 발자국 그늘
+                case BiomeKind.Ice: return (new Vector3(1.22f, 1.26f, 1.32f), new Vector3(0.76f, 0.86f, 1.04f), new Vector3(1.35f, 1.40f, 1.45f)); // 서리결 / 깊은 얼음 / 반짝임
+                case BiomeKind.Volcano: return (new Vector3(1.30f, 1.00f, 0.85f), new Vector3(0.58f, 0.56f, 0.60f), new Vector3(2.10f, 0.95f, 0.40f)); // 녹슨 재 / 짙은 재 / 불씨
+                case BiomeKind.Desert: return (new Vector3(1.18f, 1.12f, 0.95f), new Vector3(0.84f, 0.72f, 0.62f), new Vector3(1.25f, 1.08f, 0.85f)); // 모래결 / 붉은 모래 / 자갈
+                case BiomeKind.Crystal: return (new Vector3(1.20f, 1.10f, 1.35f), new Vector3(0.72f, 0.75f, 0.90f), new Vector3(1.35f, 1.05f, 1.90f)); // 운모결 / 푸른 회색 / 수정 조각
+                case BiomeKind.Mushroom: return (new Vector3(1.25f, 1.10f, 1.25f), new Vector3(0.64f, 0.54f, 0.72f), new Vector3(1.50f, 1.35f, 0.95f)); // 균사 / 보라 이끼 / 포자
+                default: return (Vector3.one, Vector3.one, Vector3.one);
+            }
         }
 
         /// <summary>안개를 끈다(탐험 밖, 다른 시안).</summary>
@@ -82,6 +161,7 @@ namespace CUBE.Art
         {
             _hasCurrent = false;
             Shader.SetGlobalVector(FogAnchorId, Vector4.zero);
+            Shader.SetGlobalFloat(MoodId, 0f);
         }
     }
 }

@@ -49,6 +49,12 @@ namespace CUBE.WorldSelect
         private void AddMeadowCrown(MeshBuilder builder, int u, int v, int ground, float crownBase, float spread, float mirror, int dark, int hash, TreeFadeGroup fade)
         {
             const float C = TrunkCenter;
+            if (UseVoxelCrowns)
+            {
+                AddVoxelMeadowCrown(builder, u, v, ground, crownBase, spread, mirror, dark, hash, fade);
+                return;
+            }
+
             Sprite[] leaves = MeadowBillboardSprites.LeafClusters;
             AddCrownMass(builder, u, v, ground, new Vector3(C + (0.6f * mirror), crownBase + 4.2f, C - 0.4f), 4.3f * spread, dark, leaves, hash, fade);
             AddCrownMass(builder, u, v, ground, new Vector3(C - (3.6f * mirror * spread), crownBase + 0.2f, C + 1.4f), 3.6f * spread, dark, leaves, hash + 3, fade);

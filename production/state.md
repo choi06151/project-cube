@@ -2,6 +2,8 @@
 
 ## 현재 요약 (2026-12-11)
 
+- 2026-12-13 §86: **Graytail 근접 2차 — 숲 3D 수관·광원 그림자·바닥 잔무늬(무드 조명 위, 후보).** 나무 수관을 복셀 잎 덩어리로(그림자 드리움), 주변 무드 광원 4개에 실제 그림자, 숲 바닥 블록마다 풀잎·이끼·낙엽 도트. Unity `-Batch` PASS 종료 0 total=924 passed=924 (`production/evidence/20261213-134935-forest-3d/results.xml`). 채택은 디렉터 결정. 상세는 §86.
+- 2026-12-13 §85: **Graytail 근접 1차 — 무드 조명(F12) 시안(카메라 거리 그대로).** 어두운 바탕 + 발광 구역 자동 광원(용암·수정 광맥·균사·숲 공터) + 머리 위 약한 빛, 나무 외곽선 제거, 블록 모서리 하이라이트·윗면 타일 밝기 차, 강한 틸트시프트·블룸·비네트. 기본 켬, F12 로 기존과 비교. 채택은 디렉터 결정. 상세는 §85.
 - 2026-12-12 §84: **탐험 화면 배경 품질 1~9 (완료, A~E단계).** 평지 1블록 둔덕·움푹(`GroundRelief`), 블록 단위 작은 바닥 장식(`GroundLitter`). 디렉터 결정: 9개 한 번에, 높낮이 1블록까지, 후처리는 탐험 화면만.
 - 2026-12-12 §83: **탐험 화면 단색 상자 퀄리티(디렉터 방향 채택, 결정 광택 복원).** 소품·기믹·건물 상자에 바닥과 같은 도트 잔무늬·면별 명암·모서리선. Unity `-Batch` PASS 종료 0 total=911 (`production/evidence/20261212-154029-detail-prop-grain/results.xml`). 채택은 디렉터 결정이다.
 - 2026-12-12 §82: **큐브 전체 화면 퀄리티 1차 시안(진행 중).** 블록 모서리 그늘·반구 조명, 또렷한 두께 있는 구름과 구름 그림자. Unity `-Batch` PASS 종료 0 total=911 (`production/evidence/20261212-111527-cube-overview-quality-a5/results.xml`). 채택은 디렉터 결정이다.
@@ -1568,3 +1570,87 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
   - 증거: `production/evidence/20261213-bg-stage-cd/cmp-f1.png`(위 전 / 아래 후: 숲 맑음, 초원 비, 사막 비).
   - 검증: Unity `-Batch` `20261213-125129-bg-feedback` 종료 0 PASS 924/924. 콘솔 오류 0. 커밋 안 함.
 
+## 85. Graytail 근접 1차 — 무드 조명(F12) (2026-12-13, 시각 작업, 후보)
+
+- **디렉터 지시(2026-12-13)**: "카메라 거리는 일단 안 바꾸고 나머지 먼저 적용". 분석에서 꼽은 2(빛)·3(재질 모서리)·4(나무 외곽선)·피사계 심도를 한 토글로 묶었다. 5(손으로 꾸민 장면 조각)·6(캐릭터 도트 크기)은 이번 범위 밖.
+- **바뀐 것(무드 켬일 때만, `_GtMood`)**
+  - 빛: 햇빛 쪽 0.76배·그늘 0.58배(`GtMoodDim`), 국소 광원 1.9배·감쇠 완화(제곱→1.4승)·부드러운 상한(`sum/(1+0.45 sum)`). 광원 배열 4→12칸(`_GtLightPos12`/`_GtLightCol12`).
+  - 자동 광원 `GraytailMoodLights`(03.Art): 둘레 44열을 12열 격자로 묶어 용암 홈(주황)·수정 광맥(보라)·균사 바닥(청록, 칸 셋 중 하나)·숲 공터(햇살)·숲 수관 틈(아래 숲 보강) 중 많은 종류로 칸마다 광원 1개, 가까운 순. 머리 위 빛(세기 0.9, 반경 7)은 늘 첫 칸. 초원 랜턴 4개가 앞 칸을 쓴다. 캐릭터·적 스프라이트도 둘레 광원 빛을 받는다(`MeadowV3Rig.LightAt`).
+  - 지형(`VoxelDioramaGraytail`): 낭떠러지 쪽 윗면 맨 바깥 도트 한 줄 밝힘(그늘에서는 약하게), 벽 맨 윗줄 밝힘, 윗면 블록 칸마다 ±5% 밝기 차(경계선 없음).
+  - 나무·풀 빌보드(`GraytailBillboard`): 가장자리 짙은 외곽선 도트를 안쪽 잎 색 0.88배로 바꿈.
+  - 후처리(`GraytailAtmosphereDriver`→`GraytailScreenPost`): 흐림 5→9px, 초점 띠 0.16→0.10, 블룸 0.30→0.75·문턱 0.62→0.42(새 `_BloomThreshold`), 비네트 0.40→0.62, 대비 1.08배, 안개 0.55배.
+- **숲 보강(디렉터 지시 2026-12-13 "숲에도 광원 더 넣어서 덜 어둡게")**: 새 광원 종류 수관 틈 햇살(숲 `Grove` 구역, 칸 셋 중 하나, 칸 안 무작위 자리, 따뜻한 빛 2.0·반경 4.5). 광원 칸 8→12(`_GtLightPos12`/`_GtLightCol12`). 숲에 서 있으면 무드 밝기 배율을 그늘 0.58→0.72·햇빛 0.76→0.86 으로(`_GtMoodDim`, 군계 바뀌면 서서히). 1차(칸 셋 중 둘·반경 6)는 바닥 전체가 고르게 밝아져 빛 웅덩이가 사라져 줄였다(`forest-on-v2.png`).
+- **조작**: 탐험 화면(시안 v3)에서 F12. 기본 켬(`DioramaPreviewController._mood`). 켜고 끌 때 0.25초에 걸쳐 옮긴다. 캡처용 `SetMood`·`SnapMood`.
+- **고친 문제(작업 중)**: ① 전역 배열 길이가 처음 넣은 4로 굳어 8칸이 잘리고 경고 2000건 → 이름에 8을 붙여 새 배열로. ② 빌보드 외곽선 처리를 배열+루프+`_MainTex_TexelSize`(CBUFFER 밖)로 짰더니 수관 빌보드가 통째로 안 그려짐(무드 끔에서도) → LOD 0 샘플 3번 + `GetDimensions` 로 다시 씀(HEAD 셰이더로 되돌려 원인 확인). ③ 계단 비탈에 모서리 하이라이트가 격자선처럼 보임 → 그늘에서 약하게, 벽 윗줄 1.25→1.12배·햇빛 비례. ④ 초원 밝은 상자가 머리 위 빛에 하얗게 날아감 → 세기 1.5→0.9 + 부드러운 상한.
+- **증거(열어서 확인)**: `production/evidence/20261213-graytail-mood/`
+  - `cmp-mood.png`: 숲·화산·초원, 왼쪽 기존 / 오른쪽 무드(시드 1, 각 면 중앙 슬롯, 맑음, 기본 구도 반높이 6.4).
+  - `sheet-mood-seed3.png`: 시드 3 수정·버섯·사막 무드 켬.
+  - `cmp-forest.png`: 숲 기존 / 무드 1차 / 무드 + 숲 보강. 넓은 구도(확대 중) `forest-on-v3.png`.
+  - 반복 과정: `forest-mood-on*.png`(수관 사라짐 버그), `dbg-head-billboard.png`(HEAD 빌보드로 원인 확인), `grass-on.png`(상자 하얗게 날아감).
+  - 촬영 드라이버 `driver/MoodDrive.cs`(+ `run.sh` 가 호출 한 줄을 붙인 `_*.cs` 를 MCP `script_eval` 파일로 실행).
+- **눈으로 본 판단**: 화산·수정·초원(랜턴)이 기준 화면(어두운 바탕 + 국소 광원)에 가장 가깝다. 숲은 외곽선이 사라져 지형과 어울리지만 광원이 적어 고르게 어둡다. 버섯 갓 위는 분홍 채도가 강하고, 사막은 햇빛 쪽이 주황으로 강하게 번진다.
+- **PROVISIONAL(확정 아님)**: 위 모든 계수, 광원 종류·색·세기·반경, 격자 12열·문턱 10%, 머리 위 빛 0.9/7/높이 2.2, 후처리 값.
+- **검증**: Unity 에디터 콘솔 오류 0(경고 1건은 기존 `Graytail_HeroSprite` SRP 배처 안내). `check-view-compile` PASS — **단, 이 검사는 `Assets/03.Art`(CUBE.Art)를 컴파일하지 않는다**(실제로 `GraytailMoodLights` float→int 오류를 놓쳤고 Unity 가 잡았다). Unity `-Batch` `20261213-131855-graytail-mood` 종료 0 PASS 924/924(숲 보강 전 코드). 숲 보강 포함 재실행: `20261213-132536-graytail-mood-forest` 종료 0 PASS 924/924. 새 FAIL 없음.
+- **미검증**: 비·바람 폭풍에서 무드(비 보정과 겹침), 동굴 안(어두운 바탕 + 머리 위 빛만), 호수·설원·빙원 면(이번 시드 촬영 안 함), 전투 중 적 예고·회피 바닥 가독성, 큐브 전체 화면(무드는 탐험 화면만 적용, 영향 없음이 설계상 맞는지 캡처 안 함), 프레임 시간(광원 8칸 루프·빌보드 샘플 3회 추가).
+- Notion: https://app.notion.com/p/435e0826c84c812e9850ff8c492b125b (비공개 초안).
+- **다음**: 디렉터가 F12 로 비교 → 채택/조정 결정. 채택 시 숲·호수·설원 광원 종류 추가, 5(손으로 꾸민 장면 조각) 검토. 커밋은 요청 시.
+
+## 86. Graytail 근접 2차 — 숲 3D 수관·광원 그림자·바닥 잔무늬 (2026-12-13, 시각 작업, 후보)
+
+요청: "숲을 대상으로 광원 그림자, 재질 텍스처, 나무 3D화를 적용해서 보자". 모두 §85 무드 조명(F12) 위의 비교 시안이며 채택은 디렉터 결정이다.
+
+### 바꾼 것
+- **나무 3D화** (`DetailWorld.VoxelCrown.cs` 신규, `DetailWorld.Landmarks.cs` 분기): 새 모양 나무(`ShapedLandmarks`)의 수관 덩어리 4개를 잎 빌보드 대신 블록 격자 복셀 잎으로 채운다. 덩어리를 한 칸 집합으로 모아 드러난 면만 그린다(윗면 밝은 잎, 옆면 중간·짙은 잎 섞음, 아랫면 짙은 잎). 나무 전용 메시라 반투명(`TreeFadeGroup`, 덩어리마다 구)과 해 그림자가 그대로 된다. 토글 `GrasslandComparisonOverride.VoxelCrowns`, 컨트롤러 `SetVoxelCrowns(bool)`(기본 켬, 키 없음).
+- **광원 그림자** (`03.Art/Runtime/GraytailLightShadows.cs` 신규, `MeadowV3Rig`, `GraytailAtmosphere.hlsl`, `VoxelDioramaGraytail.shader`, `UniversalRP.asset`): 주인공 광원을 뺀 가까운 무드 광원 4개 자리에 그림자만 맡는 URP 점광원(세기 0.02)을 둔다. 셰이더 `GtLightShadow` 가 위치가 같은 URP 추가 광원의 그림자 감쇠를 가상 광원 빛에 곱한다(바닥 0.12). 셰이더에 `_ADDITIONAL_LIGHTS`/`_ADDITIONAL_LIGHT_SHADOWS` 키워드, 그림자 패스에 `_CASTING_PUNCTUAL_LIGHT_SHADOW`(점광원 편향 방향). `UniversalRP.asset`: 추가 광원 그림자 0→1, 물체당 광원 4→8. 토글 `SetMoodShadows(bool)`.
+- **재질 텍스처(숲 바닥 잔무늬)** (`VoxelDioramaGraytail.shader`, `GraytailAtmosphereDriver`): 무드 조명 + 숲일 때 바닥 윗면 재질(`_MacroStrength` 켜진 것)에 블록 칸마다 8x8 도트 무늬 하나 — 풀잎 30%, 이끼·젖은 흙 얼룩 20%, 낙엽 16%, 잔점 나머지. 숲 비중은 `_GtMoodDim.z` 로 넘긴다. 토글 `SetGroundDetail(bool)`.
+
+### 관찰·고친 것
+- 첫 수관(반지름 ×1.05)이 화면 바닥을 너무 덮어 ×0.9/높이 ×0.68 로 줄였다.
+- 주인공 광원에 그림자를 주면 머리 위 수관(반투명 중이어도 그림자는 드리움)에 가려 발밑 빛 웅덩이가 통째로 꺼져서 주인공 광원은 그림자에서 뺐다.
+- 플레이 중 셰이더를 다시 불러오면 바닥이 검게 나오는 현상이 있었다. 플레이를 다시 시작하면 사라진다(핫 리로드 부작용으로 판단, 새 플레이에서는 재현 안 됨).
+- 남은 점: 카메라 앞쪽(화면 아래) 수관이 여전히 땅을 꽤 가린다. 바닥 잔무늬는 틸트시프트 흐림 때문에 초점 띠 안에서만 또렷하다.
+
+### 증거 (`production/evidence/20261213-forest-3d/`)
+- `cmp-forest-before-after.png`(왼쪽 빌보드 수관 / 오른쪽 3D 수관+광원 그림자+잔무늬), `cmp-forest-before-after-zoom.png`(주인공 둘레 확대).
+- `cmp-lightshadow.png`(시간 멈춤 상태, 왼쪽 그림자 끔 / 오른쪽 주인공 광원까지 그림자 — 어두워져서 뺀 판단 근거), `cmp-ground.png`(잔무늬; 오른쪽은 핫 리로드로 검게 나온 컷이라 참고만).
+- 개별: `forest-voxel-a.png`(첫 수관), `forest-billboard-a.png`, `forest-voxel-shadow-a.png`, `all-on-4.png`(최종).
+- 구동: `production/evidence/20261213-graytail-mood/driver/MoodDrive.cs` 에 `Crowns`, `Shadows`, `Ground`, `Freeze` 추가(`_crOn/_crOff/_shOn/_shOff/_grOn/_grOff/_frz/_unfrz.cs`).
+
+### PROVISIONAL(확정 아님)
+- 수관 복셀: 반지름 ×0.9, 높이 ×0.68, 가장자리 흔들림 ±0.18, 윗면 밝은 잎 72%·옆면 섞음 비율.
+- 그림자 광원 4개, 세기 0.02, 편향 0.06/법선 0.5, 그림자 바닥 0.12, 물체당 광원 8.
+- 바닥 잔무늬 비율(30/20/16/34%)과 색 배율.
+
+### 검증
+- `tools\check-view-compile.ps1` PASS errors=0.
+- Unity `-Batch` PASS 종료 0 total=924 passed=924 failed=0 (`production/evidence/20261213-134935-forest-3d/results.xml`). 기존 대비 새 FAIL 없음.
+- Unity 콘솔: 오류 0. 경고는 기존 `Graytail_HeroSprite`/`Graytail_Billboard` SRP 배칭 경고뿐.
+- 시각: 위 캡처를 열어 확인.
+
+### 미검증
+- 다른 군계(초원 나무도 `ShapedLandmarks` 경로라 3D 수관이 적용됨)는 캡처하지 않았다. 재검증: seed 1 `_enter5.cs`(초원) 진입 후 캡처.
+- 점광원 그림자 비용(성능) 미측정. 재검증: 프로파일러로 숲 장면 프레임 시간 비교(`SetMoodShadows` 켬/끔).
+
+### 추가: 카메라 쪽 나무 반투명 (디렉터 요청 "카메라 쪽 나무도 반투명 처리해줘")
+- `TreeFadeGroup`: `ForegroundAlpha = 0.45`(가리는 나무 0.30 보다 덜 비움), `Anchor`(밑동 자리), `Tick(dt, occluding, foreground)` 겹침 추가. 새 모양 나무는 `FinishFadeTree` 에서 밑동을 넣고, 블록 나무는 가림 구 중심을 쓴다.
+- `MeadowBillboardField.TickTrees`: 밑동이 화면에서 플레이어 발보다 0.05(화면 높이 비율) 넘게 아래에 있으면 카메라 쪽 나무로 보고 반투명하게 한다. 토글 `MeadowBillboardField.ForegroundFade`(기본 켬, 구동 `_frOn/_frOff.cs`).
+- 나무 반투명을 쓰는 아홉 군계 모두에 적용된다(§79 경로). 초원 마을에서도 확인(`grass-front-fade.png`).
+- 증거: `production/evidence/20261213-forest-3d/cmp-front-fade.png`(왼쪽 전 / 오른쪽 후), `front-fade-on.png`.
+- 검증: Unity `-Batch` PASS 종료 0 total=924 passed=924 (`production/evidence/20261213-135956-front-fade/results.xml`), 콘솔 오류 0.
+- PROVISIONAL(확정 아님): 농도 0.45, 화면 여유 0.05, 화면 밖 판정 범위(x −0.3~1.3, y > −0.8).
+- 관찰: 플레이어 옆 높이의 나무 중 밑동이 조금 아래인 것도 비워진다. 너무 많이 비면 여유(0.05)를 키운다.
+
+### 추가: 다른 군계로 확대 (디렉터 요청 "다른 군계에도 3D 메쉬 복셀화 … 숲에 적용한 것들 다 적용해줘")
+- **잘게 쪼갠 복셀** (`DetailWorld.FineVoxels.cs` 신규, `EmitVoxels` 분기, `BuildBlockTree` 끝 루프를 `EmitVoxels` 로 합침): 블록 나무(소나무·키 큰 나무·벚꽃·둥근 나무·설원 소나무)와 군계 대형 오브젝트(수양버들·선인장·사암 기둥·거대 버섯·수정 스파이어·유빙·탄화 고사목)의 2블록 복셀을 1블록 여덟 칸으로 나눈다. 잎·수양버들·버섯 갓 색은 겉 칸 26% 깎기(처마 13%) + 10% 내밀기, 단단한 것은 세 면 이상 드러난 모서리 칸만 12% 깎기. 명암 3단 색은 작은 칸마다 명암. `VoxelCrowns` 토글을 같이 쓴다. 화산 현무암 기둥(`ShapedLandmarks` 상자 모양)은 그대로다.
+- **바닥 잔무늬 전 군계**: 숲 전용 조건을 없애고 군계별 곱 색 `_GtDetailA/B/C`(밝은 결·짙은 얼룩·강조 도트)를 `GraytailAtmosphereDriver.DetailTints` 가 넣는다(화산 불씨, 사막 자갈, 수정 조각, 버섯 포자, 설원·빙판 반짝임, 초원 작은 꽃, 호수 조약돌).
+- 광원 그림자·카메라 쪽 나무 반투명은 이미 전 군계 공통이었다.
+- 증거: `production/evidence/20261213-allbiome-3d/sheet-allbiome.png`(8군계), `cmp-crystal.png`(왼쪽 끔 / 오른쪽 켬), 군계별 `volcano/ice/lake/snow/desert/mushroom/crystal.png`. 구동 `MoodDrive.NearTree(n)` 추가(가까운 나무 앞으로 이동).
+- 검증: Unity `-Batch` PASS 종료 0 total=924 passed=924 (`production/evidence/20261213-141637-allbiome-3d/results.xml`), 콘솔 오류 0. 이후 주석만 고침.
+- 관찰: 수정 스파이어·사암 기둥처럼 큰 단단한 덩어리는 모서리만 깎여 차이가 작다. 설원·버섯·사막 캡처는 마을 근처라 나무가 적다.
+- PROVISIONAL(확정 아님): 깎기 26%·내밀기 10%·모서리 12%, 군계별 잔무늬 색.
+
+### Notion
+- §85 페이지에 '2차' 절로 추가: https://app.notion.com/p/435e0826c84c812e9850ff8c492b125b
+
+### 다음
+- 디렉터 확인: 3D 수관·광원 그림자·바닥 잔무늬 채택 여부, 화면 아래쪽 수관 가림 처리 방식(카메라 쪽 나무 반투명 확대 등).

@@ -62,6 +62,8 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `DetailWorld.GroundLook`, `ContactShadow` | 바닥 색 얼룩(셰이더 `_Macro*`, 군계별 색)과 상자 밑 접지 그림자 판. 비에 젖은 바닥은 `WeatherView` 가 전역 `_GtWetness` 로 넘긴다 |
 | `MeadowBillboardField`(돌풍), 03.Art `LanternMoths`·`MeadowV3Rig`(그늘 조명 `_GtShadeLift`) | 시안 v3 환경 연출: 풀 무리 돌풍 흔들림, 켜진 랜턴 날벌레, 그늘 가독성 조명. 날씨 효과(`WeatherView`)와 별개 |
 | `DetailWorld.Landmarks` | 대표 환경 모델: 초원 나무 밑동·뿌리·수관 덩어리(시안 v3 나무 경로, `TreeFadeGroup` 그대로), 화산 현무암 기둥(`ObsidianPillar`). 충돌은 기존 줄기 상자 |
+| `DetailWorld.FineVoxels` | 잘게 쪼갠 복셀(§86): 블록 나무·군계 대형 오브젝트의 2블록 복셀을 1블록 여덟 칸으로 나누고 겉을 다듬는다(잎·버섯 갓은 듬성듬성 깎고 내밀기, 단단한 것은 모서리만). `VoxelCrowns` 토글을 같이 쓴다 |
+| `DetailWorld.VoxelCrown` | 3D 수관(§86): 새 모양 나무의 수관을 잎 빌보드 대신 블록 격자 복셀 잎 덩어리로(드러난 면만). `GrasslandComparisonOverride.VoxelCrowns` 로 켜고 끈다. 나무 반투명(`TreeFadeGroup`)·그림자 그대로 |
 | `TreeFadeGroup`, `TreeFadeMaterials`, `MeadowBillboardField` | 모든 군계의 나무·대형 오브젝트 한 그루(전용 메시, 초원·숲은 잎 빌보드 포함)를 플레이어를 가릴 때 통째로 반투명화(깊이 선기록 + 알파 블렌딩 복제). 03.Art 의 `HeroDepthOcclusion` 이 플레이어 위치를 `MeadowBillboardField.HeroChest` 로 넘기고, 같은 클래스가 플레이어 스프라이트를 메인 패스(깊이 기록, 알파 0 표식)로 그리게 하며 지형 셰이더의 원형 Bayer 컷아웃 전역 값(`_GtOcc*`)을 넣는다 |
 
 ## 전투 (CUBE.Combat 계산 + CUBE.CombatView 화면)
@@ -87,6 +89,8 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `Workshop/CombatWorkshop` | 평지 작업장 진행자. 시작 조건·소환·재시작만 다루고 전투 규칙은 갖지 않는다 |
 | `Workshop/WorkshopPanel`, `WorkshopMarker`, `CatalogIdAttribute` | 접이식 패널(IMGUI) · Scene 뷰 지점 · Inspector 카탈로그 선택 |
 | `03.Art/Runtime/GraytailAtmosphereDriver`, WorldSelect `GraytailBiomeGrade` | 탐험 화면(시안 v3)의 거리 안개 전역 값(`_GtFog*`, `GraytailAtmosphere.hlsl`)과 화면 후처리의 군계별 색 보정. `DioramaPreviewController` 가 매 프레임 넣고, F5 로 후처리를 켜고 끈다 |
+| `03.Art/Runtime/GraytailMoodLights` | 무드 조명(F12, Graytail 비교 시안): 플레이어 둘레 발광 구역(용암 홈·수정 광맥·균사 바닥·숲 공터)을 격자 칸으로 묶어 국소 광원을 고르고, 머리 위 약한 빛을 더한다. `MeadowV3Rig` 가 랜턴 뒤 칸에 넣어 `_GtLightPos12`/`_GtLightCol12`(12칸)로 넘긴다. 전역 `_GtMood` 는 `GraytailAtmosphereDriver` 가 넣는다 |
+| `03.Art/Runtime/GraytailLightShadows` | 무드 조명 광원 그림자(§86): 주인공 광원을 뺀 가까운 무드 광원 4개 자리에 그림자만 맡는 URP 점광원을 둔다. 셰이더(`GtLightShadow`)가 위치가 같은 URP 광원의 그림자 감쇠를 가상 광원 빛에 곱한다. `UniversalRP.asset` 추가 광원 그림자 켬 |
 | `03.Art/Runtime/FlatArenaLook` | 평지를 시안 v3 재질·햇빛·후처리로 표시. 픽셀 패스 순서는 `DioramaPreviewController` 와 같게 유지한다 |
 | `ItemEffectCatalog`, `WeaponEffectSupport` (Runtime) | 효과 작동 상태(작동/연결 미확인/효과 미구현)와 발동 조건. 아이템 쪽은 엔진과 어긋나면 `ItemEffectCatalogTests` 가 실패한다 |
 | `WorldSelect/IDetailCameraTarget` | 확대 화면 카메라가 따라가는 대상(탐험 지형·작업장 평지가 같은 카메라를 쓴다) |

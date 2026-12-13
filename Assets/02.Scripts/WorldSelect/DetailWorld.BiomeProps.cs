@@ -448,6 +448,12 @@ namespace CUBE.WorldSelect
         // 복셀 사전을 면으로 내보낸다. shade 가 참이면 3단 색(+0..2)으로 복셀마다 명암을 준다. 군계 전용 색은 단색이다.
         private void EmitVoxels(MeshBuilder builder, int u, int v, int ground, Dictionary<Vector3Int, int> voxels, bool shade)
         {
+            if (UseVoxelCrowns)
+            {
+                EmitFineVoxels(builder, u, v, ground, voxels, shade);
+                return;
+            }
+
             foreach (KeyValuePair<Vector3Int, int> voxel in voxels)
             {
                 Vector3Int cell = voxel.Key;

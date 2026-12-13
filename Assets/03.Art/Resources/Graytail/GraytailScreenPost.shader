@@ -14,6 +14,8 @@ Shader "CUBE/Comparison/GraytailScreenPost"
         _Saturation ("Saturation", Float) = 0.92
         _Exposure ("Exposure", Float) = 0.94
         _Bloom ("Bloom", Float) = 0.30
+        // 이 밝기 위만 번진다. 무드 조명(F12)은 낮춰 국소 광원 둘레가 넓게 번진다.
+        _BloomThreshold ("Bloom Threshold", Float) = 0.62
         _ShadowTone ("Shadow Tone", Color) = (0.90, 0.97, 1.08, 1)
         _HighlightTone ("Highlight Tone", Color) = (1.07, 1.00, 0.90, 1)
         // 1 = 후처리를 건너뛴 원본 화면(비교용).
@@ -51,6 +53,7 @@ Shader "CUBE/Comparison/GraytailScreenPost"
                 float _Saturation;
                 float _Exposure;
                 float _Bloom;
+                float _BloomThreshold;
                 half4 _ShadowTone;
                 half4 _HighlightTone;
                 float _Bypass;
@@ -143,7 +146,7 @@ Shader "CUBE/Comparison/GraytailScreenPost"
                 }
 
                 wide /= bloomTaps;
-                col += max(wide - 0.62, 0.0) * _Bloom * float3(1.0, 0.92, 0.80);
+                col += max(wide - _BloomThreshold, 0.0) * _Bloom * float3(1.0, 0.92, 0.80);
 
                 return half4(Grade(col, uv), 1.0);
             }

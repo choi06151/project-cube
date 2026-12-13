@@ -1766,24 +1766,7 @@ namespace CUBE.WorldSelect
                     break;
             }
 
-            foreach (KeyValuePair<Vector3Int, int> voxel in voxels)
-            {
-                Vector3Int cell = voxel.Key;
-                var corner = new Vector3(u + cell.x, ground + cell.y, v + cell.z);
-                Vector3 center = new Vector3(u, ground, v) + ((new Vector3(cell.x, cell.y, cell.z) + (Vector3.one * 0.5f)) * TreeScale);
-                foreach (Vector3Int direction in Directions)
-                {
-                    if (!voxels.ContainsKey(cell + direction))
-                    {
-                        builder.AddFace(
-                            ToPosition(center.x, center.y, center.z),
-                            Vector3.one * TreeScale,
-                            direction,
-                            voxel.Value + Shade((int)corner.x, (int)corner.y, (int)corner.z),
-                            BasisAt(center.x, center.z));
-                    }
-                }
-            }
+            EmitVoxels(builder, u, v, ground, voxels, true);
         }
 
         // 굴 입구 가까운 열이면 구멍/테두리 색 번호(윗면 3단 중 첫째), 아니면 null.
