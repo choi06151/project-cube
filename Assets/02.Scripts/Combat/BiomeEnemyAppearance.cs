@@ -21,6 +21,10 @@ namespace CUBE.CombatView
         // 맞은 순간 이만큼은 하얗게, 나머지 피격 표시 시간은 붉게 보인다.
         private const float WhiteSeconds = 0.06f;
 
+        private static readonly Color FrozenTint = new(0.55f, 0.82f, 1f, 1f);
+        private static readonly Color BurningTint = new(1f, 0.62f, 0.35f, 1f);
+        private static readonly Color PoisonedTint = new(0.62f, 1f, 0.5f, 1f);
+
         private static Material _flashMaterial;
 
         private Texture2D _sheet;
@@ -83,7 +87,10 @@ namespace CUBE.CombatView
             _body.sprite = _sprites[column];
             _body.flipX = !_faceRight;
             bool white = !dead && brain.HitFlashRemaining > brain.Stats.HitFlashSeconds - WhiteSeconds;
-            _body.color = brain.HitFlashRemaining > 0f && !white ? new Color(1f, 0.55f, 0.55f, 1f) : Color.white;
+            // 언 적은 얼음빛, 타는 적은 주황빛, 중독된 적은 초록빛으로 물든다(맞은 순간의 붉은빛이 먼저고, 얼음 → 불 → 독 순).
+            _body.color = brain.HitFlashRemaining > 0f && !white ? new Color(1f, 0.55f, 0.55f, 1f)
+                : brain.Status.IsFrozen ? FrozenTint : brain.Status.IsBurning ? BurningTint
+                : brain.Status.IsPoisoned ? PoisonedTint : Color.white;
             ShowWhite(white);
             _body.sortingOrder = GroundSorting.Order(ground, _camera);
             Quaternion view = _camera.transform.rotation;

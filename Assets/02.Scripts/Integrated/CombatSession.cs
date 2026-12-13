@@ -60,6 +60,9 @@ namespace CUBE.Integrated
             _reactions = new ItemArts(this, Items);
             _reactionView = new WeaponZoneView(host, GroundAt);
             Enemies.ConfigureTextures(sprites.Shadow, sprites.ArrowHead, sprites.ArrowShaft, sprites.Seed);
+
+            // 무기 그림이 이 판의 진화·각성 단계를 따른다(세션은 한 장면에 하나).
+            WeaponVisualCatalog.StageLookup = id => WeaponEvolution.StageOf(id, Items, Progress.Of(id));
         }
 
         public CollectedItems Items { get; } = new();
@@ -87,8 +90,10 @@ namespace CUBE.Integrated
         /// <summary>새 판: 아이템·장비·체력·적·바닥 무기·상자·발사체·타이머를 모두 처음으로 돌린다.</summary>
         public void ResetRun()
         {
+            ResetCharge();
             ClearShots();
             Items.Clear();
+            ResetProgress();
             Effects.ResetRun();
             _reactions.ResetRun();
             Enemies.ResetRun();
@@ -237,12 +242,17 @@ namespace CUBE.Integrated
             Weapon current = Weapon.Current;
 
             // 공격력 보너스는 여기서 한 번만 더한다(HUD 의 공격력 표시와 같은 값).
-            int damage = current.Damage + Effects.CurrentStats.AttackPower;
+            int damage = StagedDamage(current) + Effects.CurrentStats.AttackPower;
             if (current.AttackKind == WeaponAttackKind.Melee)
             {
                 SwingMelee(current, Flat(position), facing, damage);
             }
-            else if (!_arts.TryRecall(current, Flat(position), damage) && !IsFlying(current))
+            else if (_arts.TryRecall(current, Flat(position), damage))
+            {
+                // 꽂아 둔 회수형 무기(바다를 부르는 닻)는 거두면 손으로 돌아온다. 회수형이 아니면 아무 일도 없다.
+                Weapon.CompleteReturn(Weapon.ThrowGeneration);
+            }
+            else if (!IsFlying(current))
             {
                 Throw(position, facing, isWindStorm);
             }
@@ -309,6 +319,7 @@ namespace CUBE.Integrated
             bool deflecting = !PlayerHealth.IsDead && !_arts.IsPlanted(weapon) && motion.Action == PlayerAction.Attack
                 && motion.Frame >= StrikeFrame && motion.Frame <= DeflectLastFrame;
             CombatVector facing = AimOrFacingDirection(motion.Facing, camera);
+            float guard = PlayerHealth.IsDead || HeldWeapon() != weapon ? 0f : WeaponArts.MirrorGuardRadius(weapon, StageOfWeapon(weapon));
             for (int i = _enemyShots.Count - 1; i >= 0; i--)
             {
                 ProjectileView shot = _enemyShots[i];
@@ -320,13 +331,22 @@ namespace CUBE.Integrated
                     continue;
                 }
 
+                // 거울 성채(각성 거울 방패): 휘두르지 않아도 몸 둘레의 탄을 모두 되돌린다.
+                if (guard > 0f && (shot.Projectile.Position - playerPosition).Length <= guard)
+                {
+                    LogDeflect(weapon);
+                    _enemyShots.RemoveAt(i);
+                    ReflectShot(shot, weapon, shot.Projectile.Direction * -1f);
+                    continue;
+                }
+
                 if (deflecting && weapon.AttackKind == WeaponAttackKind.Melee
                     && shot.Projectile.TryDeflect(playerPosition, facing, weapon.Range, weapon.HalfAngleDegrees))
                 {
                     LogDeflect(weapon);
                     WearWeapon();
                     _enemyShots.RemoveAt(i);
-                    if (WeaponArts.Reflects(weapon))
+                    if (WeaponArts.Reflects(weapon, StageOfWeapon(weapon)))
                     {
                         ReflectShot(shot, weapon, facing);
                         continue;
@@ -376,7 +396,13 @@ namespace CUBE.Integrated
                 // 미끼가 들리는 적은 플레이어 대신 그쪽으로 몰려가 헛치게 된다.
                 CombatVector? target = PlayerHealth.IsDead ? null : LureFor(enemy.Brain.Position) ?? playerPosition;
                 CombatVector before = enemy.Brain.Position;
+                int healthBefore = enemy.Brain.Health.Current;
                 enemy.Brain.Tick(deltaTime, target);
+                if (enemy.Brain.Health.Current < healthBefore)
+                {
+                    // 화상처럼 무기 타격 없이 줄어든 체력도 체력 막대와 처치 목록에 알린다.
+                    Enemies.NotifyDamaged(entry);
+                }
                 enemy.Brain.Confine(new CombatVector(entry.Ground.x, entry.Ground.z), BiomeEnemyField.DefaultConfineRadius);
                 StopAtWalls(enemy, before);
                 if (enemy.Brain.TryTakeShot(out Projectile shot))
@@ -527,7 +553,7 @@ namespace CUBE.Integrated
         public void RestoreHealth()
         {
             int before = PlayerHealth.Current;
-            PlayerHealth = new Health(PlayerMaxHealth);
+            PlayerHealth = new Health(PlayerMaxHealth - _maxHealthLoss);
             Player.Enabled = true;
             Log(CombatEventKind.Workshop, $"체력 회복 {before} → {PlayerHealth.Current}");
         }
@@ -560,6 +586,13 @@ namespace CUBE.Integrated
             if (entry == null)
             {
                 return false;
+            }
+
+            if (TryMergeSameWeapon(entry.Weapon))
+            {
+                Pickups.MarkTaken(entry);
+                Log(CombatEventKind.Gear, $"{entry.Weapon.DisplayName} 합침 (희생 {CurrentProgress.CountOf(WeaponDeed.Sacrifice)})");
+                return true;
             }
 
             if (!Weapon.TryPickUp(entry.Weapon, Pickups.ReachableDistance, entry.Durability, out Weapon dropped, out int droppedDurability))
@@ -613,6 +646,7 @@ namespace CUBE.Integrated
             }
 
             LogAcquired("보물상자", result);
+            RecordChestOpened();
             Reveal(entry.Actor, result.Item);
             return true;
         }
@@ -629,20 +663,27 @@ namespace CUBE.Integrated
 
         private void Throw(Vector3 position, CombatVector facing, bool isWindStorm)
         {
-            if (!Weapon.TryConsumeThrow(out Weapon thrown, out int generation))
+            // 진화한 무기는 손에 남거나(돌) 돌아온다(물 단지·양철 원반).
+            Weapon held = Weapon.Current;
+            WeaponStage stage = StageOfWeapon(held);
+            if (!Weapon.TryConsumeThrow(
+                out Weapon thrown, out int generation, WeaponArts.KeepsAfterThrow(held, stage), WeaponArts.ReturnsHome(held, stage)))
             {
                 return;
             }
 
+            float charge = TakeCharge();
             var projectile = new PlayerProjectile(
                 thrown,
                 Flat(position),
                 facing,
-                thrown.Damage + Effects.CurrentStats.AttackPower,
-                Effects.ExtraThrowBounces(),
-                Effects.ExtraThrowPierces() + WeaponArts.InnatePierces(thrown),
+                WeaponArts.ChargedDamage(thrown, StagedDamage(thrown) + Effects.CurrentStats.AttackPower, charge),
+                Effects.ExtraThrowBounces() + WeaponArts.StageBounces(thrown, stage),
+                Effects.ExtraThrowPierces() + WeaponArts.InnatePierces(thrown) + WeaponArts.ChargedPierces(thrown, charge)
+                    + WeaponArts.StagePierces(thrown, stage),
                 generation);
             AddPlayerShot(projectile);
+            _arts.Thrown(projectile, stage, Flat(position), charge);
             _reactions.Thrown(projectile, isLast: !Weapon.IsArmed);
             LogThrow(thrown, isWindStorm);
             if (thrown.ConsumeKind == WeaponConsumeKind.ShotWear && !Weapon.IsArmed)

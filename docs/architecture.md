@@ -28,11 +28,13 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `MeadowPlaces`, `MeadowBlend`, `MeadowPlace`, `MeadowCover`, `DetailScatter.Meadow` | 초원을 빈터·나무 그늘·턱 아래로 나누는 비중과 장소별 작은 식생. 나무 거리와 **보이는 지면 높이**(`DetailSurface.GroundElevationAt`)만 읽는다. 열 높이(`HeightAt`)는 화면의 턱 위치와 몇 칸 어긋나므로 쓰지 않는다 |
 | `Player/*` | 플레이어 동작 상태 계산 |
 | `Combat/Weapon*`, `PlayerProjectile`, `EnemyStatus`, `PlayerStats`, `ItemEffectEngine`, `MinibossBrain`, `CoreBossEncounter`, `BossHazardShape` | 주무기 도감 54종, 투척·도탄·관통·회수, 적 상태이상, 스탯 4종·누적 아이템 효과 10종, 9군계 중간보스, 최종 코어 보스 9군계 판 합성('여섯잎 심장') |
-| `WeaponArts`(`.Melee`, `.Shots`), `WeaponZone`, `WeaponZoneKind`, `WeaponTarget`, `IWeaponField` | **주무기 고유 공격의 규칙 전부**: 휘두름·투척물·남는 구역(꽂은 깃발·미끼·실·표식). 엔진 없이 돌고 `WeaponArtsTests` 가 검사한다. 적·땅 높이·피해는 `IWeaponField` 로만 주고받는다 |
+| `Combat/WeaponRosterData`(생성), `WeaponRosterEntry`, `WeaponEvolution`, `WeaponStage`, `WeaponBookKind` | 주무기 개편 도감 54종의 이름·유형·계열·공격 문장·진화·각성(열쇠 3종). `WeaponRosterData.cs` 는 `tools/gen-weapon-roster.py` 가 도감 표에서 만든다(열쇠 이름이 아이템 도감과 다르면 멈춘다). 진화·각성 조건은 `WeaponEvolution.StageOf`. 판정 수치(사거리·피해·내구도·효과 종류)는 `WeaponCatalog` 에 손으로 적는다 |
+| `WeaponArts`(`.Melee`, `.Shots`, `.Stages`·`.StageShots` 진화·각성 공격, `.Grass` 초원 5종, `.Forest` 숲 5종, `.Snow` 설원 5종·동결, `.Ice` 빙판 5종, `.Volcano` 화산 5종, `.Lake` 호수 5종, `.Desert` 사막 5종), `AttackCharge`(좌클릭 차징), `WeaponZone`, `WeaponZoneKind`, `WeaponTarget`, `IWeaponField` | **주무기 고유 공격의 규칙 전부**: 휘두름·투척물·남는 구역(꽂은 깃발·미끼·실·표식). 엔진 없이 돌고 `WeaponArtsTests`·`WeaponStageArtsTests`·`WeaponStageThrowTests`·`WeaponGrassArtsTests`·`WeaponForestArtsTests`·`WeaponSnowArtsTests`·`WeaponIceArtsTests`·`WeaponVolcanoArtsTests`·`WeaponLakeArtsTests`·`WeaponDesertArtsTests`·`AttackChargeTests` 가 검사한다. 적·땅 높이·피해는 `IWeaponField` 로만 주고받는다 |
 | `FieldArts` | `WeaponArts` 와 `ItemArts` 의 공통 바탕: 남는 구역, 예약된 타격, 미끼, 범위 찾기, 벽까지 밀기 |
 | `ItemArts`(`.Melee`, `.Shots`, `.Body`), `IItemField`, `TargetState` | **누적 아이템의 전투 반응**: 휘두름·적중·헛침·투척·처치·피격·회복·착지에 반응해 땅이나 적에게 하는 일. 새 아이템은 여기에 효과를, `ItemArtsTests` 에 상황 하나를, `ItemEffectCatalog`·`ThreeBiomeCatalogData` 에 조건과 설명을 적는다. 전투 본체와는 `CombatSession.Items.cs` 가 잇는다. 늘 켜져 있는 값(관통 수·이동 속도·보호막 겹)은 `ItemEffectEngine` 에 둔다 |
-| `Loot/ThreeBiomeCatalogData`, `WeaponSpawnPlanner`, `ChestPlanner` | 9군계 180종 + 공용 100종(280종) 카탈로그, 군계별 상자·주무기 배치 계획 |
-| `Loot/ItemGrade`, `ItemGradeCatalog`(`ItemGradeData`), `WeaponGradeStatus`, `GradeOutlineMask` | 아이템·주무기 ID별 5등급(도감 표에서 옮김, 주무기는 번호 순서로 54종 모두), 등급선 1도트가 들어갈 칸 계산(바깥과 이어진 투명 칸만, 사방 1칸 여백) |
+| `Loot/ThreeBiomeCatalogData`, `ItemRosterData`(생성), `ItemRosterEntry`, `ItemFamily`, `WeaponSpawnPlanner`, `ChestPlanner` | 개편 도감 280종(9군계 180 + 공용 100) 카탈로그: 이름·도감 번호·등급·계열·효과 문장. `ItemRosterData.cs` 는 `tools/gen-item-roster.py` 가 개편 도감 표에서 만든다(손으로 고치지 않는다). ID는 `grass-01`·`common-001`. 군계별 상자·주무기 배치 계획 |
+| `Loot/ItemStatLine`, `ItemStat`, `ItemStatBonus` | 모든 아이템의 스탯 한 줄(첫 계열 → 스탯, 등급 → 비율, 합산). `ItemEffectEngine.StatLines` 로 노출 |
+| `Loot/ItemGrade`, `ItemGradeCatalog`(누적 아이템 등급은 카탈로그 표), `WeaponGradeStatus`, `GradeOutlineMask` | 아이템·주무기 ID별 5등급(도감 표에서 옮김, 주무기는 번호 순서로 54종 모두), 등급선 1도트가 들어갈 칸 계산(바깥과 이어진 투명 칸만, 사방 1칸 여백) |
 | `Loot/WeaponSpawnWeights` | 주무기 등급별 출현 가중치(PROVISIONAL) |
 | `Inventory/CollectedItems`, `ItemStackLayout`, `ItemChainTerms`, `ItemChainGroups` | 모은 누적 아이템 목록, 옛 좌측 세로줄 배치(`ItemStackLayout`, 2026-12-12 하단 핫바로 바뀐 뒤 HUD 는 쓰지 않음), 도감 "효과 연계" 칸(작동하는 아이템만)(호버 설명의 "연계" 줄)과 이어지는 아이템을 묶는 규칙(`ItemChainGroups`, 2026-12-12 디렉터가 HUD 에서 묶지 않기로 해 지금은 테스트만 쓴다). 새 아이템이 작동하게 되면 `ItemChainTerms` 에도 연계를 적는다 |
 
@@ -68,7 +70,7 @@ Assembly-CSharp (그 밖의 02.Scripts, 03.Art)    DioramaTest, Player 시험 �
 | `ProjectileView` | 날아가는 발사체 표시 |
 | `GradePalette`, `GradeOutlineSprites` | 등급 → 색(한 곳), 등급선을 입힌 표시 스프라이트 캐시(원본 프레임·등급·색마다 한 번 생성, 캐시가 소유). `WeaponPickup.Place`·`ChestActor.BeginOpen` 이 쓴다 |
 | `Weapon`, `WeaponSlot` (Runtime) · `PlayerWeaponView`, `WeaponPickup` | 주무기 수치와 줍기 규칙 · 손에 쥔 모습과 바닥의 무기(화면을 보고 서며, 놓는 쪽이 오브젝트 위쪽을 땅 법선에 맞춘다. `SpriteFootprint` 로 발밑을 잰다) |
-| `WeaponHoldCatalog`(`WeaponHold`, `WeaponHoldStyle`), `RotatedWeaponSprites`, `WeaponZoneView`, `PlayerProjectileView`, `PixelShapes` | 무기마다 쥐는 자리·자세, 15° 단위로 돌려 구운 원화, 고유 공격 구역과 날아가는 무기의 화면 표시(판정 없음), 코드로 만든 도트 도형 |
+| `WeaponHoldCatalog`(`WeaponHold`, `WeaponHoldStyle`), `RotatedWeaponSprites`, `WeaponStageArt`, `WeaponZoneView`, `PlayerProjectileView`, `PixelShapes` | 무기마다 쥐는 자리·자세, 15° 단위로 돌려 구운 원화, 진화(파란 테두리)·각성(금 테두리·반짝이) 원화 덧칠, 고유 공격 구역과 날아가는 무기의 화면 표시(판정 없음), 코드로 만든 도트 도형 |
 | `HeartHud`, `ItemStackHud`, `EquipSlotHud`, `HudTooltip` | 전투 HUD. 하단 핫바식: 주무기(테두리 없음)를 왼쪽 아래에, 누적 아이템을 그 오른쪽에 가로로 붙이고 넘치면 위로 쌓는다. 아이콘만 그리고, 이름·설명·스탯은 마우스를 올렸을 때 `HudTooltip` 이 커서 옆에 띄운다(`CombatSession.DrawStatus` 끝에서 한 번 그린다) |
 | `CombatArena` | 시험 장면 진행자(플레이어 타격 → 발사체 → 적 진행·타격, 발사체 목록 관리). asmdef 없음(Assembly-CSharp, `PlayerController` 재사용) |
 

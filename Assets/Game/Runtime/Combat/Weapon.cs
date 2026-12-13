@@ -1,6 +1,8 @@
+using CUBE.Loot;
+
 namespace CUBE.Combat
 {
-    /// <summary>주무기 하나의 공격·소모·효과 수치(docs/design/주무기-도감.md).</summary>
+    /// <summary>주무기 하나의 공격·소모·효과 수치(docs/design/주무기-도감-개편.md).</summary>
     public sealed class Weapon
     {
         // PROVISIONAL(확정 아님): 판정 수치는 시험값이다.
@@ -114,5 +116,8 @@ namespace CUBE.Combat
 
         /// <summary>무기 자체의 기본 도탄 횟수(예: 깨진 접시·튕김 솔방울 = 1).</summary>
         public int InnateBounces { get; }
+
+        /// <summary>도감 계열(진화 조건에 쓴다).</summary>
+        public ItemFamily Family => WeaponEvolution.FamilyOf(Id);
     }
 }

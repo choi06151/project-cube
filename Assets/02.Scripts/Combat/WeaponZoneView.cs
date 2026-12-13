@@ -109,6 +109,23 @@ namespace CUBE.CombatView
                     ThreadLine(zone.Position, zone.End, 0.2f, ThreadHeight, color, 2f);
                     Standing(zone, 0f, 0.35f);
                     break;
+                case WeaponZoneKind.SeaAnchor:
+                    // 꽂힌 닻: 손까지 이어진 사슬과 둘레의 물 고리.
+                    ThreadLine(zone.Position, zone.End, 0.2f, ThreadHeight, new Color(0.35f, 0.38f, 0.42f), 2f);
+                    Flat(PixelShapes.Ring(1f + (0.2f * beat), 2), zone.Position, Faded(new Color(0.45f, 0.75f, 1f), 0.8f * fade), 3);
+                    Standing(zone, 0f, 0.35f);
+                    break;
+                case WeaponZoneKind.SandSoldier:
+                    // 모래 병사: 발밑 모래 고리와 서 있는 모래빛 몸(머리·몸통).
+                    Flat(PixelShapes.Ring(0.45f, 2), zone.Position, Faded(new Color(0.95f, 0.8f, 0.45f), 0.8f * fade), 3);
+                    Upright(PixelShapes.Ball(15), zone.Position, 0.35f, Faded(new Color(0.78f, 0.62f, 0.32f), fade), 0f);
+                    Upright(PixelShapes.Ball(10), zone.Position, 0.75f, Faded(new Color(0.9f, 0.76f, 0.45f), fade), 0f);
+                    break;
+                case WeaponZoneKind.Whirlpool:
+                    // 소용돌이: 짙은 물 원판 위에서 고리가 안쪽으로 줄어든다.
+                    Flat(PixelShapes.Disc(zone.Radius), zone.Position, Faded(new Color(0.2f, 0.5f, 0.9f), 0.75f * fade), 2);
+                    Flat(PixelShapes.Ring(zone.Radius * (1f - beat), 2), zone.Position, Faded(new Color(0.75f, 0.92f, 1f), fade), 3);
+                    break;
                 case WeaponZoneKind.EmberPool:
                     Flat(PixelShapes.Glow(zone.Radius * Flicker()), zone.Position, Faded(color, fade), 2);
                     Standing(zone, 0f, 0.3f);
@@ -176,6 +193,25 @@ namespace CUBE.CombatView
                     Upright(PixelShapes.Ball(size + 2), zone.Position, 0.35f, new Color(0.45f, 0.34f, 0.30f), 0f);
                     Upright(PixelShapes.Ball(size), zone.Position, 0.35f, color, 0f);
                     Flat(PixelShapes.Ring(zone.Radius, 2), zone.Position, Faded(color, 0.6f * fade), 3);
+                    break;
+                case WeaponZoneKind.IceTrail:
+                    Flat(PixelShapes.Disc(zone.Radius), zone.Position, Faded(new Color(0.75f, 0.92f, 1f), 0.55f * fade), 2);
+                    break;
+                case WeaponZoneKind.LavaPool:
+                    // 용암: 검붉은 바닥에 숨 쉬듯 밝아지는 주황 테두리.
+                    // 바닥 스프라이트는 장면 조명을 받아 어두워지므로 거의 불투명하게 칠하고, 가운데에 밝은 심을 둔다.
+                    Flat(PixelShapes.Disc(zone.Radius), zone.Position, Faded(new Color(1f, 0.36f, 0.08f), 0.9f * fade), 2);
+                    Flat(PixelShapes.Disc(zone.Radius * 0.55f), zone.Position, Faded(new Color(1f, 0.85f, 0.3f), (0.6f + (0.4f * beat)) * fade), 2);
+                    Flat(PixelShapes.Ring(zone.Radius, 2), zone.Position, Faded(new Color(1f, 0.55f, 0.15f), (0.6f + (0.4f * beat)) * fade), 3);
+                    break;
+                case WeaponZoneKind.HuntMark:
+                    // 사냥 표식: 발밑 고리와 머리 위에서 깜박이는 점.
+                    Flat(PixelShapes.Ring(0.5f, 2), zone.Position, Faded(color, fade), 3);
+                    Upright(PixelShapes.Ball(5), zone.Position, MarkHeight, Faded(Color.Lerp(color, Color.white, 0.4f), 0.5f + (0.5f * beat)), 0f);
+                    break;
+                case WeaponZoneKind.Thorns:
+                    Flat(PixelShapes.Disc(zone.Radius), zone.Position, Faded(new Color(0.16f, 0.32f, 0.12f), 0.6f * fade), 2);
+                    Flat(PixelShapes.Ring(zone.Radius, 2), zone.Position, Faded(color, 0.9f * fade), 3);
                     break;
                 case WeaponZoneKind.SporeMark:
                     Flat(PixelShapes.Ring(0.5f, 2), zone.Position, Faded(color, fade), 3);

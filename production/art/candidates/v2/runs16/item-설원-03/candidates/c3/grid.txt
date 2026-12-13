@@ -1,0 +1,27 @@
+PALETTE
+. transparent
+r #7a1a22
+R #c4343c
+p #ea6a6e
+k #343c52
+s #7a869e
+S #b8c4d6
+w #f0f5fc
+FRAME icon
+................
+................
+..rrrrrrrrrrrr..
+.rppppppppppppr.
+.rRRRRRRRRRRRRr.
+..rrrrrrrrrrrr..
+..kkk..rr..kkk..
+.kwSSkkkkkkwSSk.
+.kwSskwwSskwSsk.
+.kSsskwSSskSssk.
+.kkkkkwSsskkkkk.
+...k.kSSssk.k...
+....kSSSsssk....
+....kkkkkkkk....
+.......kk.......
+................
+END

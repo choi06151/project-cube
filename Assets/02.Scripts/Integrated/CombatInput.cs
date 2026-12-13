@@ -33,6 +33,7 @@ namespace CUBE.Integrated
             }
 
             input.Attack = mouse.leftButton.wasPressedThisFrame;
+            input.AttackHeld = mouse.leftButton.isPressed;
             input.Dash = mouse.rightButton.wasPressedThisFrame;
 
             // 공격 여부와 관계없이 매 프레임 마우스 월드 좌표를 계산해 플레이어가 항상 마우스 쪽을 바라보게 한다.

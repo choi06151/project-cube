@@ -60,6 +60,27 @@ namespace CUBE.Combat
         /// <summary>아이템: 적에게 묶인 끈.</summary>
         Tag,
 
+        /// <summary>사냥꾼의 장궁이 맞힌 적에게 남긴 표식.</summary>
+        HuntMark,
+
+        /// <summary>가시 채찍이 후려친 자리에 남은 가시밭.</summary>
+        Thorns,
+
+        /// <summary>빙상검이 미끄러지며 얼린 길. 밟은 적이 느려진다.</summary>
+        IceTrail,
+
+        /// <summary>화산 무기가 남긴 용암·불길. 밟은 적에게 불이 붙는다.</summary>
+        LavaPool,
+
+        /// <summary>물줄기 검이 남긴 소용돌이. 안의 적을 가운데로 모은다.</summary>
+        Whirlpool,
+
+        /// <summary>바다를 부르는 닻이 꽂힌 자리. 손까지 사슬이 이어지고, 다음 공격이 사슬을 당긴다.</summary>
+        SeaAnchor,
+
+        /// <summary>모래 군주의 홀이 일으킨 모래 병사(아군). 가까운 적을 치고 적의 주의를 끈다.</summary>
+        SandSoldier,
+
         /// <summary>표시 전용: 휘두른 부채꼴.</summary>
         Slash,
 

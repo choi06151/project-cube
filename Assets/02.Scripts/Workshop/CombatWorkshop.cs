@@ -213,8 +213,11 @@ namespace CUBE.Workshop
             {
                 // 패널을 누르는 클릭이 공격·대시로 새지 않게 한다. 이동은 그대로 된다.
                 input.Attack = false;
+                input.AttackHeld = false;
                 input.Dash = false;
             }
+
+            input = _session.FilterCharge(input, deltaTime);
 
             _session.TickTimers(deltaTime);
             deltaTime = _session.AdvanceFeel(deltaTime);
@@ -228,6 +231,11 @@ namespace CUBE.Workshop
             if (playKeys != null && playKeys.fKey.wasPressedThisFrame && !dead && !_session.TryPickUpReachable())
             {
                 _session.TryOpenReachableChest();
+            }
+
+            if (playKeys != null && playKeys.gKey.wasPressedThisFrame && !dead)
+            {
+                _session.TryAwakenWithPrice();
             }
 
             Vector3 position = _session.Player.Position;
@@ -264,6 +272,7 @@ namespace CUBE.Workshop
             _session.DrawInteractPrompt(_camera);
             _session.DrawReveal(_camera);
             _session.DrawMessages(_camera);
+            _session.DrawCharge(_camera);
             DrawGradeSampleLabels();
             _panel.Draw();
         }

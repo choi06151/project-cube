@@ -1323,3 +1323,306 @@ Unity 가 있는 컴퓨터에서 먼저: `verify.ps1 -Batch` → `WorldSelectSce
 - **줄 넘김 방향 변경(디렉터 "하단에 쭉 나열, 끝까지 나열 후 아래로", 같은 날)**: 한 줄을 화면 오른쪽 끝(여백 16)까지 채우고(1080p 에서 25칸), 넘치면 아래 줄로 내려간다. 줄이 늘면 전체가 위로 올라가 마지막 줄이 화면 아래에 닿는다. 캡처 `production/evidence/20261212-hud-icons/hotbar-wide.png`(30개 = 25 + 5). `verify.ps1 -Batch -Label hud-wide` 종료 0, 734/734(`production/evidence/20261212-102349-hud-wide`).
 - Notion: https://app.notion.com/p/434e0826c84c8113ab1be595632f27c3 (비공개 초안)
 - **다음 명령**: 디렉터가 `CUBE/Open Combat Workshop` 에서 아이템을 넣고 호버·겹침을 확인 → 간격 조정.
+
+## 75. 개편 누적 아이템 아이콘 첫 시험 1종: 초원-01 네잎클로버 (2026-12-12, 시각 작업, 후보)
+
+디렉터 요청: 새로 채운 아이템 도감(`docs/design/누적-아이템-도감-개편.md`)과 아트 파이프라인 규칙(`docs/harness/art-pipeline.md`)을 따라 하나만 먼저 만들어 본다.
+
+- **흐름**: 브리프 `production/art/briefs/items-v2-grass-01-four-leaf-clover.md` → 후보 `production/art/candidates/items-v2/grass-01-four-leaf-clover/clover.png`(32×32 투명, 13색) → 게임 크기 비교(`qa-hud-actual.png`, `qa-sheet.png`, 열어서 확인). 채택·임포트·Unity 재검토는 디렉터 채택 뒤.
+- **제작**: Aseprite 가 이 컴퓨터에 없어 기존 `production/art-candidates/items/gen/lib.lua` 의 명암 규칙(재질의 가장 어두운 색 외곽선, 왼쪽 위 빛 3단, 반사광)을 파이썬으로 옮겼다(`gen.py`). 잎 모양은 하트 칸 배열로 직접 찍었다. 유료 생성 없음.
+- **시안 반복**: 1차(도형 합성)는 잎이 네모·L자로 뭉개져 버렸다. 2차(하트 칸 배열)는 클로버로 읽혔으나 핫바에서 옆 아이콘보다 작고 초록이 풀밭과 가까웠다. 3차에서 잎을 키우고 초록을 맑게 했다.
+- **QA 결과(3차)**: 실루엣은 네 잎 + 줄기 + 반짝임으로 읽힘. 실제 핫바 크기에서 금잎 하나가 바로 보이고 옆 아이콘과 크기가 맞음. 밝은 풀밭·그늘 모두 외곽선으로 분리됨.
+- **발견**: HUD 가 32px 원화를 60px(30×배율 2)로 그려 1.875배 비정수 확대다. 도트 굵기가 칸마다 달라진다(아트 QA 1항 픽셀 밀도). 아이콘 크기를 32(→64)로 맞추면 정수 배율이 된다. 디렉터 확인 필요.
+- **비정수 배율 수정(디렉터 결정 "32로 바꿔줘")**: 핫바 아이콘 30→32(1080p 에서 정확히 2배, 한 줄 23칸). 주무기 아이콘도 정수 배율로 내린다(1080p 에서 32px 원화 → 3배 96px). 캡처 `production/evidence/20261212-hud-icons/hotbar-32.png`, 클로버 비교 `qa-hud-actual.png` 다시 만듦.
+- **상태**: 후보(보류, 디렉터 확인 대기). `Assets/` 에 넣지 않았다. 번호 체계(초원-01)가 게임 카탈로그 id 와 아직 연결되지 않았다.
+- **다음 명령**: 디렉터가 채택하면 같은 방식으로 나머지를 만들고, 개편 도감 id 와 `Resources/Items` 연결 방식을 정한다.
+
+## 76. 개편 도감 교체 1단계: 초원 묶음 34장 그림 후보 (2026-12-12, 시각 작업, 후보)
+
+디렉터 결정: 개편 도감(주무기 54 + 군계 누적 180 + 공용 100)을 기존과 교체한다. 범위는 **그림·데이터·효과 구현 전부**, 그림은 **sprite-gen 자동 생성**, 순서는 **초원 묶음을 먼저 검토**한 뒤 나머지. 개편 문서 7개(`docs/design/*-개편*.md`, `적-도감-개편.md`, 수정된 `PRD-prototype.md`·`효과-연계-용어집.md`)는 디렉터 허락으로 `main` 작업 폴더에서 이 브랜치로 가져왔다(`main` 쪽은 아직 커밋 안 된 사본이 남아 있어 병합 때 정리 필요).
+
+- **위치**: `production/art/candidates/v2/` — `make_specs.py`(도감 표 → 스펙), `specs/`(34개), `run.sh`(4개씩 동시 생성, 된 것은 건너뜀), `runs/<이름>/`(결과·보고서), `sheet.py`(검토 시트).
+- **생성**: `sprite-gen pixel-draw`, Claude 구독 로그인(API 키 없음, 호출당 과금 없음). 후보 2개 → 검사 → vision 선택.
+- **결과**: 34/34. 구독 5시간 한도(HTTP 429)로 W008·W010·W011 은 선택 단계만 실패해 두 후보를 직접 보고 골랐다(`runs/weapon-W0xx/manual-pick.json`, 비교 `pick-sheet-manual.png`). W012~W014 는 한도 해제 뒤 다시 생성했다.
+- **검토 시트**(열어서 확인): `review-meadow-items.png`(아이템 20, 핫바 64px·그림자), `review-meadow-weapons.png`(무기 14, 2배).
+- **약한 것(다시 그릴 후보)**: 초원-02 종달새 깃(활·화살로 보임), 초원-10 메뚜기 다리(오이처럼 보임), 초원-04 숫돌(작음), W006 물 단지(고기 다리로 보임), W007 줄 달린 추(작음), W012 수확의 쌍낫·W014 태양의 대검(대검·신화치고 작고 가늘다).
+- **상태**: 후보. `Assets/` 미반영. 그림체 확인 대기.
+- **다음 명령**: 디렉터 그림체 확인 → 약한 것 재생성 → 나머지 300장(`python make_specs.py docs/design weapons-<군계> items-<군계> items-common` 후 `bash run.sh`) → 데이터 교체·효과 구현.
+
+## 77. 아이콘 도트 굵기 시험: 16px 다섯 장 (2026-12-12, 시각 작업, 후보)
+- 문제(디렉터 지적): 32px 아이콘을 핫바에 2배로 그리면 1도트가 화면 2px라서, 1도트가 약 5px인 플레이어보다 "덜 도트"로 보인다. 플레이어 몸통은 원본 약 40×50도트다.
+- 시험: `production/art/candidates/v2/make_specs16.py`로 32px 스펙을 16px로 옮겼다(`specs16/`). 대상은 초원-01·02·04·05와 W001. sprite-gen 구독으로 생성해 결과는 `runs16/`에 있다. 색 수는 5~8색이다.
+- 비교: `production/art/candidates/v2/review-16px-test.png`. 왼쪽은 게임 화면의 플레이어, 1줄은 기존 32px×2, 2줄은 16px×4, 3줄은 16px×5다. 열어서 확인했다. 16px부터 도트 굵기가 플레이어와 맞는다.
+- 장에 따라 결과가 갈렸다. 나아진 것은 숫돌(작음 → 막대 + 불꽃으로 읽힘)이고, 주머니와 W001 돌은 유지됐다. 약해진 것은 두 장이다. 클로버는 동그란 네 덩이로 보이고 금빛 잎이 공처럼 보인다. 종달새 깃은 검처럼 보인다.
+- PROVISIONAL(확정 아님): 16px 스타일 문장(make_specs16.py). 픽셀 밀도는 대표 스타일이라 **채택은 디렉터 결정 대기**. 채택 전에는 나머지를 생성하지 않는다.
+- 다음: 디렉터가 16px를 채택하면 HUD 배율을 정한다(16×4=64는 지금 칸 크기, ×5=80은 플레이어와 같은 굵기). 그다음 약한 장을 다시 그리고 34장 → 300장 순으로 진행한다.
+- **디렉터 결정(2026-12-12): 누적 아이템과 주무기 아이콘은 16px로 그리고, 핫바에는 4배로 표시한다(1080p에서 64px).** 지금 HUD 칸 크기(SlotSize 32 × scale 2)가 이미 64px라서 코드는 바꾸지 않았다. 임포트할 때 16px 텍스처를 넣으면 된다.
+- 클로버와 깃은 생성 조건 문장에 모양 지시를 넣어 후보 3개로 다시 만들었다(`specs16/`, `runs16/`). 첫 시도는 `runs16/*-try1`에 남겼다. 클로버는 금빛 하트 잎 + 초록 잎 + 줄기, 깃은 깃대가 보이는 깃털 + 바람 호로 읽힌다. 비교 이미지 `production/art/candidates/v2/review-16px-x4.png`를 열어 확인했다.
+- 다음: 초원 나머지 29장을 16px로 생성하고 검토한 뒤, 나머지 군계 300장으로 진행한다. 32px 묶음(`runs/`)은 비교 자료로만 남긴다.
+- 초원 34장을 16px로 모두 만들었다(`run16.sh`는 후보 3개씩, `sheet16.py`는 검토 시트). 처음 29장 생성은 실패 없이 끝났다. 알아보기 어려웠던 6장(초원-07·10·12, W006·W008·W012)은 모양 지시를 넣어 다시 만들었고, 첫 결과는 `runs16/*-try1`에 남겼다.
+- 검토 시트 `production/art/candidates/v2/review-16px-meadow-items.png`, `review-16px-meadow-weapons.png`를 열어 확인했다. 다시 만든 뒤에도 약한 장이 남았다. 초원-12 제비 한 쌍은 16px에서 새 두 마리가 가면처럼 뭉친다. 외관 문구를 바꿀지는 디렉터 결정 대기다. 초원-10 메뚜기 다리는 꼬투리처럼 보인다.
+- 아직 후보 상태다. `Assets/`에 임포트하지 않았다.
+
+## 78. 개편 도감 교체 2단계: 누적 아이템 데이터 280종 교체 + 스탯 한 줄 (2026-12-12, 계산 TDD + 시각 확인)
+- 디렉터 결정(2026-12-12): 초원-12 제비 한 쌍의 외관을 "제비 한 마리"로 바꾼다(16px에서 읽히게). 이름과 효과(제비 두 마리가 쫀다)는 그대로 둔다. `docs/design/누적-아이템-도감-개편.md` 42줄에 반영했다. 초원 16px 그림체를 채택했고 다음 단계로 진행한다.
+- 카탈로그 교체: 옛 도감 280종(001~180, G001~G100) 대신 개편 도감 280종을 쓴다. ID는 `grass-01`…`mushroom-20`, `common-001`…`common-100`이다. 공용 번호를 G로 그대로 쓰면 옛 효과 코드(`ItemEffectEngine`·`ItemArts`가 "G001" 등을 키로 씀)가 새 아이템에서 잘못 발동하기 때문이다. 도감 번호(초원-01, G001)는 `BookNumberOf`로 따로 보존한다.
+  - 생성기 `tools/gen-item-roster.py`가 두 개편 도감 표를 읽어 `Assets/Game/Runtime/Loot/ItemRosterData.cs`를 만든다. 내용은 번호·이름·등급·계열·효과 문장이다. 도감을 고치면 다시 실행한다.
+  - 새 파일: `ItemFamily`(계열 10종), `ItemRosterEntry`. `ThreeBiomeCatalogData`는 표를 읽기만 한다. `ItemGradeData.cs`(옛 등급표)는 지웠다. 교체 요청 범위이고 git 이력에 남아 있다. 옛 효과 코드(`ItemArts`·`ItemEffectEngine`·`ItemEffectCatalog`의 옛 ID)는 아직 남겨 두었다. 새 ID로는 발동하지 않는다. 군계별 효과를 구현할 때 정리한다.
+  - 테스트: `ItemRosterTests` 12건을 추가했다. 옛 ID에 묶인 테스트 5개 파일은 새 ID로 바꿨다(등급 수 70·84·70·42·14).
+- 스탯 한 줄(개편안 1절): `ItemStatLine`이 첫 계열 → 스탯, 등급 → 4·6·9·13·20%로 계산하고 같은 스탯끼리 더한다. `ItemEffectEngine.StatLines`로 노출한다. **이동 속도·공격 속도만 실제 스탯에 적용했다.** 공격력·최대 체력은 정수(무기 피해 1~4, 체력 5)라서 % 증가를 그대로 적용할 수 없다. 이 둘은 디렉터 결정 대기다. `ItemStatLineTests` 17건을 추가했다. 고유 효과 지문 테스트는 스탯 한 줄을 빼고 비교하도록 고쳤다.
+- RED→GREEN(로직 dotnet): `production/evidence/20261212-174828-logic-item-roster-red` → `20261212-175132-logic-item-roster`(747/747), `20261212-175410-logic-item-stat-line-red` → `20261212-175806-logic-item-stat-line`(764/764). `tools/required-tests.txt`에 4건을 추가했다. `check-view-compile` PASS.
+- 아이콘: 초원 아이템 18장을 `Assets/03.Art/Resources/Items/grass-XX.png`로 넣었다. 임포트 설정은 옛 001.png.meta를 복사해 GUID만 바꿨다(점 필터, 밉맵 없음). 초원-10·12는 재생성 중이라 아직 없다. 옛 아이콘 280장(001.png 등)은 더 쓰이지 않지만 지우지 않았다(삭제는 디렉터 결정).
+- 시각 확인: 작업장에서 초원 18종을 넣고 캡처했다. `production/evidence/20261212-item-roster/hotbar.png`를 열어 봤고, 16px 아이콘이 핫바에 4배로 나오며 도트 굵기가 플레이어와 맞는다. 콘솔 오류 0. **툴팁 캡처는 미검증**이다. 에디터가 포커스를 잃은 상태라 커서 이동이 IMGUI에 전달되지 않았다. 툴팁 문장은 `DescriptionOf` 테스트로 확인했다. 재검증 방법은 에디터에 포커스를 준 뒤 핫바 아이콘 위에 마우스를 올려 보는 것이다.
+- `verify.ps1 -Batch -Label item-roster` 종료 0(`production/evidence/20261212-180340-item-roster`).
+- 남은 단계:
+  1. 공격력·최대 체력 적용 방식 결정
+  2. 아이템 효과 구현(군계별, 초원부터)
+  3. 계열 세트 3·6·9
+  4. 주무기 54종 데이터·진화·각성
+  5. 나머지 아이콘 임포트(배경 생성 중, `production/art/candidates/v2/runs16-progress3.txt`)
+- 아이콘 280장 전부: 나머지 군계·공용 아이템 아이콘을 16px로 생성했다. 구독 한도(429)에 두 번 걸렸다. `run16.sh`를 고쳐서 선택 단계만 실패한 실행은 지우지 않고 `--resume`으로 이어 받게 했다. 군계별·공용 검토 시트(`production/art/candidates/v2/review16-*.png`)를 열어 확인했다. 초원-10 메뚜기 다리와 초원-12 제비는 다시 만든 결과가 잘 읽힌다. 280장 전부를 `Assets/03.Art/Resources/Items/<id>.png`로 넣었다.
+  - 시각 확인: 9군계 3종씩과 공용 15종, 모두 42종을 넣고 캡처했다. `production/evidence/20261212-item-roster/hotbar-all.png`를 열어 봤다. 모든 군계 아이콘이 나오고 두 줄로 넘어가는 것도 정상이다. 콘솔 오류 0.
+  - 주무기 W033~W054 22장은 한도에 걸려 미생성이다(한도 해제 01:30 이후 `bash production/art/candidates/v2/run16.sh weapon`). 주무기 그림은 주무기 데이터 교체(4단계) 때 넣는다.
+
+## 79. 개편 도감 교체 4단계: 주무기 54종 데이터 교체 + 진화·각성 조건 + 16px 원화 (2026-12-13, 계산 TDD + 시각 확인)
+- 디렉터 요청 "주무기 이어서 작업하자". 남은 주무기 그림 W033~W054 22장을 `run16.sh weapon`으로 이어서 만들었다(한도 해제 뒤 실패 0). 54장 검토 시트 `production/art/candidates/v2/review16-weapons-all.png`를 열어 확인했다. 대부분 잘 읽힌다. 약한 것: W033 화룡포(포신보다 굽은 막대로 보임), W039 닻(검은 갈고리로 보임), W004 냄비 뚜껑(돋보기처럼 보임). 다시 그릴 후보로 남긴다.
+- 데이터: 생성기 `tools/gen-weapon-roster.py`가 `docs/design/주무기-도감-개편.md` 표를 읽어 `Assets/Game/Runtime/Combat/WeaponRosterData.cs`를 만든다. 담는 것은 이름·군계·등급·유형·계열·공격 문장, 진화·각성 이름과 문장, 열쇠 3종이다. 열쇠 번호(초원-06, G002)는 아이템 ID(grass-06, common-002)로 바꾸고, 이름이 아이템 도감과 다르면 생성기가 멈춘다. 54종 162개 열쇠 이름이 모두 맞았다.
+  - 새 파일: `WeaponRosterEntry`, `WeaponBookKind`, `WeaponStage`, `WeaponEvolution`. `Weapon.Family`는 도감 계열이다.
+  - `WeaponCatalog` 54줄을 개편판 이름과 유형으로 바꿨다. 유형 매핑: 근접 = 적중 마모, 투척 일회 = 일회 투척, 투척 회수 = 회수, 발사 = 발사 마모. 설명은 "[유형] + 도감 공격 문장"이다.
+  - 효과 칸은 기존 고유 공격 중 도감 문장과 가까운 것을 다시 썼다. 공용 9종은 기존과 동작이 같다. 군계 무기 중 다시 쓴 것은 다음과 같다.
+    - W010 FarHook, W011 HoverReturn, W023 DelayedCone, W024 BlizzardBanner
+    - W025 NetReturn, W028 MirrorReflect, W029 LowGlide, W032 Knockback
+    - W034 GroundWave, W035 WetSidePush, W036 OpeningNet, W037 WetJet
+    - W038 TipSnatch, W042 HoverReturn, W044 EchoSlash, W045 SideSplit
+    - W047·W049 Ricochet, W050 SporeSlow
+  - **나머지 군계 무기 25종은 고유 공격이 아직 없다(None).** 기본 휘두르기·던지기만 한다. 수치(사거리·피해·내구도)는 모두 PROVISIONAL.
+- 진화·각성(`WeaponEvolution.StageOf`, PROVISIONAL 해석):
+  - 진화: 진화 열쇠 1종 + 무기 계열 아이템 3개. 열쇠 3종 자신은 세지 않는다. 같은 아이템을 여러 개 모으면 개수만큼 센다.
+  - 각성: 열쇠 3종을 모두 모은다. 도감 문장대로라서 진화 조건(계열 3개)은 요구하지 않는다.
+  - HUD 주무기 툴팁에 진화·각성 이름·문장과 진행도(열쇠 보유, 계열 n/3)를 붙였다. 단계를 달성하면 제목이 "○○ (진화)"로 바뀐다. 바뀐 공격은 아직 구현하지 않았고, 툴팁에도 그렇게 적힌다.
+- 옛 고유 공격 테스트: `WeaponArtsTests`는 옛 45종 수치로 옛 고유 공격 코드를 계속 검사한다. 옛 수치는 테스트 전용 `LegacyWeapons.cs`로 옮겼다. 개편판이 쓰지 않는 옛 고유 공격 코드(`WeaponEffectKind` 27종 등)는 아직 지우지 않았다. 군계별 고유 공격을 구현할 때 정리한다. `ReflectingWeapons_...` 테스트는 `ReflectingWeapon_IsOnlyTheMirrorShield`로 이름을 바꿨다(required-tests 반영).
+- RED→GREEN(로직 dotnet): `production/evidence/20261213-112701-logic-weapon-roster-red` → `20261213-113102-logic-weapon-roster`(803/803). 새 테스트 `WeaponRosterTests` 39건 중 4건을 required-tests에 추가했다.
+- 원화: 54장을 `Assets/03.Art/Resources/Weapons/W0xx.png`(16px)로 덮어썼다. 옛 32px 원화는 git 이력과 `production/art/candidates/weapons-54/`에 있다. 임포트 설정(.meta)은 그대로다.
+  - 화면 크기는 예전과 같다. `WeaponVisualCatalog.IconWorldPixels = 32`이고, 16px 한 도트를 두 칸으로 그린다. 손·바닥·투척물 모두 같다. PROVISIONAL이며, 그래서 손에 든 무기의 도트는 플레이어 도트의 2배 굵기다.
+  - 쥐는 자리(`WeaponHoldCatalog`)와 효과 색(`WeaponVisualCatalog`)은 `production/art/candidates/v2/import_weapons16.py`가 그림에서 쟀다. 근접은 왼쪽 아래 손잡이 → 가장 먼 도트 방향이다. 던지는 것과 방패는 Carry, 활·포·피리는 Aim이다.
+- 시각 확인(`production/evidence/20261213-weapon-roster/`, 열어서 확인):
+  - `floor-grid.png`: 바닥 28종이 등급선과 함께 예전 크기로 나온다. 장착 칸은 태양의 대검 16px이 6배(96px)로 보인다.
+  - `floor-and-hand.png`: 줍기 안내에 새 이름과 유형·문장이 나온다.
+  - `swing-crops.png`: 태양의 대검을 휘두르는 다섯 프레임에서 손잡이가 손에 붙은 채 돌고 궤적이 나온다.
+  - 툴팁 진화 문장은 eval로 문자열을 확인했다(호버 캡처는 지난번처럼 미검증).
+- `verify.ps1 -Batch -Label weapon-roster` 종료 0, total=803 passed=803 failed=0(`production/evidence/20261213-113926-weapon-roster/results.xml`). `check-view-compile` PASS(단 `Integrated` 폴더는 이 검사에 포함되지 않아 문자열 깨짐을 Unity 컴파일에서 잡아 고쳤다).
+- 콘솔: 게임 코드 오류 0. 오류 8건은 캡처용 eval의 입력 주입(`InputState.Change`가 마우스 버튼에 안 됨)에서 났고, `QueueStateEvent`로 바꿔 해결했다.
+- 남은 단계:
+  1. 군계별 주무기 고유 공격(None 25종 + 도감과 다른 옛 공격 대체), 진화·각성 공격
+  2. 아이템 효과(군계별), 계열 세트 3·6·9
+  3. 공격력·최대 체력 % 적용 방식 결정(디렉터)
+- 디렉터 결정 대기:
+  - 각성이 진화(계열 3개)를 거쳐야 하는지. 지금은 도감 문장대로 열쇠 3종만 요구한다.
+  - 진화 무기 내구도 제거 제안.
+  - 손에 든 16px 무기를 2배(지금, 예전 크기)로 둘지 1배(플레이어와 같은 도트, 절반 크기)로 할지.
+- Notion 현황(비공개 초안): https://app.notion.com/p/435e0826c84c8149a367fc29d5a55cea
+
+## 80. 주무기 각성: 무기마다 다른 재료 조합 + 게임 연결 (2026-12-13, 계산 TDD + 시각 확인)
+- 디렉터 결정: "진화는 누적아이템 연계식으로, 그 진화단계에서 각성을 지금처럼 재료 형태로". 진화는 모든 무기가 같은 방식(진화 열쇠 1 + 계열 아이템 3)이다. 각성은 **진화한 뒤에만** 무기마다 다른 재료 조합으로 한다. 어려운 조합일수록 배율이 높다. §79의 "각성 = 열쇠 3종" 해석은 폐기했다.
+- 설계 문서: `docs/design/주무기-진화-방식.md`. 54종 조합표가 있다(생성기 `tools/gen-weapon-roster.py`가 `WeaponAwakeningData.cs`로 만든다).
+  - 재료 종류: 열쇠 아이템, 계열 아이템 n개, 행동 시련(처치·적중·젖은 적 처치·비 오는 중 처치·연속 처치·다중 적중·상자 열기 등), 확률 시련(성공 n회, 연속형은 실패하면 0으로), 같은 무기 합치기(희생), 대가(최대 체력, 아이템 1개).
+  - 조합 크기는 1~3개, 별은 ★1~★5다. 점수 → 별 → 각성 배율(2.0 + 별당 0.25). 진화 배율은 모두 1.5다. 모두 PROVISIONAL.
+- 새 순수 로직(`Assets/Game/Runtime/Combat/`): `WeaponDeed`, `AwakeningRequirementKind`, `AwakeningRequirement`, `WeaponAwakeningEntry`, `WeaponAwakeningData`(생성), `WeaponProgress`, `WeaponProgressBook`, `WeaponAwakening`. `WeaponEvolution.StageOf(id, items, progress)`가 단계를 기억한다(한 번 오른 단계는 내려가지 않음). `CollectedItems.Remove` 추가(아이템 대가).
+- RED→GREEN(로직 dotnet): `production/evidence/20261213-115751-logic-weapon-awakening-red` → `20261213-120040-logic-weapon-awakening`, 재실행 `20261213-120137-logic-weapon-awakening`(827/827). `WeaponAwakeningTests` 중 8건을 required-tests에 추가했다.
+- 게임 연결(`Assets/02.Scripts/Integrated/CombatSession.Progress.cs` 새 파일 + 기존 파일 훅):
+  - 한 판 기록 `Progress`(새 판에서 비움). 타격마다 적중/처치/젖은 적 처치/비 오는 중 처치/연속 처치(3초 안 5마리), 한 동작에 서로 다른 적 3마리 이상이면 다중 적중, 상자를 열면 상자 열기를 센다. 진화 전에는 세지 않는다.
+  - 피해 = 무기 피해 × 단계 배율(반올림, 최소 원래 피해) + 공격력 보너스. 근접·투척 모두. HUD 공격력 표시도 같은 값.
+  - 희생 재료가 있는 무기를 진화 상태로 들고 같은 무기를 F로 주우면 바꿔 들지 않고 합친다("○○ 합침 (1/2)").
+  - 대가가 있는 각성은 저절로 되지 않고 **G 키**로 치른다(작업장·탐험 둘 다). 최대 체력 대가는 작업장 체력 회복에도 유지된다.
+  - 처음 진화·각성한 순간 머리 위 알림("징 방패 진화!", "성문 방패 각성!")과 기록 줄.
+  - 주무기 툴팁: 진화 ×배율·조건(달성 표시), 각성 별·×배율·재료 줄마다 진행도, 대가 안내.
+- 시각 확인(`production/evidence/20261213-weapon-awakening/`, 열어서 확인): W004 냄비 뚜껑으로 `1-evolved.png`(진화 알림, 툴팁 "같은 무기 합치기 0/2 · 유빙 방패"), `2-merged.png`(합침 1/2), `3-awakened.png`(두 번째 합침 + 유빙 방패 → "성문 방패 각성!", 재료 달성).
+- `verify.ps1 -Batch -Label weapon-awakening-ingame` 종료 0, total=827 passed=827 failed=0(`production/evidence/20261213-120914-weapon-awakening-ingame/results.xml`). Unity 컴파일 오류·경고 0, 캡처 뒤 콘솔 오류 0. `check-view-compile` PASS.
+- **PROVISIONAL(확정 아님)**: 배율(진화 1.5, 각성 2.0+0.25/별), 점수표와 별 경계, 연속 처치 3초 5마리, 다중 적중 3마리, 확률 굴림은 `System.Random`.
+- 알려진 문제·미연결:
+  - 피해 1짜리 무기(W004 등)는 반올림 때문에 진화·각성 모두 2가 된다. 배율 방식을 정할 때 같이 본다(공격력·최대 체력 % 방식 결정과 함께).
+  - 아직 세지 않는 행동: 막기, 끌기, 회수 적중, 벽 처치, 보스 처치. 상태 화상·동결·중독이 게임에 없어 W022·W030·W041·W051의 해당 시련은 지금 달성할 수 없다.
+  - 바뀐 공격(진화·각성 공격)은 아직 없다. 지금은 이름과 배율만 바뀐다.
+  - 확률 시련 연출(굴림 성공·실패 표시), G 키 안내 화면은 툴팁 문구뿐이다.
+- 디렉터 결정 대기: 배율 수치·피해 1 무기 처리, 확률·대가 연출, 진화 무기 내구도 제거, 손에 든 16px 무기 2배/1배.
+- Notion 현황(비공개 초안): https://app.notion.com/p/435e0826c84c815cba7fc1c654216a4f
+
+## 81. 진화·각성 외관 + 공용 근접 5종의 진화·각성 공격 (2026-12-13, 시각 확인 + 계산 TDD)
+- 디렉터 요청: "다음 단계 진행해 외관도 아주약간 변하게해줘 각성진화에 맞게".
+- 외관(시각 작업, `Assets/02.Scripts/Combat/WeaponStageArt.cs` 새 파일):
+  - 원화 크기와 쥐는 자리는 그대로 두고 원화 안쪽 도트만 칠한다. 진화는 어두운 외곽선을 짙은 파랑으로, 그 안쪽 한 줄을 살짝 밝게 한다. 각성은 외곽선을 짙은 금색으로, 안쪽 줄을 금빛으로 하고 끝에 반짝이 점을 찍는다.
+  - 밝은 장식선(태양의 대검 불꽃 줄기 등)은 물들이지 않는다(밝기 0.4 이상 테두리 제외). 첫 시도는 테두리 전체를 밝게 칠해 실루엣이 흐려졌다. 두 번째는 장식선까지 파랗게 덮어 무거워서 고쳤다.
+  - `WeaponVisualCatalog.StageLookup`(세션이 판마다 채움)으로 단계를 묻는다. 아이콘·손·투척물·장착 칸이 모두 단계별 캐시를 쓴다. 바닥 무기는 생성 때 그림을 고정한다.
+  - 증거(열어서 확인): `production/evidence/20261213-weapon-stage-look/compare.png`(태양의 대검 기본·진화·각성, 손과 장착 칸).
+  - PROVISIONAL: 색(파랑 0.12/0.36/0.66, 금 0.55/0.32/0.04), 물들임 0.75, 안쪽 줄 0.2/0.3, 반짝이 자리.
+- 공격(계산 TDD, `Assets/Game/Runtime/Combat/WeaponArts.Stages.cs` 새 파일). `WeaponArts.Swing(..., stage)`에 단계를 넘기면 바뀐 공격을 쓴다. 없는 무기는 기본 공격 그대로다.
+  - W002 나뭇가지: 진화 사거리 ×1.4·부채꼴 +20°. 각성 5.5까지 베고 0.25초 뒤 뿌리 창이 앞으로 한 번 더 친다.
+  - W003 녹슨 창: 진화 0.12초 간격 3연속 찌르기. 각성 7 길이로 꿰어 끝(벽)까지 끌고 간 뒤 그 자리 폭발(반경 1.6). **플레이어 돌진 이동은 아직 없다.**
+  - W004 냄비 뚜껑: 진화 밀치기 + 충격파(4) + 적 탄 되돌리기(`WeaponArts.Reflects(weapon, stage)`). 각성 넓게 밀어붙이고 벽에 막힌 적은 폭발, 되돌린 탄 피해 ×3.
+  - W005 헌 망치: 진화 맞은 자리 파문(반경 2.2, 비틀거림). 각성 파문 + 네 방향 균열(5) + 세 번째마다 반경 9 지진. **화면 흔들림 연출은 아직 없다.**
+  - W009 접이 부채: 진화 바람 칼날 투사체(6). 각성 9 거리·±60° 띠의 적을 7만큼 날려 벽에 처박는다.
+  - RED→GREEN(로직 dotnet): `production/evidence/20261213-122315-logic-weapon-stage-arts-red`(새 API 없음, 컴파일 실패) → `20261213-122530-logic-weapon-stage-arts`(837/837). 첫 GREEN 시도 `20261213-122413-logic-weapon-stage-arts`의 1건 실패는 테스트 거리 계산 실수였다(적 반지름 0.4 누락). 테스트만 고쳤다. `WeaponStageArtsTests` 10건 중 5건을 required-tests에 넣었다. `WeaponArtsTests.FakeField`를 internal로 열어 같이 쓴다.
+  - 게임 연결: `CombatSession.SwingMelee`가 단계를 넘기고, 되돌리기 판정·기록·되돌린 탄 피해도 단계를 본다.
+  - 시각 확인(`production/evidence/20261213-weapon-stage-arts/`, 열어서 확인): `typhoon-strip.png`, `typhoon-before-after.png`. 각성 태풍 부채 한 번에 화면 폭 부채꼴이 나가고, 멧돼지가 뒤 벽까지 날아가 피해를 입는다. 금 테두리 부채가 손과 장착 칸에 보인다. 단계는 하네스가 진행 기록을 직접 바꿔 맞췄다.
+- `verify.ps1 -Batch -Label weapon-stage-arts` 종료 0, total=837 passed=837 failed=0(`production/evidence/20261213-122814-weapon-stage-arts/results.xml`). 콘솔 오류 0.
+- 남은 것: 공용 투척 4종(W001·W006·W007·W008)의 진화·각성은 소모·회수 규칙을 바꿔야 해서 다음 차례다. 그다음 군계 무기 45종의 진화·각성 공격, 고유 공격이 없는 25종의 기본 공격, 화면 흔들림·돌진 이동 연출이 남았다.
+- Notion 현황(비공개 초안): https://app.notion.com/p/435e0826c84c81ab9321e12efc997584
+
+## 82. 공용 투척 4종의 진화·각성 던지기 (2026-12-13, 계산 TDD + 시각 확인)
+- 디렉터 요청 "다음 단계 진행해". §81의 다음 차례인 공용 투척 4종이다. 새 파일 `Assets/Game/Runtime/Combat/WeaponArts.StageShots.cs`.
+  - W001 돌: 진화(포석)는 던져도 손에 남고, 맞은 자리에서 터진다(반경 1.2, 피해 1). 각성(별똥돌)도 손에 남고, 떨어진 자리에 0.4초 뒤 운석이 떨어진다(반경 2.5, 피해 2배).
+  - W006 물 단지: 진화(샘솟는 단지)는 깨지지 않고 손으로 돌아온다. 돌아선 자리를 적시고 물웅덩이(반경 1.6, 6초, 들어온 적을 적심)를 남긴다. 각성(폭풍 항아리)은 그 자리에 폭풍(반경 3) 8초. 1초마다 가장 가까운 적에게 벼락(피해 + 적심).
+  - W007 줄 달린 추: 진화(사슬 낫추)는 맞은 적을 내 쪽으로 끌어온다(최대 3.5). 각성(유성추)은 던지는 순간 내 주변(반경 2)을 갈고, 끝자리에서 반경 4 안의 적을 모은 뒤 터뜨린다(반경 1.8, 피해 2배).
+  - W008 양철 원반: 진화(톱날 원반)는 세 번 튀고 손으로 돌아온다. 각성(만화경)은 튈 때마다 30° 갈라진 파편이 하나 더 나간다.
+- 바뀐 규칙(런타임):
+  - `WeaponSlot.TryConsumeThrow(..., keepInHand, awaitReturn)` 추가. `CompleteReturn`은 이제 "돌아오기를 기다리는 중"이면 받는다(전에는 회수형만).
+  - `PlayerProjectile.SetStage(stage, returnsHome)`: 돌아오는 원반은 튐을 다 쓴 뒤 돌아온다. 원래 회수형은 전처럼 벽에서 바로 돌아온다.
+  - `WeaponArts.Thrown/KeepsAfterThrow/ReturnsHome/StageBounces`. `Pool` 구역은 무기 쪽에서도 적을 적신다.
+- RED→GREEN(로직 dotnet): `production/evidence/20261213-123527-logic-weapon-stage-throws-red`(API 없음, 컴파일 실패) → `20261213-123743-logic-weapon-stage-throws`(847/847).
+  - 사이의 `20261213-123639-...` 1건 실패는 테스트가 다른 투척물의 세대 값을 슬롯에 넘긴 실수였다. 테스트만 고쳤다.
+  - `WeaponStageThrowTests` 10건 중 6건을 required-tests에 넣었다.
+- 게임 연결: `CombatSession.Throw`가 단계로 소모·회수·튐을 정하고 `_arts.Thrown`을 부른다.
+- 시각 확인(`production/evidence/20261213-weapon-stage-arts/storm-strip.png`, 열어서 확인): 각성 물 단지를 멧돼지에게 던졌다. 맞은 자리에 폭풍 원이 생기고 벼락이 멧돼지를 때린다(붉게 번쩍, 젖음 표시). 단지는 손으로 돌아온다.
+  - 폭풍·웅덩이 원은 무기 대표색(주황)으로 그려진다. 물 색으로 바꿀지는 연출 다듬기 때 본다.
+- `verify.ps1 -Batch -Label weapon-stage-throws` 종료 0, total=847 passed=847 failed=0(`production/evidence/20261213-124042-weapon-stage-throws/results.xml`). 콘솔 오류 0.
+- PROVISIONAL: 위 모든 반경·시간·배수.
+- 미검증: 돌·추·원반의 바뀐 던지기 화면 캡처(로직 테스트만 있음). 재검증: 작업장에서 `Temp/stage-weapon.txt`에 무기 ID를 넣고 `aw4.cs` 방식으로 캡처.
+- 다음: 군계 무기 45종의 진화·각성 공격(초원부터), 고유 공격 없는 25종의 기본 공격.
+- Notion 현황(비공개 초안): https://app.notion.com/p/435e0826c84c81d68c6cdb0686aa5ce2
+
+## 83. 초원 주무기 5종: 도감 기본 공격 + 진화·각성 공격 (2026-12-13, 계산 TDD + 시각 확인)
+- 디렉터 요청 "다음 단계 진행해". 군계 무기 진화·각성의 첫 묶음(초원)이다. 새 파일 `Assets/Game/Runtime/Combat/WeaponArts.Grass.cs`.
+  - W010 양치기 지팡이: 진화는 걸린 적 뒤에 줄지은 적(3 길이)까지 끌려와 비틀거린다. 각성은 유령 양 떼가 앞쪽(6, ±60°) 적을 3 앞 한곳에 몰고 0.3초 뒤 짓밟는다(반경 1.6).
+  - W011 바람 부메랑: 진화는 20° 엇갈린 곁 부메랑이 하나 더 난다. 각성은 세 개(0°, ±20°)가 멈춘 자리마다 3초 회오리가 된다(반경 2.5, 0.5초마다 끌어당김, 1초마다 피해 1).
+  - W012 수확의 쌍낫: 기본은 네 번째마다 한 바퀴 베기(이번에 새로 넣은 도감 공격). 진화는 도는 베기가 금빛 칼날 8개 고리를 내보낸다. 각성은 매번 돌고 고리를 낸다. **"처치할수록 빨라진다"는 아직 없다.**
+  - W013 폭풍의 창: 기본은 꽂힌(돌아선) 자리에서 돌풍이 터져 반경 2 안의 적을 밀어낸다(새 도감 공격). 진화는 + 3초 회오리(끌어당김·느려짐). 각성은 벼락(반경 1.5, 피해 2배) + 지나간 길에 폭풍(눈보라 구역, 느려짐 4초) + 돌풍. 돌아오며 다시 맞는 것은 원래 회수형 동작이다.
+  - W014 태양의 대검: 기본은 베기마다 햇살 파동(5, 피해 1)이 나가고 세 번째에 빛기둥(반경 1.8, 피해 2배)이 선다(새 도감 공격). 진화는 파동이 제 피해로 꿰뚫는다. **화상 상태가 게임에 없어 "화상"은 빠졌다.** 각성은 베기마다 6 안의 가장 가까운 적에게 광선, 세 번째에 해가 떨어진다(반경 3.5, 피해 3배).
+  - 같은 번호의 옛 무기(테스트 전용 `LegacyWeapons`)는 효과 종류가 달라 새 공격을 타지 않게 막았다(`EffectKind == None`일 때만).
+- RED→GREEN(로직 dotnet): `production/evidence/20261213-124648-logic-weapon-grass-arts-red`(13건 FAIL) → `20261213-125052-logic-weapon-grass-arts`(860/860).
+  - 중간 두 번(`124838`, `124948`)은 회오리 테스트 하나가 실패했다. 각성 부메랑의 곁 회오리가 테스트 적을 끌어간 탓이고, 두 회오리가 겹치면 서로 반대로 끈다. 테스트 위치만 정면 회오리 바깥쪽으로 옮겼다. 겹친 회오리끼리 당기는 것은 게임에서도 그대로다.
+  - `WeaponGrassArtsTests` 13건 중 6건을 required-tests에 넣었다.
+- 시각 확인(`production/evidence/20261213-weapon-stage-arts/sickle-strip.png`, 열어서 확인): 각성 쌍낫 한 번에 금빛 원형 베기가 생기고 칼날 8개가 사방으로 퍼진다.
+- `verify.ps1 -Batch -Label weapon-grass-arts` 종료 0, total=860 passed=860 failed=0(`production/evidence/20261213-125240-weapon-grass-arts/results.xml`). 콘솔 오류 0.
+- PROVISIONAL: 위 모든 거리·시간·배수.
+- 미검증: 지팡이·부메랑·창·대검의 화면 캡처(로직 테스트만 있음).
+- 다음: 숲(W015~W019)부터 군계별로 같은 방식. 화상·동결·중독 상태가 필요한 문장은 상태를 만들 때 채운다.
+- Notion 현황(비공개 초안): https://app.notion.com/p/435e0826c84c8181a31ee4cfcb0b9d91
+
+## 84. 숲 주무기 5종: 도감 기본 공격 + 진화·각성 공격 (2026-12-13, 계산 TDD + 시각 확인)
+- 디렉터 요청 "다음 단계 진행해". 군계 무기 진화·각성 두 번째 묶음(숲). 새 파일 `Assets/Game/Runtime/Combat/WeaponArts.Forest.cs`, 구역 종류 `HuntMark`(사냥 표식)·`Thorns`(가시밭) 추가(`WeaponZoneKind`, 그리기는 `WeaponZoneView`).
+  - W015 사냥꾼 손도끼: 기본은 등 뒤(적이 보는 방향과 같은 쪽에서)를 찍으면 피해 2배(새 도감 공격). 진화는 0.12초 뒤 한 번 더 찍는다. 각성은 + 7 안의 다른 적 둘에게 유령 늑대가 덮친다. **"처치할 때마다 광란이 이어진다"는 아직 없다.**
+  - W016 가시 채찍: 기본은 사거리 70% 바깥(끝)에 맞은 적이 1.5초 묶인다. 진화는 후려친 끝자리에 4초 가시밭(반경 1, 1초마다 피해 1). 각성은 반경 10 안의 모든 적 발밑에서 덩굴이 솟아 2초 묶고 피해, 1초 뒤 묶인 적을 한 번 더 조인다.
+  - W017 사냥꾼의 장궁: 기본은 화살이 1명 관통하고 맞은 적에 10초 표식. 진화는 0.12초 간격 3연발, 화살이 앞쪽 ±70° 안의 표식으로 휜다(초당 240°). 각성은 쏘는 순간 표식 붙은 적 전부에 0.4초 뒤 화살비(반경 1.2). **"오래 당길수록 강해진다"(차지)는 길게 누르기 입력이 없어 빠졌다.**
+  - W018 곰왕의 건틀릿: 기본은 세 번째에 앞 1에서 내려찍기 충격파(반경 2.2). 진화는 반경 2배 + 포효로 1초 비틀거림. 각성은 + 주먹마다 유령 곰이 앞 3 자리를 반경 5로 따라 친다.
+  - W019 세계수의 지팡이: 기본은 던지면 손에서 앞으로 1 간격 뿌리 창이 차례로 솟아 닿은 적을 찌르고 1.5초 묶는다. 진화는 세 갈래(0°, ±25°). 각성은 + 멈춘 자리에 거목(반경 9, 1초마다 4번 묶고 피해 1). **"길게 누르면 숲이 솟는다"(차지)와 각성의 "나는 회복한다"는 빠졌다(입력·회복 통로 없음).**
+  - 같은 번호의 옛 무기(테스트 전용 `LegacyWeapons`)는 `EffectKind == None`일 때만 새 공격을 타게 막았다.
+- RED→GREEN(로직 dotnet): `production/evidence/20261213-130039-logic-weapon-forest-arts-red`(16건 FAIL) → `20261213-130313-logic-weapon-forest-arts`(876/876). 사이 한 번은 컴파일 오류(구조체 null 비교)로 결과 없이 끝나 그 폴더는 지웠다.
+  - `WeaponForestArtsTests` 16건 중 7건을 required-tests에 넣었다.
+- 시각 확인(`production/evidence/20261213-weapon-stage-arts/garden-strip.png`, `garden-zoom.png`, 열어서 확인): 작업장에서 각성 가시 채찍을 한 번 휘두르면 6.4 떨어진 적이 맞아 번쩍이고 발밑에 덩굴 고리가 생긴다. 가시밭은 어두운 풀 위에서 대비가 약하다(조정 후보).
+- `check-view-compile` PASS. `verify.ps1 -Batch -Label weapon-forest-arts` 종료 0, total=876 passed=876 failed=0(`production/evidence/20261213-131048-weapon-forest-arts/results.xml`). 콘솔 오류 0.
+- PROVISIONAL: 위 모든 거리·시간·배수.
+- 미검증: 손도끼·장궁·건틀릿·지팡이의 화면 캡처(로직 테스트만 있음).
+- 다음: 설원(W020~W024). 차지(길게 누르기) 입력과 처치 연쇄·회복은 따로 정해 채운다.
+- Notion 현황(비공개 초안): https://app.notion.com/p/435e0826c84c81e0bfbbd718a0bf3515
+
+## 85. 좌클릭 차징 (2026-12-13, 계산 TDD + 시각 확인)
+- 디렉터 결정(2026-12-13): "길게 누르는 입력 다변화는 있으면 좋겠다. **좌클릭 차징형**." 모으는 무기는 좌클릭을 누르는 동안 힘을 모으고 뗄 때 쏜다. 나머지 무기는 지금처럼 누르는 순간 공격한다.
+  - 규칙: `Assets/Game/Runtime/Combat/AttackCharge.cs`(끝까지 0.8초, 살짝 눌렀다 떼도 나간다, 무기를 바꾸면 버린다). 모으는 무기는 `WeaponArts.Charges`: 사냥꾼의 장궁(W017), 세계수의 지팡이(W019), 겨울왕의 깃발창(W024, §86).
+  - 장궁: 모은 만큼 피해가 오르고(끝까지 = 2배), 끝까지 모으면 2명 더 뚫는다. 세계수의 지팡이: 끝까지 모으면 던지면서 내 주위(반경 3.5)에 숲이 솟아 적을 2.5초 가두고 피해.
+  - 연결: `PlayerInput.AttackHeld`, `CombatInput`, `CombatSession.Charge.cs`(`FilterCharge`·`DrawCharge` 머리 위 막대: 초록으로 차다가 가득 차면 흰·금빛으로 깜박), `CombatWorkshop`·`IntegratedCombatController`가 입력 직후 `FilterCharge`를 부르고 HUD에 막대를 그린다. 투척 피해·관통·`Thrown`과 근접 `Swing`에 모은 정도를 넘긴다.
+- RED→GREEN(로직 dotnet): `production/evidence/20261213-131832-logic-attack-charge-red`(7 FAIL) → `20261213-131949-logic-attack-charge`(884/884). `AttackChargeTests` 8건 중 4건을 required-tests에 넣었다.
+- 시각 확인(`production/evidence/20261213-weapon-stage-arts/charge-strip.png`, 열어서 확인): 작업장에서 세계수의 지팡이로 좌클릭 1.05초 유지 → 막대가 차고 가득 차면 깜박 → 떼면 던지며 주위에 숲 고리. 첫 캡처는 플레이 시작 직후 느린 프레임이라 막대가 비어 보였고, 프레임 로그로 0.8초에 가득 차는 것을 확인한 뒤 다시 찍었다.
+- `verify.ps1 -Batch -Label attack-charge` 종료 0, total=884 passed=884 failed=0(`production/evidence/20261213-132402-attack-charge/results.xml`). 콘솔 오류 0.
+- PROVISIONAL: 0.8초, 장궁 2배·+2 관통, 숲 반경 3.5·2.5초.
+- 미검증: 모으는 동안 이동 속도·자세 변화 없음(정할 거리). 막대가 작다(44×6px).
+- Notion 현황(비공개 초안): https://app.notion.com/p/435e0826c84c81fc923cffd4a9aea2a8
+
+## 86. 설원 주무기 5종 + 동결 상태 (2026-12-13, 계산 TDD + 시각 확인)
+- 디렉터 요청 "다음 작업도 이어가자". 새 파일 `Assets/Game/Runtime/Combat/WeaponArts.Snow.cs`.
+- **동결**(용어집 정의 그대로): `EnemyStatus.ApplyFreeze/IsFrozen/ClearFreeze`. 이동·공격이 멈추고(진행 중 공격 끊김, `EnemyBrain`) 고정으로도 판정, 비틀거림은 아니다. "깨짐"은 이번 무기용 규칙: 언 적을 치면 2배 피해를 받고 녹는다. 언 적을 처치하면 `FrozenKill` 행적이 기록된다(서리 쌍검 각성 조건). 언 적은 얼음빛(곱셈 0.55/0.82/1)으로 물든다(`BiomeEnemyAppearance`).
+  - W020 얼음 곡괭이: 기본은 느려진·언 적에게 2배(새 도감 공격). 진화는 맞은 자리에 고드름(반경 1.2, 피해 1·느려짐). 각성은 찍을 때마다 1.5초 동결, 언 적을 찍으면 깨지며(2배) 둘레 2.2의 적이 언다.
+  - W021 눈덩이 투석구: 기본은 멈춘 자리에서 터져 반경 1.6을 느리게 하고 피해 1(새 도감 공격, 포물선은 표시 없음). 진화는 모두 뚫고 구르며 커진다(반경 최대 1, 터짐도 커짐). 각성은 눈덩이 셋(0°, ±15°)이 굴러 멈춘 자리에서 반경 2.5를 얼리고 2배 피해.
+  - W022 서리 쌍검: 기본은 맞을 때마다 식어(느려짐) 여섯 번째에 언다(새 도감 공격, 한 번에 여섯 번 베지는 않고 한 번 = 한 베기). 진화는 여섯 번째 베기마다 얼음꽃(반경 2, 2배). 각성은 + 반경 5의 가까운 적 셋에게 건너뛰어 베고 1초 뒤 전부 깨진다. **플레이어가 실제로 건너뛰지는 않는다.**
+  - W023 설인의 대망치: 기본은 그대로(늦은 눈 부채꼴). 진화는 충격파가 0.3초 간격 세 번. 각성은 + 화면(반경 10)의 모든 적에게 얼음 기둥(1.5초 동결·피해).
+  - W024 겨울왕의 깃발창: **좌클릭 차징 적용(§85).** 짧게 누르면 찌르기, 끝까지 모으면 꽂기, 꽂힌 채 다시 누르면 뽑으며 폭발(기존). 진화는 구역 2배, 안의 적이 1초마다 식어 3번째에 언다. 각성은 화면 전체(반경 10) 구역, 뽑으면 언 적이 전부 깨진다.
+  - 같은 번호의 옛 무기(테스트 전용)는 `ReferenceEquals(weapon, WeaponCatalog.ById(id))`로 걸러 새 공격을 타지 않는다(설인의 대망치·깃발창은 옛 무기와 효과 종류가 같아서).
+- 함께 고친 버그(§83에서 생김): 폭풍의 창(W013)이 지나간 길에 남긴 눈보라 구역이 "꽂아 둔 무기"로 잡혀 다음 투척이 회수 동작으로 바뀔 수 있었다. 눈보라는 근접 무기 것만 꽂힌 것으로 본다(`WeaponArts.Planted`).
+- RED→GREEN(로직 dotnet): `production/evidence/20261213-132624-logic-weapon-snow-arts-red`(16 FAIL) → `20261213-132916-logic-weapon-snow-arts`(900/900). `WeaponSnowArtsTests` 16건 중 8건을 required-tests에 넣었다.
+- 시각 확인(열어서 확인): `production/evidence/20261213-weapon-stage-arts/maul-strip.png`(각성 대망치: 파란 고리와 부채꼴 충격파, 6.4 떨어진 적이 맞아 쓰러짐), `frozen-zoom.png`(동결된 적이 푸르게 물듦. 곱셈이라 어둡게 보인다, 밝은 얼음빛은 조정 후보).
+- `check-view-compile` PASS. `verify.ps1 -Batch -Label weapon-snow-arts` 종료 0, total=900 passed=900 failed=0(`production/evidence/20261213-133227-weapon-snow-arts/results.xml`). 콘솔 오류 0.
+- PROVISIONAL: 위 모든 거리·시간·배수, 동결 2초·깨짐 2배, 얼음빛 색.
+- 미검증: 곡괭이·투석구·쌍검·깃발창 화면 캡처(로직 테스트만). 보스·중간보스의 동결 저항은 용어집에서 미정(지금은 똑같이 언다).
+- 다음: 빙판(W025~W029). 화상·중독은 그 군계에서 상태를 만들 때 채운다.
+- Notion 현황(비공개 초안): https://app.notion.com/p/435e0826c84c81099fd2f9285ae7e6c5
+
+## 87. 빙판 주무기 5종: 도감 공격 + 진화·각성 공격 (2026-12-13, 계산 TDD + 시각 확인)
+- 디렉터 요청 "다음 단계 진행해". 새 파일 `Assets/Game/Runtime/Combat/WeaponArts.Ice.cs`, 구역 종류 `IceTrail`(밟으면 느려지는 얼음길).
+  - W025 낚시 작살: 기본은 그대로(맞히면 돌아오며 그물로 끌어옴). 진화는 맞힌 자리부터 남은 사거리 줄(폭 0.6) 위의 적을 모두 꿰어 피해를 주고 작살을 따라 끌어온다. 각성은 + 손에 돌아오면 0.25초 뒤 둘레 2.5를 내리친다(2배, 비틀거림 0.8초).
+  - W026 얼음 고리: 기본은 벽에서 2번 튀고 나서 돌아온다(새 도감 공격, `PlayerProjectile.BounceBeforeReturning`). 진화는 -15° 곁 고리가 함께 날고(튐 +1), 튄 횟수만큼 추가 피해. 각성은 튈 때마다 30°로 갈라진 고리가 나고, 지나온 길에 빛 꼬리(폭 0.8, 피해 1)가 남는다.
+  - W027 빙상검: 기본은 플레이어가 3 미끄러지며(`DetailPlayer.Lunge`, 0.18초) 길(4) 위의 적을 모두 벤다(새 도감 공격). 진화는 지나간 길이 5초 동안 언다(`IceTrail`). 각성은 8을 한순간에 지나가고 0.5초 뒤 길 위 모든 적에게 3배 참격. **"얼음 위에서는 쉬지 않고 다시 벨 수 있다"는 아직 없다.**
+  - W028 거울 방패: 되돌린 탄 3배(성문 방패 각성과 함께 `WeaponArts.ReflectedDamageScale`로 옮김). 진화는 휘두를 때마다 빛 탄 하나, 빛 탄·되돌린 탄이 앞쪽 ±70° 안의 적으로 휜다. 각성은 + 거울 6장(둘레 2)이 베기를 따라 하고, 휘두르지 않아도 몸 둘레 2.5 안의 적 탄을 모두 되돌린다.
+  - W029 빙룡창: 기본은 꿰뚫은 적을 1.5초 동결(새로 더함). 진화는 ±10° 숨결 두 줄이 더 나가고 언 적은 깨진다. 각성은 + 반경 10의 적을 3초 얼리고, 얼어 있는 동안 받은 피해만큼 녹을 때 한 번 더 들어간다.
+- RED→GREEN(로직 dotnet): `production/evidence/20261213-134016-logic-weapon-ice-arts-red`(15 FAIL) → `20261213-134252-logic-weapon-ice-arts`(915/915). `WeaponIceArtsTests` 15건 중 7건을 required-tests에 넣었다.
+- 시각 확인(`production/evidence/20261213-weapon-stage-arts/skate-strip.png`, 열어서 확인): 각성 빙상검 한 번에 플레이어가 적을 지나 멀리 미끄러지고, 길에 얼음 원이 이어지며, 0.5초 뒤 빛 참격에 적이 맞는다.
+- `check-view-compile` PASS. `verify.ps1 -Batch -Label weapon-ice-arts` 종료 0, total=915 passed=915 failed=0(`production/evidence/20261213-134551-weapon-ice-arts/results.xml`). 콘솔 오류 0.
+- PROVISIONAL: 위 모든 거리·시간·배수.
+- 미검증: 작살·고리·방패·빙룡창 화면 캡처(로직 테스트만). 각성 방패의 자동 되돌리기는 게임 코드에만 있고 테스트가 없다(탄 처리가 세션에 있음).
+- 다음: 화산(W030~W034). 화상 상태를 그때 만든다.
+- Notion 현황(비공개 초안): https://app.notion.com/p/435e0826c84c812e9dfbd5edea24f083
+
+## 88. 화산 주무기 5종 + 화상 상태 (2026-12-13, 계산 TDD + 시각 확인)
+
+- 요청: "다음 단계 진행해" → 화산 W030~W034의 도감 공격과 진화·각성 공격. 화상은 용어집 정의(불이 붙어 일정 시간 계속 피해, 다시 걸면 시간만 새로 찬다, 이동·공격은 막지 않는다)를 따른다. 젖음·동결과의 상호작용은 미정이라 서로 간섭하지 않는다.
+- 화상(`EnemyStatus.BurnRemaining`·`IsBurning`·`ApplyBurn`·`TakeBurnDamage`): 1초마다 1 피해. `EnemyBrain.Tick`이 상태를 진행한 뒤 쌓인 화상 피해를 공격자 없이(밀림 없이) 준다. 화상 피해는 `Strike`를 거치지 않으므로 `CombatSession`의 적 Tick 뒤 체력이 줄었으면 `Enemies.NotifyDamaged`로 체력 막대·처치 목록에 알린다. 타는 적은 주황빛(`BurningTint`), 얼음빛이 우선이다.
+- 새 구역 `WeaponZoneKind.LavaPool`: 밟은 적에게 화상 1.5초를 계속 새로 건다. 꽂은 무기로 세지 않고, 무기를 바꿔도 남는다. 화면은 주황 원판 + 노란 심 + 숨 쉬는 테두리.
+- `WeaponArts.Volcano.cs`(새 파일). 다섯 무기 모두 도감 공격을 여기서 내고 옛 밀치기(W032)·땅 물결(W034)은 쓰지 않는다:
+  - W030 달군 부지깽이: 찌른 적에 화상 3초. 진화는 0.12초 간격 세 번 찌르기 + 찔린 적 둘레 1.5에 불똥(화상만). 각성은 + 화면을 가로지르는 화염 창(길이 10, 피해 ×2, 화상).
+  - W031 화약 단지: 멈춘 자리(적·사거리 끝)에서 반경 2 폭발. 진화는 폭발에 화상 + 용암 웅덩이(반경 1.6, 4초). 각성은 폭발이 폭탄 6개로 갈라져 2.5 날아가 다시 터진다(반경 1.2, 화상).
+  - W032 대장장이 큰망치: 1·2타는 그냥 치고 3타에 맞은 적을 4 날린다. 벽에 막히면 그 자리에서 반경 1.8 폭발. 진화는 + 다섯 번째 휘두르기마다 앞 1.2 지점에서 반경 2.5 열 폭발(×2, 화상). 각성은 3타에 맞은 적이 불덩이(반경 0.6, 2번 튐, 관통)에 실려 날아가며 지나는 적에 불을 붙이고 멈춘 자리에서 터진다.
+  - W033 화룡포: 멈춘 자리에서 반경 1.8 폭발(화상) + 불길(반경 1.2, 3초). 진화는 관통(`StagePierces`) + 지나온 길 1m마다 불길. 각성은 + 둘레 10 안의 적을 가까운 순으로 노려 화산탄 10발이 0.12초 간격으로 떨어진다(적이 없으면 둘레 4에 고루).
+  - W034 용암 대검: 베기 + 0.15초 뒤 앞으로 5.5 용암 균열(1 피해, 화상). 세 번째 베기는 0.35초 뒤 균열이 분화(폭 1, ×2, 화상). 진화는 균열 셋(0°·±25°)이 매번 분화. 각성은 + 0.25초 뒤 화면 전체 용암 그물(둘레 10의 적에 피해·화상·비틀거림 0.6초).
+- RED→GREEN(로직 dotnet): `production/evidence/20261213-135451-logic-weapon-volcano-arts-red`(16 FAIL) → `20261213-135833-logic-weapon-volcano-arts`(931/931). `WeaponVolcanoArtsTests` 16건 중 8건을 required-tests에 넣었다.
+- 시각 확인(`production/evidence/20261213-weapon-stage-arts/volcano-strip.png`·`lava-net-*.png`·`jar-pool-*.png`, 열어서 확인): 각성 용암 대검은 세 갈래 분화와 화면 고리, 적에게 뻗는 그물 선이 보이고 적이 처치된다. 진화 화약 단지는 적 발밑에 용암 웅덩이가 남고 적이 주황빛으로 타며 체력이 줄어든다. 웅덩이 바깥 원판은 장면 조명 때문에 탁한 색으로 보여 노란 심을 더했다(색은 더 다듬을 여지가 있다).
+- `check-view-compile` PASS. `verify.ps1 -Batch -Label weapon-volcano-arts` 종료 0, total=931 passed=931 failed=0(`production/evidence/20261213-140328-weapon-volcano-arts/results.xml`). 콘솔 오류 0.
+- PROVISIONAL: 화상 3초·1초당 1, 용암 웅덩이 화상 1.5초, 위 모든 거리·시간·배수.
+- 미검증: 부지깽이·망치·화룡포 화면 캡처(로직 테스트만). 화상으로 죽은 적은 아이템의 처치 반응(`_reactions.Killed`)과 무기 업적 기록(`RecordStrike`)을 거치지 않는다(어느 무기의 처치로 칠지 정해야 한다). 화약 단지의 포물선은 아직 직선 비행이다.
+- 디렉터 결정 대기: 화상 피해·시간, 화상과 젖음·동결의 상호작용, 화상 처치를 붙인 무기의 처치로 칠지, 보스 화상 저항.
+- 다음: 호수(W035~W039).
+- Notion 현황(비공개 초안): https://app.notion.com/p/435e0826c84c810ca8c7fc4295cc7a14
+
+## 89. 호수 주무기 5종 (2026-12-13, 계산 TDD + 시각 확인)
+
+- 요청: "다음 단계 진행해" → 호수 W035~W039의 도감 공격과 진화·각성 공격. 새 파일 `WeaponArts.Lake.cs`. 투망의 기본(펼쳐지며 덮인 적을 고정)은 옛 고유 공격이 도감 설명과 같아 그대로 쓴다(그 테스트는 처음부터 통과하는 보호용).
+  - W035 뱃사공의 노: 넓게 후려 바깥으로 1.5 밀고 3초 적신다. 진화는 0.15초 뒤 앞으로 5.5 물결(1 피해·젖음·1 밀기). 각성은 + 화면 길이 물의 벽(폭 7, 피해·젖음·3 밀기).
+  - W036 투망: 진화는 걸린 적이 0.5초마다 1씩 세 번 가시 피해를 받고, 그물이 돌아올 때 함께 끌려온다(빙룡 작살의 끌기를 같이 쓴다). 각성은 던진 순간 앞 4 지점 반경 6을 덮어 묶고, 0.5초 뒤 한 점으로 오므라들며 ×2 피해.
+  - W037 산호 삼지창: 세 갈래 찌르기. 찌르기 전에 젖어 있던 적은 방전(둘레 2.5에 1 피해·비틀거림 0.3초). 진화는 찌른 적마다 가까운 적 셋에게 번개(1). 각성은 + 앞 4·좌우 40° 2.5 자리에 물기둥 셋(반경 1.2, 피해·젖음)과 그 사이를 잇는 번개(폭 0.5, 피해).
+  - W038 물줄기 검: 사거리 4.5·반각 45로 휘어 베고 맞은 적을 손앞 1.2까지 끌어온다. 진화는 앞 3에 소용돌이(반경 2.5, 3초, 초당 2.5 끌기·둔화). 각성은 + 둘레 10의 적을 1초 들어 올렸다(비틀거림) 떨어뜨린다(×2).
+  - W039 바다를 부르는 닻: 회수형이지만 돌아서는 순간(사거리 끝·적·벽) 그 자리에 꽂힌다(`WeaponZoneKind.SeaAnchor`, 손까지 사슬). 다음 공격이 사슬을 당겨 닻 쪽에서 나에게로 해일(폭 3, 피해·젖음·손앞 1.2까지 최대 4 끌기)이 쓸려 오고 닻이 손으로 돌아온다. 진화는 꽂힌 동안 둘레 3이 소용돌이. 각성은 + 꽂힌 동안 화면 전체가 젖고, 해일에 번개가 섞여 한 번 더 맞는다.
+- 연결: `FieldArts._deltaTime`(구역 효과의 시간 비례 끌기용), `WeaponZoneKind.Whirlpool`·`SeaAnchor`, `CombatSession`은 투척 무기의 `TryRecall`이 성공하면 `Weapon.CompleteReturn`을 불러 닻을 손에 돌려준다(회수형이 아니면 영향 없음).
+- RED→GREEN(로직 dotnet): `production/evidence/20261213-141042-logic-weapon-lake-arts-red`(15 FAIL, 투망 기본 1건은 보호용 PASS) → `20261213-141330-logic-weapon-lake-arts`(947/947). 사이 한 번은 상수 이름 충돌 컴파일 오류로 결과 없이 끝나 그 폴더는 지웠다. 16건 중 8건을 required-tests에 넣었다.
+- 시각 확인(`production/evidence/20261213-weapon-stage-arts/lake-strip.png`·`anchor-whirl-4.png`·`anchor-pull-*.png`·`trident-pillars-2.png`, 열어서 확인): 진화 닻이 적에게 꽂혀 사슬·물 고리가 보이고 손이 빈다. 다시 누르면 닻에서 플레이어까지 해일 띠가 지나 적이 맞고 닻이 손으로 돌아온다. 각성 삼지창은 앞에 물기둥 자리 셋과 번개 삼각형이 보인다.
+- `check-view-compile` PASS. `verify.ps1 -Batch -Label weapon-lake-arts` 종료 0, total=947 passed=947 failed=0(`production/evidence/20261213-141631-weapon-lake-arts/results.xml`). 콘솔 오류 0.
+- PROVISIONAL: 위 모든 거리·시간·배수, 닻이 꽂혀 있는 시간(사실상 거둘 때까지 3600초).
+- 미검증: 노·투망·물줄기 검 화면 캡처(로직 테스트만). 물기둥은 바닥 고리로만 그리고 솟는 모양은 없다. 닻을 꽂아 둔 채 무기를 바꾸면 꽂힌 닻은 사라진다(바꾼 무기를 다시 주우면 새로 든다).
+- 디렉터 결정 대기: 닻을 던지면 꼭 꽂혀야 하는지(적을 맞혀도 그 자리에 꽂힌다), 방전·번개 피해량.
+- 다음: 사막(W040~W044).
+- Notion 현황(비공개 초안): https://app.notion.com/p/435e0826c84c81a18135c75dc57385b2
+
+## 90. 사막 주무기 5종 + 중독 상태 + 모래 병사(아군) (2026-12-13, 계산 TDD + 시각 확인)
+
+- 요청: "다음 단계 진행해" → 사막 W040~W044의 도감 공격과 진화·각성 공격. 새 파일 `WeaponArts.Desert.cs`.
+- 중독(`EnemyStatus.PoisonStacks`·`IsPoisoned`·`ApplyPoison`): 용어집의 디렉터 결정(2026-12-12)대로 걸 때마다 한 겹씩 쌓이고 죽을 때까지 풀리지 않으며 이동·공격은 막지 않는다. 1초마다 겹당 1 피해(PROVISIONAL). 화상과 함께 `TakeLingeringDamage`(이름을 `TakeBurnDamage`에서 바꿈)로 `EnemyBrain.Tick`이 준다. 중독된 적은 초록빛(얼음 → 불 → 독 순).
+- 아군(`WeaponZoneKind.SandSoldier`): 용어집 "아군"대로 미끼 반경 4로 적의 주의를 끈다. 둘레 5의 가장 가까운 적에게 초당 3으로 걸어가 0.6초마다 1씩 친다(`_field.Strike`라 처치는 플레이어 몫). 8초, 최대 10. 무기를 바꿔도 남는다.
+  - W040 초승달 칼: 적이 등을 보이면(적이 보는 쪽과 내가 베는 쪽의 내적 > 0.3) ×2. 진화는 0.12초 뒤 한 번 더 벤다. 각성은 + 양옆 1에 분신 둘이 함께 베고 모두 등 뒤로 친다.
+  - W041 전갈 채찍: 손에서 2 이상 떨어진 끝에 맞은 적이 중독 1겹. 진화는 끝이 0.12초 간격으로 두 번 더 찔러(1 피해) 세 겹. 각성은 + 맞은 적의 중독 겹만큼 독침이 갈라져 둘레 6의 가까운 적을 노리고, 맞은 적을 중독시킨다.
+  - W042 태양 원반: 끝에 떠 있는 동안(옛 떠 있다 돌아오기) 둘레 2의 적에게 불을 붙인다. 진화는 + 둘레 3.5를 끌어당긴다. 각성은 + 떠오른 순간 화면 전체의 적에게 광선(피해·화상).
+  - W043 모래 군주의 홀: 던진 홀이 모래 병사가 되어 반경 0.6으로 길 위의 적을 모두 밀고 지나간다(관통). 진화는 + 곁(좌·우·뒤 1.5)에 미라 병사 셋. 각성은 + 홀과 병사가 쓰러뜨린 적이 병사로 일어난다(최대 10).
+  - W044 시간을 베는 언월도: 벤 자리에서 1.2초 뒤 잔상이 한 번 더 벤다(옛 고유 공격과 같다). 끝까지 모으면(좌클릭 차징 대상에 추가) 둘레 4의 시간이 2초 멈춘다(비틀거림으로 처리). 진화는 잔상이 0.4초 간격으로 두 번. 각성은 + 휘두를 때마다 화면 전체가 1.5초 멈추고, 마지막 휘두르기에서 1.5초 뒤 멈춘 사이 벤 횟수 × 피해가 한꺼번에 터진다.
+- RED→GREEN(로직 dotnet): `production/evidence/20261213-142248-logic-weapon-desert-arts-red`(16 FAIL, 언월도 기본 잔상 1건은 보호용 PASS) → `20261213-142548-logic-weapon-desert-arts`(964/964). 사이 한 번은 상수 이름 충돌(`BackstabScale`) 컴파일 오류로 결과 없이 끝나 그 폴더는 지웠다. 테스트의 등 뒤/정면 배치를 RED 뒤에 바로잡았다(남쪽을 보는 적의 등 뒤는 북쪽). 17건 중 8건을 required-tests에 넣었다.
+- 시각 확인(`production/evidence/20261213-weapon-stage-arts/desert-strip.png`·`scepter-soldiers-3.png`·`scorpion-tail-*.png`·`poisoned-tint.png`, 열어서 확인): 진화 홀을 던지면 플레이어 양옆·뒤에 모래 병사 셋이 선다. 각성 채찍은 끌어다 놓은 적을 한 번에 쓰러뜨린다. 중독을 직접 건 적은 초록빛이 되고 머리 위 체력 막대가 독 피해로 줄어든다.
+- `check-view-compile` PASS. `verify.ps1 -Batch -Label weapon-desert-arts` 종료 0, total=964 passed=964 failed=0(`production/evidence/20261213-142857-weapon-desert-arts/results.xml`). 콘솔 오류 0.
+- PROVISIONAL: 중독 겹당 1/초, 병사의 수치, 위 모든 거리·시간·배수.
+- 미검증: 초승달 칼·태양 원반·언월도 화면 캡처, 병사가 걸어가 싸우는 장면(시험장 적이 병사 탐지 거리 밖이었다). 시간 멈춤은 비틀거림이라 비틀거림 조건 아이템이 함께 발동할 수 있다. 중독 피해는 화상처럼 아이템 처치 반응을 거치지 않는다.
+- 디렉터 결정 대기: 중독 한 겹 피해량·보스 겹 상한(용어집 미정), 아군 동시 수 상한(지금 10)과 누적 아이템 적용 여부, 시간 멈춤을 비틀거림과 다른 상태로 둘지.
+- 다음: 수정(W045~W049).
+- Notion 현황(비공개 초안): https://app.notion.com/p/435e0826c84c81cda671d58bf61f5721

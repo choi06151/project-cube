@@ -41,9 +41,25 @@ namespace CUBE.Combat
 
         /// <summary>근접 무기를 한 번 휘두른다. 꽂혀 있던 무기라면 거둔다.</summary>
         /// <param name="damage">아이템 공격력까지 더한 피해.</param>
-        public void Swing(Weapon weapon, CombatVector origin, CombatVector facing, int damage)
+        /// <param name="stage">진화·각성 단계. 바뀐 공격이 있는 무기는 그 공격을 쓴다.</param>
+        /// <param name="charge">좌클릭으로 모은 정도(0~1). 모으지 않는 무기는 0.</param>
+        public void Swing(Weapon weapon, CombatVector origin, CombatVector facing, int damage, WeaponStage stage = WeaponStage.Base, float charge = 0f)
         {
             if (TryRecall(weapon, origin, damage))
+            {
+                return;
+            }
+
+            if (TrySwingGrass(weapon, stage, origin, facing, damage) || TrySwingForest(weapon, stage, origin, facing, damage)
+                || TrySwingSnow(weapon, stage, origin, facing, damage, charge)
+                || TrySwingIce(weapon, stage, origin, facing, damage) || TrySwingVolcano(weapon, stage, origin, facing, damage)
+                || TrySwingLake(weapon, stage, origin, facing, damage)
+                || TrySwingDesert(weapon, stage, origin, facing, damage, charge))
+            {
+                return;
+            }
+
+            if (stage != WeaponStage.Base && TrySwingStaged(weapon, stage, origin, facing, damage))
             {
                 return;
             }
@@ -185,6 +201,10 @@ namespace CUBE.Combat
                         Push(target, planted.Direction * weapon.EffectStrength);
                     }
 
+                    ShatterBanner(planted, weapon, damage);
+                    break;
+                case WeaponZoneKind.SeaAnchor:
+                    PullAnchorChain(planted, weapon, origin, damage);
                     break;
                 case WeaponZoneKind.Anchor:
                     AddZone(WeaponZoneKind.Beam, weapon, spot, WireHalfWidth, 0.25f).End = origin;

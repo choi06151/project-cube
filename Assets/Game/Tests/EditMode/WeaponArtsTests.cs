@@ -216,7 +216,7 @@ namespace CUBE.Tests
             var field = new FakeField();
             WeaponTarget target = field.Add(3f, 0f);
             field.Swing("W024", Origin, East);
-            Assert.IsTrue(field.Arts.IsPlanted(WeaponCatalog.ById("W024")));
+            Assert.IsTrue(field.Arts.IsPlanted(LegacyWeapons.ById("W024")));
             Assert.AreEqual(0, field.HitsOn(target));
             field.Run(0.2f);
             Assert.IsTrue(target.Brain.Status.IsSlowed);
@@ -224,7 +224,7 @@ namespace CUBE.Tests
             field.Swing("W024", Origin, East);
             Assert.AreEqual(1, field.HitsOn(target));
             Assert.Greater(target.Brain.Position.X, before + 1f);
-            Assert.IsFalse(field.Arts.IsPlanted(WeaponCatalog.ById("W024")));
+            Assert.IsFalse(field.Arts.IsPlanted(LegacyWeapons.ById("W024")));
         }
 
         // ── 빙판 ──
@@ -289,7 +289,7 @@ namespace CUBE.Tests
             WeaponTarget between = field.Add(1.2f, 3f);
             WeaponTarget aside = field.Add(5f, 3f);
             field.Swing("W029", Origin, East);
-            Assert.IsTrue(field.Arts.IsPlanted(WeaponCatalog.ById("W029")));
+            Assert.IsTrue(field.Arts.IsPlanted(LegacyWeapons.ById("W029")));
             field.Swing("W029", new CombatVector(1.2f, 6f), East);
             Assert.AreEqual(1, field.HitsOn(between));
             Assert.AreEqual(0, field.HitsOn(aside));
@@ -417,7 +417,7 @@ namespace CUBE.Tests
         public void UpsideDownLighthouse_Lures_ThenDropsAPillar()
         {
             var field = new FakeField();
-            Weapon lighthouse = WeaponCatalog.ById("W039");
+            Weapon lighthouse = LegacyWeapons.ById("W039");
             field.Throw("W039", Origin, East);
             field.Run(1.5f);
             Assert.IsTrue(field.Arts.IsPlanted(lighthouse));
@@ -522,12 +522,15 @@ namespace CUBE.Tests
         }
 
         [Test]
-        public void ReflectingWeapons_AreTheFinSwordAndTheMirrorShield()
+        public void ReflectingWeapon_IsOnlyTheMirrorShield()
         {
+            // 개편판에서는 거울 방패(W028)만 탄을 되돌린다. 거울지느러미 검은 개편 전 무기다.
             foreach (Weapon weapon in WeaponCatalog.All)
             {
-                Assert.AreEqual(weapon.Id == "W028" || weapon.Id == "W047", WeaponArts.Reflects(weapon), weapon.Id);
+                Assert.AreEqual(weapon.Id == "W028", WeaponArts.Reflects(weapon), weapon.Id);
             }
+
+            Assert.IsTrue(WeaponArts.Reflects(LegacyWeapons.ById("W028")));
         }
 
         [Test]
@@ -663,7 +666,7 @@ namespace CUBE.Tests
         public void Cancel_RemovesPlantedWeapon_SoASwappedWeaponLeavesNothingBehind()
         {
             var field = new FakeField();
-            Weapon banner = WeaponCatalog.ById("W024");
+            Weapon banner = LegacyWeapons.ById("W024");
             field.Swing("W024", Origin, East);
             field.Arts.Cancel(banner);
             Assert.IsFalse(field.Arts.IsPlanted(banner));
@@ -682,9 +685,9 @@ namespace CUBE.Tests
 
                 var field = new FakeField();
                 WeaponTarget target = field.Add(weapon.Range * 0.8f, 0f);
-                field.Swing(weapon.Id, Origin, East);
+                field.Swing(weapon, Origin, East);
                 field.Run(1.5f);
-                field.Swing(weapon.Id, Origin, East);
+                field.Swing(weapon, Origin, East);
                 field.Run(1.5f);
                 Assert.GreaterOrEqual(field.HitsOn(target), 1, weapon.Id);
             }
@@ -704,9 +707,9 @@ namespace CUBE.Tests
                 float distance = weapon.Range * 0.8f;
                 var field = new FakeField { WallX = distance - 0.95f, WallEndX = distance - 0.45f };
                 WeaponTarget target = field.Add(distance, 0f);
-                field.Swing(weapon.Id, Origin, East);
+                field.Swing(weapon, Origin, East);
                 field.Run(1.5f);
-                field.Swing(weapon.Id, Origin, East);
+                field.Swing(weapon, Origin, East);
                 field.Run(1.5f);
                 Assert.AreEqual(0, field.HitsOn(target), weapon.Id);
                 Assert.AreEqual(distance, target.Brain.Position.X, 0.001f, $"{weapon.Id} 벽 너머를 밀거나 당기지 않는다");
@@ -740,7 +743,7 @@ namespace CUBE.Tests
 
                 var field = new FakeField();
                 WeaponTarget target = field.Add(3f, 0f);
-                field.Throw(weapon.Id, Origin, East);
+                field.Throw(weapon, Origin, East);
                 field.Run(1.5f);
                 Assert.GreaterOrEqual(field.HitsOn(target), 1, weapon.Id);
             }
@@ -750,7 +753,7 @@ namespace CUBE.Tests
         public void ShotWear_LosesOnePerShot_AndBreaksAtZero()
         {
             var slot = new WeaponSlot();
-            Weapon bow = WeaponCatalog.ById("W019");
+            Weapon bow = LegacyWeapons.ById("W019");
             Assert.AreEqual(WeaponConsumeKind.ShotWear, bow.ConsumeKind);
             slot.TryPickUp(bow, 0f, out _);
             for (int i = 0; i < bow.MaxDurability; i++)
@@ -772,7 +775,7 @@ namespace CUBE.Tests
         }
 
         /// <summary>평지(선택: 벽·턱·경사) 위의 가짜 싸움터. 본게임의 CombatSession 이 하는 투척물 진행을 같은 순서로 흉내 낸다.</summary>
-        private sealed class FakeField : IWeaponField
+        internal sealed class FakeField : IWeaponField
         {
             private const float Step = 1f / 60f;
 
@@ -836,15 +839,17 @@ namespace CUBE.Tests
                 return _shots.Exists(shot => !shot.IsShard && shot.Direction.X < -0.5f);
             }
 
-            public void Swing(string id, CombatVector origin, CombatVector facing)
+            public void Swing(string id, CombatVector origin, CombatVector facing) => Swing(LegacyWeapons.ById(id), origin, facing);
+
+            public void Swing(Weapon weapon, CombatVector origin, CombatVector facing)
             {
-                Weapon weapon = WeaponCatalog.ById(id);
                 Arts.Swing(weapon, origin, facing.Normalized, weapon.Damage);
             }
 
-            public PlayerProjectile Throw(string id, CombatVector origin, CombatVector facing)
+            public PlayerProjectile Throw(string id, CombatVector origin, CombatVector facing) => Throw(LegacyWeapons.ById(id), origin, facing);
+
+            public PlayerProjectile Throw(Weapon weapon, CombatVector origin, CombatVector facing)
             {
-                Weapon weapon = WeaponCatalog.ById(id);
                 var shot = new PlayerProjectile(
                     weapon, origin, facing.Normalized, weapon.Damage, extraPierces: WeaponArts.InnatePierces(weapon));
                 _shots.Add(shot);

@@ -155,7 +155,7 @@ namespace CUBE.Integrated
         {
             if (Logged != null)
             {
-                Log(CombatEventKind.Hit, $"{weapon.DisplayName} → 적 탄을 {(WeaponArts.Reflects(weapon) ? "되돌림" : "쳐냄")}");
+                Log(CombatEventKind.Hit, $"{weapon.DisplayName} → 적 탄을 {(WeaponArts.Reflects(weapon, StageOfWeapon(weapon)) ? "되돌림" : "쳐냄")}");
             }
         }
 

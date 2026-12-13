@@ -10,14 +10,14 @@ namespace CUBE.CombatView
     /// </summary>
     public static class RotatedWeaponSprites
     {
-        /// <summary>구운 그림의 한 변. 손잡이가 한가운데 오고 32×32 원화의 어느 모서리도 잘리지 않는다.</summary>
+        /// <summary>구운 그림의 한 변. 손잡이가 한가운데 오고 32 도트 크기로 그린 원화의 어느 모서리도 잘리지 않는다.</summary>
         public const int Cell = 91;
 
         private const int Smooth = 4;
         private const int AngleStep = 15;
 
-        private static readonly Dictionary<(string Id, int Angle, bool Mirrored), Sprite> Cache = new();
-        private static readonly Dictionary<string, (Color32[] Pixels, int Width, int Height)> Sources = new();
+        private static readonly Dictionary<(string Id, WeaponStage Stage, int Angle, bool Mirrored), Sprite> Cache = new();
+        private static readonly Dictionary<(string Id, WeaponStage Stage), (Color32[] Pixels, int Width, int Height)> Sources = new();
 
         /// <summary>
         /// 무기가 화면에서 <paramref name="degrees"/> 방향(반시계, 0 = 오른쪽)을 가리키는 그림. 손잡이가 중심이다.
@@ -26,19 +26,20 @@ namespace CUBE.CombatView
         public static Sprite Get(Weapon weapon, float degrees, bool mirrored)
         {
             int angle = Mathf.RoundToInt(Mathf.Repeat(degrees, 360f) / AngleStep) * AngleStep % 360;
-            var key = (weapon.Id, angle, mirrored);
+            WeaponStage stage = WeaponVisualCatalog.StageOf(weapon);
+            var key = (weapon.Id, stage, angle, mirrored);
             if (!Cache.TryGetValue(key, out Sprite sprite) || sprite == null)
             {
-                sprite = Bake(weapon, angle, mirrored);
+                sprite = Bake(weapon, stage, angle, mirrored);
                 Cache[key] = sprite;
             }
 
             return sprite;
         }
 
-        private static Sprite Bake(Weapon weapon, int angle, bool mirrored)
+        private static Sprite Bake(Weapon weapon, WeaponStage stage, int angle, bool mirrored)
         {
-            (Color32[] source, int width, int height) = SourceOf(weapon);
+            (Color32[] source, int width, int height) = SourceOf(weapon, stage);
             WeaponHold hold = WeaponHoldCatalog.Of(weapon);
             int axis = mirrored ? 180 - hold.AxisDegrees : hold.AxisDegrees;
 
@@ -46,8 +47,11 @@ namespace CUBE.CombatView
             float gripX = (mirrored ? (width / Smooth) - 1 - hold.Grip.x : hold.Grip.x) + 0.5f;
             float gripY = (height / Smooth) - hold.Grip.y - 0.5f;
             float radians = (angle - axis) * Mathf.Deg2Rad;
-            float cos = Mathf.Cos(radians);
-            float sin = Mathf.Sin(radians);
+
+            // 16px 원화는 한 도트를 두 칸으로 찍어 32px 원화와 같은 크기로 쥔다.
+            float perCell = (float)(width / Smooth) / WeaponVisualCatalog.IconWorldPixels;
+            float cos = Mathf.Cos(radians) * perCell;
+            float sin = Mathf.Sin(radians) * perCell;
             var baked = new Color32[Cell * Cell];
             for (int y = 0; y < Cell; y++)
             {
@@ -68,7 +72,7 @@ namespace CUBE.CombatView
 
             var texture = new Texture2D(Cell, Cell, TextureFormat.RGBA32, false)
             {
-                name = $"{weapon.Id}@{angle}",
+                name = $"{weapon.Id}#{stage}@{angle}",
                 filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp,
             };
@@ -78,9 +82,10 @@ namespace CUBE.CombatView
                 texture, new Rect(0f, 0f, Cell, Cell), new Vector2(0.5f, 0.5f), WeaponVisualCatalog.PixelsPerUnit, 0, SpriteMeshType.FullRect);
         }
 
-        private static (Color32[] Pixels, int Width, int Height) SourceOf(Weapon weapon)
+        // IconOf 가 이미 단계에 맞는 그림을 준다. 캐시만 단계별로 나눈다.
+        private static (Color32[] Pixels, int Width, int Height) SourceOf(Weapon weapon, WeaponStage stage)
         {
-            if (Sources.TryGetValue(weapon.Id, out (Color32[], int, int) cached))
+            if (Sources.TryGetValue((weapon.Id, stage), out (Color32[], int, int) cached))
             {
                 return cached;
             }
@@ -100,7 +105,7 @@ namespace CUBE.CombatView
                 height *= 2;
             }
 
-            Sources[weapon.Id] = (pixels, width, height);
+            Sources[(weapon.Id, stage)] = (pixels, width, height);
             return (pixels, width, height);
         }
 

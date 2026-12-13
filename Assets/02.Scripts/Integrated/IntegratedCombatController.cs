@@ -198,6 +198,7 @@ namespace CUBE.Integrated
             deltaTime = _combat.AdvanceFeel(deltaTime);
             Vector3 surfaceNormal = _coreArena.IsInBossArena ? Vector3.up : explorer.SurfaceNormal;
             PlayerInput input = CombatInput.Read(keyboard, Mouse.current, _combat.Player.Position, surfaceNormal, camera, out Vector3 worldAim);
+            input = _combat.FilterCharge(input, deltaTime);
             bool isWind = !_coreArena.IsInBossArena && explorer.StandingWeather == WeatherKind.WindStorm && !explorer.IsUnderRoof;
             _combat.ApplyInput(input, worldAim, isWind, deltaTime);
 
@@ -340,6 +341,11 @@ namespace CUBE.Integrated
             if (keyboard != null && keyboard.fKey.wasPressedThisFrame && !_combat.PlayerHealth.IsDead)
             {
                 HandleInteractKey();
+            }
+
+            if (keyboard != null && keyboard.gKey.wasPressedThisFrame && !_combat.PlayerHealth.IsDead)
+            {
+                _combat.TryAwakenWithPrice();
             }
 
             bool dead = _combat.PlayerHealth.IsDead;
@@ -606,6 +612,7 @@ namespace CUBE.Integrated
             }
 
             _combat.DrawMessages(cam);
+            _combat.DrawCharge(cam);
             GameRun run = _worldView != null ? _worldView.Run : null;
             if (run != null && (run.Phase == RunPhase.Victory || run.Phase == RunPhase.Defeat))
             {

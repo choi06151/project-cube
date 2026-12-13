@@ -1,0 +1,28 @@
+PALETTE
+. transparent
+k #1e1a2c
+W #9a6236
+w #5e3420
+l #e4eef6
+m #9fb2cc
+s #5b6c8e
+Y #ffd760
+g #b07a1c
+FRAME sprite
+............kk..
+...........klmk.
+..........klmmsk
+.........klYYgsk
+.........klsYssk
+........klmYggsk
+.......klmmmssk.
+.......kYgkkkk..
+......kWwk......
+.....kWwk.......
+....kWwk........
+...kWwk.........
+..kWwk..........
+.kYgk...........
+..kk............
+................
+END

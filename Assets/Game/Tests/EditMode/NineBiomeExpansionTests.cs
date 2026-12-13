@@ -38,7 +38,7 @@ namespace CUBE.Tests
         {
             Assert.AreEqual(54, WeaponCatalog.All.Count);
             Assert.IsNotNull(WeaponCatalog.ById("W016"));
-            Assert.AreEqual("등갓 투구슬", WeaponCatalog.ById("W051").DisplayName);
+            Assert.AreEqual("독침 바람총", WeaponCatalog.ById("W051").DisplayName);
 
             ItemCatalog catalog = ThreeBiomeCatalogData.Catalog;
             string[] allBiomes = { "grass", "forest", "snow", "ice", "volcano", "lake", "desert", "crystal", "mushroom" };
@@ -48,7 +48,7 @@ namespace CUBE.Tests
             }
 
             Assert.AreEqual(100, catalog.Common.Count);
-            Assert.AreEqual("버섯등 심장", ThreeBiomeCatalogData.NameOf("180"));
+            Assert.AreEqual("네잎클로버", ThreeBiomeCatalogData.NameOf("grass-01"));
         }
 
         [Test]

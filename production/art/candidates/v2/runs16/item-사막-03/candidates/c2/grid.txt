@@ -1,0 +1,27 @@
+PALETTE
+. transparent
+o #15101C
+d #2C2536
+m #463C55
+l #6E6082
+p #4A1670
+q #9B45D6
+r #DCA8FF
+FRAME icon
+................
+................
+........oooo....
+.......ollmmo...
+......olmmmmdo..
+.....oolmmmddo..
+....ollommdddo..
+...olmmooooddo..
+..olmmmdo..odo..
+..oooooo....o...
+.olmmddo...pqp..
+.olmmddo..prqqp.
+.ommdddo..prqqp.
+..oooooo...ppp..
+................
+................
+END

@@ -9,6 +9,9 @@ namespace CUBE.Player
         /// <summary>이번 프레임에 눌렸는가(좌클릭).</summary>
         public bool Attack;
 
+        /// <summary>좌클릭을 누르고 있는가. 모으는 무기의 차징이 읽는다.</summary>
+        public bool AttackHeld;
+
         /// <summary>이번 프레임에 눌렸는가(우클릭).</summary>
         public bool Dash;
 

@@ -1,0 +1,5 @@
+{
+ "chosen": "c2",
+ "reason": "굽은 머리와 방울이 더 또렷함",
+ "why_manual": "vision pick 호출이 구독 5시간 한도(HTTP 429)로 실패. 두 후보 모두 G1~ 검사 통과."
+}

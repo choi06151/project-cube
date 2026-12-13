@@ -26,6 +26,18 @@ namespace CUBE.Combat
         /// <summary>무기 자체가 뚫고 지나가는 적 수.</summary>
         public static int InnatePierces(Weapon weapon)
         {
+            if (IsBookWeapon(weapon, "W043"))
+            {
+                // 모래 병사는 길 위의 적을 모두 밀고 지나간다.
+                return RollingPierces;
+            }
+
+            int forest = ForestPierces(weapon);
+            if (forest >= 0)
+            {
+                return forest;
+            }
+
             return weapon.EffectKind switch
             {
                 WeaponEffectKind.LowGlide => 99,
@@ -49,6 +61,7 @@ namespace CUBE.Combat
         {
             _zones.RemoveAll(zone => zone.Weapon == weapon
                 && zone.Kind != WeaponZoneKind.LightPool && zone.Kind != WeaponZoneKind.Decoy && zone.Kind != WeaponZoneKind.Puffball
+                && zone.Kind != WeaponZoneKind.LavaPool && zone.Kind != WeaponZoneKind.SandSoldier
                 && !IsVisualOnly(zone.Kind));
         }
 
@@ -57,6 +70,21 @@ namespace CUBE.Combat
         {
             base.Clear();
             _followers.Clear();
+            _stageSwings.Clear();
+            _turned.Clear();
+            _chill.Clear();
+            _bannerStages.Clear();
+            _skewered.Clear();
+            _trailFrom.Clear();
+            _blasts.Clear();
+            _fireballs.Clear();
+            _fireTrails.Clear();
+            _anchorStages.Clear();
+            _stingers.Clear();
+            _risenSuns.Clear();
+            _soldierCooldowns.Clear();
+            _soldierStages.Clear();
+            _stoppedCuts.Clear();
         }
 
         private static bool IsVisualOnly(WeaponZoneKind kind)
@@ -87,6 +115,14 @@ namespace CUBE.Combat
 
                     BurstSpores(zone.Weapon, zone.Position);
                     return false;
+                case WeaponZoneKind.HuntMark:
+                    if (!TryFind(zone.TargetId, out WeaponTarget hunted))
+                    {
+                        return false;
+                    }
+
+                    zone.Position = hunted.Brain.Position;
+                    return true;
                 case WeaponZoneKind.SporeMark:
                     if (TryFind(zone.TargetId, out WeaponTarget marked))
                     {
@@ -96,6 +132,22 @@ namespace CUBE.Combat
                     return true;
                 case WeaponZoneKind.Thread:
                     return TickThread(zone);
+                case WeaponZoneKind.IceTrail:
+                    Around(zone.Position, zone.Radius).ForEach(target => target.Brain.Status.ApplySlow(SlowRefreshSeconds));
+                    return true;
+                case WeaponZoneKind.Whirlpool:
+                    Swirl(zone.Position, zone.Radius);
+                    return true;
+                case WeaponZoneKind.SeaAnchor:
+                    return TickSeaAnchor(zone, owner);
+                case WeaponZoneKind.SandSoldier:
+                    return TickSandSoldier(zone);
+                case WeaponZoneKind.LavaPool:
+                    Around(zone.Position, zone.Radius).ForEach(target => target.Brain.Status.ApplyBurn(LavaBurnSeconds));
+                    return true;
+                case WeaponZoneKind.Pool:
+                    TickPuddle(zone);
+                    return true;
                 default:
                     return true;
             }
@@ -150,9 +202,11 @@ namespace CUBE.Combat
 
         private WeaponZone Planted(Weapon weapon)
         {
+            // 폭풍의 창이 지나간 길에 남긴 눈보라는 꽂아 둔 것이 아니다(근접 무기만 꽂는다).
             return _zones.Find(zone => zone.Weapon == weapon
-                && (zone.Kind == WeaponZoneKind.Blizzard || zone.Kind == WeaponZoneKind.Anchor
-                    || zone.Kind == WeaponZoneKind.EmberPool || zone.Kind == WeaponZoneKind.Lantern));
+                && ((zone.Kind == WeaponZoneKind.Blizzard && weapon.AttackKind == WeaponAttackKind.Melee) || zone.Kind == WeaponZoneKind.Anchor
+                    || zone.Kind == WeaponZoneKind.EmberPool || zone.Kind == WeaponZoneKind.Lantern
+                    || zone.Kind == WeaponZoneKind.SeaAnchor));
         }
 
         // 한 점에서 파편을 낸다. 각도는 정면 기준이고, ignored 는 방금 맞아 다시 맞지 않을 적이다.

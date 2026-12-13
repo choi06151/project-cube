@@ -168,6 +168,12 @@ namespace CUBE.Integrated
             _flinch.Trigger(push, FlinchDistance, FlinchSeconds, FlinchSquash, FlinchSquashSeconds);
         }
 
+        /// <summary>무기 동작으로 앞으로 미끄러진다(빙상검). 벽에서는 밀림과 같이 멈춘다.</summary>
+        public void Lunge(CombatVector direction, float distance, float seconds)
+        {
+            _flinch.Trigger(direction, distance, seconds, 0f, 0f);
+        }
+
         /// <summary>착지하며 쌓인 낙하 피해(하트 수)를 꺼낸다. 한 번 꺼내면 비운다.</summary>
         public int TakeFallDamage()
         {

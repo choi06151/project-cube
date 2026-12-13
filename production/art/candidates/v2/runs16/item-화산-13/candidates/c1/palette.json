@@ -1,0 +1,27 @@
+{
+ "rule": {
+  "name": "free:16",
+  "limit": 16,
+  "colors": []
+ },
+ "transparent": ".",
+ "keys": {
+  ".": null,
+  "o": "#3A0E12",
+  "d": "#7A1A1E",
+  "r": "#C0302A",
+  "l": "#F06A4A",
+  "f": "#6A4A2A",
+  "y": "#FFC83A",
+  "w": "#FFF4C0"
+ },
+ "colors_used": [
+  "#3A0E12",
+  "#6A4A2A",
+  "#7A1A1E",
+  "#C0302A",
+  "#F06A4A",
+  "#FFC83A",
+  "#FFF4C0"
+ ]
+}

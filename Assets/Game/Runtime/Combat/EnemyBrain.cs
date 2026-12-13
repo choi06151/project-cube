@@ -94,13 +94,19 @@ namespace CUBE.Combat
             }
 
             Status.Tick(deltaTime);
+            int burn = Status.TakeLingeringDamage();
+            if (burn > 0 && TakeDamage(burn) && Health.IsDead)
+            {
+                return;
+            }
 
             // 넉백은 몸 전체를 옮긴다. 도약 중이면 궤적의 시작점도 같이 옮겨, 공격 모양과 끝나는 시점은 그대로다.
             CombatVector pushed = Reaction.Advance(deltaTime);
             Position += pushed;
             _attackOrigin += pushed;
 
-            if (Status.IsStaggered)
+            // 동결도 진행 중이던 공격을 끊는다(비틀거림으로 세지는 않는다).
+            if (Status.IsStaggered || Status.IsFrozen)
             {
                 if (Phase == EnemyPhase.Telegraph || Phase == EnemyPhase.Attack)
                 {

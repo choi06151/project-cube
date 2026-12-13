@@ -13,29 +13,10 @@ namespace CUBE.Loot
         private const int LastBiomeWeapon = 54;
         private const int GradesPerBiome = 5;
 
-        private static Dictionary<string, ItemGrade> _itemGrades;
-
         /// <summary>누적 아이템 <paramref name="itemId"/> 의 등급. 등급이 없거나 모르는 ID면 false.</summary>
         public static bool TryGetItemGrade(string itemId, out ItemGrade grade)
         {
-            grade = ItemGrade.Common;
-            if (string.IsNullOrEmpty(itemId))
-            {
-                return false;
-            }
-
-            if (_itemGrades == null)
-            {
-                var grades = new Dictionary<string, ItemGrade>(ItemGradeData.Items.Length, StringComparer.Ordinal);
-                foreach ((string id, ItemGrade value) in ItemGradeData.Items)
-                {
-                    grades.Add(id, value);
-                }
-
-                _itemGrades = grades;
-            }
-
-            return _itemGrades.TryGetValue(itemId, out grade);
+            return ThreeBiomeCatalogData.TryGetGrade(itemId, out grade);
         }
 
         /// <summary>주무기 <paramref name="weaponId"/> 의 등급. <see cref="WeaponGradeStatus.Assigned"/> 일 때만 true.</summary>

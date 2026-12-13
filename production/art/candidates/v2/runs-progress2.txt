@@ -1,0 +1,6 @@
+skip weapon-W010
+skip weapon-W011
+ok weapon-W012
+ok weapon-W014
+ok weapon-W013
+done
