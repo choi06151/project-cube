@@ -234,6 +234,20 @@ namespace CUBE.Integrated
             }
         }
 
+        /// <summary>이 면의 모닥불(켜짐·꺼짐)과 강화 시설을 표시 목록에 넣는다.</summary>
+        public void CollectMarkers(MapMarkerBoard board)
+        {
+            foreach (CampfireSpot spot in _shownFires)
+            {
+                board.Add(spot.Ground, spot.Fire.IsLit ? MapMarkerKind.CampfireLit : MapMarkerKind.Campfire, spot.Fire.IsLit ? "모닥불(켜짐)" : "모닥불");
+            }
+
+            foreach (SmithySpot smithy in _smithies)
+            {
+                board.Add(smithy.Door, MapMarkerKind.Smithy, "대장장이의 집");
+            }
+        }
+
         /// <summary>개발용: 하루의 1/4 만큼 시간을 넘긴다.</summary>
         public void SkipQuarterDay() => Clock.Advance(DayLengthSeconds * 0.25f);
 

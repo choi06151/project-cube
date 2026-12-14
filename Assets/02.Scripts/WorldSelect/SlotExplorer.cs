@@ -328,6 +328,9 @@ namespace CUBE.WorldSelect
         /// </summary>
         public int StandingFaceSlotId => _placement.FaceSlotIdAt(StandingWorldGridCell, StandingFace);
 
+        /// <summary>지금 면의 표시할 시설(미니맵·화면 가장자리). 탐험 진행자가 채운다.</summary>
+        public MapMarkerBoard Markers { get; } = new();
+
         /// <summary>이 탐험 화면의 빌보드가 같이 읽는 플레이어·날씨 상태.</summary>
         public BillboardFocus BillboardFocus { get; } = new();
 

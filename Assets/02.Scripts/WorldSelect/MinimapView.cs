@@ -74,6 +74,9 @@ namespace CUBE.WorldSelect
             GL.End();
             GL.PopMatrix();
 
+            // 시설 표시(2026-12-14): 지금 면 위 시설을 종류 색 네모로 찍는다. 내 위치 점이 그 위에 오도록 먼저 그린다.
+            DrawMarkers(explorer, center, inverseView);
+
             // 디렉터 요청 2026-12-10: 슬롯 번호는 적지 않는다. 걷는 슬롯은 노란 칸과 빨간 점으로 알 수 있다.
             Vector2 fraction = explorer.FaceFraction;
             Vector2 dot = Project(new Vector3((fraction.x * CubePlacement.AxisLength) - Half, Half, (fraction.y * CubePlacement.AxisLength) - Half), center, inverseView);
@@ -93,6 +96,21 @@ namespace CUBE.WorldSelect
                 : WorldStability.Unstable;
             string stabilityHex = ColorUtility.ToHtmlStringRGB(StabilityColor(stability));
             GUI.Label(infoBar, $"<b>{biomeName} · {weatherName} · <color=#{stabilityHex}>{StabilityJudge.DisplayName(stability)}</color></b>", _label);
+        }
+
+        private void DrawMarkers(SlotExplorer explorer, Vector2 center, Quaternion inverseView)
+        {
+            float width = Mathf.Max(1, explorer.FaceWidth);
+            foreach (MapMarker marker in explorer.Markers.Markers)
+            {
+                explorer.ToFaceCoords(marker.Position, out float fineU, out float fineV);
+                float fx = Mathf.Clamp01(fineU / width);
+                float fy = Mathf.Clamp01(fineV / width);
+                Vector2 at = Project(new Vector3((fx * CubePlacement.AxisLength) - Half, Half, (fy * CubePlacement.AxisLength) - Half), center, inverseView);
+                float size = marker.Kind == MapMarkerKind.Signature ? 9f : 7f;
+                Fill(new Rect(at.x - (size * 0.5f) - 1f, at.y - (size * 0.5f) - 1f, size + 2f, size + 2f), new Color(0f, 0f, 0f, 0.85f));
+                Fill(new Rect(at.x - (size * 0.5f), at.y - (size * 0.5f), size, size), MapMarker.ColorOf(marker.Kind));
+            }
         }
 
         /// <summary>안정도 글자 색(어두운 패널 위). 큐브 화면 HUD 도 같은 색을 쓴다.</summary>

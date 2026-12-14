@@ -73,6 +73,15 @@ namespace CUBE.Integrated
             }
         }
 
+        /// <summary>이 면의 시그니처 건물을 표시 목록에 넣는다.</summary>
+        public void CollectMarkers(MapMarkerBoard board)
+        {
+            foreach (BuildingNode node in _nodes)
+            {
+                board.Add(node.Ground, MapMarkerKind.Signature, SignatureBuildingPlan.DisplayName(node.Spot.Biome));
+            }
+        }
+
         public void ClearFace()
         {
             for (int i = 0; i < _nodes.Count; i++)

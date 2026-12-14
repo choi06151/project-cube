@@ -371,6 +371,7 @@ namespace CUBE.Integrated
             _combat.Chests.Tick(deltaTime, camera, position, dead);
             _combat.Enemies.Tick(deltaTime, position, rainExposed);
             _night.Tick(deltaTime, position, _combat);
+            RefreshMarkers(explorer);
             if (keyboard != null && keyboard.f6Key.wasPressedThisFrame)
             {
                 _night.SkipQuarterDay();
@@ -388,8 +389,19 @@ namespace CUBE.Integrated
             CheckDefeat();
         }
 
+        // 미니맵·화면 가장자리 시설 표시. 숨은 코어 입구는 넣지 않는다.
+        private void RefreshMarkers(SlotExplorer explorer)
+        {
+            MapMarkerBoard board = explorer.Markers;
+            board.Clear();
+            _signatureBuildings.CollectMarkers(board);
+            _night.CollectMarkers(board);
+            _miniboss.CollectMarkers(board);
+        }
+
         private void TickCoreBossMode(PlayerInput input, Camera camera, float deltaTime)
         {
+            _explorer?.Markers.Clear();
             DetailPlayer player = _combat.Player;
             player.TickFlatArena(input, deltaTime, camera, _coreArena.ClampPlayerToArena);
             _coreArena.TickArena(deltaTime, camera, player.Position, _combat.PlayerHealth.IsDead, () => DamagePlayerFromBoss("여섯잎 심장"));
@@ -684,6 +696,11 @@ namespace CUBE.Integrated
                 }
 
                 _night.DrawHud(cam, _combat);
+                if (_explorer != null)
+                {
+                    MarkerIndicatorHud.Draw(cam, _combat.Player.Position, _explorer.Markers);
+                }
+
                 _combat.DrawReveal(cam);
                 string locationTag = !string.IsNullOrEmpty(_caveExploration.CurrentRoomLabel)
                     ? _caveExploration.CurrentRoomLabel

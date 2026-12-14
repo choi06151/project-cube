@@ -91,6 +91,18 @@ namespace CUBE.Integrated
         /// <summary>혼합도 난이도 배율(배치 확정 시 정해진다). 다음 <see cref="EnterFace"/> 부터 새 제단의 보스에 적용된다.</summary>
         public CombatStatScale Difficulty { get; set; } = CombatStatScale.Identity;
 
+        /// <summary>아직 쓰러뜨리지 않은 중간보스 제단을 표시 목록에 넣는다.</summary>
+        public void CollectMarkers(MapMarkerBoard board)
+        {
+            foreach (EncounterNode node in _nodes)
+            {
+                if (node.Brain != null && !node.Brain.Health.IsDead)
+                {
+                    board.Add(node.Ground, MapMarkerKind.Altar, $"{node.Brain.DisplayName} 제단");
+                }
+            }
+        }
+
         public void ClearFace()
         {
             ClearHazards();
