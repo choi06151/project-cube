@@ -272,6 +272,17 @@ namespace CUBE.World
             return _refine == 1 ? CoarseHeight(u, v) : FineHeightAt(u, v);
         }
 
+        /// <summary>
+        /// 열 (u, v) 의 면 기준면 위 위치(법선 방향 0). <see cref="WorldPosition"/> 과 달리 열의 지면 높이를 읽지 않는다.
+        /// 높이를 읽으면 지면 필터가 둘레 타일을 통째로 계산하므로, 먼 자리가 가까운지 볼 때만 쓴다.
+        /// </summary>
+        public SurfaceVector3 ColumnPosition(float u, float v)
+        {
+            float edgeU = Math.Min(Math.Max(u, 0f), Width);
+            float edgeV = Math.Min(Math.Max(v, 0f), Width);
+            return _roundedSurface.MapPoint(_faceNormal, edgeU, 0f, edgeV).Position;
+        }
+
         /// <summary>상세 지면의 면 좌표를 둥근 큐브 중심 원점의 블록 좌표로 바꾼다.</summary>
         public SurfaceVector3 WorldPosition(float u, float height, float v)
         {

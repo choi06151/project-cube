@@ -16,6 +16,18 @@ namespace CUBE.Integrated
         private const float DespawnDistance = 44f;
 
         private readonly List<PickupEntry> _entries = new();
+
+        // 놓일 자리의 지면 높이는 처음 읽을 때 둘레 타일을 통째로 계산해(타일마다 50~250ms) 면 전체를 한꺼번에 읽으면 십 초 가까이 멈춘다.
+        // 그래서 진입 때는 열만 구해 두고, 플레이어가 가까이 오면 한 번에 하나씩 높이를 읽어 확정한다.
+        private readonly List<PendingSpot> _pending = new();
+
+        private sealed class PendingSpot
+        {
+            public WeaponSpawnSpot Spot;
+            public int U;
+            public int V;
+            public Vector3 Column;
+        }
         private readonly HashSet<string> _takenIds = new();
         private SlotExplorer _explorer;
         private Transform _parent;
@@ -76,7 +88,33 @@ namespace CUBE.Integrated
                     continue;
                 }
 
-                if (explorer.TryLocate(spot.SourceCell, out int u, out int feet, out int v, out bool onTop) && onTop)
+                if (explorer.TryLocateColumn(spot.SourceCell, out int u, out int v))
+                {
+                    _pending.Add(new PendingSpot { Spot = spot, U = u, V = v, Column = explorer.ColumnPoint(u, v) });
+                }
+            }
+        }
+
+        // 가까워진 자리 하나의 높이를 읽어 지면 위에 놓인 것만 픽업으로 확정한다(프레임당 하나).
+        private void ResolvePending(Vector3 playerPosition)
+        {
+            if (_explorer == null || _pending.Count == 0)
+            {
+                return;
+            }
+
+            Vector3 up = StandingUp;
+            for (int i = 0; i < _pending.Count; i++)
+            {
+                PendingSpot pending = _pending[i];
+                if (Vector3.ProjectOnPlane(pending.Column - playerPosition, up).magnitude > SpawnDistance)
+                {
+                    continue;
+                }
+
+                _pending.RemoveAt(i);
+                WeaponSpawnSpot spot = pending.Spot;
+                if (_explorer.TryLocate(spot.SourceCell, out int u, out int feet, out int v, out bool onTop) && onTop)
                 {
                     Weapon weapon = WeaponCatalog.ById(spot.WeaponId);
                     if (weapon != null)
@@ -85,11 +123,13 @@ namespace CUBE.Integrated
                         {
                             Id = spot.Id,
                             Weapon = weapon,
-                            Ground = explorer.GroundPoint(u, feet, v),
-                            Up = explorer.GroundNormalAt(u, v),
+                            Ground = _explorer.GroundPoint(u, feet, v),
+                            Up = _explorer.GroundNormalAt(u, v),
                         });
                     }
                 }
+
+                return;
             }
         }
 
@@ -137,6 +177,7 @@ namespace CUBE.Integrated
 
         public void Tick(Vector3 playerPosition, bool playerDead)
         {
+            ResolvePending(playerPosition);
             Reachable = null;
             float nearest = float.MaxValue;
             Vector3 up = StandingUp;
@@ -187,6 +228,7 @@ namespace CUBE.Integrated
             }
 
             _entries.Clear();
+            _pending.Clear();
             _explorer = null;
             Reachable = null;
         }

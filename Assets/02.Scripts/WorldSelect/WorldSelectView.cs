@@ -57,6 +57,8 @@ namespace CUBE.WorldSelect
         private const float EnterDetailMilliseconds = 30f; // PROVISIONAL(확정 아님)
         // PROVISIONAL(확정 아님): 구름 로딩 중 프레임마다 도착 구획 만들기에 쓰는 최대 시간(ms). 구름에 가려 있어 프레임이 느려져도 된다.
         private const float LoadingPrepareMilliseconds = 40f;
+        // PROVISIONAL(확정 아님): 구름이 걷히는 동안 바깥 고리 구획 만들기에 쓰는 프레임당 최대 시간(ms).
+        private const float RevealPrepareMilliseconds = 30f;
 
         // PROVISIONAL(확정 아님): 슬롯 확대(인게임 진입) 시간.
         [SerializeField] private float _zoomSeconds = 0.9f;
@@ -505,6 +507,8 @@ namespace CUBE.WorldSelect
                 else if (_revealElapsed < RevealSeconds)
                 {
                     _loadFinished = true;
+                    // 구름이 걷히는 동안 바깥 고리 구획을 이어 만든다(가까운 둘레만 기다리고 구름을 걷었기 때문).
+                    _explorer.PrepareArrival(RevealPrepareMilliseconds);
                     // 구름이 천천히 얇아지는 동안 카메라가 플레이어를 향해 다가간다(카메라가 다시 부드러운 곡선을 얹는다).
                     _revealElapsed += Time.deltaTime;
                     float reveal = Mathf.Clamp01(_revealElapsed / RevealSeconds);

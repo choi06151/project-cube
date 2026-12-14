@@ -28,6 +28,10 @@ namespace CUBE.Integrated
             public int Feet;
             public Vector3 Ground;
             public GameObject PropRoot;
+
+            /// <summary>지면 높이로 "맨 위 지면이 아님"을 확인했는가. 확인 전에는 열만 안다.</summary>
+            public bool Resolved;
+            public bool Dead;
         }
 
         public string CurrentRoomLabel { get; private set; } = string.Empty;
@@ -46,7 +50,8 @@ namespace CUBE.Integrated
             {
                 CaveRoomThemeInfo info = plan.RoomInfos[i];
                 Int3 floorCell = new(info.Room.Center.X, Mathf.Max(1, info.Room.Min.Y), info.Room.Center.Z);
-                if (explorer.TryLocate(floorCell, out int u, out int feet, out int v, out bool onTop) && !onTop)
+                // 지면 높이를 읽으면 둘레 타일을 통째로 계산해 면 전체의 방을 한꺼번에 하면 20초 가까이 멈춘다. 열만 구해 두고 가까워지면 확인한다.
+                if (explorer.TryLocateColumn(floorCell, out int u, out int v, out int feet))
                 {
                     _nodes.Add(new RoomNode
                     {
@@ -54,10 +59,33 @@ namespace CUBE.Integrated
                         U = u,
                         V = v,
                         Feet = feet,
-                        Ground = explorer.GroundPoint(u, feet, v),
+                        Ground = explorer.ColumnPoint(u, v),
                     });
                 }
             }
+        }
+
+        // 가까워진 방 하나가 맨 위 지면에 놓인 것이면(굴이 아님) 버린다. 프레임당 하나만 확인한다.
+        private bool ResolveNode(RoomNode node)
+        {
+            if (node.Resolved)
+            {
+                return !node.Dead;
+            }
+
+            node.Resolved = true;
+            Int3 floorCell = new(node.Info.Room.Center.X, Mathf.Max(1, node.Info.Room.Min.Y), node.Info.Room.Center.Z);
+            if (!_explorer.TryLocate(floorCell, out int u, out int feet, out int v, out bool onTop) || onTop)
+            {
+                node.Dead = true;
+                return false;
+            }
+
+            node.U = u;
+            node.V = v;
+            node.Feet = feet;
+            node.Ground = _explorer.GroundPoint(u, feet, v);
+            return true;
         }
 
         public void Tick(Vector3 playerPos)
@@ -69,9 +97,27 @@ namespace CUBE.Integrated
             }
 
             float nearest = float.MaxValue;
+            bool resolvedThisTick = false;
             for (int i = 0; i < _nodes.Count; i++)
             {
                 RoomNode node = _nodes[i];
+                if (node.Dead)
+                {
+                    continue;
+                }
+
+                if (!node.Resolved)
+                {
+                    Vector3 away = node.Ground - playerPos;
+                    away.y = 0f;
+                    if (away.magnitude > SpawnRadius || resolvedThisTick || !ResolveNode(node))
+                    {
+                        continue;
+                    }
+
+                    resolvedThisTick = true;
+                }
+
                 int? floor = _explorer.CaveFloorAt(node.U, node.V);
                 bool visible = floor.HasValue && Mathf.Abs(floor.Value - node.Feet) <= 3;
 

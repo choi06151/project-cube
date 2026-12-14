@@ -499,6 +499,16 @@ namespace CUBE.WorldSelect
         }
 
         /// <summary>면 좌표(블록) → 월드 위치. 면의 가운데가 x·z 원점이다.</summary>
+        /// <summary>
+        /// <see cref="ToPosition"/> 과 같되 굴 단면 보정(그 열의 지면 높이 읽기)을 하지 않는다. 지면 높이를 읽으면 둘레 타일을 통째로 계산하므로
+        /// 먼 열의 대략 위치(가까운지 판단)만 필요할 때 쓴다. 높이 축 값은 믿지 말고 수평 위치만 쓴다.
+        /// </summary>
+        public Vector3 ToColumnPosition(float u, float h, float v)
+        {
+            SurfaceVector3 position = _surface.ColumnPosition(u, v);
+            return new Vector3(position.X * BlockSize, position.Y * BlockSize, position.Z * BlockSize);
+        }
+
         public Vector3 ToPosition(float u, float h, float v)
         {
             if (_cutaway != null && !_collisionMode)
@@ -551,6 +561,40 @@ namespace CUBE.WorldSelect
         /// <param name="budget">이번에 새로 만들 최대 구획 수.</param>
         /// <param name="maxMilliseconds">0 보다 크면 이 시간을 넘긴 뒤에는 구획을 더 만들지 않는다(최소 1개는 만든다). 남은 구획은 다음 호출이 이어서 만든다.</param>
         /// <returns>범위 안에 아직 만들지 못하고 남은 구획 수(0이면 다 만들었다).</returns>
+        /// <summary>
+        /// 중심 (u, v) 반경 안에서 아직 안 만들어졌거나 낡은 구획 수. 구름 로딩이 '가까운 둘레는 다 됐는가'만 볼 때 쓴다(만들지는 않는다).
+        /// </summary>
+        public int CountUnbuiltChunks(float u, float v, float radius)
+        {
+            int last = (_surface.Width - 1) / ChunkSize;
+            int minU = Mathf.Max(0, Mathf.FloorToInt((u - radius) / ChunkSize));
+            int maxU = Mathf.Min(last, Mathf.FloorToInt((u + radius) / ChunkSize));
+            int minV = Mathf.Max(0, Mathf.FloorToInt((v - radius) / ChunkSize));
+            int maxV = Mathf.Min(last, Mathf.FloorToInt((v + radius) / ChunkSize));
+            int count = 0;
+            for (int x = minU; x <= maxU; x++)
+            {
+                for (int z = minV; z <= maxV; z++)
+                {
+                    // 사각형 모서리까지 세면 반경보다 멀리 있는 구획이 로딩을 붙잡으므로 구획 가운데가 원 안인 것만 센다.
+                    float du = ((x + 0.5f) * ChunkSize) - u;
+                    float dv = ((z + 0.5f) * ChunkSize) - v;
+                    if ((du * du) + (dv * dv) > radius * radius)
+                    {
+                        continue;
+                    }
+
+                    var key = new Vector2Int(x, z);
+                    if (!_chunks.ContainsKey(key) || _signatures[key] == -1)
+                    {
+                        count++;
+                    }
+                }
+            }
+
+            return count;
+        }
+
         public int Stream(float u, float v, float radius, int budget, float maxMilliseconds = 0f)
         {
             int last = (_surface.Width - 1) / ChunkSize;

@@ -64,9 +64,12 @@ namespace CUBE.WorldSelect
         private int _streamRemaining = int.MaxValue;
 
         /// <summary>
-        /// 도착 지점 주변 지형이 다 만들어졌는가(범위 안 구획 전부 + 서 있는 곳 충돌). 구름 로딩이 이게 참이 된 뒤에 걷힌다.
+        /// 도착 지점 가까운 둘레 지형이 만들어졌는가(반경 <see cref="ArrivalCoreShare"/> 안 구획 전부 + 서 있는 곳 충돌). 구름 로딩이 이게 참이 된 뒤에 걷힌다.
         /// </summary>
-        public bool IsArrivalReady => _streamRemaining == 0 && _world != null && _world.HasUsableCollision(_u, _v, _covered);
+        public bool IsArrivalReady => _world != null && _world.CountUnbuiltChunks(_u, _v, StreamRadius(ArrivalViewHalfHeight) * ArrivalCoreShare) == 0 && _world.HasUsableCollision(_u, _v, _covered);
+
+        // PROVISIONAL(확정 아님): 구름이 걷히기 위해 다 만들어져야 하는 반경 비율. 바깥 고리는 구름이 걷히는 동안·탐험 중 이어 만든다(지면 높이 타일이 처음엔 타일당 약 0.2초라 전부 기다리면 수십 초).
+        private const float ArrivalCoreShare = 0.5f;
 
         // PROVISIONAL(확정 아님): 구역 캐시 예열 반경(칸)·간격·PrepareArrival 시간 중 쓰는 비율.
         private const int ZoneWarmRadius = 60;
