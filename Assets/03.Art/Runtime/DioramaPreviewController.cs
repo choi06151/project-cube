@@ -171,7 +171,7 @@ namespace CUBE.Art
                     _heroOcclusion ??= new HeroDepthOcclusion(_worldView.transform, _heroShader);
                     _heroOcclusion.Tick(
                         Camera.main,
-                        new Vector3(explorer.FaceNormal.X, explorer.FaceNormal.Y, explorer.FaceNormal.Z),
+                        explorer.FaceUpVector,
                         true,
                         explorer.InCave,
                         explorer.BillboardFocus);
@@ -180,7 +180,7 @@ namespace CUBE.Art
                 if (_sun != null && _sunSetByUs)
                 {
                     // 햇빛은 서 있는 큐브 면의 "위"에서 비스듬히 온다(+Y 면의 기본 각도를 그 면으로 돌린다). 옆·아래 면도 같은 분위기로 비춘다.
-                    var faceUp = new Vector3(explorer.FaceNormal.X, explorer.FaceNormal.Y, explorer.FaceNormal.Z);
+                    var faceUp = explorer.FaceUpVector;
                     _sun.transform.rotation = Quaternion.FromToRotation(Vector3.up, faceUp) * Quaternion.Euler(50f, -30f, 0f);
                 }
 
@@ -276,7 +276,7 @@ namespace CUBE.Art
             if (_gtShader != null && _gtShader.isSupported)
             {
                 // 고도 틴트 기준: 서 있는 면의 위쪽 축 높이(+Y 면에서는 월드 y).
-                float faceBase = Vector3.Dot(explorer.Focus, new Vector3(explorer.FaceNormal.X, explorer.FaceNormal.Y, explorer.FaceNormal.Z));
+                float faceBase = Vector3.Dot(explorer.Focus, explorer.FaceUpVector);
                 DetailLookProfile v3 = BuildMeadowV3Override(explorer, maxCoord, faceBase);
                 explorer.SetLookProfile(v3);
                 _v3Rig.PlaceLanterns(explorer, v3.Lanterns);

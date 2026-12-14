@@ -239,8 +239,8 @@ namespace CUBE.Integrated
                 // 화면 기준 입력을 현재 면의 접선 좌표(u, v)로 바꾼다. x/z 투영은 윗면에서만 맞다.
                 Vector3 world = (camera.transform.right * delta.x) + (camera.transform.up * delta.y);
                 world = Vector3.ProjectOnPlane(world, explorer.SurfaceNormal).normalized;
-                Vector3 faceRight = Vector3.ProjectOnPlane(ToVector(explorer.FaceRight), explorer.SurfaceNormal).normalized;
-                Vector3 faceForward = Vector3.ProjectOnPlane(ToVector(explorer.FaceForward), explorer.SurfaceNormal).normalized;
+                Vector3 faceRight = explorer.FaceRightVector;
+                Vector3 faceForward = explorer.FaceForwardVector;
                 var direction = new Vector2(Vector3.Dot(world, faceRight), Vector3.Dot(world, faceForward)).normalized;
 
                 // 노면 속도 배율(수레길 +12%, 신설 -15%, 사구 오르막/내리막)은 이동 방향 경사까지 읽어 정한다.
@@ -284,8 +284,8 @@ namespace CUBE.Integrated
             if (push.sqrMagnitude > 0.0001f && deltaTime > 0f)
             {
                 Vector3 pushWorld = Vector3.ProjectOnPlane(push, explorer.SurfaceNormal);
-                Vector3 right = Vector3.ProjectOnPlane(ToVector(explorer.FaceRight), explorer.SurfaceNormal).normalized;
-                Vector3 forward = Vector3.ProjectOnPlane(ToVector(explorer.FaceForward), explorer.SurfaceNormal).normalized;
+                Vector3 right = explorer.FaceRightVector;
+                Vector3 forward = explorer.FaceForwardVector;
                 var pushDir = new Vector2(Vector3.Dot(pushWorld, right), Vector3.Dot(pushWorld, forward));
                 float pushDistance = pushDir.magnitude * deltaTime;
                 if (pushDistance > 0.0001f)
@@ -563,11 +563,6 @@ namespace CUBE.Integrated
             }
 
             UnityEngine.Object.Destroy(_root);
-        }
-
-        private static Vector3 ToVector(CUBE.World.Int3 direction)
-        {
-            return new Vector3(direction.X, direction.Y, direction.Z);
         }
     }
 }

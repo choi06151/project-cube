@@ -284,6 +284,9 @@ namespace CUBE.WorldSelect
                 {
                     _collisionRoot = new GameObject("Collision").transform;
                     _collisionRoot.SetParent(_root, false);
+
+                    // 캐릭터 물리(CapsuleMotor)는 내부(큐브) 좌표로 움직인다. 확대 공간의 회전을 상쇄해 충돌체를 그 좌표에 둔다.
+                    _collisionRoot.localRotation = Quaternion.Inverse(_viewRotation);
                 }
 
                 if (!_collision.TryGetValue(key, out CollisionChunk chunk))

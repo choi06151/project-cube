@@ -72,6 +72,11 @@ namespace CUBE.WorldSelect
         private FaceWalker _walker;
         private FaceFrame _faceFrame;
         private readonly Transform _player;
+
+        // 확대 화면 공간: 지형·캐릭터는 이 아래에 큐브 좌표(내부 좌표)로 놓이고, 이 루트가 지금 서 있는 면을 위(+Y)로 돌린다.
+        // 바깥(전투·이펙트·카메라)은 늘 "지면 = x·z, 위 = +Y" 로 읽는다. 공개 위치·방향은 모두 이 화면 좌표다.
+        private readonly Transform _space;
+        private Quaternion _view = Quaternion.identity;
         private readonly SpriteRenderer _sprite;
 
         // PROVISIONAL(확정 아님): 경계에 도달하기 전에 이웃 지면 메시를 준비하는 거리(상세 블록).
@@ -124,11 +129,13 @@ namespace CUBE.WorldSelect
             _placement = placement;
             _biomes = biomes;
             _weather = weather;
+            _space = new GameObject("DetailSpace").transform;
+            _space.SetParent(parent, false);
             SetActiveFace(CreateFaceContext(faceNormal));
 
             _player = new GameObject("Explorer").transform;
             _player.localScale = Vector3.one * HeroScale;
-            _player.SetParent(parent, false);
+            _player.SetParent(_space, false);
 
             GameObject shadowCaster = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             shadowCaster.name = "ShadowCaster";
@@ -165,7 +172,25 @@ namespace CUBE.WorldSelect
         }
 
         /// <summary>상세 공간에서 카메라가 볼 점.</summary>
-        public Vector3 Focus => _world.ToPosition(_u, _shownFeet, _v);
+        public Vector3 Focus => _view * LocalFocus;
+
+        // 내부(큐브) 좌표의 캐릭터 발 위치.
+        private Vector3 LocalFocus => _world.ToPosition(_u, _shownFeet, _v);
+
+        /// <summary>내부(큐브) 좌표 → 화면 좌표 회전. 면을 넘을 때 바뀐다(<see cref="ViewVersion"/>).</summary>
+        public Quaternion ViewRotation => _view;
+
+        /// <summary>화면 좌표 회전이 바뀔 때마다 1씩 는다. 카메라처럼 화면 좌표를 기억하는 쪽이 따라 돌린다.</summary>
+        public int ViewVersion { get; private set; }
+
+        /// <summary>지금 면 좌표 u 축의 화면 방향(지면 접선에 투영).</summary>
+        public Vector3 FaceRightVector => _view * Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), CubeNormal).normalized;
+
+        /// <summary>지금 면 좌표 v 축의 화면 방향(지면 접선에 투영).</summary>
+        public Vector3 FaceForwardVector => _view * Vector3.ProjectOnPlane(ToVector(_faceFrame.Forward), CubeNormal).normalized;
+
+        /// <summary>지금 면 바깥 법선의 화면 방향(평평한 곳에서는 +Y).</summary>
+        public Vector3 FaceUpVector => _view * ToVector(_faceFrame.Up);
 
         /// <summary>플레이어를 화면 가운데보다 약간 위에 두어 앞쪽 지형을 넓게 보여 주는 카메라 초점.</summary>
         public Vector3 CameraFocus(Quaternion cameraRotation)
@@ -175,7 +200,10 @@ namespace CUBE.WorldSelect
         }
 
         /// <summary>현재 둥근 지면의 바깥쪽 단위 법선.</summary>
-        public Vector3 SurfaceNormal
+        public Vector3 SurfaceNormal => _view * CubeNormal;
+
+        // 내부(큐브) 좌표의 둥근 지면 법선.
+        private Vector3 CubeNormal
         {
             get
             {
@@ -187,14 +215,14 @@ namespace CUBE.WorldSelect
         /// <summary>현재 표면 법선과 카메라 방위각에 맞춘 상세 카메라 회전.</summary>
         public Quaternion DetailCameraRotation(float yaw)
         {
-            Vector3 up = SurfaceNormal;
+            Vector3 up = CubeNormal;
             Vector3 forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Forward), up).normalized;
             if (forward.sqrMagnitude < 0.001f)
             {
                 forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), up).normalized;
             }
 
-            return Quaternion.LookRotation(forward, up) * Quaternion.Euler(PitchDegrees, yaw, 0f);
+            return _view * Quaternion.LookRotation(forward, up) * Quaternion.Euler(PitchDegrees, yaw, 0f);
         }
 
         /// <summary>큐브 화면에서 진입 지점의 위치(큐브 중심 원점, 슬롯 한 변 1).</summary>
@@ -380,7 +408,7 @@ namespace CUBE.WorldSelect
             // 윗면이 아닌 면에서는 월드 x·z 가 면 좌표가 아니므로, 지금 자리에서 이 면의 좌표로 되돌려 읽는다.
             float u = _u;
             float v = _v;
-            _world.ProjectCanonical(position, ref u, ref v, out _);
+            _world.ProjectCanonical(Quaternion.Inverse(_view) * position, ref u, ref v, out _);
             if (!_walker.TryStand(u, v, _feet, out int feet)
                 && (!_walker.TryFindSurface(Mathf.FloorToInt(u), Mathf.FloorToInt(v), out int surfaceFeet)
                     || !_walker.TryStand(u, v, surfaceFeet, out feet)))
@@ -442,7 +470,7 @@ namespace CUBE.WorldSelect
             }
 
             UpdateCave(deltaTime);
-            _world.UpdateUnderground(Focus, deltaTime);
+            _world.UpdateUnderground(LocalFocus, deltaTime);
             StreamNearbyFaces();
             UpdateCollisionStreaming(false);
             StepPhysics(deltaTime);
@@ -460,7 +488,7 @@ namespace CUBE.WorldSelect
                 return;
             }
 
-            _motor.Up = SurfaceNormal;
+            _motor.Up = CubeNormal;
             if (_motor.StepVertical(deltaTime, jump))
             {
                 int blocks = AirbornePhysics.DropToBlocks(_motor.Air.LastLandingDrop, DetailWorld.BlockSize);
@@ -475,7 +503,7 @@ namespace CUBE.WorldSelect
             else if (_shownFeet < -4f)
             {
                 // 충돌이 비어 있는 곳으로 빠졌다면 마지막으로 딛은 자리로 되돌린다.
-                _motor.Teleport(_safeCanonical, SurfaceNormal);
+                _motor.Teleport(_safeCanonical, CubeNormal);
                 SyncFromMotor();
             }
         }
@@ -542,7 +570,7 @@ namespace CUBE.WorldSelect
         {
             _covered = _surface.IsCovered(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v));
             UpdateCollisionStreaming(true);
-            Vector3 up = SurfaceNormal;
+            Vector3 up = CubeNormal;
             Vector3 position = _world.ToCanonical(_u, _feet, _v) + (up * (CapsuleMotor.Skin * 2f));
             _motor.Teleport(position, up);
             _safeCanonical = _motor.Position;
@@ -589,7 +617,7 @@ namespace CUBE.WorldSelect
                 return;
             }
 
-            Vector3 up = SurfaceNormal;
+            Vector3 up = CubeNormal;
             _motor.Up = up;
             Vector3 right = Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), up).normalized;
             Vector3 forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Forward), up).normalized;
@@ -627,7 +655,8 @@ namespace CUBE.WorldSelect
             }
 
             _faceContexts.Clear();
-            UnityEngine.Object.Destroy(_player.gameObject);
+            // 캐릭터도 확대 공간 아래에 있어 함께 지워진다.
+            UnityEngine.Object.Destroy(_space.gameObject);
             if (_sheetSprites != null)
             {
                 foreach (Sprite sprite in _sheetSprites)
@@ -750,8 +779,8 @@ namespace CUBE.WorldSelect
                 return DefaultCutawayYaw;
             }
 
-            Vector3 up = SurfaceNormal;
-            Vector3 forward = Vector3.ProjectOnPlane(_parent.InverseTransformDirection(camera.transform.forward), up);
+            Vector3 up = CubeNormal;
+            Vector3 forward = Vector3.ProjectOnPlane(Quaternion.Inverse(_view) * _parent.InverseTransformDirection(camera.transform.forward), up);
             if (forward.sqrMagnitude < 0.0001f)
             {
                 return DefaultCutawayYaw;
@@ -794,9 +823,9 @@ namespace CUBE.WorldSelect
 
         private void Place()
         {
-            Vector3 up = SurfaceNormal;
+            Vector3 up = CubeNormal;
             Vector3 forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Forward), up).normalized;
-            _player.SetPositionAndRotation(Focus, Quaternion.LookRotation(forward, up) * Quaternion.Euler(0f, 45f, 0f));
+            _player.SetLocalPositionAndRotation(LocalFocus, Quaternion.LookRotation(forward, up) * Quaternion.Euler(0f, 45f, 0f));
 
             if (_sheetSprites != null)
             {

@@ -175,6 +175,11 @@ namespace CUBE.WorldSelect
                 head = chest.Value + (rise * 0.8f);
             }
 
+            // 나무의 가림 구는 지형과 같은 내부 좌표다(확대 공간이 돌아가 있을 수 있다). 캐릭터 점을 그 좌표로 옮겨 잰다.
+            Vector3 localChest = chest.HasValue ? transform.InverseTransformPoint(chest.Value) : Vector3.zero;
+            Vector3 localHead = transform.InverseTransformPoint(head);
+            Vector3 localLow = transform.InverseTransformPoint(low);
+            Vector3 localToCamera = transform.InverseTransformDirection(toCamera);
             float heroScreenY = feet.HasValue ? camera.WorldToViewportPoint(feet.Value).y : 0f;
             bool foregroundOn = state.ForegroundFade && feet.HasValue;
             for (int i = _trees.Count - 1; i >= 0; i--)
@@ -189,14 +194,15 @@ namespace CUBE.WorldSelect
                 bool foreground = false;
                 if (foregroundOn)
                 {
-                    Vector3 base3 = camera.WorldToViewportPoint(tree.GroundPoint);
+                    Vector3 groundWorld = transform.TransformPoint(tree.GroundPoint);
+                    Vector3 base3 = camera.WorldToViewportPoint(groundWorld);
                     // 밑동이 화면 아래로 벗어난 나무도 수관은 화면에 걸리므로 아래쪽은 넉넉히 본다.
                     foreground = base3.z > 0f && base3.y < heroScreenY - ForegroundMargin && base3.y > -0.8f && base3.x > -0.3f && base3.x < 1.3f
-                        && NearHero(tree.GroundPoint, feet.Value);
+                        && NearHero(groundWorld, feet.Value);
                 }
 
                 bool occluding = chest.HasValue
-                    && (tree.Occludes(chest.Value, toCamera, pad) || tree.Occludes(head, toCamera, pad) || tree.Occludes(low, toCamera, pad));
+                    && (tree.Occludes(localChest, localToCamera, pad) || tree.Occludes(localHead, localToCamera, pad) || tree.Occludes(localLow, localToCamera, pad));
                 tree.Tick(Time.deltaTime, occluding, foreground);
             }
         }

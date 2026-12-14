@@ -164,6 +164,7 @@ namespace CUBE.WorldSelect
         private readonly DetailSurface _surface;
         private readonly FaceFrame _faceFrame;
         private readonly Transform _root;
+        private Quaternion _viewRotation = Quaternion.identity;
         private Material[] _materials = new Material[TotalPaletteCount];
         private readonly Material[][] _biomeSets = new Material[BiomeMap.BiomeCount][];
         private readonly Dictionary<Vector2Int, GameObject> _chunks = new();

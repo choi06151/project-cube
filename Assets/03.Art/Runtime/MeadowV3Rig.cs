@@ -196,8 +196,8 @@ namespace CUBE.Art
 
             Tick(
                 camera,
-                new Vector3(explorer.FaceRight.X, explorer.FaceRight.Y, explorer.FaceRight.Z),
-                new Vector3(explorer.FaceForward.X, explorer.FaceForward.Y, explorer.FaceForward.Z),
+                explorer.ViewRotation * new Vector3(explorer.FaceRight.X, explorer.FaceRight.Y, explorer.FaceRight.Z),
+                explorer.ViewRotation * new Vector3(explorer.FaceForward.X, explorer.FaceForward.Y, explorer.FaceForward.Z),
                 explorer.Focus);
             if (_focus != explorer.BillboardFocus)
             {

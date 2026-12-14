@@ -68,6 +68,7 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 | `CubeTerrainRenderer`, `BiomePalette` | `TerrainField`·`BiomeMap` 을 작은 큐브별 메시로 그리되 칸마다 `TerrainField.BiomeAt`(그 칸의 노출 면 슬롯 군계)로 색칠 |
 | `WeatherView` | 4종 날씨 연출(비·바람 폭풍·번개 폭풍) 및 노출·낙뢰 이벤트. 빗줄기와 군계별 떠다니는 입자는 `AmbientParticleField`(셰이더 `AmbientParticles`, 모양 `AmbientParticleLook`)로 그리고, 젖음·비 내림을 전역 `_GtWetness`·`_GtRainFall` 로 넘긴다 |
 | `SlotExplorer`, `DetailWorld`, `MinimapView` | 확대 화면의 캐릭터 이동·카메라 중심, 3군계 복셀 메시·굴, 미니맵 군계색 및 `군계 · 날씨` 표기 |
+| `SlotExplorer` 확대 공간(`DetailSpace`, `ViewRotation`) | 서 있는 면을 화면 +Y 로 돌리는 루트. 지형·캐릭터·물리는 그 아래 큐브 좌표, 공개 위치·방향은 화면 좌표. 충돌 루트는 회전을 상쇄한다. 면을 넘으면 회전이 바뀌고 카메라가 따라 돌린다(2026-12-14, `production/state.md` 100.) |
 | `DetailWorld.MeadowPlaces` | 초원 장소 비중을 블록 꼭짓점(uv2)으로 셰이더 `VoxelDioramaGraytail` 에 넘기고 장소별 풀·돌을 세운다. 시안 v3 의 초원 군계 열에만 적용 |
 | `DetailWorld.MeadowLedges` | 초원 턱 벽·디딤면에 잔디·흙·돌 구간(uv3, 계산은 Runtime `MeadowLedges`). 높이·충돌 불변 |
 | `DetailWorld.PropGrain`, `PropSurfaceMaterial` | 단색 상자(지형 소품·기믹·건물·동굴·보스 큐브)를 `VoxelDioramaGraytail` 의 소품 모드(`_PlainProp`)로 그린다. 바닥과 같은 도트 잔무늬(전역 `_GtPropGrain`)·면별 명암·기본 큐브 모서리선. `Integrated` 뷰의 불투명 상자는 이 팩토리로 재질을 만든다 |
@@ -119,6 +120,18 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 적이 걷다가 벽에 멈추는 것은 `ICombatSurroundings.StopAtWalls` 로 묻는다(탐험은 아직 막지 않는다). 근접·몸 공격이 벽에 막히는지는 `FieldArts.IsWalledOff` 하나로 정하며 탐험과 작업장이 같다.
 
 새 일반 적 = `EnemyCatalog` 에 한 줄 + `Resources/Enemies/<slug>.png` 도트 시트(한 줄 6칸, 칸 크기 = 시트 높이라 큰 적은 칸을 키운다. `BiomeEnemyAppearance`). 이동·공격 구현은 새 방식이 필요할 때만 더한다. 새로운 종류의 행동(후퇴·발사체처럼)이 필요할 때만 `EnemyBrain` 을 테스트 먼저 넓히고, 안 쓰는 적은 영향이 없게 한다(`RetreatDistance` 0).
+
+### 낮과 밤·성장·시너지 (2026-12-14, PRD 2026-12-14 추가분)
+| 위치 | 하는 일 |
+|---|---|
+| `Runtime/World/DayClock`, `DayPeriod`, `Darkness`, `PlaceCover` | 하루 순환 시계(시각 0 = 아침, 쉬면 다음 날 아침)와 장소별 밝기·어둠 판정(지상·듬성한/울창한 수관·동굴) |
+| `Runtime/World/MixingDegree`, `Combat/MixingDifficulty`, `CombatStatScale`, `EnemyTier` | 최종 배치의 군계 혼합도(0~1)와 대상군(일반·중간보스·코어)별 체력·공격력 배율. 보스는 생성자에 배율을 받는다 |
+| `Runtime/Combat/NaturalSpawner`, `SpawnCandidate`, `SpawnVerdict`, `Campfire`, `EnemyBrain.RunToward` | 자연 생성 판정(간격·거리·상한·어둠·안전 구역), 모닥불(연속 체류 점화·생성 차단·경계 밀어내기·도주 목표·휴식), 점화 때 달아나기 |
+| `Runtime/Combat/KillReward`, `ExperiencePurse`, `WeaponMastery`, `WeaponMasteryBook`, `MasteryBonus`, `WeaponEnhancements`, `WeaponPart` | 처치 경험치·주무기 숙련(단계·접두어·보너스, 진화하면 처음부터), 경험치로 붙이는 강화 파츠 |
+| `Runtime/Inventory/SynergyChains`, `Synergy`, `Combat/WeaponSynergyTerms` | 시너지 HUD 근거: 장비가 일으킨 효과에 다른 아이템이 반응하는 조합(`ItemChainTerms` 의 낱말) |
+| `Integrated/ExplorationNightField` | 탐험 화면 쪽: 시계 진행, 지형에서 생성 후보 읽기, 모닥불·강화 시설 배치와 표시, 밤 어둠 덮개 |
+| `Integrated/CombatSession.Growth`, `CombatView/SynergyHud` | 처치 보상·숙련·강화를 전투 본체에 잇고, 왼쪽 세로 시너지 칸을 그린다 |
+- 이 기능들의 좌표는 기존 전투와 같이 월드 x·z 를 지면으로 본다. 확대 화면은 `SlotExplorer` 의 확대 공간 루트가 서 있는 면을 +Y 로 돌려 모든 면에서 이 가정이 맞는다(`production/state.md` 100.).
 
 ## 슬롯 용어 (2026-12-11)
 - **슬롯(확정 기획)** = 작은 큐브의 노출 면, 54개: `FaceSlots` / `faceSlotId`. 군계는 여기에 붙는다(`BiomeMap.OfFaceSlot`).

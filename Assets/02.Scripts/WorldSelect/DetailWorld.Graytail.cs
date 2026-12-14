@@ -169,17 +169,30 @@ namespace CUBE.WorldSelect
             }
         }
 
-        private void ConfigureGraytailMaterials(DetailLookProfile comparison)
+        /// <summary>
+        /// 확대 공간의 회전(큐브 좌표 → 화면 좌표)을 알린다. 셰이더는 월드(화면) 좌표로 그리므로 면 축도 같이 돌려 넣는다.
+        /// </summary>
+        public void SetViewRotation(Quaternion view)
         {
-            // 이 면의 위·오른쪽·앞쪽(월드). 셰이더가 윗면 판정·블록 격자·구름 평면을 면 기준으로 그린다.
-            var faceUp = (Vector4)FaceVector(_faceFrame.Up);
-            var faceRight = (Vector4)FaceVector(_faceFrame.Right);
-            var faceForward = (Vector4)FaceVector(_faceFrame.Forward);
-            for (int i = CompGrass; i < TotalPaletteCount; i++)
+            _viewRotation = view;
+            ApplyFaceVectors();
+            if (_collisionRoot != null)
             {
-                _materials[i].SetVector("_GtFaceUp", faceUp);
-                _materials[i].SetVector("_GtFaceR", faceRight);
-                _materials[i].SetVector("_GtFaceF", faceForward);
+                _collisionRoot.localRotation = Quaternion.Inverse(view);
+                Physics.SyncTransforms();
+            }
+        }
+
+        // 이 면의 위·오른쪽·앞쪽(화면 좌표). 셰이더가 윗면 판정·블록 격자·구름 평면을 면 기준으로 그린다.
+        private void ApplyFaceVectors()
+        {
+            var faceUp = (Vector4)(_viewRotation * FaceVector(_faceFrame.Up));
+            var faceRight = (Vector4)(_viewRotation * FaceVector(_faceFrame.Right));
+            var faceForward = (Vector4)(_viewRotation * FaceVector(_faceFrame.Forward));
+            SetFaceVectors(_materials, faceUp, faceRight, faceForward);
+            foreach (Material[] set in _biomeSets)
+            {
+                SetFaceVectors(set, faceUp, faceRight, faceForward);
             }
 
             for (int i = 0; _grainLow != null && i < _grainLow.Length; i++)
@@ -188,6 +201,21 @@ namespace CUBE.WorldSelect
                 _grainLow[i]?.SetVector("_GtFaceR", faceRight);
                 _grainLow[i]?.SetVector("_GtFaceF", faceForward);
             }
+        }
+
+        private static void SetFaceVectors(Material[] set, Vector4 faceUp, Vector4 faceRight, Vector4 faceForward)
+        {
+            for (int i = CompGrass; set != null && i < TotalPaletteCount && i < set.Length; i++)
+            {
+                set[i]?.SetVector("_GtFaceUp", faceUp);
+                set[i]?.SetVector("_GtFaceR", faceRight);
+                set[i]?.SetVector("_GtFaceF", faceForward);
+            }
+        }
+
+        private void ConfigureGraytailMaterials(DetailLookProfile comparison)
+        {
+            ApplyFaceVectors();
 
             for (int i = 0; i < 3; i++)
             {
@@ -344,7 +372,8 @@ namespace CUBE.WorldSelect
             {
                 var go = new GameObject("Bb");
                 go.transform.SetParent(_billboardRoot, false);
-                go.transform.position = spec.Position;
+                // 확대 공간이 돌아가도 따라가게 지형과 같은 내부(큐브) 좌표로 둔다.
+                go.transform.localPosition = spec.Position;
                 go.transform.localScale = Vector3.one * spec.Scale;
                 var renderer = go.AddComponent<SpriteRenderer>();
                 renderer.sprite = spec.Sprite;
@@ -353,7 +382,7 @@ namespace CUBE.WorldSelect
                 renderer.receiveShadows = false;
                 if (spec.Flat)
                 {
-                    go.transform.rotation = spec.FlatRotation;
+                    go.transform.localRotation = spec.FlatRotation;
                     renderer.color = spec.Tint;
                     renderer.sortingOrder = -2;
                 }

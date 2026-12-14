@@ -48,8 +48,8 @@ namespace CUBE.WorldSelect
         /// </summary>
         public bool TryColumnNear(Vector3 worldPosition, out int u, out int v)
         {
-            Vector3 up = SurfaceNormal;
-            Vector3 delta = Vector3.ProjectOnPlane(worldPosition - Focus, up);
+            Vector3 up = CubeNormal;
+            Vector3 delta = Vector3.ProjectOnPlane((Quaternion.Inverse(_view) * worldPosition) - LocalFocus, up);
             Vector3 right = Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), up).normalized;
             Vector3 forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Forward), up).normalized;
             float fineU = _u + (Vector3.Dot(delta, right) / DetailWorld.BlockSize);
@@ -62,8 +62,8 @@ namespace CUBE.WorldSelect
         /// <summary>월드 위치를 지금 걷는 면의 세밀한 열 좌표(소수)로 바꾼다. 윗면이 아닌 면에서도 면 법선 기준이다.</summary>
         public void ToFaceCoords(Vector3 worldPosition, out float fineU, out float fineV)
         {
-            Vector3 up = SurfaceNormal;
-            Vector3 delta = Vector3.ProjectOnPlane(worldPosition - Focus, up);
+            Vector3 up = CubeNormal;
+            Vector3 delta = Vector3.ProjectOnPlane((Quaternion.Inverse(_view) * worldPosition) - LocalFocus, up);
             Vector3 right = Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), up).normalized;
             Vector3 forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Forward), up).normalized;
             fineU = _u + (Vector3.Dot(delta, right) / DetailWorld.BlockSize);
@@ -74,7 +74,7 @@ namespace CUBE.WorldSelect
         public Vector3 GroundNormalAt(int fineU, int fineV)
         {
             SurfaceVector3 normal = _surface.SurfaceNormalAt(Mathf.Clamp(fineU, 0, _surface.Width - 1) + 0.5f, Mathf.Clamp(fineV, 0, _surface.Width - 1) + 0.5f);
-            return new Vector3(normal.X, normal.Y, normal.Z).normalized;
+            return _view * new Vector3(normal.X, normal.Y, normal.Z).normalized;
         }
 
         /// <summary>면 위 세밀한 열 (u, v) 의 지표 구역. 면 밖이면 <see cref="SurfaceZone.Plain"/>.</summary>
@@ -140,7 +140,7 @@ namespace CUBE.WorldSelect
         /// <summary>면 위 세밀한 열 (u, v) 의 발 높이를 상세 월드 좌표로 바꾼다.</summary>
         public Vector3 GroundPoint(int fineU, int feet, int fineV)
         {
-            return _world.ToPosition(fineU + 0.5f, feet, fineV + 0.5f);
+            return _view * _world.ToPosition(fineU + 0.5f, feet, fineV + 0.5f);
         }
 
         /// <summary>면 위 세밀한 열 (u, v) 의 지금 읽는 지면 높이(블록).</summary>
@@ -149,12 +149,13 @@ namespace CUBE.WorldSelect
             return _surface.HeightAt(fineU, fineV);
         }
 
-        /// <summary>상세 월드 좌표 <paramref name="position"/> 의 x·z 는 두고, 높이만 그 자리 지상 표면에 맞춘다. 표면이 없으면 그대로 돌려준다.</summary>
+        /// <summary>화면 좌표 <paramref name="position"/> 의 x·z 는 두고, 높이만 그 자리 지상 표면에 맞춘다. 표면이 없으면 그대로 돌려준다.</summary>
         public Vector3 SnapToGround(Vector3 position)
         {
-            int u = Mathf.FloorToInt((position.x / DetailWorld.BlockSize) + (_surface.Width * 0.5f));
-            int v = Mathf.FloorToInt((position.z / DetailWorld.BlockSize) + (_surface.Width * 0.5f));
-            return TrySurfaceGroundPoint(u, v, out Vector3 ground) ? new Vector3(position.x, ground.y, position.z) : position;
+            float fineU = _u;
+            float fineV = _v;
+            _world.ProjectCanonical(Quaternion.Inverse(_view) * position, ref fineU, ref fineV, out _);
+            return TrySurfaceGroundPoint(Mathf.FloorToInt(fineU), Mathf.FloorToInt(fineV), out Vector3 ground) ? new Vector3(position.x, ground.y, position.z) : position;
         }
 
         /// <summary>면 위 세밀한 열 (u, v) 의 실제 지상 표면 월드 좌표를 반환한다(적·제단 지상 배치용).</summary>
@@ -169,7 +170,7 @@ namespace CUBE.WorldSelect
                 return false;
             }
 
-            ground = _world.ToPosition(u + 0.5f, top, v + 0.5f);
+            ground = _view * _world.ToPosition(u + 0.5f, top, v + 0.5f);
             return true;
         }
 
@@ -225,7 +226,7 @@ namespace CUBE.WorldSelect
             }
 
             int height = _surface.HeightAt(centerU, centerV);
-            position = _world.ToPosition(centerU + 0.5f, height, centerV + 0.5f);
+            position = _view * _world.ToPosition(centerU + 0.5f, height, centerV + 0.5f);
             return true;
         }
     }

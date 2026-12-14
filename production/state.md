@@ -2,6 +2,9 @@
 
 ## 현재 요약 (2026-12-14)
 
+- 2026-12-14 100.: **옆면 좌표 문제 수정** — 확대 공간을 서 있는 면이 위(+Y)가 되도록 돌려, 옆면에서도 전투·적 배치·모닥불·자연 생성·날씨가 지면 기준으로 맞는다. 윗면은 회전 없음. Unity `-Batch` PASS 1292/1292 (`production/evidence/20261214-110914-project/results.xml`). 캡처 `production/evidence/20261214-side-face/`. 아랫면·진입 전환 연출은 미검증. 상세는 100.
+- 2026-12-14 99.: **추가 기획 반영 1차** — 낮과 밤·어둠 판정, 어두운 곳 자연 생성(계획된 적도 어둠·모닥불 조건 적용), 모닥불 점화·도주·진입 차단·휴식, 혼합도 난이도(일반·중간보스·코어), 처치 경험치·주무기 숙련 접두어·강화 시설, 왼쪽 시너지 HUD. Unity `-Batch` PASS 1292/1292 (`production/evidence/20261214-104105-project/results.xml`). 캡처 `production/evidence/20261214-night-campfire/`. 옆면에서는 기존 좌표계 문제로 미검증. Notion https://app.notion.com/p/436e0826c84c814689a6f405f17e82f1 . 상세는 99.
+
 - 2026-12-12 분위기 검토 후 보완: 기존 PRD의 Graytail·동화풍 HD-2D 디오라마 방향을 제작 브리프에 연결했다. 기준 화면/역할/주변 환경, 팔레트의 환경·식별·강조·전투 색 역할, 탐험·전투·군계·날씨·유색 조명·카메라별 검수표를 아트 파이프라인에 추가했다. 픽셀 아트 방향 문서의 과거 배경 안내도 최신 Graytail 기준과 연결했다. 규칙 원본은 `AGENTS.md` §3.3이며 구체 색상·수치·기준 샘플은 미정이다.
 - 이번 분위기 보완은 문서만 변경: `AGENTS.md`, `docs/harness/art-pipeline.md`, `docs/design/프로토타입-이후-픽셀-아트.md`, 이 상태 파일. 문서 변경과 상대 참조를 확인한다. 기존 검사 결과는 유지하며 Unity·에셋 시각 검증은 미실행(문서 작업); 재검증은 향후 후보를 실제 장면에 배치해 새 검수표의 적용 조건별 캡처·재생 비교로 수행한다. 기능 구현 완료가 아니므로 Notion 기능 현황 대상 아님. 다음 작업은 기준 에셋 묶음과 팔레트·격자 후보 비교다.
 
@@ -2469,3 +2472,46 @@ OverviewCellsPerSlot 33, BuildingCells 1, 그림자 잔량 0.12, `_FillColor`, L
 - 이 파일에는 두 작업 줄의 번호가 섞여 있다. `## §87`~`## §92`(큐브 화면·구조 리팩터링, 지형구현 작업공간)와 `## 87.`~`## 98.`(적 개편·주무기, 플레이어-무기-전투 작업공간)는 서로 다른 절이다. 참조할 때 제목 형식(`§N` / `N.`)으로 구분한다.
 - 2026-12-14 병합: 리팩터링 3단계(§92)에 main(적 36종·주무기 진화·화상/중독 시련, 87.~98.)과 기획 작업공간의 미커밋 문서(AGENTS §3.3 픽셀 제작 공통 규칙, PRD·아트 파이프라인·레벨디자인 문서, 2026-12-12 디렉터 결정)를 합쳤다. `Integrated/DetailCombat.cs` 는 §91 에서 지운 대로 둔다(main 의 한 줄 수정은 쓰는 곳 없는 파일).
 - 병합본 검증: Unity `-Batch` PASS 종료 0 total=1250 passed=1250 failed=0 (`production/evidence/20261214-003145-merge-main-p3/results.xml`). check-view-compile PASS, Unity 재컴파일 오류 0. 2026-12-14 main 푸시, 작업공간 5곳(main·구현·기획·지형구현·플레이어-무기-전투-작업)을 같은 커밋으로 앞으로 감음.
+
+## 99. 2026-12-14 기획 반영 1차: 낮과 밤·자연 생성·모닥불·혼합도 난이도·숙련·강화·시너지 HUD
+- 요청: "추가된 기획을 반영해 개발 추가"(디렉터, 2026-12-14). 근거: `docs/PRD-prototype.md`(2026-12-14 추가분, 미커밋 변경)와 `production/일괄제작-기획정리.md` 의 제작 순서 1~6. 7(통합 한 판 플레이)은 부분 확인만.
+- **계산(TDD, Runtime)** — 모두 FAIL → PASS 쌍(로직 dotnet 검증, `production/evidence/` 아래):
+  - 혼합도·난이도: `World/MixingDegree`, `Combat/MixingDifficulty`·`CombatStatScale`·`EnemyTier`, 보스 생성자 배율(`MinibossBrain`·`CoreBossEncounter`). `MixingDifficultyTests`. FAIL `20261214-100602-logic-daynight-mixing-fail` → PASS `20261214-100845-logic-daynight-mixing-pass`; 보스 FAIL `20261214-102310-logic-boss-scale-fail` → PASS `20261214-102443-logic-boss-scale-pass`.
+  - 낮과 밤·어둠: `World/DayClock`·`DayPeriod`·`Darkness`·`PlaceCover`. `DayCycleTests`. (위 첫 쌍과 같은 폴더)
+  - 자연 생성·모닥불·숙련·강화: `Combat/NaturalSpawner`·`SpawnCandidate`·`SpawnVerdict`·`Campfire`·`WeaponMastery`·`WeaponMasteryBook`·`MasteryBonus`·`KillReward`·`ExperiencePurse`·`WeaponEnhancements`·`WeaponPart`. `NaturalSpawnAndCampfireTests`·`WeaponMasteryAndEnhanceTests`. FAIL `20261214-101134-logic-spawn-campfire-mastery-fail` → PASS `20261214-101553-logic-spawn-campfire-mastery-pass`(중간 `...101404...` 는 테스트 경계값 오류 1건으로 FAIL, 테스트를 고침).
+  - 점화 때 달아나기: `EnemyBrain.RunToward`. `EnemyBrainTests.RunToward_*`. FAIL `20261214-101847-logic-enemy-flee-fail` → PASS `20261214-102029-logic-enemy-flee-pass`.
+  - 시너지: `Inventory/SynergyChains`·`Synergy`, `Combat/WeaponSynergyTerms`, `ItemChainTerms` 에 `TriggersOf`·`ResultsOf`·`IsAction`·`Reacts` 공개. `SynergyChainsTests`. FAIL `20261214-103040-logic-synergy-fail` → PASS `20261214-103252-logic-synergy-pass`.
+- **화면 연결(시각, Integrated/CombatView)**:
+  - `ExplorationNightField`(새): 시계·자연 생성 후보(캐릭터 기준 `TryColumnNear`, 굴 안이면 굴 바닥)·모닥불(면 슬롯마다 45% 확률, 꺼진 채 시작, 판 동안 상태 유지)·강화 시설(면마다 1채, 상자 시안)·밤 어둠 덮개·시계 표시·안내. F6 = 하루 1/4 넘기기(개발용).
+  - `BiomeEnemyField`: 계획된 적(순찰·시작 떼)도 어둡고 켜진 불 밖일 때만 새로 나온다(`CanAppearAt`). 자연 생성 적(`AddNatural`, 멀어지면 제거), 달아나기(`StartFleeing`, 화면 밖 24m 또는 목표 도달 시 사라짐), 첫 처치 이벤트(`Defeated`), 난이도 배율(`Difficulty` → `BiomeEnemyActor.ApplyDifficulty`).
+  - `CombatSession.Growth`(새): 처치 → 경험치·손에 든 주무기 숙련, 숙련 접두어(무기 칸 제목), 숙련·파츠 보너스(공격력은 `StagedDamage`, 공속·이속은 입력 단계), 강화(`TryEnhanceCurrent`), 시너지 캐시. `SynergyHud`(새): 왼쪽 세로 칸 + 마우스 올림 체인 설명.
+  - `IntegratedCombatController`: 혼합도는 탐험 시작(새 시드 진입) 때 한 번 계산. F 키 순서 = 코어 입구 → 중간보스 제단 → 켜진 모닥불 쉬기/강화 시설 → 줍기/상자. 켜진 불 구역 막기는 `ICombatSurroundings.StopAtWalls` 에서. 보스 공격력도 배율.
+- **검증**: Unity `-Batch` PASS 종료 0 total=1292 passed=1292 failed=0 (`production/evidence/20261214-104105-project/results.xml`, 이전 1250 → 신규 42). check-view-compile PASS. MCP `list_instances` projectPath 일치(`verify.ps1 -McpProjectPath` unity-mcp PASS). Unity 콘솔: 작업 전 오류 1건(00:46 `WorldSelectView.cs:429` NRE, 기존) 그대로, 새 오류 0.
+- **캡처(열어서 확인)** `production/evidence/20261214-night-campfire/`: 04 윗면 낮 적 없음 · 05 밤 어둠·"1일째 · 밤"·적 등장 · 06 점화 73% · 07 점화·배너·구역 안 적 둘 달아남 · 08 쉬기 → "2일째 아침" · 09 돌격형이 구역 경계(반지름 5.00)에서 멈춤(측정) · 11 강화 안내 · 12 경험치 부족 안내 · 13 왼쪽 시너지 "밀려남 ×1". 숫자 확인(eval): 처치 10회 → 경험치 10·숙련 1단계, 제목 "적응된 맨손", 공격력 1→2; 강화 2회(경험치 10→5→0, 파츠 2개) 후 3회째 부족 → 변화 없음.
+- **시험 방법 주의**: 이번 확인은 시드 5(시작 칸 윗면 가운데)에서 했다. F 키는 `simulate_key` 가 게임 입력에 닿지 않아 같은 함수 `HandleInteractKey` 를 직접 불렀다. 처치는 `TakeDamage`+`NotifyDamaged` 로 냈다(무기 타격 경로 자체는 기존과 같음). 시험용 적·아이템은 eval 로 넣었다.
+- **임시값(PROVISIONAL)**: 혼합도 공식(면마다 (9−최다 군계 칸)/8 평균), 대상군별 배율(일반 체력+60%/공격+50%, 중간보스 +50/+40%, 코어 +40/+30% at 혼합도 1), 하루 360초·저녁 0.5/밤 0.65/새벽 0.9·밤 하늘빛 0.1, 어둠 기준 0.35·수관 투과 0.7/0.25·동굴 0.05, 숲·버섯 숲 군계 지상 = 울창한 수관(나무 단위 아님), 생성 2.5초·14~26m·상한 10·역할 비중 6:2:2, 모닥불 반지름 5·점화 3초·슬롯당 45%, 달아나기 7m/s·화면 반경 16, 숙련 단계 처치 0/10/30/60·근접 공격력 +1/단계·투척 공속 +8%/단계, 처치 경험치 1, 강화 비용 5·파츠 3종(공격력+1·공속+10%·이속+8%, 반복 시 누적), 무기 효과 → 연계 용어 대응표.
+- **알려진 문제·미검증**
+  - 옆면(법선이 ±X·±Z)에서는 확대 화면이 실제 3D 방향이라 지면이 월드 x·z 가 아니다. 기존 전투(`CombatSession.Flat`)·`SnapToGround`·`TrySetPosition` 도 x·z 를 지면으로 보아 옆면에서 적 배치·이동이 어긋난다(기존 문제, 위 1033·1093행 기록과 같은 원인). 새 모닥불 구역·도주·자연 생성도 같은 좌표계를 따르므로 **옆면에서는 미검증·부정확**. 윗면에서만 확인했다.
+  - 혼합도 배율이 공격력 1인 대상(보스 피해 1, 대부분 일반 적)에서는 반올림으로 거의 오르지 않는다(1×1.5 이상이어야 2). 하트 단위 피해에 맞는 증가 방식은 디렉터 결정.
+  - 이 장면은 완성 배치로 시작해(`_startScrambled` 꺼짐) 혼합도 0이었다. 섞은 배치에서 적 체력이 실제로 오른 화면은 미검증(배율 자체는 테스트로 확인).
+  - 모닥불 구역 경계가 화면에 보이지 않는다. 휴식은 체력을 회복하지 않는다(기획에 없음). 강화 배너가 안내 문구와 겹친다. 강화 시설·모닥불·불꽃은 단색 상자 자리표시자.
+  - 시너지 칸의 마우스 올림 설명, 실제 키 입력(F·F6), 굴 안 자연 생성, 진화 직후 접두어 초기화 화면, 최대 체력 파츠(후보에서 뺌)는 미검증. 재검증: Unity 창에 초점을 두고 직접 플레이(윗면 시드 5), 굴 입구에서 밤까지 대기.
+- **디렉터 결정 대기**: 하루 길이·어둠 기준·생성 거리/주기/상한·모닥불 밀도/체류 시간/구역 크기, 혼합도 산식·증가량, 숙련 단계 처치량·무기별 성장 스탯, 처치 경험치·강화 비용·능력치 후보·반복 강화 처리·진화 시 파츠 승계, 숲 수관 판정(군계 단위로 둘지 나무 단위로 할지), 휴식 시 회복 여부.
+- Notion 현황: https://app.notion.com/p/436e0826c84c814689a6f405f17e82f1 (프로젝트 허브 아래)
+- 다음 명령: 옆면 좌표계 문제(기존)를 먼저 고칠지 디렉터에게 묻고, 이어서 7번 통합 플레이(낮 시설 발견 → 어두운 곳 전투 → 밤 점화 → 아침 → 강화)를 실제 키 입력으로 확인한다.
+
+## 100. 옆면 좌표 문제 수정: 확대 공간을 "서 있는 면 = 위"로 돌린다 (2026-12-14)
+- 요청: "옆면 좌표 문제 먼저 고치자"(디렉터). 99. 의 알려진 문제와 1033·1093행의 기존 문제(옆면에서 적 배치·전투·`SnapToGround`·`TrySetPosition` 어긋남).
+- 원인: 확대 화면이 큐브의 실제 3D 방향으로 그려져 옆면(법선 ±X·±Z)에서는 지면이 월드 x·z 가 아니었다. 전투·이펙트·적·날씨·모닥불이 모두 "지면 = x·z, 위 = +Y"를 가정한다(약 150곳).
+- 방식(시각 작업): 전투 쪽을 고치지 않고 `SlotExplorer` 에 **확대 공간 루트(`DetailSpace`)** 를 두고 지금 서 있는 면이 +Y, 면의 v 축이 +Z 가 되도록 돌린다. 지형·캐릭터는 그 아래에 큐브 좌표(내부 좌표)로 남고, 물리·면 좌표 계산도 내부 좌표 그대로다. 바깥으로 내보내는 위치·방향(`Focus`, `SurfaceNormal`, `GroundPoint`, `TrySurfaceGroundPoint`, `GroundNormalAt`, `TryFindFlatSpot`, `DetailCameraRotation`)만 화면 좌표로 돌리고, 받는 쪽(`TrySetPosition`, `TryColumnNear`, `ToFaceCoords`, `SnapToGround`)은 되돌린다. 면 좌표계가 모든 면에서 같은 손잡이 회전이라 윗면(+Y)은 회전이 없다(기존 그대로).
+  - 면을 넘을 때 회전이 바뀐다(`ViewRotation`·`ViewVersion`). `WorldSelectCamera` 가 기억한 회전·추적 초점을 같은 만큼 돌려 화면이 이어진다.
+  - 캐릭터 물리(`CapsuleMotor`)는 PhysX 충돌체를 쓰므로 `DetailWorld` 의 충돌 루트만 회전을 상쇄해 내부 좌표에 둔다.
+  - 셰이더 면 축(`_GtFaceUp/R/F`)은 회전을 곱해 넣고, 면이 바뀌면 모든 군계 재질 세트에 다시 넣는다(`DetailWorld.SetViewRotation`).
+  - 빌보드는 `localPosition` 으로 놓고, 나무 반투명 판정(`TreeFadeGroup` 구)은 내부 좌표, `MeadowBillboardField` 가 캐릭터 점을 그 좌표로 옮겨 잰다.
+  - `SnapToGround` 의 x·z 직접 나눗셈(옆면에서 틀림)을 내부 좌표 투영으로 바꿨다. 시작 떼가 옆면에서 y −560 에 놓이던 문제가 사라졌다.
+  - 바깥의 면 축 변환: `DetailPlayer`(이동 방향) → `FaceRightVector`·`FaceForwardVector`, 아트(`DioramaPreviewController` 햇빛·고도 기준·가림, `MeadowV3Rig`) → `FaceUpVector`·`ViewRotation`.
+- 변경 파일: `WorldSelect/SlotExplorer.cs`·`.Faces.cs`·`.Ground.cs`, `DetailWorld.cs`·`.Graytail.cs`·`.Collision.cs`, `TreeFadeGroup.cs`, `MeadowBillboardField.cs`, `WorldSelectCamera.cs`, `Integrated/DetailPlayer.cs`, `03.Art/Runtime/DioramaPreviewController.cs`·`MeadowV3Rig.cs`.
+- 검증: Unity `-Batch` PASS 종료 0 total=1292 passed=1292 (`production/evidence/20261214-110914-project/results.xml`). check-view-compile PASS, Unity 재컴파일 오류 0, 콘솔 새 오류 0(기존 1건 그대로).
+- 캡처(열어서 확인) `production/evidence/20261214-side-face/` — 시드 6(시작 칸 서쪽 면): 01 수정 전 중간 상태(충돌체 회전으로 캐릭터가 땅 밑으로 빠져 하늘색만 보임) · 02 수정 후 서쪽 면 빙판·세로로 내리는 비 · 03 밤, 시작 떼·펭귄·북극곰이 캐릭터 옆 지면에서 전투(전에는 y −560) · 04 시험 중 쓰러짐(밤에 적 둘을 더 넣어 체력 소진, 시험 조건 문제) · 05 낮 모닥불 점화 51% · 06 점화 후 구역 안 적이 달아나 사라짐 · 07~09 서쪽 면 모서리 → 둥근 띠 → 북쪽 면으로 넘기(지형·카메라 이어짐). 숫자(eval): 옆면 법선 (0,1,0), 모닥불 5개 모두 지면 높이, 적 y = 지면.
+- 미검증: 아랫면(−Y)에서 시작·넘기, 큐브 화면 → 확대 진입 전환 연출(옆면에서 카메라 회전이 화면 좌표로 바뀜), 윗면 회귀 캡처(수학상 회전 없음), 실제 키 입력 이동, 넘기 직후 날아가던 투척물·이펙트(면 내용은 다시 만든다). 재검증: Unity 창에서 직접 옆면·아랫면 시드로 진입·넘기.
+- 다음 명령: 기획 7번 통합 플레이(낮 시설 → 어두운 곳 전투 → 밤 점화 → 아침 → 강화)를 실제 키 입력으로, 윗면·옆면 각각 확인.

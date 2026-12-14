@@ -29,6 +29,9 @@ namespace CUBE.WorldSelect
         private bool _followValid;
         private Quaternion _detailRotation;
         private bool _detailRotationValid;
+        private SlotExplorer _viewOwner;
+        private int _viewVersion;
+        private Quaternion _viewRotation = Quaternion.identity;
 
         private readonly float _overviewNearClip;
 
@@ -116,6 +119,7 @@ namespace CUBE.WorldSelect
             }
 
             _yaw = Mathf.Repeat(_yaw + (_orbitVelocity * deltaTime), 360f);
+            FollowViewRotation(explorer);
 
             Quaternion targetRotation = explorer.DetailCameraRotation(_yaw);
             if (!_detailRotationValid)
@@ -146,6 +150,37 @@ namespace CUBE.WorldSelect
             {
                 _followFocus = target + (lag.normalized * maxLag);
             }
+        }
+
+        // 탐험 화면은 면을 넘을 때 확대 공간 전체를 돌린다(SlotExplorer.ViewRotation). 지형과 함께 카메라가 기억한 회전·초점도
+        // 같은 만큼 돌려야 화면이 이어진다(돌리지 않으면 부드러운 추적이 90° 휘돈다).
+        private void FollowViewRotation(IDetailCameraTarget target)
+        {
+            if (target is not SlotExplorer explorer)
+            {
+                _viewOwner = null;
+                return;
+            }
+
+            if (_viewOwner != explorer)
+            {
+                _viewOwner = explorer;
+                _viewVersion = explorer.ViewVersion;
+                _viewRotation = explorer.ViewRotation;
+                return;
+            }
+
+            if (_viewVersion == explorer.ViewVersion)
+            {
+                return;
+            }
+
+            Quaternion delta = explorer.ViewRotation * Quaternion.Inverse(_viewRotation);
+            _viewVersion = explorer.ViewVersion;
+            _viewRotation = explorer.ViewRotation;
+            _detailRotation = delta * _detailRotation;
+            _followFocus = delta * _followFocus;
+            _followVelocity = delta * _followVelocity;
         }
 
         // PROVISIONAL(확정 아님): 지형 색이 하얗게 날리지 않는 조명 값. 칸이 작아 실시간 그림자는 가장자리가 깨져 끈다.

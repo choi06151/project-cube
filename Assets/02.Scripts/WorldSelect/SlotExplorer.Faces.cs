@@ -115,7 +115,8 @@ namespace CUBE.WorldSelect
         {
             FaceFrame frame = FaceFrame.ForNormal(normal, _terrain.WorldSize);
             var surface = new DetailSurface(_terrain, _placement, normal, DetailWorld.Refine);
-            var world = new DetailWorld(_parent, surface, new DetailScatter(_terrain.Seed), _biomes) { BillboardFocus = BillboardFocus };
+            var world = new DetailWorld(_space, surface, new DetailScatter(_terrain.Seed), _biomes) { BillboardFocus = BillboardFocus };
+            world.SetViewRotation(_view);
             if (_lookProfile != null)
             {
                 world.SetLookProfile(_lookProfile);
@@ -138,7 +139,26 @@ namespace CUBE.WorldSelect
             _world = context.World;
             _walker = context.Walker;
             _faceFrame = context.Frame;
+            UpdateViewRotation();
             ApplyFaceVisibility();
+        }
+
+        // 서 있는 면이 화면 위(+Y), 면의 v 축이 화면 앞(+Z)이 되도록 확대 공간을 돌린다. 지형은 그대로이고 보는 좌표만 바뀐다.
+        private void UpdateViewRotation()
+        {
+            Quaternion view = Quaternion.Inverse(Quaternion.LookRotation(ToVector(_faceFrame.Forward), ToVector(_faceFrame.Up)));
+            if (view == _view && ViewVersion > 0)
+            {
+                return;
+            }
+
+            _view = view;
+            _space.localRotation = view;
+            ViewVersion++;
+            foreach (FaceContext other in _faceContexts)
+            {
+                other.World.SetViewRotation(view);
+            }
         }
 
         private FaceContext FindFaceContext(Int3 normal)
@@ -212,7 +232,7 @@ namespace CUBE.WorldSelect
             _v = Mathf.Clamp(v, 0f, _surface.Width);
             _feet = Mathf.RoundToInt(height);
             _shownFeet = height + _stepLag;
-            _motor.Up = SurfaceNormal;
+            _motor.Up = CubeNormal;
             ApplyFaceVisibility();
             UpdateCollisionStreaming(true);
             Place();

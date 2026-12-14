@@ -100,7 +100,8 @@ namespace CUBE.WorldSelect
             // 잎 한 장의 실제 크기대로 가림 판정 구를 더한다(수관이 어림 구보다 넓어서 가리는데도 반투명이 안 되는 일을 막는다).
             Vector3 scale = sprite.transform.lossyScale;
             Vector3 size = sprite.sprite.bounds.size;
-            AddSphere(sprite.transform.position, Mathf.Max(size.x * scale.x, size.y * scale.y) * LeafSphereShare);
+            // 구는 지형과 같은 내부(큐브) 좌표로 둔다. 잎은 빌보드 루트(지형 루트와 같은 좌표) 바로 아래에 놓인다.
+            AddSphere(sprite.transform.localPosition, Mathf.Max(size.x * scale.x, size.y * scale.y) * LeafSphereShare);
             _leaves.Add(sprite);
             _leafTints.Add(tint);
             _leafClones.Add(null);
