@@ -357,6 +357,10 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                     float darkAmt = step(nB, 0.36) * 0.6 + step(nB, 0.29) * 0.4;
                     half3 tint = lerp(half3(1, 1, 1), _MacroLight.rgb, lightAmt);
                     tint = lerp(tint, _MacroDark.rgb, darkAmt);
+                    // 화면 몇 장 크기의 아주 넓은 색 흐름(밝은 쪽~짙은 쪽을 부드럽게 오간다): 칸 단위 얼룩만 있으면 바닥이 한 장의 잔무늬로 읽힌다. PROVISIONAL(확정 아님): 규모 약 50m·세기 0.5.
+                    float nC = GtValueNoise(cell * 0.02 + 41.3);
+                    half3 broad = lerp(_MacroDark.rgb, _MacroLight.rgb, smoothstep(0.3, 0.7, nC));
+                    tint *= lerp(half3(1, 1, 1), broad, 0.5);
                     albedo *= lerp(half3(1, 1, 1), tint, _MacroStrength);
                 }
 
@@ -454,7 +458,10 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                         float heightAboveFloor = input.info.y + yUp;
                         float overhang = exp(-depthBelowTop * 2.1) * _SideOverhangAO;
                         float crease = exp(-heightAboveFloor * 1.45) * _SideBottomAO;
-                        shade *= (1.0 - overhang) * (1.0 - crease);
+                        // 한 블록 높이 벽(계단·암반 단)에서는 처마 음영과 접선 AO가 둘 다 세게 걸려 곱하면 거의 검게 눌린다.
+                        // 큰 쪽에 작은 쪽의 일부만 더해 한 덩어리 어둠으로 합친다. PROVISIONAL(확정 아님): 합산 0.35·세기 0.7.
+                        float wallAo = max(overhang, crease) + (0.35 * min(overhang, crease));
+                        shade *= 1.0 - (saturate(wallAo) * 0.7);
                         // 무드 조명: 벽 맨 윗칸의 위쪽 도트 한 줄은 모서리가 빛을 받아 밝다(처마 음영 위에 얹는다).
                         if (_GtMood > 0.001 && input.info.x < 0.5)
                         {

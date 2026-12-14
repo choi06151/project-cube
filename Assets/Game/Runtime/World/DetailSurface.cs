@@ -309,6 +309,31 @@ namespace CUBE.World
         }
 
         /// <summary>
+        /// 원본 지형 칸이 이 면의 맨 위 지면(필터 전 높이 기준)에 놓여 있으면 그 열을 돌려준다. 건물 자리처럼 지형물이 피해야 하는 곳을 찾을 때 쓴다.
+        /// 높이 필터를 거치지 않으므로 필터 안에서 불러도 순환하지 않는다.
+        /// </summary>
+        public bool TryTopColumnOfSource(Int3 sourceCell, out int u, out int v)
+        {
+            u = 0;
+            v = 0;
+            if (!_terrain.Contains(sourceCell))
+            {
+                return false;
+            }
+
+            Int3 world = SlotCellMapper.SourceCellToWorldCell(_placement, sourceCell, _terrain.SlotSize);
+            Int3 face = _frame.ToFaceCell(world);
+            u = (face.X * _refine) + (_refine / 2);
+            v = (face.Z * _refine) + (_refine / 2);
+            if (face.Y < 0 || (uint)u >= Width || (uint)v >= Width)
+            {
+                return false;
+            }
+
+            return Math.Abs((face.Y * _refine) - RawHeightAt(u, v)) <= _refine;
+        }
+
+        /// <summary>
         /// 열 (u, v) 에서 가장 가까운 면 가장자리(큐브 모서리) 너머 이웃 면의 슬롯과 그 가장자리까지 거리(블록).
         /// 이웃 면 슬롯은 현재 배치에서 이 열이 속한 칸의 큐브가 그쪽으로 내놓은 면이다(화면에 보이는 이웃).
         /// </summary>

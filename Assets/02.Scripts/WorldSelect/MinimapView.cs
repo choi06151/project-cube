@@ -88,6 +88,7 @@ namespace CUBE.WorldSelect
             }
 
             // 시설 표시(2026-12-14): 지금 면 위 시설을 종류 색 네모로 찍는다. 내 위치 점이 그 위에 오도록 먼저 그린다.
+            DrawFeatures(explorer, map, center, inverseView);
             DrawMarkers(explorer, center, inverseView);
 
             // 디렉터 요청 2026-12-10: 슬롯 번호는 적지 않는다. 걷는 슬롯은 노란 칸과 빨간 점으로 알 수 있다.
@@ -173,6 +174,22 @@ namespace CUBE.WorldSelect
         }
 
         private static float Dot(Vector3 a, Int3 b) => (a.x * b.X) + (a.y * b.Y) + (a.z * b.Z);
+
+        // 화면 규모 지형물(2026-12-14): 가 본 칸 안의 것만 작은 점으로. 지형 그림 캐시는 큰 지도와 같이 쓴다.
+        private void DrawFeatures(SlotExplorer explorer, ExplorationMap map, Vector2 center, Quaternion inverseView)
+        {
+            if (map == null || map.Reveal == null)
+            {
+                return;
+            }
+
+            float width = Mathf.Max(1, explorer.FaceWidth);
+            foreach (CUBE.World.GroundFeature feature in map.RevealedFeatures(explorer))
+            {
+                Vector2 at = Project(new Vector3((feature.CenterU / width * CubePlacement.AxisLength) - Half, Half, (feature.CenterV / width * CubePlacement.AxisLength) - Half), center, inverseView);
+                Fill(new Rect(at.x - 2f, at.y - 2f, 4f, 4f), ExplorationMap.FeatureColor(feature.Kind));
+            }
+        }
 
         private void DrawMarkers(SlotExplorer explorer, Vector2 center, Quaternion inverseView)
         {

@@ -73,6 +73,8 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 | `DetailWorld.MeadowLedges` | 초원 턱 벽·디딤면에 잔디·흙·돌 구간(uv3, 계산은 Runtime `MeadowLedges`). 높이·충돌 불변 |
 | `DetailWorld.PropGrain`, `PropSurfaceMaterial` | 단색 상자(지형 소품·기믹·건물·동굴·보스 큐브)를 `VoxelDioramaGraytail` 의 소품 모드(`_PlainProp`)로 그린다. 바닥과 같은 도트 잔무늬(전역 `_GtPropGrain`)·면별 명암·기본 큐브 모서리선. `Integrated` 뷰의 불투명 상자는 이 팩토리로 재질을 만든다 |
 | `GroundRelief`, `GroundLitter`(Runtime/World) + `DetailWorld.Litter` | 탐험 화면 평지의 1블록 둔덕·움푹(읽는 높이 필터로 합성)과 블록 단위 작은 바닥 장식. 배치 규칙은 순수 계산(EditMode 테스트), 모양·색은 화면 쪽 |
+| `GroundFeatures`(Runtime/World) + `DetailWorld.Features` | 화면 규모 지형물(돌출 암반·바위 능선·분지·도랑)의 자리·높이 오프셋. 64칸 셀마다 군계 가중치로 계획하고 건물 자리·물·미끄럼 구역·고르지 않은 바닥을 피해 받아들이며, 모든 칸이 1블록 경사로 이어지도록 만든다(BFS 테스트). 읽는 높이 필터가 오르내림 뒤에 더한다. `DetailWorld.PlacedFeatures()` 가 지도 표시용 목록을 준다 |
+| `DetailWorld.Map`, `ExplorationMap` | 큰 지도(M)용 지형 그림(군계 색 + 물·용암·눈 + 높이 음영, 256² 화소, 면마다 한 번 생성)과 가 본 칸 안의 지형물 표시. 표시 전용 |
 | `DetailWorld.GroundLook`, `ContactShadow` | 바닥 색 얼룩(셰이더 `_Macro*`, 군계별 색)과 상자 밑 접지 그림자 판. 비에 젖은 바닥은 `WeatherView` 가 전역 `_GtWetness` 로 넘긴다 |
 | `MeadowBillboardField`(돌풍), 03.Art `LanternMoths`·`MeadowV3Rig`(그늘 조명 `_GtShadeLift`) | 시안 v3 환경 연출: 풀 무리 돌풍 흔들림, 켜진 랜턴 날벌레, 그늘 가독성 조명. 날씨 효과(`WeatherView`)와 별개 |
 | `DetailWorld.Landmarks` | 대표 환경 모델: 초원 나무 밑동·뿌리·수관 덩어리(시안 v3 나무 경로, `TreeFadeGroup` 그대로), 화산 현무암 기둥(`ObsidianPillar`). 충돌은 기존 줄기 상자 |

@@ -13,6 +13,7 @@ namespace CUBE.WorldSelect
     public sealed class ExplorationMap
     {
         private const int RevealCell = 24;
+        private const int TerrainMapResolution = 256;
         private const float RevealRadiusBlocks = 56f;
         private const float ArriveMeters = 6f;
         private const float GuideRadius = 120f;
@@ -23,6 +24,8 @@ namespace CUBE.WorldSelect
 
         private readonly Texture2D[] _fog = new Texture2D[FaceSlots.FaceCount];
         private readonly int[] _fogVersion = new int[FaceSlots.FaceCount];
+        private readonly Texture2D[] _terrain = new Texture2D[FaceSlots.FaceCount];
+        private readonly System.Collections.Generic.IReadOnlyList<GroundFeature>[] _features = new System.Collections.Generic.IReadOnlyList<GroundFeature>[FaceSlots.FaceCount];
         private Color32[] _pixels;
         private Texture2D _arrow;
         private GUIStyle _text;
@@ -43,6 +46,17 @@ namespace CUBE.WorldSelect
         public void ResetRun()
         {
             Reveal?.Clear();
+            for (int face = 0; face < _terrain.Length; face++)
+            {
+                if (_terrain[face] != null)
+                {
+                    Object.Destroy(_terrain[face]);
+                    _terrain[face] = null;
+                }
+
+                _features[face] = null;
+            }
+
             _waypointFace = -1;
             IsOpen = false;
         }
@@ -174,15 +188,28 @@ namespace CUBE.WorldSelect
             GUIUtility.RotateAroundPivot(-cameraYawDegrees, pivot);
             int slots = CubePlacement.AxisLength;
             float slotSize = size / slots;
-            for (int su = 0; su < slots; su++)
+            int face = explorer.StandingFace;
+            GUI.color = new Color(0.04f, 0.05f, 0.08f, 1f);
+            GUI.DrawTexture(map, Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            if ((uint)face < FaceSlots.FaceCount)
             {
-                for (int sv = 0; sv < slots; sv++)
+                // 지형 그림(군계 색 + 물·용암 + 높이 음영)은 처음 열 때 한 번만 만든다.
+                if (_terrain[face] == null)
                 {
-                    int slotId = explorer.FaceSlotIdAtFace(su, sv);
-                    Color color = explorer.Biomes != null ? BiomePalette.MinimapColor(explorer.Biomes.OfFaceSlot(slotId), slotId) : Color.gray;
-                    GUI.color = color;
-                    GUI.DrawTexture(new Rect(map.x + (su * slotSize), map.yMax - ((sv + 1) * slotSize), slotSize - 2f, slotSize - 2f), Texture2D.whiteTexture);
+                    _terrain[face] = explorer.BuildTerrainMap(TerrainMapResolution);
+                    _features[face] = explorer.TerrainFeatures();
                 }
+
+                GUI.DrawTexture(map, _terrain[face]);
+            }
+
+            // 슬롯 경계: 큰 덩어리(군계 슬롯)의 구분을 옅은 선으로 남긴다.
+            GUI.color = new Color(0f, 0f, 0f, 0.35f);
+            for (int k = 1; k < slots; k++)
+            {
+                GUI.DrawTexture(new Rect(map.x + (k * slotSize) - 1f, map.y, 2f, size), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(map.x, map.y + (k * slotSize) - 1f, size, 2f), Texture2D.whiteTexture);
             }
 
             GUI.color = Color.white;
@@ -191,6 +218,8 @@ namespace CUBE.WorldSelect
             {
                 GUI.DrawTexture(map, fog);
             }
+
+            DrawFeatureMarkers(explorer, map, face);
 
             foreach (MapMarker marker in explorer.Markers.Markers)
             {
@@ -214,7 +243,76 @@ namespace CUBE.WorldSelect
             GUI.color = Color.white;
 
             GUI.Label(new Rect(0f, 8f, Screen.width, 30f), "<b>지도</b>  왼쪽 클릭: 목적지 찍기 · 오른쪽 클릭: 지우기 · M/Esc: 닫기", _big);
+            GUI.Label(new Rect(0f, Screen.height - 52f, Screen.width, 22f), "<color=#EBA85C>■</color> 돌출 암반   <color=#E0E0EB>■</color> 바위 능선   <color=#80BDFA>■</color> 분지   <color=#A87042>■</color> 도랑", _text);
             GUI.Label(new Rect(0f, Screen.height - 30f, Screen.width, 22f), $"밝힌 곳 {Reveal.RevealedFraction(explorer.StandingFace) * 100f:0.0}%", _text);
+        }
+
+        private readonly System.Collections.Generic.List<GroundFeature> _revealedScratch = new();
+
+        /// <summary>지금 면의 지형물 중 가 본 칸 안에 있는 것(재사용 목록). 지형 그림·목록은 면마다 처음 한 번만 만든다.</summary>
+        public System.Collections.Generic.List<GroundFeature> RevealedFeatures(SlotExplorer explorer)
+        {
+            _revealedScratch.Clear();
+            int face = explorer.StandingFace;
+            if ((uint)face >= FaceSlots.FaceCount || Reveal == null)
+            {
+                return _revealedScratch;
+            }
+
+            if (_terrain[face] == null)
+            {
+                _terrain[face] = explorer.BuildTerrainMap(TerrainMapResolution);
+                _features[face] = explorer.TerrainFeatures();
+            }
+
+            int cells = Reveal.CellsPerSide;
+            foreach (GroundFeature feature in _features[face])
+            {
+                int cu = Mathf.Clamp((int)(feature.CenterU / RevealCell), 0, cells - 1);
+                int cv = Mathf.Clamp((int)(feature.CenterV / RevealCell), 0, cells - 1);
+                if (Reveal.IsRevealed(face, cu, cv))
+                {
+                    _revealedScratch.Add(feature);
+                }
+            }
+
+            return _revealedScratch;
+        }
+
+        // 가 본 곳(밝힌 칸) 안에 있는 화면 규모 지형물만 찍는다. 안 가 본 곳의 지형물을 지도가 미리 알려 주지 않는다.
+        private void DrawFeatureMarkers(SlotExplorer explorer, Rect map, int face)
+        {
+            if ((uint)face >= FaceSlots.FaceCount || _features[face] == null || Reveal == null)
+            {
+                return;
+            }
+
+            float width = Mathf.Max(1, explorer.FaceWidth);
+            int cells = Reveal.CellsPerSide;
+            foreach (GroundFeature feature in _features[face])
+            {
+                int cu = Mathf.Clamp((int)(feature.CenterU / RevealCell), 0, cells - 1);
+                int cv = Mathf.Clamp((int)(feature.CenterV / RevealCell), 0, cells - 1);
+                if (!Reveal.IsRevealed(face, cu, cv))
+                {
+                    continue;
+                }
+
+                Vector2 p = ToMap(map, new Vector2(feature.CenterU, feature.CenterV) / width);
+                Square(p, 9f, FeatureColor(feature.Kind));
+            }
+        }
+
+        /// <summary>지형물 종류별 지도 표시 색. PROVISIONAL(확정 아님).</summary>
+        public static Color FeatureColor(GroundFeatureKind kind)
+        {
+            switch (kind)
+            {
+                case GroundFeatureKind.Outcrop: return new Color(0.92f, 0.66f, 0.36f);
+                case GroundFeatureKind.Ridge: return new Color(0.88f, 0.88f, 0.92f);
+                case GroundFeatureKind.Basin: return new Color(0.50f, 0.74f, 0.98f);
+                default: return new Color(0.66f, 0.44f, 0.26f);
+            }
         }
 
         /// <summary>필드의 목적지 안내: 화면 안이면 목적지 위에 표시, 밖이면 캐릭터 둘레에 방향 화살표와 거리.</summary>

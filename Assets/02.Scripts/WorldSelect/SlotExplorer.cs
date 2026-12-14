@@ -459,6 +459,12 @@ namespace CUBE.WorldSelect
         /// <summary>면 한 변의 세밀한 열 수.</summary>
         public int FaceWidth => _surface.Width;
 
+        /// <summary>지금 면의 지형 그림(큰 지도 바탕). 면 전체를 훑으므로 지도에서 처음 한 번만 부른다.</summary>
+        public Texture2D BuildTerrainMap(int resolution) => _world.BuildMapTexture(resolution);
+
+        /// <summary>지금 면에 놓인 화면 규모 지형물 목록(큰 지도 표시). 처음 한 번만 부른다.</summary>
+        public System.Collections.Generic.IReadOnlyList<GroundFeature> TerrainFeatures() => _world.PlacedFeatures();
+
         /// <summary>지금 서 있는 곳 날씨에 맞춰 용암 홈 색을 바꾼다(비면 검은 껍질로 굳고 발광이 꺼진다).</summary>
         public void SyncWeatherVisuals()
         {

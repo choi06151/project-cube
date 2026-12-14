@@ -90,7 +90,7 @@ namespace CUBE.WorldSelect
 
                 case PropColor.FireMoss: return new Color(1.00f, 0.44f, 0.10f);
                 case PropColor.AshLichen: return new Color(0.64f, 0.64f, 0.62f);
-                case PropColor.Sulfur: return new Color(0.80f, 0.70f, 0.16f);
+                case PropColor.Sulfur: return new Color(0.72f, 0.60f, 0.20f);
                 case PropColor.Obsidian: return new Color(0.07f, 0.07f, 0.10f);
                 case PropColor.Pumice: return new Color(0.44f, 0.42f, 0.42f);
                 case PropColor.AshGray: return new Color(0.48f, 0.48f, 0.49f);

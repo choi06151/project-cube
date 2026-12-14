@@ -14,6 +14,7 @@ namespace CUBE.WorldSelect
     {
         // 굴 입구 둘레는 단으로 묶지 않는다(입구 경사와 어긋난다). 블록 단위 반경 제곱.
         private const int TerraceMouthKeepOutSquared = 18 * 18;
+        private const int LavaLevelStep = 8;
 
         // 절벽 가장자리 판정에서 이만큼 낮은 이웃이 있으면 큰 소품을 놓지 않는다(공중에 뜨는 것을 막는다). 블록.
         private const int CliffKeepOut = 2;
@@ -133,18 +134,35 @@ namespace CUBE.WorldSelect
             // 중간 스케일 오르내림(디렉터 승인 2026-12-14): 단·물·모서리 같은 멈춤 칸에서 멀수록 몇 블록까지 완만히 오르내린다.
             // 1블록 둔덕·움푹은 이 높이 위에서 판판한 곳에만 얹는다(이웃 3×3 이 같은 높이일 때).
             Func<int, int, int> swellAt = BuildSwellOffsets(BaseAt);
+            // 화면 규모 지형물(돌출 암반·바위 능선·분지·도랑, 2026-12-14 디렉터 요청): 오르내림 위에 절벽 면을 더한다.
+            GroundFeatures features = BuildGroundFeatures(BaseAt);
+            int Raised(int u, int v, int ground)
+            {
+                int offset = swellAt(u, v);
+                int feature = features.OffsetAt(u, v);
+                int height = ground + offset + feature;
+                return feature == 0 ? height : Mathf.Clamp(height, 2, _surface.MaxHeight - 3);
+            }
+
             int SwelledAt(int u, int v)
             {
                 int cu = Mathf.Clamp(u, 0, _surface.Width - 1);
                 int cv = Mathf.Clamp(v, 0, _surface.Width - 1);
                 int ground = BaseAt(cu, cv);
-                return ground <= 0 ? ground : ground + swellAt(cu, cv);
+                return ground <= 0 ? ground : Raised(cu, cv, ground);
             }
 
             return (u, v, raw) =>
             {
                 int terraced = Terraced(u, v, raw);
-                int swelled = terraced <= 0 ? terraced : terraced + swellAt(u, v);
+                if (terraced > LavaLevelStep && _surface.ZoneAt(u, v) == SurfaceZone.LavaGroove)
+                {
+                    // 용암은 비탈을 따라 계단이 되지 않고 넓은 평평한 못으로 앉는다(아래로 내림: 둘레 땅보다 낮게 유지).
+                    // PROVISIONAL(확정 아님): 못 높이 간격 8블록(4m).
+                    return (terraced / LavaLevelStep) * LavaLevelStep;
+                }
+
+                int swelled = terraced <= 0 ? terraced : Raised(u, v, terraced);
                 return relief.Apply(u, v, swelled, SwelledAt, IsReliefExcluded);
             };
         }

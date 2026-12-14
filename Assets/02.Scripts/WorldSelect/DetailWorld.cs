@@ -849,6 +849,50 @@ namespace CUBE.WorldSelect
             }
         }
 
+        // 호수 여울: 연옥색 한 판에 물결 덩이(약 18%)와 한 단 짙은 깊이 얼룩(약 10%, 깊은 쪽일수록 더)을 흩어 수면이 살아 보이게 한다.
+        // PROVISIONAL(확정 아님): 비율·덩이 크기.
+        private int LakeShallowColor(int u, int v, int waterDepth)
+        {
+            unchecked
+            {
+                uint ripple = (uint)(((u / 4) * 73856093) ^ ((v / 3) * 19349663) ^ 0x1b873593);
+                ripple ^= ripple >> 15;
+                ripple *= 0x2c1b3c6du;
+                ripple ^= ripple >> 12;
+                if ((ripple & 0xFF) < 46)
+                {
+                    return PC(PropColor.WaterRipple);
+                }
+
+                uint stain = (uint)(((u / 11) * 83492791) ^ ((v / 11) * 2654435761u) ^ 0x7feb352d);
+                stain ^= stain >> 16;
+                stain *= 0x846ca68bu;
+                stain ^= stain >> 13;
+                return (stain & 0xFF) < (waterDepth >= 2 ? 40 : 18) ? PC(PropColor.WaterShelf) : WaterShallow;
+            }
+        }
+
+        // 용암 윗면: 가장자리 두 칸은 식은 껍질(검은 돌), 안쪽에도 껍질이 덩이로 떠서 단색 한 판으로 보이지 않게 한다.
+        // PROVISIONAL(확정 아님): 껍질 폭 2칸·덩이 비율 약 12%.
+        private int LavaTopColor(int u, int v)
+        {
+            const int Rim = 2;
+            if (_surface.ZoneAt(u + Rim, v) != SurfaceZone.LavaGroove || _surface.ZoneAt(u - Rim, v) != SurfaceZone.LavaGroove
+                || _surface.ZoneAt(u, v + Rim) != SurfaceZone.LavaGroove || _surface.ZoneAt(u, v - Rim) != SurfaceZone.LavaGroove)
+            {
+                return ZoneLavaCrust;
+            }
+
+            unchecked
+            {
+                uint h = (uint)(((u / 3) * 73856093) ^ ((v / 3) * 19349663) ^ 0x5bd1e995);
+                h ^= h >> 13;
+                h *= 0x85ebca6bu;
+                h ^= h >> 16;
+                return (h & 0xFF) < 31 ? ZoneLavaCrust : ZoneLava;
+            }
+        }
+
         // 구역에 따른 윗면 색 번호. 구역 색이 없으면 -1.
         private int ZoneTopColor(int u, int v, int waterDepth)
         {
@@ -860,7 +904,7 @@ namespace CUBE.WorldSelect
                 case SurfaceZone.SmoothIce: return ToneColor(u, v, zone, waterDepth, ZoneBase + 2);
                 case SurfaceZone.Crevasse: return ZoneBase + 3;
                 case SurfaceZone.FrostRim: return ZoneBase + 4;
-                case SurfaceZone.LavaGroove: return ZoneLava;
+                case SurfaceZone.LavaGroove: return LavaTopColor(u, v);
                 case SurfaceZone.DuneSlip: return ToneColor(u, v, zone, waterDepth, ZoneBase + 7);
                 case SurfaceZone.CrystalVein: return ZoneBase + 8;
                 case SurfaceZone.CapShelf: return ZoneBase + 9;
@@ -871,7 +915,10 @@ namespace CUBE.WorldSelect
                         return PC(waterDepth <= 1 ? PropColor.WaterRipple : PropColor.WaterShelf);
                     }
 
-                    return _surface.Terrain.IsCausewayStoneAt(_surface.SourceColumn(u, v)) ? ZoneBase + 10 : WaterShallow;
+                    // 호수 여울도 깊이 얼룩·물결 무늬를 받아 한 판의 단색으로 보이지 않게 한다.
+                    return _surface.Terrain.IsCausewayStoneAt(_surface.SourceColumn(u, v))
+                        ? ZoneBase + 10
+                        : LakeShallowColor(u, v, waterDepth);
                 case SurfaceZone.DeepWater: return waterDepth > 0 ? ToneColor(u, v, zone, waterDepth, WaterDeep) : -1;
                 default: return -1;
             }
