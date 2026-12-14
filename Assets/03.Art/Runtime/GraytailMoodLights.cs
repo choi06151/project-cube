@@ -32,14 +32,31 @@ namespace CUBE.Art
         private const float HeroRange = 7.0f;
         private const float HeroLift = 2.2f;
 
+        // 광원이 나타나고 사라질 때 서서히 켜고 끄는 시간. 면을 넘거나 다시 훑을 때 광원이 팟 하고 바뀌는 것을 막는다. PROVISIONAL(확정 아님).
+        private const float FadeSeconds = 0.7f;
+
         private readonly List<Candidate> _candidates = new();
+        private readonly Dictionary<long, Tracked> _tracked = new();
+        private readonly List<long> _expired = new();
+        private Quaternion _viewRotation = Quaternion.identity;
+        private int _viewVersion = -1;
         private readonly Vector4[] _positions = new Vector4[ShaderLightCount];
         private readonly Vector4[] _colors = new Vector4[ShaderLightCount];
         private float _nextScan;
         private SlotExplorer _scanned;
 
+        private sealed class Tracked
+        {
+            public Vector3 Position;
+            public Color Color;
+            public float Range;
+            public float Fade;
+            public bool Seen;
+        }
+
         private struct Candidate
         {
+            public long Key;
             public Vector3 Position;
             public Color Color;
             public float Range;
@@ -77,8 +94,10 @@ namespace CUBE.Art
         {
             Count = 0;
             _candidates.Clear();
+            _tracked.Clear();
             _scanned = null;
             _nextScan = 0f;
+            _viewVersion = -1;
         }
 
         /// <summary>둘레를 훑어 광원을 고르고 머리 위 빛을 플레이어에 붙인다.</summary>
@@ -92,12 +111,35 @@ namespace CUBE.Art
                 return;
             }
 
+            // 면을 넘으면 화면 공간이 돈다: 이미 잡은 광원을 같이 돌려 제자리에 둔다(새로 훑을 때까지 옛 좌표로 남지 않게).
+            if (explorer == _scanned && explorer.ViewVersion != _viewVersion && _viewVersion >= 0)
+            {
+                Quaternion delta = explorer.ViewRotation * Quaternion.Inverse(_viewRotation);
+                foreach (Tracked t in _tracked.Values)
+                {
+                    t.Position = delta * t.Position;
+                }
+
+                _nextScan = 0f;
+            }
+
+            _viewVersion = explorer.ViewVersion;
+            _viewRotation = explorer.ViewRotation;
             if (explorer != _scanned || Time.unscaledTime >= _nextScan)
             {
+                if (explorer != _scanned)
+                {
+                    _tracked.Clear();
+                }
+
                 _scanned = explorer;
                 _nextScan = Time.unscaledTime + RescanSeconds;
                 Scan(explorer);
+                MergeScan();
             }
+
+            AdvanceFades(Time.unscaledDeltaTime);
+            RebuildCandidates();
 
             Vector3 up = explorer.SurfaceNormal;
             Vector3 hero = explorer.Focus + (up * HeroLift);
@@ -128,6 +170,62 @@ namespace CUBE.Art
             }
 
             Count = count;
+        }
+
+        // 새로 훑은 결과(_candidates)를 추적 목록에 합친다: 이미 있는 광원은 그대로 이어 가고, 새것은 0 에서 켜고, 안 보이는 것은 끈다.
+        private void MergeScan()
+        {
+            foreach (Tracked t in _tracked.Values)
+            {
+                t.Seen = false;
+            }
+
+            foreach (Candidate c in _candidates)
+            {
+                if (_tracked.TryGetValue(c.Key, out Tracked t))
+                {
+                    t.Position = c.Position;
+                    t.Color = c.Color;
+                    t.Range = c.Range;
+                    t.Seen = true;
+                }
+                else
+                {
+                    _tracked[c.Key] = new Tracked { Position = c.Position, Color = c.Color, Range = c.Range, Fade = 0f, Seen = true };
+                }
+            }
+        }
+
+        private void AdvanceFades(float deltaTime)
+        {
+            float step = deltaTime / FadeSeconds;
+            _expired.Clear();
+            foreach (KeyValuePair<long, Tracked> pair in _tracked)
+            {
+                Tracked t = pair.Value;
+                t.Fade = Mathf.MoveTowards(t.Fade, t.Seen ? 1f : 0f, step);
+                if (!t.Seen && t.Fade <= 0f)
+                {
+                    _expired.Add(pair.Key);
+                }
+            }
+
+            foreach (long key in _expired)
+            {
+                _tracked.Remove(key);
+            }
+        }
+
+        // 추적 중인 광원을 세기(Fade)만큼 줄여 후보 목록으로 만든다(거리순 정렬·상위 몇 개 선택은 Tick 이 한다).
+        private void RebuildCandidates()
+        {
+            _candidates.Clear();
+            foreach (KeyValuePair<long, Tracked> pair in _tracked)
+            {
+                Tracked t = pair.Value;
+                float fade = t.Fade * t.Fade * (3f - (2f * t.Fade));
+                _candidates.Add(new Candidate { Key = pair.Key, Position = t.Position, Color = t.Color * fade, Range = t.Range });
+            }
         }
 
         private void Scan(SlotExplorer explorer)
@@ -220,7 +318,7 @@ namespace CUBE.Art
             Vector3 up = explorer.GroundNormalAt(au, av);
             float share = Mathf.Clamp01((float)bestCount / total);
             LookOf(bestKind, share, out Color color, out float range);
-            _candidates.Add(new Candidate { Position = ground + (up * LiftAboveGround), Color = color, Range = range });
+            _candidates.Add(new Candidate { Key = CellKey(explorer, gu, gv), Position = ground + (up * LiftAboveGround), Color = color, Range = range });
         }
 
         private const int KindLava = 0;
@@ -271,6 +369,12 @@ namespace CUBE.Art
                     range = 7.0f * grow;
                     break;
             }
+        }
+
+        // 면과 격자 칸으로 광원을 구별한다(다른 면의 같은 칸 번호와 섞이지 않게).
+        private static long CellKey(SlotExplorer explorer, int gu, int gv)
+        {
+            return ((long)explorer.StandingFace << 44) ^ ((long)(gu + 4096) << 22) ^ (long)(gv + 4096);
         }
 
         private static int FloorDiv(int a, int b)

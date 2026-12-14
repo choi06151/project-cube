@@ -68,6 +68,7 @@ namespace CUBE.Art
         private const float MoodContrast = 1.08f;
 
         private readonly GraytailBiomeGrade _current = GraytailBiomeGrade.CreateWorking();
+        private readonly GraytailBiomeGrade _mixed = GraytailBiomeGrade.CreateWorking();
         private bool _hasCurrent;
 
         /// <summary>안개를 켜고 끈다(비교용). 끄면 지형 셰이더가 안개를 건너뛴다.</summary>
@@ -102,9 +103,16 @@ namespace CUBE.Art
         /// <param name="sky">지금 하늘(배경) 색. 안개 색으로 쓴다.</param>
         /// <param name="post">화면 후처리 재질(없으면 안개만).</param>
         /// <param name="blend">이번 프레임에 목표로 옮겨 갈 비율(0~1).</param>
-        public void Tick(SlotExplorer explorer, BiomeKind biome, Color sky, Material post, float blend)
+        public void Tick(SlotExplorer explorer, BiomeKind biome, Color sky, Material post, float blend, BiomeKind otherBiome = BiomeKind.Grass, float otherWeight = 0f)
         {
             GraytailBiomeGrade target = GraytailBiomeGrade.For(GradeEnabled ? biome : BiomeKind.Grass);
+            if (GradeEnabled && otherWeight > 0f)
+            {
+                // 경계 가까이서는 이웃 군계 보정을 위치에 따라 미리 섞는다(경계에서 정확히 반반).
+                GraytailBiomeGrade.Lerp(target, GraytailBiomeGrade.For(otherBiome), otherWeight, _mixed);
+                target = _mixed;
+            }
+
             GraytailBiomeGrade.Lerp(_current, target, _hasCurrent ? blend : 1f, _current);
             _hasCurrent = true;
 
@@ -120,6 +128,14 @@ namespace CUBE.Art
             float detailBlend = _hasCurrent ? blend : 1f;
             _groundDetail = Mathf.Lerp(_groundDetail, GroundDetail ? 1f : 0f, detailBlend);
             (Vector3 a, Vector3 b, Vector3 c) = DetailTints(biome);
+            if (otherWeight > 0f)
+            {
+                (Vector3 a2, Vector3 b2, Vector3 c2) = DetailTints(otherBiome);
+                a = Vector3.Lerp(a, a2, otherWeight);
+                b = Vector3.Lerp(b, b2, otherWeight);
+                c = Vector3.Lerp(c, c2, otherWeight);
+            }
+
             _detailA = Vector3.Lerp(_detailA, a, detailBlend);
             _detailB = Vector3.Lerp(_detailB, b, detailBlend);
             _detailC = Vector3.Lerp(_detailC, c, detailBlend);

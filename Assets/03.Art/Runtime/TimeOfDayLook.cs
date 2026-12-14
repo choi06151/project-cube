@@ -10,27 +10,29 @@ namespace CUBE.Art
     public readonly struct TimeOfDayLook
     {
         // 열쇠 시각과 그 시각의 빛. 사이는 선형으로 잇고 1 에서 0 으로 감는다.
-        private static readonly float[] Keys = { 0.00f, 0.08f, 0.45f, 0.56f, 0.63f, 0.70f, 0.90f, 0.96f };
+        private static readonly float[] Keys = { 0.00f, 0.08f, 0.45f, 0.56f, 0.63f, 0.70f, 0.80f, 0.90f, 0.96f };
 
         private static readonly TimeOfDayLook[] Looks =
         {
             // 아침: 따뜻하고 낮은 해, 약간 분홍 안개.
-            new(new Color(1.00f, 0.86f, 0.74f), 0.85f, 24f, new Color(1.00f, 0.90f, 0.86f), 0.96f, 0.95f, 1.0f),
+            new(new Color(1.00f, 0.86f, 0.74f), 0.85f, 24f, new Color(1.00f, 0.90f, 0.86f), 0.96f, 0.95f, 1.0f, new Color(1.00f, 0.92f, 0.88f)),
             // 낮.
-            new(Color.white, 1.00f, 50f, Color.white, 1.00f, 1.00f, 1.0f),
-            new(Color.white, 1.00f, 50f, Color.white, 1.00f, 1.00f, 1.0f),
+            new(Color.white, 1.00f, 50f, Color.white, 1.00f, 1.00f, 1.0f, Color.white),
+            new(Color.white, 1.00f, 50f, Color.white, 1.00f, 1.00f, 1.0f, Color.white),
             // 저녁 노을: 주황 해, 낮게 깔려 그림자가 길다.
-            new(new Color(1.00f, 0.66f, 0.42f), 0.95f, 16f, new Color(1.00f, 0.74f, 0.60f), 0.95f, 1.08f, 1.25f),
+            new(new Color(1.00f, 0.60f, 0.34f), 0.90f, 14f, new Color(1.00f, 0.66f, 0.50f), 0.92f, 1.12f, 1.30f, new Color(1.00f, 0.74f, 0.62f)),
             // 해 질 녘: 보라빛, 어두워지기 시작.
-            new(new Color(0.84f, 0.58f, 0.72f), 0.55f, 8f, new Color(0.62f, 0.50f, 0.72f), 0.80f, 0.92f, 1.60f),
-            // 밤: 푸른 달빛, 국소 광원이 화면을 이끈다.
-            new(new Color(0.55f, 0.66f, 1.00f), 0.32f, 38f, new Color(0.20f, 0.26f, 0.44f), 0.62f, 0.70f, 2.10f),
-            new(new Color(0.55f, 0.66f, 1.00f), 0.32f, 38f, new Color(0.20f, 0.26f, 0.44f), 0.62f, 0.70f, 2.10f),
-            // 새벽: 푸른빛이 걷히고 분홍이 든다.
-            new(new Color(0.86f, 0.74f, 0.86f), 0.55f, 10f, new Color(0.70f, 0.62f, 0.78f), 0.82f, 0.85f, 1.40f),
+            new(new Color(0.78f, 0.50f, 0.70f), 0.40f, 8f, new Color(0.50f, 0.40f, 0.66f), 0.66f, 0.90f, 1.80f, new Color(0.60f, 0.52f, 0.72f)),
+            // 밤: 깊은 남색 하늘, 약한 푸른 달빛, 환경광을 거의 꺼서 그림자가 어둡다. 국소 광원이 화면을 이끈다.
+            new(new Color(0.45f, 0.58f, 1.00f), 0.14f, 38f, new Color(0.08f, 0.11f, 0.26f), 0.34f, 0.62f, 2.60f, new Color(0.16f, 0.22f, 0.42f)),
+            new(new Color(0.45f, 0.58f, 1.00f), 0.14f, 38f, new Color(0.08f, 0.11f, 0.26f), 0.34f, 0.62f, 2.60f, new Color(0.16f, 0.22f, 0.42f)),
+            // 이른 새벽(밤 끝): 아직 푸르지만 조금씩 밝아진다.
+            new(new Color(0.55f, 0.62f, 0.98f), 0.28f, 14f, new Color(0.22f, 0.26f, 0.46f), 0.52f, 0.72f, 2.10f, new Color(0.30f, 0.34f, 0.54f)),
+            // 새벽: 푸른빛이 걷히고 분홍이 든다. 아침으로 이어지도록 충분히 밝다.
+            new(new Color(0.95f, 0.76f, 0.80f), 0.62f, 12f, new Color(0.74f, 0.64f, 0.78f), 0.82f, 0.88f, 1.35f, new Color(0.80f, 0.70f, 0.78f)),
         };
 
-        public TimeOfDayLook(Color sunTint, float sunScale, float sunElevation, Color skyTint, float exposure, float saturation, float localLight)
+        public TimeOfDayLook(Color sunTint, float sunScale, float sunElevation, Color skyTint, float exposure, float saturation, float localLight, Color ambientTint)
         {
             SunTint = sunTint;
             SunScale = sunScale;
@@ -39,6 +41,7 @@ namespace CUBE.Art
             Exposure = exposure;
             Saturation = saturation;
             LocalLight = localLight;
+            AmbientTint = ambientTint;
         }
 
         /// <summary>해 색에 곱하는 색.</summary>
@@ -61,6 +64,9 @@ namespace CUBE.Art
 
         /// <summary>국소 광원(용암·수정·균사·랜턴·캐릭터 둘레 빛) 세기 배율.</summary>
         public float LocalLight { get; }
+
+        /// <summary>환경광(그림자를 채우는 빛)에 곱하는 색. 밤에 어둡고 푸르다.</summary>
+        public Color AmbientTint { get; }
 
         /// <summary>하루 시각(0~1)의 빛.</summary>
         public static TimeOfDayLook At(float timeOfDay)
@@ -92,7 +98,8 @@ namespace CUBE.Art
                 Color.Lerp(a.SkyTint, b.SkyTint, t),
                 Mathf.Lerp(a.Exposure, b.Exposure, t),
                 Mathf.Lerp(a.Saturation, b.Saturation, t),
-                Mathf.Lerp(a.LocalLight, b.LocalLight, t));
+                Mathf.Lerp(a.LocalLight, b.LocalLight, t),
+                Color.Lerp(a.AmbientTint, b.AmbientTint, t));
         }
     }
 }

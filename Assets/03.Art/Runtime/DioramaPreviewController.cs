@@ -15,7 +15,13 @@ namespace CUBE.Art
     public sealed class DioramaPreviewController : MonoBehaviour
     {
         // 군계 경계를 넘을 때 하늘·해 색이 따라가는 속도(1/초). PROVISIONAL(확정 아님).
-        private const float AtmosphereBlendRate = 3f;
+        private const float AtmosphereBlendRate = 0.5f;
+        // 슬롯 경계에서 이만큼(슬롯 폭 비율) 떨어진 곳부터 이웃 군계 분위기가 섞이기 시작한다. PROVISIONAL(확정 아님).
+        private const float NeighborBlendReachRatio = 1.6f;
+        private float _blendTimer;
+        private BiomeKind _blendFor;
+        private BiomeKind _neighborBiome;
+        private float _neighborWeight;
 
         [SerializeField] private WorldSelectView _worldView;
 
@@ -48,6 +54,7 @@ namespace CUBE.Art
         private bool _sunSaved;
         private Color _savedSunColor;
         private float _savedSunIntensity;
+        private Color _savedAmbient;
         private bool _characterIsCandidate;
 
         // 배경 전용 풀스크린 픽셀화 + 원본 선명도 2D 캐릭터 분리 패스.
@@ -183,9 +190,10 @@ namespace CUBE.Art
 
                 if (_sun != null && _sunSetByUs)
                 {
-                    // 햇빛은 서 있는 큐브 면의 "위"에서 비스듬히 온다(+Y 면의 기본 각도를 그 면으로 돌린다). 옆·아래 면도 같은 분위기로 비춘다.
-                    var faceUp = explorer.FaceUpVector;
-                    _sun.transform.rotation = Quaternion.FromToRotation(Vector3.up, faceUp) * Quaternion.Euler(_timeOfDay.SunElevation, -30f, 0f);
+                    // 햇빛은 서 있는 큐브 면의 "위"에서 비스듬히 온다. 모서리 가까이서는 이웃 면 기준 방향과 큐브 좌표에서 섞어,
+                    // 면이 바뀌는 순간에도 지형에 대한 빛의 방위가 끊기지 않게 한다(SlotExplorer.SunDirection).
+                    Vector3 sunDirection = explorer.SunDirection(_timeOfDay.SunElevation, -30f, explorer.SlotWidth * 0.45f);
+                    _sun.transform.rotation = Quaternion.LookRotation(sunDirection);
                 }
 
                 ApplyBigBlock(explorer, _bigBlock);
@@ -468,20 +476,39 @@ namespace CUBE.Art
             }
 
             GraytailBiomeLook look = GraytailBiomeLook.For(_lookBiome);
+            // 슬롯 경계 가까이서는 이웃 군계의 하늘·해·후처리를 위치에 따라 섞는다(0.1초마다 갱신).
+            _blendTimer -= Time.unscaledDeltaTime;
+            // 서 있는 군계가 바뀐 프레임에는 바로 다시 잰다: 옛 군계 기준 값을 새 군계에 쓰면 경계에서 한 번 튄다.
+            if (_blendTimer <= 0f || _blendFor != _lookBiome)
+            {
+                _blendTimer = 0.1f;
+                _blendFor = _lookBiome;
+                explorer.BiomeBlendNearby(explorer.SlotWidth * NeighborBlendReachRatio, out _neighborBiome, out _neighborWeight);
+            }
+
+            GraytailBiomeLook other = GraytailBiomeLook.For(_neighborBiome);
+            Color skyColor = Color.Lerp(look.Sky, other.Sky, _neighborWeight);
+            Color sunColor = Color.Lerp(look.Sun, other.Sun, _neighborWeight);
+            float sunIntensity = Mathf.Lerp(look.SunIntensity, other.SunIntensity, _neighborWeight);
             float t = 1f - Mathf.Exp(-AtmosphereBlendRate * Time.unscaledDeltaTime);
             Camera cam = Camera.main;
             if (cam != null)
             {
-                cam.backgroundColor = Color.Lerp(cam.backgroundColor, look.Sky * _timeOfDay.SkyTint, t);
+                cam.backgroundColor = Color.Lerp(cam.backgroundColor, skyColor * _timeOfDay.SkyTint, t);
+            }
+
+            if (_sunSaved)
+            {
+                RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, _savedAmbient * _timeOfDay.AmbientTint, t);
             }
 
             _atmosphere.ExposureScale = _timeOfDay.Exposure;
             _atmosphere.SaturationScale = _timeOfDay.Saturation;
-            _atmosphere.Tick(explorer, _lookBiome, cam != null ? cam.backgroundColor : look.Sky, _gtPostMat, t);
+            _atmosphere.Tick(explorer, _lookBiome, cam != null ? cam.backgroundColor : skyColor, _gtPostMat, t, _neighborBiome, _neighborWeight);
             if (_sun != null && _sunSetByUs)
             {
-                _sun.color = Color.Lerp(_sun.color, look.Sun * _timeOfDay.SunTint, t);
-                _sun.intensity = Mathf.Lerp(_sun.intensity, look.SunIntensity * _timeOfDay.SunScale, t);
+                _sun.color = Color.Lerp(_sun.color, sunColor * _timeOfDay.SunTint, t);
+                _sun.intensity = Mathf.Lerp(_sun.intensity, sunIntensity * _timeOfDay.SunScale, t);
                 _sunSetColor = _sun.color;
                 _sunSetIntensity = _sun.intensity;
             }
@@ -654,6 +681,7 @@ namespace CUBE.Art
                 _savedSunColor = _sun.color;
                 _savedSunIntensity = _sun.intensity;
                 _savedSunRotation = _sun.transform.rotation;
+                _savedAmbient = RenderSettings.ambientLight;
                 _sunSaved = true;
             }
 
@@ -684,6 +712,7 @@ namespace CUBE.Art
                 _sun.intensity = _savedSunIntensity;
             }
 
+            RenderSettings.ambientLight = _savedAmbient;
             if (_sunSetByUs)
             {
                 _sun.transform.rotation = _savedSunRotation;

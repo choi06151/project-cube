@@ -28,7 +28,11 @@ namespace CUBE.WorldSelect
         private readonly Mesh _mesh;
         private readonly Material _material;
         private readonly MeshRenderer _renderer;
+        // 모양이 바뀔 때(군계 경계) 입자를 서서히 줄였다가 새 모양으로 서서히 늘린다. PROVISIONAL(확정 아님).
+        private const float LookFadeSeconds = 1.2f;
         private AmbientParticleLook _look;
+        private AmbientParticleLook _pendingLook;
+        private float _fade = 1f;
 
         /// <param name="parent">붙일 부모(월드 뷰).</param>
         /// <param name="name">오브젝트 이름.</param>
@@ -56,7 +60,25 @@ namespace CUBE.WorldSelect
         /// <summary>입자 모양을 바꾼다(같은 모양이면 아무 일도 하지 않는다).</summary>
         public void SetLook(AmbientParticleLook look)
         {
-            if (ReferenceEquals(look, _look) || _material == null)
+            if (_material == null)
+            {
+                return;
+            }
+
+            if (_look != null && !ReferenceEquals(look, _look) && _object.activeSelf)
+            {
+                // 이미 보이는 중이면 옛 모양을 서서히 지우고 나서 바꾼다(Tick 이 이어서 처리).
+                _pendingLook = look;
+                return;
+            }
+
+            _pendingLook = null;
+            ApplyLook(look);
+        }
+
+        private void ApplyLook(AmbientParticleLook look)
+        {
+            if (ReferenceEquals(look, _look))
             {
                 return;
             }
@@ -70,7 +92,7 @@ namespace CUBE.WorldSelect
             _material.SetFloat(WidthId, look.Width);
             _material.SetVector(WobbleId, new Vector4(look.Wobble, look.WobbleSpeed, 0f, 0f));
             _material.SetFloat(TwinkleId, look.Twinkle);
-            _material.SetFloat(DensityId, look.Density);
+            _material.SetFloat(DensityId, look.Density * _fade);
             _material.SetFloat(SrcBlendId, (float)BlendMode.SrcAlpha);
             _material.SetFloat(DstBlendId, look.Additive ? (float)BlendMode.One : (float)BlendMode.OneMinusSrcAlpha);
         }
@@ -87,6 +109,26 @@ namespace CUBE.WorldSelect
             if (!show)
             {
                 return;
+            }
+
+            if (_pendingLook != null)
+            {
+                _fade = Mathf.MoveTowards(_fade, 0f, Time.unscaledDeltaTime / LookFadeSeconds);
+                if (_fade <= 0f)
+                {
+                    AmbientParticleLook next = _pendingLook;
+                    _pendingLook = null;
+                    ApplyLook(next);
+                }
+            }
+            else if (_fade < 1f)
+            {
+                _fade = Mathf.MoveTowards(_fade, 1f, Time.unscaledDeltaTime / LookFadeSeconds);
+            }
+
+            if (_look != null)
+            {
+                _material.SetFloat(DensityId, _look.Density * _fade);
             }
 
             // 오브젝트는 월드 원점에 두고 면 방향으로만 돌린다. 입자는 면 좌표계의 월드 위치에 붙어 흐르고 상자만 기준점을 따라간다.
