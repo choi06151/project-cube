@@ -646,6 +646,7 @@ namespace CUBE.WorldSelect
 
         public void Dispose()
         {
+            ReleaseMapTexture();
             ClearAllBillboards();
             ClearCollision();
             SetUndergroundLighting(false);

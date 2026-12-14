@@ -49,10 +49,14 @@ namespace CUBE.WorldSelect
         // PROVISIONAL(확정 아님): 구름이 걷히며 플레이어를 향해 다가가는 시간(초). 디렉터 요청 2026-12-14: 팟 하지 않게 길고 부드럽게.
         private const float RevealSeconds = 2.6f;
         private float _loadElapsed;
+        // 구름 로딩은 진입마다 한 번만 한다. 걷힌 뒤 조금 움직이면 스트리밍 범위가 달라져 '준비 안 됨'이 되는데, 그때 구름·확대 연출이 다시 돌면 안 된다.
+        private bool _loadFinished;
         private float _revealElapsed;
         // PROVISIONAL(확정 아님): 확대 연출 중 프레임마다 도착 구획 만들기에 쓰는 최대 시간(ms).
         private const float ArrivalPrepareMilliseconds = 8f;
         private const float EnterDetailMilliseconds = 30f; // PROVISIONAL(확정 아님)
+        // PROVISIONAL(확정 아님): 구름 로딩 중 프레임마다 도착 구획 만들기에 쓰는 최대 시간(ms). 구름에 가려 있어 프레임이 느려져도 된다.
+        private const float LoadingPrepareMilliseconds = 40f;
 
         // PROVISIONAL(확정 아님): 슬롯 확대(인게임 진입) 시간.
         [SerializeField] private float _zoomSeconds = 0.9f;
@@ -487,17 +491,20 @@ namespace CUBE.WorldSelect
                 _loadElapsed += Time.deltaTime;
                 // 끝나는 조건: 면 내용을 다 놓았고, 도착 지점 주변 지형이 다 만들어졌고, 최소 시간이 지났다.
                 // 지형이 덜 만들어진 채 구름이 걷히면 비치는 맵이 어색하므로 완성될 때까지 기다린다(상한 LoadMaxSeconds 로 영원히 막히지 않게 한다).
-                bool loading = _detailExtension != null
+                bool loading = !_loadFinished && _detailExtension != null
                     && _loadElapsed < LoadMaxSeconds
                     && (_detailExtension.IsEntering || !_explorer.IsArrivalReady || _loadElapsed < LoadHoldSeconds);
                 if (loading)
                 {
+                    // 구름이 화면을 덮은 동안은 프레임이 느려져도 보이지 않으니 도착 구획을 더 많이 만들어 로딩을 줄인다.
+                    _explorer.PrepareArrival(LoadingPrepareMilliseconds);
                     _arrival = 0f;
                     _flash = 1f;
                     _revealElapsed = 0f;
                 }
                 else if (_revealElapsed < RevealSeconds)
                 {
+                    _loadFinished = true;
                     // 구름이 천천히 얇아지는 동안 카메라가 플레이어를 향해 다가간다(카메라가 다시 부드러운 곡선을 얹는다).
                     _revealElapsed += Time.deltaTime;
                     float reveal = Mathf.Clamp01(_revealElapsed / RevealSeconds);
@@ -580,6 +587,7 @@ namespace CUBE.WorldSelect
         {
             _rig.SetVisible(false);
             _loadElapsed = 0f;
+            _loadFinished = false;
             _revealElapsed = 0f;
             // 확대 연출이 짧아 못 만든 구획이 남았으면 번쩍임에 가려질 이 순간에 가까운 것부터 제한 시간까지만 만든다.
             // 나머지는 탐험 중 스트리밍이 따라잡는다(한꺼번에 만들면 약 1초 멈춘다).

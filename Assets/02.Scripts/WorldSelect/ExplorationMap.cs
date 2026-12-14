@@ -13,7 +13,7 @@ namespace CUBE.WorldSelect
     public sealed class ExplorationMap
     {
         private const int RevealCell = 24;
-        private const int TerrainMapResolution = 256;
+        private const float TerrainJobBudgetMs = 3f;
         private const float RevealRadiusBlocks = 56f;
         private const float ArriveMeters = 6f;
         private const float GuideRadius = 120f;
@@ -24,8 +24,6 @@ namespace CUBE.WorldSelect
 
         private readonly Texture2D[] _fog = new Texture2D[FaceSlots.FaceCount];
         private readonly int[] _fogVersion = new int[FaceSlots.FaceCount];
-        private readonly Texture2D[] _terrain = new Texture2D[FaceSlots.FaceCount];
-        private readonly System.Collections.Generic.IReadOnlyList<GroundFeature>[] _features = new System.Collections.Generic.IReadOnlyList<GroundFeature>[FaceSlots.FaceCount];
         private Color32[] _pixels;
         private Texture2D _arrow;
         private GUIStyle _text;
@@ -46,17 +44,6 @@ namespace CUBE.WorldSelect
         public void ResetRun()
         {
             Reveal?.Clear();
-            for (int face = 0; face < _terrain.Length; face++)
-            {
-                if (_terrain[face] != null)
-                {
-                    Object.Destroy(_terrain[face]);
-                    _terrain[face] = null;
-                }
-
-                _features[face] = null;
-            }
-
             _waypointFace = -1;
             IsOpen = false;
         }
@@ -73,6 +60,11 @@ namespace CUBE.WorldSelect
             if (Reveal == null || Reveal.CellsPerSide != Mathf.Max(1, explorer.FaceWidth / RevealCell))
             {
                 Reveal = new ExplorationReveal(explorer.FaceWidth, RevealCell);
+            }
+
+            if (explorer.IsArrivalReady)
+            {
+                explorer.StepTerrainJobs(TerrainJobBudgetMs);
             }
 
             Vector2 at = explorer.FaceFraction * explorer.FaceWidth;
@@ -194,14 +186,12 @@ namespace CUBE.WorldSelect
             GUI.color = Color.white;
             if ((uint)face < FaceSlots.FaceCount)
             {
-                // 지형 그림(군계 색 + 물·용암 + 높이 음영)은 처음 열 때 한 번만 만든다.
-                if (_terrain[face] == null)
+                // 지형 그림(군계 색 + 물·용암 + 높이 음영)은 Tick이 도착 뒤 조금씩 만든다. 아직이면 어두운 바탕만 보인다.
+                Texture2D terrain = explorer.TerrainMap;
+                if (terrain != null)
                 {
-                    _terrain[face] = explorer.BuildTerrainMap(TerrainMapResolution);
-                    _features[face] = explorer.TerrainFeatures();
+                    GUI.DrawTexture(map, terrain);
                 }
-
-                GUI.DrawTexture(map, _terrain[face]);
             }
 
             // 슬롯 경계: 큰 덩어리(군계 슬롯)의 구분을 옅은 선으로 남긴다.
@@ -249,6 +239,12 @@ namespace CUBE.WorldSelect
 
         private readonly System.Collections.Generic.List<GroundFeature> _revealedScratch = new();
 
+        /// <summary>지금 면의 지형 그림(미니맵 윗면에 붙인다). 아직 만드는 중이면 null.</summary>
+        public Texture2D TerrainTexture(SlotExplorer explorer)
+        {
+            return (uint)explorer.StandingFace >= FaceSlots.FaceCount ? null : explorer.TerrainMap;
+        }
+
         /// <summary>지금 면의 지형물 중 가 본 칸 안에 있는 것(재사용 목록). 지형 그림·목록은 면마다 처음 한 번만 만든다.</summary>
         public System.Collections.Generic.List<GroundFeature> RevealedFeatures(SlotExplorer explorer)
         {
@@ -259,14 +255,8 @@ namespace CUBE.WorldSelect
                 return _revealedScratch;
             }
 
-            if (_terrain[face] == null)
-            {
-                _terrain[face] = explorer.BuildTerrainMap(TerrainMapResolution);
-                _features[face] = explorer.TerrainFeatures();
-            }
-
             int cells = Reveal.CellsPerSide;
-            foreach (GroundFeature feature in _features[face])
+            foreach (GroundFeature feature in explorer.TerrainFeatures())
             {
                 int cu = Mathf.Clamp((int)(feature.CenterU / RevealCell), 0, cells - 1);
                 int cv = Mathf.Clamp((int)(feature.CenterV / RevealCell), 0, cells - 1);
@@ -282,14 +272,14 @@ namespace CUBE.WorldSelect
         // 가 본 곳(밝힌 칸) 안에 있는 화면 규모 지형물만 찍는다. 안 가 본 곳의 지형물을 지도가 미리 알려 주지 않는다.
         private void DrawFeatureMarkers(SlotExplorer explorer, Rect map, int face)
         {
-            if ((uint)face >= FaceSlots.FaceCount || _features[face] == null || Reveal == null)
+            if ((uint)face >= FaceSlots.FaceCount || Reveal == null)
             {
                 return;
             }
 
             float width = Mathf.Max(1, explorer.FaceWidth);
             int cells = Reveal.CellsPerSide;
-            foreach (GroundFeature feature in _features[face])
+            foreach (GroundFeature feature in explorer.TerrainFeatures())
             {
                 int cu = Mathf.Clamp((int)(feature.CenterU / RevealCell), 0, cells - 1);
                 int cv = Mathf.Clamp((int)(feature.CenterV / RevealCell), 0, cells - 1);

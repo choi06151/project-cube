@@ -90,7 +90,8 @@ namespace CUBE.World
         /// <summary>면 가장자리에서 이만큼(열) 안쪽에는 지형물을 놓지 않는다(둥근 모서리 띠·이웃 면 전환 구간).</summary>
         public const int EdgeMargin = 70;
 
-        private const int CellSize = 64;
+        /// <summary>지형물 후보를 한 칸씩 정하는 격자 크기(열).</summary>
+        public const int CellSize = 64;
         private const int CellInset = 12;
         private const int SampleStride = 3;
         private const int MaxGroundSpread = 3;

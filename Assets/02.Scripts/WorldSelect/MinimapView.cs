@@ -75,6 +75,16 @@ namespace CUBE.WorldSelect
             GL.End();
             GL.PopMatrix();
 
+            // 지형 그림(2026-12-14): 지금 서 있는 면(미니맵 윗면)에는 군계 색 칸 대신 큰 지도와 같은 지형 그림을 붙인다.
+            if (map != null)
+            {
+                Texture2D terrain = map.TerrainTexture(explorer);
+                if (terrain != null)
+                {
+                    DrawFaceTexture(explorer, terrain, Vector3.up, center, inverseView);
+                }
+            }
+
             // 밝히기(2026-12-14): 보이는 면마다 안 간 곳을 어둡게 덮는다. 칸 그림은 그 면의 면 좌표(u, v)로 붙인다.
             if (map != null && map.Reveal != null)
             {
@@ -130,6 +140,13 @@ namespace CUBE.WorldSelect
                 return;
             }
 
+            DrawFaceTexture(explorer, fog, normal, center, inverseView);
+        }
+
+        // 면 하나에 텍스처를 얹는다(꼭짓점의 면 좌표 비율을 텍스처 좌표로 쓴다).
+        private void DrawFaceTexture(SlotExplorer explorer, Texture2D texture, Vector3 normal, Vector2 center, Quaternion inverseView)
+        {
+            Int3 worldNormal = ToWorldNormal(explorer, normal);
             if (_fogMaterial == null)
             {
                 Shader shader = Shader.Find("Sprites/Default") ?? Shader.Find("UI/Default");
@@ -140,7 +157,7 @@ namespace CUBE.WorldSelect
             Vector3 axisA = normal.y != 0f ? Vector3.right : normal.x != 0f ? Vector3.up : Vector3.right;
             Vector3 axisB = normal.y != 0f ? Vector3.forward : normal.x != 0f ? Vector3.forward : Vector3.up;
             Vector3 faceCenter = normal * Half;
-            _fogMaterial.mainTexture = fog;
+            _fogMaterial.mainTexture = texture;
             _fogMaterial.SetPass(0);
             GL.PushMatrix();
             GL.LoadPixelMatrix();

@@ -19,27 +19,55 @@ namespace CUBE.WorldSelect
 
         private GroundFeatures _features;
         private List<Vector2Int> _reservedColumns;
-        private IReadOnlyList<GroundFeature> _placedFeatures;
+        private readonly List<GroundFeature> _placedFeatures = new();
+        private int _featureScanNext;
+        private bool _featureScanDone;
 
         /// <summary>
-        /// 이 면에 놓인 화면 규모 지형물 목록(지도 표시용). 높이 필터가 아직 없거나 시안을 끈 면은 빈 목록이다.
-        /// 처음 부를 때 면 전체를 한 번 훑으므로 지도를 열 때만 부른다.
+        /// 이 면에 놓인 화면 규모 지형물 목록(지도 표시용). <see cref="StepFeatureScan"/>이 채우는 중이면 지금까지 찾은 것만 담긴다.
+        /// 높이 필터가 아직 없거나 시안을 끈 면은 빈 목록이다.
         /// </summary>
         public IReadOnlyList<GroundFeature> PlacedFeatures()
         {
-            if (_features == null)
+            return _placedFeatures;
+        }
+
+        /// <summary>
+        /// 면 전체 지형물 훑기를 budgetMs 만큼 이어 한다(처음 읽는 칸이 비싸 한 번에 하면 십수 초 멈춘다). 다 끝났으면 true.
+        /// </summary>
+        public bool StepFeatureScan(float budgetMs)
+        {
+            if (_featureScanDone || _features == null)
             {
-                return Array.Empty<GroundFeature>();
+                return true;
             }
 
-            _placedFeatures ??= _features.AcceptedFeatures(0, 0, _surface.Width, _surface.Width);
-            return _placedFeatures;
+            int perSide = (_surface.Width + GroundFeatures.CellSize - 1) / GroundFeatures.CellSize;
+            long limit = (long)(budgetMs * System.Diagnostics.Stopwatch.Frequency / 1000f);
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            while (_featureScanNext < perSide * perSide)
+            {
+                int cu = _featureScanNext % perSide;
+                int cv = _featureScanNext / perSide;
+                _featureScanNext++;
+                int size = GroundFeatures.CellSize;
+                _placedFeatures.AddRange(_features.AcceptedFeatures(cu * size, cv * size, size, size));
+                if (System.Diagnostics.Stopwatch.GetTimestamp() - start > limit)
+                {
+                    return false;
+                }
+            }
+
+            _featureScanDone = true;
+            return true;
         }
 
         private GroundFeatures BuildGroundFeatures(Func<int, int, int> baseAt)
         {
             int seed = unchecked(ReliefSeed() ^ 0x2F6B1A93);
-            _placedFeatures = null;
+            _placedFeatures.Clear();
+            _featureScanNext = 0;
+            _featureScanDone = false;
             _features = new GroundFeatures(seed, _surface.Width, FeatureBiomeAt, IsFeatureBlocked, baseAt);
             return _features;
         }

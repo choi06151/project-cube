@@ -459,11 +459,27 @@ namespace CUBE.WorldSelect
         /// <summary>면 한 변의 세밀한 열 수.</summary>
         public int FaceWidth => _surface.Width;
 
-        /// <summary>지금 면의 지형 그림(큰 지도 바탕). 면 전체를 훑으므로 지도에서 처음 한 번만 부른다.</summary>
-        public Texture2D BuildTerrainMap(int resolution) => _world.BuildMapTexture(resolution);
+        /// <summary>지금 면의 지형 그림(큰 지도·미니맵 바탕). <see cref="StepTerrainJobs"/>가 다 만들기 전에는 null.</summary>
+        public Texture2D TerrainMap => _world?.MapTexture;
 
-        /// <summary>지금 면에 놓인 화면 규모 지형물 목록(큰 지도 표시). 처음 한 번만 부른다.</summary>
-        public System.Collections.Generic.IReadOnlyList<GroundFeature> TerrainFeatures() => _world.PlacedFeatures();
+        /// <summary>지금 면에 놓인 화면 규모 지형물 목록(지금까지 찾은 것).</summary>
+        public System.Collections.Generic.IReadOnlyList<GroundFeature> TerrainFeatures() => _world == null ? System.Array.Empty<GroundFeature>() : _world.PlacedFeatures();
+
+        /// <summary>지도용 지형 그림·지형물 훑기를 프레임당 budgetMs 만큼 이어 한다. 도착 직후 멈추지 않게 조금씩 한다.</summary>
+        public void StepTerrainJobs(float budgetMs)
+        {
+            if (_world == null)
+            {
+                return;
+            }
+
+            if (!_world.StepMapTexture(budgetMs))
+            {
+                return;
+            }
+
+            _world.StepFeatureScan(budgetMs);
+        }
 
         /// <summary>지금 서 있는 곳 날씨에 맞춰 용암 홈 색을 바꾼다(비면 검은 껍질로 굳고 발광이 꺼진다).</summary>
         public void SyncWeatherVisuals()
