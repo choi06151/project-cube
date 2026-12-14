@@ -31,11 +31,13 @@ namespace CUBE.Integrated
         {
             HeartHud.Draw(PlayerHealth.Current, PlayerHealth.Max);
             ItemStackHud.Draw(Items);
+            SynergyHud.Draw(CurrentSynergies(), EquipName);
             PlayerStats stats = Effects.CurrentStats;
             string shield = ShieldText.Length > 0 ? $"  {ShieldText}" : string.Empty;
             string text = $"{WeaponCatalog.DescriptionOf(Weapon.Current)}{EvolutionText(Weapon.Current)}\n\n"
                 + $"체력 {PlayerHealth.Current}/{PlayerHealth.Max}{shield}\n"
-                + $"공격력 {StagedDamage(Weapon.Current) + stats.AttackPower}  이속 {stats.MoveSpeed:0.00}x  공속 {stats.AttackSpeed:0.00}x";
+                + $"공격력 {StagedDamage(Weapon.Current) + stats.AttackPower}  이속 {stats.MoveSpeed:0.00}x  공속 {stats.AttackSpeed:0.00}x"
+                + GrowthText(Weapon.Current);
             EquipSlotHud.Draw(
                 Weapon.IsArmed ? WeaponVisualCatalog.IconOf(Weapon.Current, _sprites.Branch) : null,
                 Weapon.DurabilityFraction,
@@ -49,11 +51,13 @@ namespace CUBE.Integrated
         {
             // 손에 든 무기는 CurrentStage 로 확인해 처음 진화·각성한 순간 알림을 띄운다.
             WeaponStage stage = weapon == Weapon.Current ? CurrentStage() : WeaponEvolution.StageOf(weapon.Id, Items, Progress.Of(weapon.Id));
+            // 숙련 단계는 이름 앞 접두어로 보인다(PRD 2026-12-14). 진화하면 첫 단계부터 다시 시작한다.
+            string name = WeaponMastery.PrefixedName(StageName(weapon, stage), Mastery.LevelOf(weapon.Id, stage));
             return stage switch
             {
-                WeaponStage.Evolved => $"{WeaponEvolution.NameAt(weapon.Id, stage)} (진화)",
-                WeaponStage.Awakened => $"{WeaponEvolution.NameAt(weapon.Id, stage)} (각성)",
-                _ => weapon.DisplayName,
+                WeaponStage.Evolved => $"{name} (진화)",
+                WeaponStage.Awakened => $"{name} (각성)",
+                _ => name,
             };
         }
 

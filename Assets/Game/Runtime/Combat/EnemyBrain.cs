@@ -262,6 +262,35 @@ namespace CUBE.Combat
             }
         }
 
+        /// <summary>달아난다(모닥불 점화). 하던 예고·공격을 버리고 목표 쪽으로 speed 로 곧장 움직인다. 죽었으면 그대로.</summary>
+        public void RunToward(CombatVector target, float speed, float deltaTime)
+        {
+            if (Phase == EnemyPhase.Dead)
+            {
+                return;
+            }
+
+            if (Phase != EnemyPhase.Wander)
+            {
+                Height = 0f;
+                _hasSweep = false;
+                _movement.Reset();
+                Enter(EnemyPhase.Wander);
+            }
+
+            _hasWanderGoal = false;
+            CombatVector toTarget = target - Position;
+            float distance = toTarget.Length;
+            if (distance <= Epsilon)
+            {
+                return;
+            }
+
+            Facing = toTarget.Normalized;
+            float step = Math.Min(distance, Math.Max(0f, speed) * deltaTime);
+            Position += Facing * step;
+        }
+
         /// <summary>이번 공격에서 발사한 것을 하나씩 넘겨준다. 여러 발을 쏘는 적이 있으므로 false 가 나올 때까지 부른다.</summary>
         public bool TryTakeShot(out Projectile shot)
         {

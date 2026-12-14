@@ -80,13 +80,16 @@ namespace CUBE.Integrated
                         continue;
                     }
 
-                    var brain = new MinibossBrain(kind, new CombatVector(ground.x, ground.z));
+                    var brain = new MinibossBrain(kind, new CombatVector(ground.x, ground.z), Difficulty);
                     var node = new EncounterNode { Kind = kind, Brain = brain, Ground = ground };
                     BuildAltar(node);
                     _nodes.Add(node);
                 }
             }
         }
+
+        /// <summary>혼합도 난이도 배율(배치 확정 시 정해진다). 다음 <see cref="EnterFace"/> 부터 새 제단의 보스에 적용된다.</summary>
+        public CombatStatScale Difficulty { get; set; } = CombatStatScale.Identity;
 
         public void ClearFace()
         {

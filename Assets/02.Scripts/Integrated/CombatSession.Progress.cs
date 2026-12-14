@@ -60,7 +60,7 @@ namespace CUBE.Integrated
         {
             WeaponStage stage = WeaponEvolution.StageOf(weapon.Id, Items, Progress.Of(weapon.Id));
             float multiplier = WeaponAwakening.PowerMultiplier(stage, WeaponAwakening.StarsOf(weapon.Id));
-            return Mathf.Max(weapon.Damage, Mathf.RoundToInt(weapon.Damage * multiplier));
+            return Mathf.Max(weapon.Damage, Mathf.RoundToInt(weapon.Damage * multiplier)) + GrowthPower(weapon);
         }
 
         /// <summary>대가가 있는 각성을 치른다(작업장·탐험의 G 키).</summary>

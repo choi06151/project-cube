@@ -23,8 +23,12 @@ namespace CUBE.Integrated
         private const float DespawnDistance = 54f;
         private const float ConfineRadius = 9f;
 
+        // PROVISIONAL(확정 아님): 달아나는 적이 이만큼 멀어지면 화면 밖으로 사라진 것으로 본다.
+        private const float FleeVanishDistance = 24f;
+
         private readonly List<SpawnEntry> _entries = new();
         private readonly HashSet<string> _defeated = new();
+        private readonly HashSet<string> _fled = new();
         private Transform _parent;
         private SlotExplorer _explorer;
         private bool _active;
@@ -47,6 +51,14 @@ namespace CUBE.Integrated
             public float[] BaseAlpha;
             public bool Hidden;
 
+            /// <summary>자연 생성으로 나온 적인가(동시 상한을 셀 때 쓴다).</summary>
+            public bool Natural;
+
+            /// <summary>모닥불 점화로 달아나는 중인가. 달아나는 동안은 공격하지 않고 <see cref="FleeTarget"/> 로 뛴다.</summary>
+            public bool Fleeing;
+
+            public Vector3 FleeTarget;
+
             private string _label;
 
             /// <summary>전투 판정에서 이 적을 가리키는 번호. 음수는 "공격자 모름"이라 쓰지 않는다.</summary>
@@ -65,6 +77,33 @@ namespace CUBE.Integrated
         private const float HiddenAlpha = 0.35f;
 
         public IReadOnlyList<SpawnEntry> Entries => _entries;
+
+        /// <summary>혼합도 난이도 배율. 이후 화면에 나오는 적에 적용된다.</summary>
+        public CombatStatScale Difficulty { get; set; } = CombatStatScale.Identity;
+
+        /// <summary>계획된 적이 이 자리에 새로 나와도 되는가(어둠·켜진 모닥불). null 이면 언제나 나온다.</summary>
+        public System.Func<Vector3, bool> CanAppearAt { get; set; }
+
+        /// <summary>적이 처음 쓰러졌다(처치 보상).</summary>
+        public event System.Action<SpawnEntry> Defeated;
+
+        /// <summary>살아 있는 자연 생성 적 수.</summary>
+        public int LiveNaturalCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (SpawnEntry entry in _entries)
+                {
+                    if (entry.Natural && entry.Actor != null && !_defeated.Contains(entry.Id))
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+        }
 
         public int DefeatedCount => _defeated.Count;
 
@@ -87,6 +126,7 @@ namespace CUBE.Integrated
         {
             ClearFace();
             _explorer = explorer;
+            _fled.Clear();
             _parent = parent;
             _active = explorer != null;
             if (explorer == null)
@@ -193,6 +233,28 @@ namespace CUBE.Integrated
             return entry;
         }
 
+        /// <summary>자연 생성: 어두운 후보 위치에 적 하나를 바로 만든다. 멀어지거나 달아나면 목록에서 빠진다.</summary>
+        public SpawnEntry AddNatural(string id, EnemyKind spec, Vector3 ground)
+        {
+            var entry = new SpawnEntry { Id = id, Spec = spec, Ground = ground, Natural = true };
+            _entries.Add(entry);
+            Spawn(entry);
+            return entry;
+        }
+
+        /// <summary>모닥불 점화: 이 적을 <paramref name="target"/> 쪽으로 달아나게 한다.</summary>
+        public void StartFleeing(SpawnEntry entry, Vector3 target)
+        {
+            if (entry == null || entry.Actor == null || _defeated.Contains(entry.Id))
+            {
+                return;
+            }
+
+            entry.Fleeing = true;
+            entry.FleeTarget = target;
+            entry.HpBarRemaining = 0f;
+        }
+
         public void ClearFace()
         {
             foreach (SpawnEntry entry in _entries)
@@ -213,10 +275,11 @@ namespace CUBE.Integrated
                 return;
             }
 
+            RemoveGone(playerPosition);
             for (int i = 0; i < _entries.Count; i++)
             {
                 SpawnEntry entry = _entries[i];
-                if (_defeated.Contains(entry.Id))
+                if (_defeated.Contains(entry.Id) || _fled.Contains(entry.Id))
                 {
                     if (entry.Actor != null && entry.Actor.Brain.Phase == EnemyPhase.Dead && entry.Actor.Brain.PhaseTime > 2.5f)
                     {
@@ -231,7 +294,7 @@ namespace CUBE.Integrated
                 float dist = flat.magnitude;
                 if (entry.Actor == null)
                 {
-                    if (dist <= SpawnDistance)
+                    if (dist <= SpawnDistance && (CanAppearAt == null || CanAppearAt(entry.Ground)))
                     {
                         Spawn(entry);
                     }
@@ -253,6 +316,44 @@ namespace CUBE.Integrated
 
                     entry.HpBarRemaining = Mathf.Max(0f, entry.HpBarRemaining - deltaTime);
                     SyncWetIndicator(entry);
+                }
+            }
+        }
+
+        // 달아나 화면 밖으로 사라진 적과, 멀어져 내려간 자연 생성 적을 목록에서 뺀다.
+        private void RemoveGone(Vector3 playerPosition)
+        {
+            for (int i = _entries.Count - 1; i >= 0; i--)
+            {
+                SpawnEntry entry = _entries[i];
+                bool gone = false;
+                if (entry.Fleeing && entry.Actor != null)
+                {
+                    var at = new Vector3(entry.Actor.Brain.Position.X, playerPosition.y, entry.Actor.Brain.Position.Z);
+                    var reached = new Vector2(entry.FleeTarget.x - at.x, entry.FleeTarget.z - at.z);
+                    gone = reached.sqrMagnitude < 0.25f || (at - playerPosition).magnitude > FleeVanishDistance;
+                }
+                else if (entry.Natural && entry.Actor != null && !_defeated.Contains(entry.Id))
+                {
+                    Vector3 flat = entry.Actor.transform.position - playerPosition;
+                    flat.y = 0f;
+                    gone = flat.magnitude > DespawnDistance;
+                }
+
+                if (!gone)
+                {
+                    continue;
+                }
+
+                _fled.Add(entry.Id);
+                Despawn(entry);
+                if (entry.Natural)
+                {
+                    _entries.RemoveAt(i);
+                }
+                else
+                {
+                    entry.Fleeing = false;
                 }
             }
         }
@@ -316,7 +417,11 @@ namespace CUBE.Integrated
             if (entry.Actor.Brain.Health.IsDead)
             {
                 entry.HpBarRemaining = 0f;
-                _defeated.Add(entry.Id);
+                entry.Fleeing = false;
+                if (_defeated.Add(entry.Id))
+                {
+                    Defeated?.Invoke(entry);
+                }
             }
             else
             {
@@ -360,6 +465,7 @@ namespace CUBE.Integrated
             appearance.Tint = MutationTint(entry.Mutations);
             BiomeEnemyActor actor = root.AddComponent<BiomeEnemyActor>();
             actor.Apply(entry.Spec, entry.Mutations);
+            actor.ApplyDifficulty(Difficulty);
             actor.Configure(appearance, entry.Spec.Ranged ? _seedTexture : null, entry.Spec.Ranged ? _shadowTexture : null);
             actor.SetWanderSeed(entry.CombatId);
             actor.Relocate(entry.Ground);

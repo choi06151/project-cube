@@ -233,6 +233,30 @@ namespace CUBE.Tests.EditMode
             Assert.AreEqual(0f, brain.PhaseTime, 0.0001f);
         }
 
+        // 모닥불 점화(PRD 2026-12-14): 구역 안 적은 하던 공격을 버리고 바깥으로 빠르게 달아난다.
+        [Test]
+        public void RunToward_CancelsAttack_MovesAtSpeed_AndDoesNotOvershoot()
+        {
+            EnemyBrain brain = Telegraphing();
+            var far = new CombatVector(-20f, 0f);
+            brain.RunToward(far, 6f, 0.5f);
+            Assert.AreEqual(EnemyPhase.Wander, brain.Phase);
+            Assert.AreEqual(-3f, brain.Position.X, 0.0001f);
+            Assert.AreEqual(-1f, brain.Facing.X, 0.0001f);
+
+            brain.RunToward(far, 6f, 10f);
+            Assert.AreEqual(-20f, brain.Position.X, 0.0001f);
+        }
+
+        [Test]
+        public void RunToward_DeadEnemyStaysPut()
+        {
+            EnemyBrain brain = Create();
+            brain.TakeDamage(999);
+            brain.RunToward(new CombatVector(10f, 0f), 6f, 1f);
+            Assert.AreEqual(0f, brain.Position.X, 0.0001f);
+        }
+
         private static EnemyBrain Create()
         {
             // 게임의 임시값을 조정해도 규칙 테스트가 흔들리지 않게 수치를 여기서 고정한다.

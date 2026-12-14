@@ -40,7 +40,14 @@ namespace CUBE.Combat
         private bool _inResponseStep;
 
         public CoreBossEncounter(BiomeKind[] sixAdjacentBiomes, int seed)
+            : this(sixAdjacentBiomes, seed, CombatStatScale.Identity)
         {
+        }
+
+        /// <summary>혼합도 난이도 배율을 적용한 코어 보스. 최대 체력에만 곱한다(플레이어 피해는 호출하는 쪽이 같은 배율로 정한다).</summary>
+        public CoreBossEncounter(BiomeKind[] sixAdjacentBiomes, int seed, CombatStatScale scale)
+        {
+            Scale = scale;
             if (sixAdjacentBiomes == null || sixAdjacentBiomes.Length != 6)
             {
                 throw new ArgumentException("Core boss requires exactly 6 adjacent face biomes.", nameof(sixAdjacentBiomes));
@@ -49,10 +56,13 @@ namespace CUBE.Combat
             _sixBiomes = new BiomeKind[6];
             Array.Copy(sixAdjacentBiomes, _sixBiomes, 6);
             _seed = seed;
-            Health = new Health(MaxHealth);
+            Health = new Health(scale.Health(MaxHealth));
         }
 
         public Health Health { get; }
+
+        /// <summary>혼합도 난이도 배율.</summary>
+        public CombatStatScale Scale { get; }
 
         public CoreBossPhase Phase { get; private set; } = CoreBossPhase.Intro;
 

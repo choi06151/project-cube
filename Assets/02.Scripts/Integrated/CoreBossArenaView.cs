@@ -98,12 +98,12 @@ namespace CUBE.Integrated
         }
 
         /// <summary>코어 인접 6면 군계를 읽어 최종 보스방을 생성하고 전투를 시작한다.</summary>
-        public void BeginCoreBoss(BiomeKind[] sixAdjacentBiomes, int seed, Transform parent)
+        public void BeginCoreBoss(BiomeKind[] sixAdjacentBiomes, int seed, Transform parent, CombatStatScale difficulty)
         {
             EndArena();
             _parent = parent;
             EnsureMaterials();
-            Encounter = new CoreBossEncounter(sixAdjacentBiomes, seed);
+            Encounter = new CoreBossEncounter(sixAdjacentBiomes, seed, difficulty);
             BuildArena(sixAdjacentBiomes);
         }
 

@@ -7,6 +7,7 @@ namespace CUBE.CombatView
     {
         private EnemyKind _kind;
         private EnemyMutationSet _mutations;
+        private CombatStatScale _difficulty = CombatStatScale.Identity;
 
         public override float BodyRadius => _kind.BodyRadius * EnemyMutations.SizeScale(_mutations);
 
@@ -21,10 +22,17 @@ namespace CUBE.CombatView
             _mutations = mutations;
         }
 
+        /// <summary><see cref="EnemyActor.Respawn"/> 전에 불러 혼합도 난이도 배율(최대 체력·공격력)을 정한다.</summary>
+        public void ApplyDifficulty(CombatStatScale difficulty)
+        {
+            _difficulty = difficulty;
+        }
+
         protected override EnemyStats CreateStats()
         {
             EnemyStats stats = _kind.CreateStats();
             EnemyMutations.Apply(stats, _mutations);
+            _difficulty.ApplyTo(stats);
             return stats;
         }
 

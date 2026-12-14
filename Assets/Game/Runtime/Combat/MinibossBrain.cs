@@ -20,11 +20,18 @@ namespace CUBE.Combat
         private int _patternCursor;
 
         public MinibossBrain(MinibossKind kind, CombatVector origin)
+            : this(kind, origin, CombatStatScale.Identity)
         {
+        }
+
+        /// <summary>혼합도 난이도 배율을 적용한 중간보스. 최대 체력에만 곱한다(플레이어 피해는 호출하는 쪽이 같은 배율로 정한다).</summary>
+        public MinibossBrain(MinibossKind kind, CombatVector origin, CombatStatScale scale)
+        {
+            Scale = scale;
             Kind = kind;
             Origin = origin;
             Position = origin;
-            Health = new Health(kind == MinibossKind.FrostWhale ? 20 : 18);
+            Health = new Health(scale.Health(kind == MinibossKind.FrostWhale ? 20 : 18));
         }
 
         public MinibossKind Kind { get; }
@@ -34,6 +41,9 @@ namespace CUBE.Combat
         public CombatVector Position { get; private set; }
 
         public Health Health { get; }
+
+        /// <summary>혼합도 난이도 배율.</summary>
+        public CombatStatScale Scale { get; }
 
         public MinibossPhase Phase { get; private set; } = MinibossPhase.Dormant;
 

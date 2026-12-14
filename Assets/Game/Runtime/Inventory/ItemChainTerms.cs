@@ -116,8 +116,7 @@ namespace CUBE.Inventory
 
                 foreach (string trigger in triggers)
                 {
-                    // 밀려난 적은 벽을 만날 수 있다. 벽 충돌 아이템은 미는 아이템 없이는 발동하지 않는다.
-                    if (trigger == result || (trigger == "벽 충돌" && result == "밀려남"))
+                    if (Reacts(trigger, result))
                     {
                         return true;
                     }
@@ -125,6 +124,30 @@ namespace CUBE.Inventory
             }
 
             return false;
+        }
+
+        /// <summary>발동 조건(화살표 앞, "+" 로 나눈 것). 표에 없으면 빈 목록.</summary>
+        public static IReadOnlyList<string> TriggersOf(string id)
+        {
+            TryParse(id, out string[] triggers, out _);
+            return triggers;
+        }
+
+        /// <summary>만들어 내는 결과(화살표 뒤, 순서대로). 표에 없으면 빈 목록.</summary>
+        public static IReadOnlyList<string> ResultsOf(string id)
+        {
+            TryParse(id, out _, out string[] results);
+            return results;
+        }
+
+        /// <summary>플레이어 행동·적의 일이라 아이템끼리 잇지 않는 낱말인가(근접·투척·보행·피격·처치·강한 착지).</summary>
+        public static bool IsAction(string term) => term != null && Actions.Contains(term);
+
+        /// <summary>결과 <paramref name="result"/> 가 조건 <paramref name="trigger"/> 을 발동시키는가.</summary>
+        public static bool Reacts(string trigger, string result)
+        {
+            // 밀려난 적은 벽을 만날 수 있다. 벽 충돌 아이템은 미는 아이템 없이는 발동하지 않는다.
+            return trigger == result || (trigger == "벽 충돌" && result == "밀려남");
         }
 
         private static bool TryParse(string id, out string[] triggers, out string[] results)

@@ -46,6 +46,8 @@ namespace CUBE.Integrated
         private readonly List<Vector3> _actorPositions = new();
         private bool _strikeHandled;
         private readonly CaveExplorationView _caveExploration = new();
+        private readonly ExplorationNightField _night = new();
+        private float _mixingDegree;
 
         private WorldSelectView _worldView;
         private SlotExplorer _explorer;
@@ -236,6 +238,7 @@ namespace CUBE.Integrated
             _signatureBuildings.ClearFace();
             _gimmicks.ClearFace();
             _caveExploration.ClearFace();
+            _night.ClearFace();
 
             if (_explorer != null)
             {
@@ -270,6 +273,10 @@ namespace CUBE.Integrated
                     ? _worldView.Buildings
                     : SignatureBuildingPlan.ForTerrain(explorer.Terrain, explorer.Biomes);
                 _caveThemePlan = CaveRoomThemePlan.ForTerrain(explorer.Terrain, _coreEntrancePlan);
+
+                // 혼합도 난이도(PRD 2026-12-14): 배치를 확정한 최종 배치로 한 번 정한다.
+                _mixingDegree = explorer.Biomes != null ? MixingDegree.Of(explorer.Biomes, explorer.Placement) : 0f;
+                _night.ResetRun(_runSeed);
             }
 
             Vector3 startSpot = keepState
@@ -279,6 +286,10 @@ namespace CUBE.Integrated
             {
                 explorer.TrySetPosition(explorer.Focus);
             }
+
+            _combat.Enemies.Difficulty = MixingDifficulty.For(EnemyTier.Normal, _mixingDegree);
+            _combat.Enemies.CanAppearAt = _night.CanAppearAt;
+            _miniboss.Difficulty = MixingDifficulty.For(EnemyTier.Miniboss, _mixingDegree);
 
             explorer.SetDefaultSpriteVisible(false);
             Texture2D bodySheet = _appearanceOverride != null ? _appearanceOverride : _playerSheet;
@@ -307,6 +318,7 @@ namespace CUBE.Integrated
             _signatureBuildings.EnterFace(explorer, transform, _buildingPlan);
             _gimmicks.EnterFace(transform);
             _caveExploration.EnterFace(explorer, transform, _caveThemePlan);
+            _night.EnterFace(explorer, transform);
         }
 
         private void TickExplorationMode(SlotExplorer explorer, PlayerInput input, Keyboard keyboard, Camera camera, float deltaTime)
@@ -352,6 +364,12 @@ namespace CUBE.Integrated
             _combat.Pickups.Tick(position, dead);
             _combat.Chests.Tick(deltaTime, camera, position, dead);
             _combat.Enemies.Tick(deltaTime, position, rainExposed);
+            _night.Tick(deltaTime, position, _combat);
+            if (keyboard != null && keyboard.f6Key.wasPressedThisFrame)
+            {
+                _night.SkipQuarterDay();
+            }
+
             _miniboss.Tick(deltaTime, camera, position, dead, () => DamagePlayerFromBoss("중간보스"));
             _coreArena.TickGates(position, camera, _combat.PlayerHealth.IsDead);
             _signatureBuildings.Tick(position, deltaTime);
@@ -393,6 +411,11 @@ namespace CUBE.Integrated
                 return;
             }
 
+            if (_night.TryInteract(_combat))
+            {
+                return;
+            }
+
             if (!_combat.TryPickUpReachable())
             {
                 _combat.TryOpenReachableChest();
@@ -419,7 +442,7 @@ namespace CUBE.Integrated
             _explorer.Visible = false;
             _worldView.WeatherFx?.SetVisible(false);
             _combat.ClearShots();
-            _coreArena.BeginCoreBoss(sixFaces, _runSeed, transform);
+            _coreArena.BeginCoreBoss(sixFaces, _runSeed, transform, MixingDifficulty.For(EnemyTier.CoreBoss, _mixingDegree));
             _combat.Player.Reset(_coreArena.ArenaPlayerStart);
             _combat.ShowBanner("최종 코어 보스 — 여섯잎 심장!");
         }
@@ -472,7 +495,8 @@ namespace CUBE.Integrated
         }
 
         // 탐험의 적은 평지에만 놓이고 지형 벽을 따로 보지 않는다.
-        CombatVector ICombatSurroundings.StopAtWalls(CombatVector from, CombatVector to, float radius) => to;
+        // 켜진 모닥불 구역에는 밖의 적이 추격 중에도 들어오지 못한다(PRD 2026-12-14).
+        CombatVector ICombatSurroundings.StopAtWalls(CombatVector from, CombatVector to, float radius) => _night.KeepOut(to);
 
         private bool StrikeMiniboss(CombatVector point, float radius, int damage)
         {
@@ -589,7 +613,11 @@ namespace CUBE.Integrated
 
         private void DamagePlayerFromBoss(string source)
         {
-            _combat.DamageFromAttacker(1, -1, default, source);
+            // 보스 공격력도 혼합도 배율을 따른다.
+            int damage = _coreArena.IsInBossArena && _coreArena.Encounter != null ? _coreArena.Encounter.Scale.Damage(1)
+                : _miniboss.ActiveEncounter != null ? _miniboss.ActiveEncounter.Brain.Scale.Damage(1)
+                : 1;
+            _combat.DamageFromAttacker(damage, -1, default, source);
             CheckDefeat();
         }
 
@@ -621,6 +649,11 @@ namespace CUBE.Integrated
             }
 
             Camera cam = Camera.main;
+            if (!_coreArena.IsInBossArena)
+            {
+                _night.DrawNightTint();
+            }
+
             _combat.DrawStatus();
             if (_coreArena.IsInBossArena)
             {
@@ -644,6 +677,7 @@ namespace CUBE.Integrated
                     _combat.DrawInteractPrompt(cam);
                 }
 
+                _night.DrawHud(cam, _combat);
                 _combat.DrawReveal(cam);
                 string locationTag = !string.IsNullOrEmpty(_caveExploration.CurrentRoomLabel)
                     ? _caveExploration.CurrentRoomLabel

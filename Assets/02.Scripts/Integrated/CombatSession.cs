@@ -60,6 +60,7 @@ namespace CUBE.Integrated
             _reactions = new ItemArts(this, Items);
             _reactionView = new WeaponZoneView(host, GroundAt);
             Enemies.ConfigureTextures(sprites.Shadow, sprites.ArrowHead, sprites.ArrowShaft, sprites.Seed);
+            Enemies.Defeated += OnEnemyDefeated;
 
             // 무기 그림이 이 판의 진화·각성 단계를 따른다(세션은 한 장면에 하나).
             WeaponVisualCatalog.StageLookup = id => WeaponEvolution.StageOf(id, Items, Progress.Of(id));
@@ -94,6 +95,7 @@ namespace CUBE.Integrated
             ClearShots();
             Items.Clear();
             ResetProgress();
+            ResetGrowth(System.Environment.TickCount);
             Effects.ResetRun();
             _reactions.ResetRun();
             Enemies.ResetRun();
@@ -215,8 +217,8 @@ namespace CUBE.Integrated
             float speedBefore = Effects.CurrentStats.MoveSpeed;
             Effects.TickMovement(deltaTime, isMoving, isWindStorm);
             float speed = Effects.CurrentStats.MoveSpeed;
-            Player.MoveSpeedMultiplier = speed;
-            Player.Motion.AttackSpeed = Effects.CurrentStats.AttackSpeed;
+            Player.MoveSpeedMultiplier = speed + GrowthBonus(Weapon.Current, ItemStat.MoveSpeed);
+            Player.Motion.AttackSpeed = Effects.CurrentStats.AttackSpeed + GrowthBonus(Weapon.Current, ItemStat.AttackSpeed);
             LogMovementItems(isMoving, shieldBefore, speedBefore, speed);
         }
 
@@ -431,6 +433,13 @@ namespace CUBE.Integrated
                 }
 
                 EnemyActor enemy = entry.Actor;
+                if (entry.Fleeing)
+                {
+                    // 모닥불 점화: 공격하지 않고 구역 밖, 화면 밖까지 곧장 뛴다.
+                    enemy.Brain.RunToward(new CombatVector(entry.FleeTarget.x, entry.FleeTarget.z), FleeSpeed, deltaTime);
+                    enemy.Present(deltaTime);
+                    continue;
+                }
 
                 // 미끼가 들리는 적은 플레이어 대신 그쪽으로 몰려가 헛치게 된다.
                 bool dreaming = enemy.Brain.Status.IsHallucinating;
