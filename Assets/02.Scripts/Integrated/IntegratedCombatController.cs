@@ -60,6 +60,16 @@ namespace CUBE.Integrated
         private CoreEntrancePlan _coreEntrancePlan;
         private SignatureBuildingPlan _buildingPlan;
         private CaveRoomThemePlan _caveThemePlan;
+
+        // 확대 연출 중 미리 계산한 진입 계획(PrepareEnter). 같은 지형·군계 객체용일 때만 Enter 가 쓴다.
+        private object _preTerrain;
+        private object _preBiomes;
+        private IReadOnlyList<ChestSpot> _preChest;
+        private IReadOnlyList<WeaponSpawnSpot> _preWeapon;
+        private CoreEntrancePlan _preCore;
+        private CaveRoomThemePlan _preCave;
+        private int _preStep;
+        private bool _preReady;
         private Texture2D _chestSheet;
         private ChestOpener _opener;
         private int _runSeed;
@@ -154,6 +164,9 @@ namespace CUBE.Integrated
             _swingArcTexture = swingArcTexture;
         }
 
+        /// <inheritdoc />
+        public bool IsEntering => _enterStage >= 0;
+
         public void EnterSlot(SlotExplorer explorer, Camera camera)
         {
             Enter(explorer, keepState: false);
@@ -161,19 +174,28 @@ namespace CUBE.Integrated
 
         public void ChangeFace(SlotExplorer explorer, Camera camera)
         {
+            StepEnterContent(0f);
             if (_explorer != explorer)
             {
                 Enter(explorer, keepState: Combat.PlayerHealth != null);
                 return;
             }
 
+            int before = transform.childCount;
             RefreshFaceContent(explorer, placeStarters: false);
+            FaceContentGrowIn.Apply(transform, before);
         }
 
         public void TickSlot(SlotExplorer explorer, Camera camera, float deltaTime)
         {
             if (Combat.Player == null || Combat.PlayerHealth == null)
             {
+                return;
+            }
+
+            if (_enterStage >= 0 && !StepEnterContent(EnterContentMilliseconds))
+            {
+                _combat.PresentPlayer(camera);
                 return;
             }
 
@@ -234,6 +256,9 @@ namespace CUBE.Integrated
 
         public void ExitSlot()
         {
+            // 나눠 하던 면 내용 배치가 남았으면 버린다(아래에서 전부 치운다).
+            _enterStage = -1;
+            _enterExplorer = null;
             if (_worldView != null && _worldView.WeatherFx != null)
             {
                 _worldView.WeatherFx.LightningStruck -= OnLightningStruck;
@@ -279,13 +304,16 @@ namespace CUBE.Integrated
                 _playerWetRemaining = 0f;
 
                 _opener = new ChestOpener(ThreeBiomeCatalogData.Catalog, _runSeed, Items);
-                _chestPlan = ChestPlanner.Plan(explorer.Terrain, explorer.Biomes);
-                _weaponPlan = WeaponSpawnPlanner.Plan(explorer.Terrain, explorer.Biomes);
-                _coreEntrancePlan = CoreEntrancePlan.ForTerrain(explorer.Terrain);
+                // 확대 연출 중 PrepareEnter 가 미리 계산해 둔 계획이 같은 지형·군계용이면 그대로 쓴다(한 프레임에 약 90ms 를 아낀다).
+                bool prepared = _preReady && ReferenceEquals(_preTerrain, explorer.Terrain) && ReferenceEquals(_preBiomes, explorer.Biomes);
+                _chestPlan = prepared ? _preChest : ChestPlanner.Plan(explorer.Terrain, explorer.Biomes);
+                _weaponPlan = prepared ? _preWeapon : WeaponSpawnPlanner.Plan(explorer.Terrain, explorer.Biomes);
+                _coreEntrancePlan = prepared ? _preCore : CoreEntrancePlan.ForTerrain(explorer.Terrain);
                 _buildingPlan = _worldView != null && _worldView.Buildings != null
                     ? _worldView.Buildings
                     : SignatureBuildingPlan.ForTerrain(explorer.Terrain, explorer.Biomes);
-                _caveThemePlan = CaveRoomThemePlan.ForTerrain(explorer.Terrain, _coreEntrancePlan);
+                _caveThemePlan = prepared ? _preCave : CaveRoomThemePlan.ForTerrain(explorer.Terrain, _coreEntrancePlan);
+                ClearPreparedPlans();
 
                 // 혼합도 난이도(PRD 2026-12-14): 배치를 확정한 최종 배치로 한 번 정한다.
                 _mixingDegree = explorer.Biomes != null ? MixingDegree.Of(explorer.Biomes, explorer.Placement) : 0f;
@@ -314,7 +342,159 @@ namespace CUBE.Integrated
             }
 
             _chestSheet = Resources.Load<Texture2D>("Chest/chest_grass") ?? Resources.Load<Texture2D>("Chest/grass");
-            RefreshFaceContent(explorer, placeStarters: isNewSeedRun);
+            BeginEnterContent(explorer, isNewSeedRun);
+        }
+
+        // 면 내용(적·픽업·상자·건물 등) 배치는 지형을 처음 읽어 한 프레임에 약 200ms 걸린다. 단계로 나눠 TickSlot 이 프레임당 시간 한도 안에서 이어 한다.
+        // 끝날 때까지 TickSlot 은 전투·이동 갱신을 건너뛴다(아직 없는 내용을 갱신하지 않게). PROVISIONAL(확정 아님): 한도.
+        // 구름 로딩이 화면을 가리는 동안만 쓰므로 한도를 넉넉히 둔다(구름이 계속 움직일 정도).
+        private const float EnterContentMilliseconds = 30f;
+        private const int EnterStageCount = 9;
+        private SlotExplorer _enterExplorer;
+        private bool _enterStarters;
+        private int _enterStage = -1;
+        private bool _enterChestsBegun;
+
+        private void BeginEnterContent(SlotExplorer explorer, bool placeStarters)
+        {
+            _enterExplorer = explorer;
+            _enterStarters = placeStarters;
+            _enterStage = 0;
+            _enterChestsBegun = false;
+        }
+
+        /// <summary>대기 중인 면 내용 배치를 시간 한도 안에서 이어 한다. 한도가 0 이하면 끝까지 한다.</summary>
+        /// <returns>모두 끝났으면 true.</returns>
+        private bool StepEnterContent(float maxMilliseconds)
+        {
+            if (_enterStage < 0)
+            {
+                return true;
+            }
+
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            long limit = (long)(maxMilliseconds * System.Diagnostics.Stopwatch.Frequency / 1000f);
+            SlotExplorer explorer = _enterExplorer;
+            while (_enterStage < EnterStageCount)
+            {
+                switch (_enterStage)
+                {
+                    case 0:
+                        _combat.Enemies.EnterFace(explorer, transform);
+                        break;
+                    case 1:
+                        _combat.Pickups.EnterFace(explorer, transform, _weaponPlan, _branchSprite, explorer.Focus, _enterStarters);
+                        break;
+                    case 2:
+                        if (_chestSheet != null && _chestPlan != null && _opener != null)
+                        {
+                            if (!_enterChestsBegun)
+                            {
+                                _combat.Chests.BeginEnter(explorer, transform, _chestSheet, _chestPlan, _opener);
+                                _enterChestsBegun = true;
+                            }
+
+                            float remaining = limit > 0
+                                ? Mathf.Max(1f, maxMilliseconds - ((System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000f / System.Diagnostics.Stopwatch.Frequency))
+                                : 0f;
+                            if (!_combat.Chests.StepEnter(remaining))
+                            {
+                                return false;
+                            }
+                        }
+
+                        break;
+                    case 3:
+                        _miniboss.EnterFace(explorer, transform);
+                        break;
+                    case 4:
+                        _coreArena.EnterFace(explorer, transform, _coreEntrancePlan);
+                        break;
+                    case 5:
+                        _signatureBuildings.EnterFace(explorer, transform, _buildingPlan);
+                        break;
+                    case 6:
+                        _gimmicks.EnterFace(transform);
+                        break;
+                    case 7:
+                        _caveExploration.EnterFace(explorer, transform, _caveThemePlan);
+                        break;
+                    case 8:
+                        _night.EnterFace(explorer, transform);
+                        break;
+                }
+
+                _enterStage++;
+                if (limit > 0 && System.Diagnostics.Stopwatch.GetTimestamp() - start >= limit)
+                {
+                    break;
+                }
+            }
+
+            if (_enterStage < EnterStageCount)
+            {
+                return false;
+            }
+
+            _enterStage = -1;
+            _enterExplorer = null;
+            return true;
+        }
+
+        /// <summary>
+        /// 확대 연출 중 프레임마다 한 단계씩 불러, 탐험 진입에 쓸 계획(상자·무기·코어 입구·동굴 방)을 미리 계산한다.
+        /// 지형을 처음 읽는 계산이라 한 번에 하면 진입 프레임이 약 90ms 멈춘다.
+        /// </summary>
+        /// <returns>모두 끝났으면 true.</returns>
+        public bool PrepareEnter(SlotExplorer explorer)
+        {
+            if (explorer == null)
+            {
+                return true;
+            }
+
+            if (!ReferenceEquals(_preTerrain, explorer.Terrain) || !ReferenceEquals(_preBiomes, explorer.Biomes))
+            {
+                ClearPreparedPlans();
+                _preTerrain = explorer.Terrain;
+                _preBiomes = explorer.Biomes;
+            }
+
+            switch (_preStep)
+            {
+                case 0:
+                    _preChest = ChestPlanner.Plan(explorer.Terrain, explorer.Biomes);
+                    break;
+                case 1:
+                    _preWeapon = WeaponSpawnPlanner.Plan(explorer.Terrain, explorer.Biomes);
+                    break;
+                case 2:
+                    _preCore = CoreEntrancePlan.ForTerrain(explorer.Terrain);
+                    break;
+                case 3:
+                    _preCave = CaveRoomThemePlan.ForTerrain(explorer.Terrain, _preCore);
+                    _preReady = true;
+                    break;
+            }
+
+            if (_preStep < 4)
+            {
+                _preStep++;
+            }
+
+            return _preReady;
+        }
+
+        private void ClearPreparedPlans()
+        {
+            _preReady = false;
+            _preStep = 0;
+            _preTerrain = null;
+            _preBiomes = null;
+            _preChest = null;
+            _preWeapon = null;
+            _preCore = null;
+            _preCave = null;
         }
 
         private void RefreshFaceContent(SlotExplorer explorer, bool placeStarters)

@@ -131,6 +131,30 @@ namespace CUBE.WorldSelect
             return true;
         }
 
+        /// <summary>플레이어가 선 세밀한 열(면 좌표). 지형 높이를 읽지 않는다.</summary>
+        public Vector2 PlayerColumn => new(_u, _v);
+
+        /// <summary>
+        /// <see cref="TryLocate"/> 의 높이를 읽지 않는 앞부분: 원본 칸이 놓인 면 위 세밀한 열만 구한다.
+        /// 높이를 읽으면 지면 필터가 그 열 둘레 타일을 통째로 계산해(타일마다 50~250ms) 먼 칸까지 한꺼번에 하면 몇 초 멈춘다.
+        /// </summary>
+        public bool TryLocateColumn(Int3 sourceCell, out int fineU, out int fineV)
+        {
+            const int Refine = DetailWorld.Refine;
+            fineU = 0;
+            fineV = 0;
+            if (!_terrain.Contains(sourceCell))
+            {
+                return false;
+            }
+
+            Int3 world = SlotCellMapper.SourceCellToWorldCell(_placement, sourceCell, _terrain.SlotSize);
+            Int3 face = _faceFrame.ToFaceCell(world);
+            fineU = (face.X * Refine) + (Refine / 2);
+            fineV = (face.Z * Refine) + (Refine / 2);
+            return (uint)fineU < _surface.Width && (uint)fineV < _surface.Width && face.Y >= 0;
+        }
+
         /// <summary>지금 면에서 통로로 이어진 열 (u, v) 의 바닥 높이(굴 밖이면 null).</summary>
         public int? CaveFloorAt(int fineU, int fineV)
         {

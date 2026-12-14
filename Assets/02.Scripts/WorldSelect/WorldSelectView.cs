@@ -9,6 +9,12 @@ namespace CUBE.WorldSelect
     {
         void EnterSlot(SlotExplorer explorer, Camera camera);
 
+        /// <summary>진입 때 면 내용(적·픽업·상자 등)을 아직 놓는 중인가. true 인 동안 화면은 구름으로 가려 둔다.</summary>
+        bool IsEntering { get; }
+
+        /// <summary>확대 연출 중 프레임마다 불러, 탐험 진입에 필요한 무거운 계산을 나눠 미리 한다. 모두 끝났으면 true.</summary>
+        bool PrepareEnter(SlotExplorer explorer);
+
         void TickSlot(SlotExplorer explorer, Camera camera, float deltaTime);
 
         /// <summary>이번 프레임 카메라 자리가 정해진 뒤 부른다. 흔들림처럼 그 위에 얹는 움직임을 여기서 더한다.</summary>
@@ -36,8 +42,17 @@ namespace CUBE.WorldSelect
         // PROVISIONAL: 도착한 면에 설 수 없을 때 다시 시도하기까지의 짧은 간격.
         private const float EdgeRetrySeconds = 0.2f;
 
-        // PROVISIONAL(확정 아님): 상세 지면에 도착한 뒤 가까워지는 시간.
-        private const float ArrivalSeconds = 0.7f;
+        // PROVISIONAL(확정 아님): 구름 로딩이 아무리 빨리 끝나도 구름 속에 머무는 최소 시간(초). 구름이 눈에 읽히게 한다.
+        private const float LoadHoldSeconds = 1.0f;
+        // PROVISIONAL(확정 아님): 구름 로딩의 최대 시간(초). 이 안에 지형이 안 끝나도 구름을 걷는다(무한 대기 방지).
+        private const float LoadMaxSeconds = 60f;
+        // PROVISIONAL(확정 아님): 구름이 걷히며 플레이어를 향해 다가가는 시간(초). 디렉터 요청 2026-12-14: 팟 하지 않게 길고 부드럽게.
+        private const float RevealSeconds = 2.6f;
+        private float _loadElapsed;
+        private float _revealElapsed;
+        // PROVISIONAL(확정 아님): 확대 연출 중 프레임마다 도착 구획 만들기에 쓰는 최대 시간(ms).
+        private const float ArrivalPrepareMilliseconds = 8f;
+        private const float EnterDetailMilliseconds = 30f; // PROVISIONAL(확정 아님)
 
         // PROVISIONAL(확정 아님): 슬롯 확대(인게임 진입) 시간.
         [SerializeField] private float _zoomSeconds = 0.9f;
@@ -133,6 +148,12 @@ namespace CUBE.WorldSelect
 
         // 큐브 ↔ 상세 지면을 바꾸는 순간을 덮는 흰색 페이드(0~1).
         private float _flash;
+
+        // 새 큐브 생성(작업 스레드 계산) 진행 상태.
+        // PROVISIONAL(확정 아님): 계산이 끝난 뒤 슬롯 메시를 프레임당 몇 개씩 채울지.
+        private const int ApplySlotsPerFrame = 9;
+        private SeedBuild _pendingSeed;
+        private bool _pendingAdopted;
         private Vector3 _floatBase;
         private float _floatWeight;
         private float _floatTime;
@@ -143,6 +164,8 @@ namespace CUBE.WorldSelect
             _floatBase = transform.position;
             _run = new GameRun(Random.Range(1, int.MaxValue));
             _startLightData = StartLight.ForSeed(_run.Seed);
+            // 지형 계산(약 1초)을 아래 화면 준비와 겹쳐 돌린다. 슬롯 메시 자료는 렌더러가 생긴 뒤 BuildTerrain 이 만든다.
+            SeedBuild firstBuild = SeedBuild.Begin(_run.Seed, _startScrambled, SlotCells, null);
             _detailExtension = _detailExtensionBehaviour as ISlotDetailExtension;
             Camera camera = Camera.main;
             _cameraRig = new WorldSelectCamera(camera);
@@ -168,7 +191,7 @@ namespace CUBE.WorldSelect
             _hud.BackClicked += ExitSlot;
             _hud.ConfirmClicked += ConfirmPlacement;
 
-            BuildTerrain();
+            BuildTerrain(firstBuild);
             ResetPlacement();
             FitCamera();
         }
@@ -246,6 +269,13 @@ namespace CUBE.WorldSelect
                 return;
             }
 
+            if (SeedBuildPending)
+            {
+                // 새 큐브를 계산하는 동안은 옛 큐브를 그대로 보여 주고 입력을 받지 않는다.
+                UpdatePendingSeed();
+                return;
+            }
+
             Mouse mouse = Mouse.current;
             if (mouse != null)
             {
@@ -286,6 +316,9 @@ namespace CUBE.WorldSelect
                 _map.DrawGuide(_cameraRig.Camera, _explorer);
                 _map.DrawExpanded(_explorer, _cameraRig.DetailYaw);
             }
+
+            // 구름은 미니맵·지도까지 가리도록 맨 마지막에 그린다.
+            _hud.DrawFlash(_hudState);
         }
 
         private static Int3 ToInt3(Vector3 v)
@@ -358,7 +391,7 @@ namespace CUBE.WorldSelect
         // 슬롯의 바깥면을 클릭하면 카메라가 같은 큐브로 다가가며, 클릭한 면이 바닥이 되도록 돌아간다.
         private void EnterSlot(int slotId, Vector3 faceNormal)
         {
-            if (_mode != WorldSelectMode.Overview || _rig.IsAnimating || (uint)slotId >= CubePlacement.SlotCount)
+            if (_mode != WorldSelectMode.Overview || SeedBuildPending || _rig.IsAnimating || (uint)slotId >= CubePlacement.SlotCount)
             {
                 return;
             }
@@ -450,8 +483,32 @@ namespace CUBE.WorldSelect
                     ChangeFaceAtBoundary(edgeDirection);
                 }
 
-                _arrival = Mathf.MoveTowards(_arrival, 1f, Time.deltaTime / ArrivalSeconds);
-                _flash = Mathf.MoveTowards(_flash, 0f, Time.deltaTime * 3f);
+                // 구름 로딩: 면 내용을 다 놓을 때까지(최소 시간 포함) 구름 속에 머문다. 끝나면 구름이 걷히며 플레이어를 향해 다가간다.
+                _loadElapsed += Time.deltaTime;
+                // 끝나는 조건: 면 내용을 다 놓았고, 도착 지점 주변 지형이 다 만들어졌고, 최소 시간이 지났다.
+                // 지형이 덜 만들어진 채 구름이 걷히면 비치는 맵이 어색하므로 완성될 때까지 기다린다(상한 LoadMaxSeconds 로 영원히 막히지 않게 한다).
+                bool loading = _detailExtension != null
+                    && _loadElapsed < LoadMaxSeconds
+                    && (_detailExtension.IsEntering || !_explorer.IsArrivalReady || _loadElapsed < LoadHoldSeconds);
+                if (loading)
+                {
+                    _arrival = 0f;
+                    _flash = 1f;
+                    _revealElapsed = 0f;
+                }
+                else if (_revealElapsed < RevealSeconds)
+                {
+                    // 구름이 천천히 얇아지는 동안 카메라가 플레이어를 향해 다가간다(카메라가 다시 부드러운 곡선을 얹는다).
+                    _revealElapsed += Time.deltaTime;
+                    float reveal = Mathf.Clamp01(_revealElapsed / RevealSeconds);
+                    _arrival = reveal;
+                    _flash = Mathf.Min(_flash, 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.05f, 0.85f, reveal)));
+                }
+                else
+                {
+                    _arrival = 1f;
+                    _flash = Mathf.MoveTowards(_flash, 0f, Time.deltaTime * 3f);
+                }
 
                 // Q/E: 누르는 동안 플레이어를 중심으로 카메라가 공전한다(부드럽게 가속·감속). 디렉터 확인: E = 화면이 반시계로 도는 쪽(이전 방향의 반대).
                 float orbit = 0f;
@@ -464,6 +521,13 @@ namespace CUBE.WorldSelect
                 _cameraRig.ShowDetail(_arrival, _explorer);
                 _detailExtension?.CameraPlaced(_cameraRig.Camera);
                 return;
+            }
+
+            if (_mode == WorldSelectMode.ZoomingIn)
+            {
+                // 확대 연출 동안(탐험 월드가 아직 숨겨져 있다) 도착 구획을 프레임마다 나눠 만든다.
+                _explorer.PrepareArrival(ArrivalPrepareMilliseconds);
+                _detailExtension?.PrepareEnter(_explorer);
             }
 
             _zoomElapsed += Time.deltaTime;
@@ -515,6 +579,12 @@ namespace CUBE.WorldSelect
         private void EnterDetail()
         {
             _rig.SetVisible(false);
+            _loadElapsed = 0f;
+            _revealElapsed = 0f;
+            // 확대 연출이 짧아 못 만든 구획이 남았으면 번쩍임에 가려질 이 순간에 가까운 것부터 제한 시간까지만 만든다.
+            // 나머지는 탐험 중 스트리밍이 따라잡는다(한꺼번에 만들면 약 1초 멈춘다).
+            _explorer.PrepareArrival(EnterDetailMilliseconds);
+            _explorer.RequestCatchUp();
             _explorer.Visible = true;
             _cameraRig.ResetDetailYaw();
             _cameraRig.ShowDetail(0f, _explorer);
@@ -608,22 +678,69 @@ namespace CUBE.WorldSelect
         }
 
         // 현재 시드의 지형을 만든다. 층 회전은 슬롯 Transform 만 바꾸므로 시드가 바뀔 때만 다시 만든다.
-        private void BuildTerrain()
+        private void BuildTerrain(SeedBuild precomputed = null)
         {
             // 한 판의 군계 6종 배정과 섞인 시작 배치를 시드로 한 번에 정한다(같은 시드는 같은 결과).
-            _layout = _startScrambled ? RunLayout.ForSeed(_run.Seed) : RunLayout.CompletedForSeed(_run.Seed);
-            _biomes = _layout.Biomes;
-            _terrain = new TerrainField(_run.Seed, SlotCells, _biomes);
-            _weather = WeatherMap.ForSeed(_run.Seed);
-            _buildings = SignatureBuildingPlan.ForTerrain(_terrain, _biomes);
+            // 미리 시작해 둔 계산(Start 가 다른 준비와 겹쳐 돌린 것)이 있으면 그것을 쓴다.
+            SeedBuild build = (precomputed ?? SeedBuild.Begin(_run.Seed, _startScrambled, SlotCells, _terrainRenderer)).Result();
+            AdoptSeedBuild(build);
+            _terrainRenderer.Apply(build.Geometry ?? _terrainRenderer.Prepare(_terrain, _biomes, _buildings), CubePlacement.SlotCount);
+        }
+
+        private void AdoptSeedBuild(SeedBuild build)
+        {
+            _layout = build.Layout;
+            _biomes = build.Layout.Biomes;
+            _terrain = build.Terrain;
+            _weather = build.Weather;
+            _buildings = build.Buildings;
             _cameraRig.Protrusion = (float)_terrain.EverestHeight / SlotCells;
-            _terrainRenderer.Build(_terrain, _biomes, _buildings);
+        }
+
+        // 새 큐브 생성 중이면 입력과 확대를 막는다(계산이 끝나기 전의 큐브는 옛 시드 모양이다).
+        private bool SeedBuildPending => _pendingSeed != null;
+
+        // 작업 스레드의 계산이 끝나면 지형을 갈아 끼운다. 메시 적용은 프레임당 ApplySlotsPerFrame 개씩 나눠 한다.
+        private void UpdatePendingSeed()
+        {
+            SeedBuild build = _pendingSeed;
+            if (build == null || !build.IsDone)
+            {
+                return;
+            }
+
+            if (!_pendingAdopted)
+            {
+                try
+                {
+                    build.Result();
+                }
+                catch (System.Exception)
+                {
+                    _pendingSeed = null;
+                    throw;
+                }
+
+                _map.ResetRun();
+                _startLightData = StartLight.ForSeed(build.Seed);
+                AdoptSeedBuild(build);
+                _pendingAdopted = true;
+            }
+
+            if (_terrainRenderer.Apply(build.Geometry, ApplySlotsPerFrame) > 0)
+            {
+                return;
+            }
+
+            _pendingSeed = null;
+            _pendingAdopted = false;
+            ResetPlacement();
         }
 
         /// <summary>배치를 확정하고 시작 위치 빛 아래의 슬롯으로 자동 진입한다(PRD 확정 흐름).</summary>
         public void ConfirmPlacement()
         {
-            if (_mode != WorldSelectMode.Overview || _rig.IsAnimating || _drag.CurrentPhase != CubeDragController.Phase.None)
+            if (_mode != WorldSelectMode.Overview || SeedBuildPending || _rig.IsAnimating || _drag.CurrentPhase != CubeDragController.Phase.None)
             {
                 return;
             }
@@ -660,29 +777,40 @@ namespace CUBE.WorldSelect
         // 테스트 버튼과 R 키가 같이 쓴다. 탐험을 시작한 뒤에는 거부된다(게임 디렉터 결정 2026-12-08).
         private void ResetWorldSeed()
         {
-            if (!_run.TryResetSeed(Random.Range(1, int.MaxValue)))
+            if (SeedBuildPending || !_run.TryResetSeed(Random.Range(1, int.MaxValue)))
             {
                 return;
             }
 
-            ApplyNewSeed();
+            ApplyNewSeed(true);
         }
 
         // 새 게임(시험용 대역): 탐험 중이어도 새 시드로 처음부터 시작한다. N 키와 버튼이 같이 쓴다.
         private void NewGame()
         {
-            if (_mode != WorldSelectMode.Overview)
+            if (_mode != WorldSelectMode.Overview || SeedBuildPending)
             {
                 return;
             }
 
             _run.NewGame(Random.Range(1, int.MaxValue));
-            ApplyNewSeed();
+            ApplyNewSeed(true);
         }
 
         // 시드가 바뀌면 지형과 시작 빛 칸이 함께 바뀐다.
-        private void ApplyNewSeed()
+        // background: 작업 스레드에서 계산하고 끝나면 Update 가 갈아 끼운다(그동안 옛 큐브가 보이고 화면은 멈추지 않는다). false 면 끝날 때까지 기다린다.
+        private void ApplyNewSeed(bool background = false)
         {
+            if (background)
+            {
+                _pendingSeed = SeedBuild.Begin(_run.Seed, _startScrambled, SlotCells, _terrainRenderer);
+                _pendingAdopted = false;
+                return;
+            }
+
+            // 진행 중인 계산이 있었다면 버린다(결과는 시드가 달라 쓸 수 없다).
+            _pendingSeed = null;
+            _pendingAdopted = false;
             _map.ResetRun();
             _startLightData = StartLight.ForSeed(_run.Seed);
             BuildTerrain();

@@ -97,10 +97,63 @@ namespace CUBE.WorldSelect
         private void FinishSpawn()
         {
             _shownFeet = _feet;
-            // 도착 순간에는 캐릭터에서 가까운 구획만 먼저 만들고(진입이 멈추는 시간을 줄인다), 나머지는 Tick 의 스트리밍이 채운다.
-            _world.Stream(_u, _v, StreamRadius(ArrivalViewHalfHeight), ArrivalChunkBudget);
-            TeleportMotor();
+            // 도착 구획은 여기서 한꺼번에 만들지 않는다. 확대 연출 동안 프레임마다 PrepareArrival 이 나눠 만든다.
+            TeleportMotor(true);
             Place();
+        }
+
+        /// <summary>남은 구획을 한동안 프레임당 예산을 키워 따라잡게 한다.</summary>
+        public void RequestCatchUp()
+        {
+            _lookCatchUpFrames = LookCatchUpFrames;
+        }
+
+        /// <summary>
+        /// 도착 지점 주변 구획을 캐릭터에서 가까운 순서로 만든다. 확대 연출 중(탐험 월드가 아직 숨겨진 동안) 프레임마다 불러 클릭 순간의 멈춤을 없앤다.
+        /// </summary>
+        /// <param name="maxMilliseconds">이번 호출이 쓸 최대 시간(ms). 0 이하면 시간 제한 없이 남은 구획을 모두 만든다.</param>
+        /// <returns>아직 남은 구획 수.</returns>
+        public int PrepareArrival(float maxMilliseconds)
+        {
+            float ms = Mathf.Max(0f, maxMilliseconds);
+            int remaining = _world.Stream(_u, _v, StreamRadius(ArrivalViewHalfHeight), ArrivalChunkBudget, ms);
+            // 충돌 구획도 같이 나눠 만든다(생성자에서는 서 있는 구획만 만들었다). 마지막 호출(ms 0)은 한 번에 채운다.
+            _world.UpdateCollision(_u, _v, _covered, _feet, ms > 0f ? 4 : 64, ms > 0f ? CollisionBudgetMilliseconds : 0f);
+            if (ms > 0f)
+            {
+                WarmZones(ms * ZoneWarmShare);
+            }
+
+            return remaining;
+        }
+
+        // 도착 지점 둘레의 지표 구역 캐시를 미리 채운다. 구역은 처음 읽을 때 계산돼 캐시되는데, 첫 탐험 프레임의 광원 훑기(GraytailMoodLights.Scan)가
+        // 반경 안 수천 칸을 한꺼번에 읽어 약 130ms 멈췄다. 표본 간격은 그 훑기(SampleStep 2)와 맞춘다.
+        private void WarmZones(float milliseconds)
+        {
+            if (_zoneWarmDone)
+            {
+                return;
+            }
+
+            int centerU = Mathf.FloorToInt(_u);
+            int centerV = Mathf.FloorToInt(_v);
+            int side = (ZoneWarmRadius * 2 / ZoneWarmStep) + 1;
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            long limit = (long)(milliseconds * System.Diagnostics.Stopwatch.Frequency / 1000f);
+            while (_zoneWarmNext < side * side)
+            {
+                int u = ((centerU - ZoneWarmRadius) & ~1) + ((_zoneWarmNext % side) * ZoneWarmStep);
+                int v = ((centerV - ZoneWarmRadius) & ~1) + ((_zoneWarmNext / side) * ZoneWarmStep);
+                ZoneAtColumn(u, v);
+                _zoneWarmNext++;
+                if ((_zoneWarmNext & 15) == 0 && System.Diagnostics.Stopwatch.GetTimestamp() - start >= limit)
+                {
+                    return;
+                }
+            }
+
+            _zoneWarmDone = true;
         }
     }
 }

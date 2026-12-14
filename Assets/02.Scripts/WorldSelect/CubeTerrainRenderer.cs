@@ -143,15 +143,49 @@ namespace CUBE.WorldSelect
         /// <summary>지형을 바꾼다(새 시드). 군계별 대형 상징물과 시그니처 건물도 슬롯 메시에 함께 만든다.</summary>
         public void Build(TerrainField terrain, BiomeMap biomes = null, SignatureBuildingPlan buildings = null)
         {
-            // 슬롯 27개의 지형 표본(첫 계산이 새 시드 시간의 큰 몫)을 작업 스레드에서 나눠 계산하고, 메시는 메인 스레드에서 채운다.
-            // 지형 질의는 결정적이고 캐시는 같은 값을 덮어쓰기만 하므로 순서와 상관없이 결과가 같다. 동굴 망은 지연 생성이라 먼저 만든다.
+            Apply(Prepare(terrain, biomes, buildings), CubePlacement.SlotCount);
+        }
+
+        /// <summary>
+        /// 슬롯 27개의 메시 자료를 계산한다. Unity 객체를 만지지 않으므로 어느 스레드에서든 부를 수 있다(새 시드 생성을 작업 스레드로 돌린다).
+        /// 지형 질의는 결정적이고 캐시는 같은 값을 덮어쓰기만 하므로 순서와 상관없이 결과가 같다. 동굴 망은 지연 생성이라 먼저 만든다.
+        /// </summary>
+        public PreparedBuild Prepare(TerrainField terrain, BiomeMap biomes = null, SignatureBuildingPlan buildings = null)
+        {
             _ = terrain.Caves;
             var geometry = new SlotGeometry[CubePlacement.SlotCount];
             Parallel.For(0, CubePlacement.SlotCount, id => geometry[id] = ComputeSlot(terrain, id, biomes, buildings));
-            for (int id = 0; id < CubePlacement.SlotCount; id++)
+            return new PreparedBuild(geometry);
+        }
+
+        /// <summary>
+        /// 준비된 메시 자료를 슬롯에 채운다(메인 스레드). 한 번에 maxSlots 개까지만 채우고, 호출을 거듭해 나눠 채울 수 있다.
+        /// </summary>
+        /// <returns>아직 채우지 못한 슬롯 수(0이면 끝).</returns>
+        public int Apply(PreparedBuild prepared, int maxSlots)
+        {
+            int applied = 0;
+            while (prepared.Next < prepared.Slots.Length && applied < maxSlots)
             {
-                ApplySlot(id, geometry[id]);
+                ApplySlot(prepared.Next, prepared.Slots[prepared.Next]);
+                prepared.Next++;
+                applied++;
             }
+
+            return prepared.Slots.Length - prepared.Next;
+        }
+
+        /// <summary>작업 스레드가 계산해 둔 슬롯 메시 자료 묶음.</summary>
+        public sealed class PreparedBuild
+        {
+            internal PreparedBuild(SlotGeometry[] slots)
+            {
+                Slots = slots;
+            }
+
+            internal SlotGeometry[] Slots { get; }
+
+            internal int Next { get; set; }
         }
 
         /// <summary>슬롯의 지형 메시. 새 시드에서도 같은 객체를 다시 채운다.</summary>
@@ -381,7 +415,7 @@ namespace CUBE.WorldSelect
         }
 
         // 작업 스레드가 만든 슬롯 하나의 메시 자료(Unity 객체는 메인 스레드에서만 만질 수 있어 자료만 넘긴다).
-        private sealed class SlotGeometry
+        internal sealed class SlotGeometry
         {
             public SlotGeometry(List<Vector3> vertices, List<Vector3> normals, List<Color> colors, Vector4[] palette, Vector4[] paletteHighlight, List<int> triangles)
             {

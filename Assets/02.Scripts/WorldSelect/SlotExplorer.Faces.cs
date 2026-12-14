@@ -57,14 +57,22 @@ namespace CUBE.WorldSelect
             FaceCrossing crossing = PlanCrossing(direction);
             FaceContext context = FindFaceContext(crossing.NewNormal) ?? CreateFaceContext(crossing.NewNormal);
             context.World.Visible = _visible;
-            context.World.Stream(crossing.U, crossing.V, StreamRadius(ViewHalfHeight), ArrivalChunkBudget);
+            // 한 프레임에 몰아 만들면 이웃 면에 처음 다가갈 때 구획 수십 개(개당 약 5ms)가 한꺼번에 만들어져 화면이 멈춘다.
+            // 준비 띠(EdgePreloadBand)가 넓어 걷는 동안 여러 프레임에 나눠도 넘기 전에 끝난다.
+            context.World.Stream(crossing.U, crossing.V, StreamRadius(ViewHalfHeight), PreloadChunkBudget, PreloadMilliseconds);
         }
 
         private void StreamNearbyFaces()
         {
             float radius = StreamRadius(ViewHalfHeight);
             _world.Visible = _visible;
-            _world.Stream(_u, _v, radius, _world.Cutaway != null ? 48 : 24, StreamMilliseconds);
+            bool catchUp = _lookCatchUpFrames > 0;
+            if (catchUp)
+            {
+                _lookCatchUpFrames--;
+            }
+
+            _streamRemaining = _world.Stream(_u, _v, radius, _world.Cutaway != null ? 48 : 24, catchUp ? LookCatchUpMilliseconds : StreamMilliseconds);
             foreach (FaceContext context in _faceContexts)
             {
                 if (context.World == _world)
@@ -81,7 +89,10 @@ namespace CUBE.WorldSelect
 
                 FaceCrossing crossing = FaceCrossing.Plan(
                     _faceFrame, context.Frame.Up, _u, _v, _surface.Width, 0f);
-                context.World.Stream(crossing.U, crossing.V, radius, 12, StreamMilliseconds / 2f);
+                // 모서리에 가까우면 이웃 면을 더 빨리 그린다(넘기 전에 다 그려져 있게).
+                float toEdge = Mathf.Min(Mathf.Min(_u, _surface.Width - _u), Mathf.Min(_v, _surface.Width - _v));
+                bool nearEdge = toEdge < EdgePreloadBand * 2f;
+                context.World.Stream(crossing.U, crossing.V, radius, nearEdge ? 40 : 12, nearEdge ? StreamMilliseconds : StreamMilliseconds / 2f);
             }
         }
 

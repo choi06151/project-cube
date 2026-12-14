@@ -54,6 +54,29 @@ namespace CUBE.WorldSelect
 
         // PROVISIONAL(확정 아님): 걷는 중 한 프레임에 구획 만들기에 쓰는 최대 시간(ms). 굴 지도가 바뀌어 구획이 한꺼번에 낡아도 멈춤이 이 안에 든다.
         private const float StreamMilliseconds = 3f;
+
+        // PROVISIONAL(확정 아님): 룩 교체 직후 다시 만드는 구획의 프레임당 시간 한도와 그 기간(프레임).
+        private const float LookCatchUpMilliseconds = 8f;
+        private const int LookCatchUpFrames = 300;
+        private int _lookCatchUpFrames;
+
+        // 가장 최근 스트리밍에서 범위 안에 아직 못 만든 구획 수(처음엔 모름 = 최대값).
+        private int _streamRemaining = int.MaxValue;
+
+        /// <summary>
+        /// 도착 지점 주변 지형이 다 만들어졌는가(범위 안 구획 전부 + 서 있는 곳 충돌). 구름 로딩이 이게 참이 된 뒤에 걷힌다.
+        /// </summary>
+        public bool IsArrivalReady => _streamRemaining == 0 && _world != null && _world.HasUsableCollision(_u, _v, _covered);
+
+        // PROVISIONAL(확정 아님): 구역 캐시 예열 반경(칸)·간격·PrepareArrival 시간 중 쓰는 비율.
+        private const int ZoneWarmRadius = 60;
+        private const int ZoneWarmStep = 2;
+        private const float ZoneWarmShare = 1f;
+        private int _zoneWarmNext;
+        private bool _zoneWarmDone;
+        // PROVISIONAL(확정 아님): 이웃 면 미리 만들기의 프레임당 구획 수·시간(ms). 도착(ArrivalChunkBudget)처럼 한 번에 몰아 만들지 않는다.
+        private const int PreloadChunkBudget = 40;
+        private const float PreloadMilliseconds = 4f;
         private const int IdleFrames = 4;
         private const int WalkFrames = 8;
 
@@ -80,7 +103,7 @@ namespace CUBE.WorldSelect
         private readonly SpriteRenderer _sprite;
 
         // PROVISIONAL(확정 아님): 경계에 도달하기 전에 이웃 지면 메시를 준비하는 거리(상세 블록).
-        private const float EdgePreloadBand = 120f;
+        private const float EdgePreloadBand = 240f;
         // 물리 위치가 경계를 이만큼(블록) 넘은 뒤에야 이웃 면으로 넘긴다(경계 위에서 면이 번갈아 바뀌지 않게).
         private const float EdgeRequestOvershoot = 0.25f;
         private const float EdgeTransitionTolerance = 1f;
@@ -197,6 +220,28 @@ namespace CUBE.WorldSelect
         {
             Vector3 screenUpOnGround = Vector3.ProjectOnPlane(cameraRotation * Vector3.up, SurfaceNormal).normalized;
             return Focus + (screenUpOnGround * ViewHalfHeight * 0.1f);
+        }
+
+        /// <summary>
+        /// 햇빛이 비추는 방향(화면 좌표). 평지에서는 "서 있는 면 위쪽에서 비스듬히"(면 기준 고도·방위)이고,
+        /// 큐브 모서리 가까이서는 이웃 면 기준 방향과 큐브 좌표에서 섞는다(모서리에서 반반).
+        /// 면 기준 방향을 그대로 쓰면 면을 넘는 순간 지형에 대한 빛의 방위가 확 바뀌어 화면이 팟 하고 달라진다.
+        /// </summary>
+        public Vector3 SunDirection(float elevation, float azimuth, float reach)
+        {
+            Vector3 local = Quaternion.Euler(elevation, azimuth, 0f) * Vector3.forward;
+            Vector3 own = Quaternion.LookRotation(ToVector(_faceFrame.Forward), ToVector(_faceFrame.Up)) * local;
+            Vector3 cube = own;
+            if (reach > 1f
+                && _surface.TryEdgeNeighbor(Mathf.FloorToInt(_u), Mathf.FloorToInt(_v), out _, out int distance, out Int3 normal)
+                && distance < reach)
+            {
+                Vector3 other = Quaternion.LookRotation(ToVector(FaceFrame.ForNormal(normal, _terrain.WorldSize).Forward), ToVector(normal)) * local;
+                float weight = 0.5f * (1f - Mathf.SmoothStep(0f, 1f, distance / reach));
+                cube = Vector3.Slerp(own, other, weight);
+            }
+
+            return _view * cube.normalized;
         }
 
         /// <summary>현재 둥근 지면의 바깥쪽 단위 법선.</summary>
@@ -336,6 +381,71 @@ namespace CUBE.WorldSelect
 
         /// <summary>현재 서 있는 슬롯(노출 면)의 군계. 지형·화면이 읽는 값과 같다.</summary>
         public BiomeKind StandingBiome => _biomes != null ? _biomes.OfFaceSlot(StandingFaceSlotId) : BiomeKind.Grass;
+
+        /// <summary>
+        /// 가까운 슬롯 경계 너머 군계와 섞는 비율. 경계에서 0.5, <paramref name="reach"/>(블록) 이상 떨어지면 0 이다.
+        /// 같은 큐브 면 안만 읽는다(면 모서리는 넘지 않는다). 분위기(후처리·하늘·해)가 경계에서 뚝 바뀌지 않게 하려는 값이다.
+        /// </summary>
+        public void BiomeBlendNearby(float reach, out BiomeKind other, out float weight)
+        {
+            BiomeKind own = StandingBiome;
+            other = own;
+            weight = 0f;
+            if (_biomes == null || _surface == null || reach < 1f)
+            {
+                return;
+            }
+
+            int u = Mathf.FloorToInt(_u);
+            int v = Mathf.FloorToInt(_v);
+            int last = _surface.Width - 1;
+            float best = reach;
+            for (int direction = 0; direction < 4; direction++)
+            {
+                int du = direction == 0 ? 1 : direction == 1 ? -1 : 0;
+                int dv = direction == 2 ? 1 : direction == 3 ? -1 : 0;
+                for (int step = 1; step <= 16; step++)
+                {
+                    float distance = reach * step / 16f;
+                    if (distance >= best)
+                    {
+                        break;
+                    }
+
+                    int su = u + Mathf.RoundToInt(du * distance);
+                    int sv = v + Mathf.RoundToInt(dv * distance);
+                    if (su < 0 || sv < 0 || su > last || sv > last)
+                    {
+                        break;
+                    }
+
+                    BiomeKind biome = _surface.Terrain.BiomeAt(_surface.SourceColumn(su, sv), _biomes);
+                    if (biome != own)
+                    {
+                        best = distance;
+                        other = biome;
+                        break;
+                    }
+                }
+            }
+
+            // 큐브 모서리 가까이서는 모서리 너머 이웃 면 군계와도 섞는다(면을 넘어가는 순간에도 이어지게 경계에서 반반).
+            if (_surface.TryEdgeNeighbor(u, v, out int edgeSlot, out int edgeDistance) && edgeDistance < best)
+            {
+                BiomeKind across = _biomes.OfFaceSlot(edgeSlot);
+                if (across != own)
+                {
+                    best = edgeDistance;
+                    other = across;
+                }
+            }
+
+            if (other != own)
+            {
+                float t = Mathf.SmoothStep(0f, 1f, best / reach);
+                weight = 0.5f * (1f - t);
+            }
+        }
 
         /// <summary>현재 서 있는 월드 좌표의 고정 날씨.</summary>
         public WeatherKind StandingWeather => _weather != null ? _weather.AtWorldCell(StandingWorldGridCell) : WeatherKind.Clear;
@@ -569,10 +679,19 @@ namespace CUBE.WorldSelect
         }
 
         // 물리 위치를 지금의 (u, v, _feet) 에 맞춰 놓는다(스폰·순간이동·지형 변경 뒤). 겹치면 위로 들어 올려 빈 자리를 찾는다.
-        private void TeleportMotor()
+        // standingOnly: 서 있는 구획의 충돌만 즉시 만든다(도착 때. 나머지는 PrepareArrival 이 확대 연출 중에 나눠 만든다).
+        private void TeleportMotor(bool standingOnly = false)
         {
             _covered = _surface.IsCovered(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v));
-            UpdateCollisionStreaming(true);
+            if (standingOnly)
+            {
+                _world.UpdateCollision(_u, _v, _covered, _feet, 0, 0f);
+            }
+            else
+            {
+                UpdateCollisionStreaming(true);
+            }
+
             Vector3 up = CubeNormal;
             Vector3 position = _world.ToCanonical(_u, _feet, _v) + (up * (CapsuleMotor.Skin * 2f));
             _motor.Teleport(position, up);
@@ -646,7 +765,10 @@ namespace CUBE.WorldSelect
 
             if (_world != null)
             {
-                _world.Stream(_u, _v, StreamRadius(ViewHalfHeight), ArrivalChunkBudget, 0f);
+                // 룩이 바뀌면 보이는 구획이 모두 다시 만들어진다. 한 프레임에 몰면 1초 넘게 멈추므로 시간 제한을 두고,
+                // 남은 것은 한동안 프레임당 예산을 키워 따라잡는다(기존 메시는 새 재질로 보이다가 순서대로 교체된다).
+                _world.Stream(_u, _v, StreamRadius(ViewHalfHeight), ArrivalChunkBudget, LookCatchUpMilliseconds);
+                _lookCatchUpFrames = LookCatchUpFrames;
             }
         }
 

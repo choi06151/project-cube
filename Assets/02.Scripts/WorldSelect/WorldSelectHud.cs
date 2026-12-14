@@ -117,12 +117,172 @@ namespace CUBE.WorldSelect
             }
 
             DrawLabelsAndButtons(state);
+        }
+
+        /// <summary>
+        /// 큐브 ↔ 상세 지면 전환을 덮는 구름. 미니맵·큰 지도까지 가리도록 <see cref="Draw"/> 와 따로 두어, 그것들을 그린 뒤 마지막에 부른다.
+        /// </summary>
+        public void DrawFlash(in WorldSelectHudState state)
+        {
             if (state.Flash > 0.001f)
             {
-                GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(state.Flash));
+                // 눈이 편하도록 흰색이 아니라 회색 구름 바탕을 쓴다(디렉터 요청 2026-12-14). PROVISIONAL(확정 아님): 색.
+                // 로딩 중(Flash = 1)에는 덜 만들어진 맵이 비치지 않도록 완전히 덮고, 걷히기 시작하면 맵이 은은하게 비치는 정도(CloudMaxCover)로 풀린다.
+                float flash = Mathf.Clamp01(state.Flash);
+                float closed = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.92f, 1f, flash));
+                GUI.color = new Color(CloudBase.r, CloudBase.g, CloudBase.b, flash * Mathf.Lerp(CloudMaxCover, 1f, closed));
                 GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+                DrawCloudHaze(Mathf.Clamp01(state.Flash));
                 GUI.color = Color.white;
             }
+        }
+
+        // 구름 속에 들어온 느낌: 회색 바탕 위에 부드러운 구름 덩어리가 여러 겹으로 다가온다(끝없이 확대되며 사라지고 새로 생긴다).
+        // 큰 덩어리 → 작은 덩어리까지 5겹 잡음(fBm)이라 모자이크처럼 각져 보이지 않는다. PROVISIONAL(확정 아님): 크기·속도·색(디렉터가 룩을 고른다).
+        private static Texture2D _cloudNoise;
+        private static Texture2D _cloudVignette;
+        private static readonly Color CloudBase = new(0.56f, 0.59f, 0.65f, 1f);
+
+        // 구름이 가장 짙을 때도 뒤의 맵이 아주 은은하게 비치도록 바탕과 구름 층의 불투명도를 낮춘다(디렉터 요청 2026-12-14).
+        // PROVISIONAL(확정 아님): 바탕 최대 불투명도, 구름 층 불투명도.
+        private const float CloudMaxCover = 0.80f;
+        private const float CloudLayerOpacity = 0.45f;
+
+        private static Texture2D CloudNoise()
+        {
+            if (_cloudNoise != null)
+            {
+                return _cloudNoise;
+            }
+
+            const int Size = 256;
+            var pixels = new Color32[Size * Size];
+            for (int y = 0; y < Size; y++)
+            {
+                for (int x = 0; x < Size; x++)
+                {
+                    float u = x / (float)Size;
+                    float v = y / (float)Size;
+                    float n = 0f;
+                    float amplitude = 0.5f;
+                    float total = 0f;
+                    for (int octave = 0; octave < 5; octave++)
+                    {
+                        int period = 2 << octave;
+                        n += PeriodicNoise(u * period, v * period, period, octave * 31) * amplitude;
+                        total += amplitude;
+                        amplitude *= 0.5f;
+                    }
+
+                    n /= total;
+                    n = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.30f, 0.78f, n));
+                    pixels[(y * Size) + x] = new Color32(255, 255, 255, (byte)(n * 255f));
+                }
+            }
+
+            _cloudNoise = new Texture2D(Size, Size, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Repeat,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.HideAndDontSave,
+            };
+            _cloudNoise.SetPixels32(pixels);
+            _cloudNoise.Apply(false, true);
+            return _cloudNoise;
+        }
+
+        // 가장자리가 어긋남 없이 이어지는(주기 period) 값 잡음. 격자점 값을 부드러운 곡선으로 섞는다.
+        private static float PeriodicNoise(float x, float y, int period, int seed)
+        {
+            int x0 = Mathf.FloorToInt(x);
+            int y0 = Mathf.FloorToInt(y);
+            float tx = x - x0;
+            float ty = y - y0;
+            tx = tx * tx * tx * ((tx * ((tx * 6f) - 15f)) + 10f);
+            ty = ty * ty * ty * ((ty * ((ty * 6f) - 15f)) + 10f);
+            int xa = ((x0 % period) + period) % period;
+            int ya = ((y0 % period) + period) % period;
+            int xb = (xa + 1) % period;
+            int yb = (ya + 1) % period;
+            float top = Mathf.Lerp(LatticeValue(xa, ya, seed), LatticeValue(xb, ya, seed), tx);
+            float bottom = Mathf.Lerp(LatticeValue(xa, yb, seed), LatticeValue(xb, yb, seed), tx);
+            return Mathf.Lerp(top, bottom, ty);
+        }
+
+        private static float LatticeValue(int x, int y, int seed)
+        {
+            unchecked
+            {
+                uint h = (uint)((x * 374761393) + (y * 668265263) + (seed * 362437));
+                h = (h ^ (h >> 13)) * 1274126177u;
+                h ^= h >> 16;
+                return (h & 0xFFFFu) / 65535f;
+            }
+        }
+
+        // 화면 가장자리를 살짝 어둡게 해 구름 속에 갇힌 느낌(깊이)을 준다.
+        private static Texture2D CloudVignette()
+        {
+            if (_cloudVignette != null)
+            {
+                return _cloudVignette;
+            }
+
+            const int Size = 64;
+            var pixels = new Color32[Size * Size];
+            for (int y = 0; y < Size; y++)
+            {
+                for (int x = 0; x < Size; x++)
+                {
+                    float dx = ((x + 0.5f) / Size * 2f) - 1f;
+                    float dy = ((y + 0.5f) / Size * 2f) - 1f;
+                    float edge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 1.35f, Mathf.Sqrt((dx * dx) + (dy * dy))));
+                    pixels[(y * Size) + x] = new Color32(255, 255, 255, (byte)(edge * 255f));
+                }
+            }
+
+            _cloudVignette = new Texture2D(Size, Size, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.HideAndDontSave,
+            };
+            _cloudVignette.SetPixels32(pixels);
+            _cloudVignette.Apply(false, true);
+            return _cloudVignette;
+        }
+
+        private static void DrawCloudHaze(float strength)
+        {
+            Texture2D noise = CloudNoise();
+            float time = Time.unscaledTime;
+            float aspect = Screen.width / Mathf.Max(1f, Screen.height);
+            var rect = new Rect(0f, 0f, Screen.width, Screen.height);
+            float fade = Mathf.Sqrt(strength);
+            for (int layer = 0; layer < 3; layer++)
+            {
+                // 층마다 다가오는 속도·방향·색이 달라 서로 어긋나며 지나간다. 가까운 층일수록 빠르고 밝다.
+                float rate = 0.06f + (layer * 0.035f);
+                float shade = layer / 2f;
+                var tint = new Color(0.62f + (shade * 0.16f), 0.65f + (shade * 0.16f), 0.72f + (shade * 0.12f));
+                for (int copy = 0; copy < 2; copy++)
+                {
+                    // 복제 두 장이 반 주기씩 어긋나 한 장이 사라질 때 다른 한 장이 나타나므로, 끝없이 다가오는 것처럼 이어진다.
+                    float phase = Mathf.Repeat((time * rate) + (copy * 0.5f) + (layer * 0.19f), 1f);
+                    // 한 화면에 타일이 많이 들어오면 같은 덩어리가 바둑판처럼 반복돼 보인다. 1.7 → 0.55 타일 높이로 다가온다.
+                    float height = Mathf.Lerp(1.7f, 0.55f, phase);
+                    float width = height * aspect;
+                    float centerX = 0.5f + (layer * 0.27f) + (copy * 0.41f) + (Mathf.Sin((time * 0.07f) + layer) * 0.04f);
+                    float centerY = 0.5f + (layer * 0.13f) + (copy * 0.23f);
+                    var uv = new Rect(centerX - (width * 0.5f), centerY - (height * 0.5f), width, height);
+                    float envelope = Mathf.Sin(phase * Mathf.PI);
+                    GUI.color = new Color(tint.r, tint.g, tint.b, CloudLayerOpacity * envelope * envelope * fade);
+                    GUI.DrawTextureWithTexCoords(rect, noise, uv);
+                }
+            }
+
+            GUI.color = new Color(0.34f, 0.37f, 0.44f, 0.5f * fade);
+            GUI.DrawTexture(rect, CloudVignette());
         }
 
         // 우측 하단 버튼 영역(IMGUI 좌표, 위가 0). index 0 이 맨 아래, 1 은 그 위.
