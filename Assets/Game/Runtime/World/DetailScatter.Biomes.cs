@@ -25,13 +25,13 @@ namespace CUBE.World
         {
             new[] { 80, 50, 6, 10 },   // 초원
             new[] { 50, 20, 25, 30 },  // 숲
-            new[] { 48, 16, 14, 40 },  // 설원 (배경 품질 2026-12-14: 약 1.6배)
-            new[] { 40, 40, 26, 18 },  // 빙판 (약 1.6배)
-            new[] { 44, 18, 36, 44 },  // 화산 (약 1.5배)
-            new[] { 84, 56, 18, 42 },  // 호수 (약 1.4배)
-            new[] { 40, 22, 16, 40 },  // 사막 (약 1.6배)
-            new[] { 44, 20, 18, 44 },  // 수정 (약 1.5배)
-            new[] { 30, 20, 70, 40 },  // 버섯 숲
+            new[] { 68, 24, 20, 56 },  // 설원 (군계 밀도 2026-12-14 2차: 숲에 가깝게)
+            new[] { 56, 56, 36, 26 },  // 빙판
+            new[] { 62, 26, 50, 62 },  // 화산
+            new[] { 108, 72, 24, 54 },  // 호수
+            new[] { 58, 30, 22, 58 },  // 사막
+            new[] { 62, 28, 26, 62 },  // 수정
+            new[] { 42, 28, 90, 54 },  // 버섯 숲
         };
 
         private static readonly BiomeProp[][][] PropVariants =
@@ -139,22 +139,22 @@ namespace CUBE.World
                     chance = zone == SurfaceZone.Plain ? 5 : 0;
                     break;
                 case BiomeKind.Lake:
-                    chance = zone == SurfaceZone.Shore ? 7 : 0;
+                    chance = zone == SurfaceZone.Shore ? 12 : 0;
                     break;
                 case BiomeKind.Snow:
-                    chance = zone == SurfaceZone.PackedSnow || zone == SurfaceZone.DeepSnow ? 9 : 0;
+                    chance = zone == SurfaceZone.PackedSnow || zone == SurfaceZone.DeepSnow ? 16 : 0;
                     break;
                 case BiomeKind.Ice:
-                    chance = zone == SurfaceZone.SmoothIce ? 3 : 0;
+                    chance = zone == SurfaceZone.SmoothIce ? 7 : 0;
                     break;
                 case BiomeKind.Volcano:
-                    chance = zone == SurfaceZone.Basalt ? 5 : 0;
+                    chance = zone == SurfaceZone.Basalt ? 11 : 0;
                     break;
                 case BiomeKind.Desert:
-                    chance = zone == SurfaceZone.DuneWindward || zone == SurfaceZone.DuneSlip ? 3 : 0;
+                    chance = zone == SurfaceZone.DuneWindward || zone == SurfaceZone.DuneSlip ? 4 : 0;
                     break;
                 case BiomeKind.Crystal:
-                    chance = zone == SurfaceZone.HostRock || zone == SurfaceZone.CrystalVein ? 6 : 0;
+                    chance = zone == SurfaceZone.HostRock || zone == SurfaceZone.CrystalVein ? 12 : 0;
                     break;
                 case BiomeKind.Mushroom:
                     chance = zone == SurfaceZone.MyceliumFloor ? 18 : 0;

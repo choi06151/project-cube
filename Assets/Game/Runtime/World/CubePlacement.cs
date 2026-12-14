@@ -147,6 +147,23 @@ namespace CUBE.World
             return FaceSlots.IdOf(OriginalPositionOf(cellId), FaceSlots.FaceOfNormal(originalNormal));
         }
 
+        /// <summary><see cref="FaceSlotIdAt"/> 의 예외 없는 판. 그 면이 안쪽이면 false 이다.</summary>
+        public bool TryFaceSlotIdAt(Int3 position, int face, out int faceSlotId)
+        {
+            int cellId = SlotIdAt(position);
+            Int3 originalNormal = _poses[cellId].Orientation.Inverse().Apply(FaceSlots.Normal(face));
+            Int3 original = OriginalPositionOf(cellId);
+            int originalFace = FaceSlots.FaceOfNormal(originalNormal);
+            if (!FaceSlots.IsExposed(original, originalFace))
+            {
+                faceSlotId = -1;
+                return false;
+            }
+
+            faceSlotId = FaceSlots.IdOf(original, originalFace);
+            return true;
+        }
+
         /// <summary>두 배치의 모든 슬롯 자세가 같은가.</summary>
         public bool IsSameAs(CubePlacement other)
         {

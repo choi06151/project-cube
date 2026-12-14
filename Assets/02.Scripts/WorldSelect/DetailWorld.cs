@@ -550,7 +550,8 @@ namespace CUBE.WorldSelect
         /// <summary>(u, v) 주변 반경 안의 구획을 만들고 멀리 있는 구획을 지운다.</summary>
         /// <param name="budget">이번에 새로 만들 최대 구획 수.</param>
         /// <param name="maxMilliseconds">0 보다 크면 이 시간을 넘긴 뒤에는 구획을 더 만들지 않는다(최소 1개는 만든다). 남은 구획은 다음 호출이 이어서 만든다.</param>
-        public void Stream(float u, float v, float radius, int budget, float maxMilliseconds = 0f)
+        /// <returns>범위 안에 아직 만들지 못하고 남은 구획 수(0이면 다 만들었다).</returns>
+        public int Stream(float u, float v, float radius, int budget, float maxMilliseconds = 0f)
         {
             int last = (_surface.Width - 1) / ChunkSize;
             int minU = Mathf.Max(0, Mathf.FloorToInt((u - radius) / ChunkSize));
@@ -599,6 +600,7 @@ namespace CUBE.WorldSelect
 
             long startTicks = System.Diagnostics.Stopwatch.GetTimestamp();
             long limitTicks = (long)(maxMilliseconds * System.Diagnostics.Stopwatch.Frequency / 1000f);
+            int built = 0;
             for (int i = 0; i < _pending.Count && i < budget; i++)
             {
                 if (i > 0 && limitTicks > 0 && System.Diagnostics.Stopwatch.GetTimestamp() - startTicks >= limitTicks)
@@ -609,8 +611,12 @@ namespace CUBE.WorldSelect
                 Vector2Int key = _pending[i];
                 _chunks.TryGetValue(key, out GameObject existing);
                 _chunks[key] = BuildChunk(key, existing);
+
                 _signatures[key] = SignatureOf(key);
+                built++;
             }
+
+            int remaining = _pending.Count - built;
 
             _stale.Clear();
             float keep = radius + (ChunkSize * 2);
@@ -634,6 +640,8 @@ namespace CUBE.WorldSelect
                 _torches.Remove(key);
                 DestroyBillboards(key);
             }
+
+            return remaining;
         }
 
         public void Dispose()
@@ -712,8 +720,8 @@ namespace CUBE.WorldSelect
                 {
                     if (perBiome)
                     {
-                        // 열이 속한 군계의 재질·빌보드로 그린다: 슬롯 경계 양쪽이 서 있는 곳과 무관하게 같은 룩이다.
-                        BiomeKind columnBiome = SlotBiomeAt(_surface.SourceColumn(u, v));
+                        // 열이 속한 군계의 재질·빌보드로 그린다: 슬롯 경계 양쪽이 서 있는 곳과 무관하게 같은 룩이다. 경계 둘레는 이웃 군계가 섞인다.
+                        BiomeKind columnBiome = BlendedBiomeAt(u, v);
                         builder.ColorOffset = (1 + (int)columnBiome) * CompCount;
                         MeadowBillboardSprites.Look = columnBiome;
                     }
@@ -722,6 +730,12 @@ namespace CUBE.WorldSelect
                     if (_lookProfile != null && _lookProfile.Meadow)
                     {
                         AddMeadowClusters(builder, u, v);
+                    }
+
+                    if (perBiome)
+                    {
+                        AddBiomeClumps(builder, u, v);
+                        AddBiomeSetPieces(builder, u, v);
                     }
 
                     PlacedTree? tree = TreeIn(new Vector2Int(u / TreeGrid, v / TreeGrid));
@@ -863,14 +877,14 @@ namespace CUBE.WorldSelect
             }
         }
 
-        private int SurfaceColorFor(Int3 source, Biome scatterBiome, bool inShadow)
+        private int SurfaceColorFor(Int3 source, Biome scatterBiome, bool inShadow, BiomeKind? biomeOverride = null)
         {
             if (_biomes == null)
             {
                 return inShadow ? TreeShadow : GrassOf(scatterBiome);
             }
 
-            BiomeKind slotBiome = SlotBiomeAt(source);
+            BiomeKind slotBiome = biomeOverride ?? SlotBiomeAt(source);
             if (slotBiome == BiomeKind.Grass)
             {
                 return inShadow ? TreeShadow : GrassOf(scatterBiome);
@@ -963,7 +977,9 @@ namespace CUBE.WorldSelect
             Biome biome = _scatter.BiomeAt(source);
 
             // 화산 고지대는 눈 대신 재가 덮는다. 바위도 바닥과 같은 현무암이라 소품을 받는다.
-            bool volcano = _biomes != null && SlotBiomeAt(source) == BiomeKind.Volcano;
+            // 모서리 너머 이웃 면 군계가 섞여 칠해지는 열이면 그 군계로 읽는다(높이·모양은 그대로).
+            bool bandMixed = TryBandMix(u, v, out BiomeKind bandBiome);
+            bool volcano = _biomes != null && (bandMixed ? bandBiome : SlotBiomeAt(source)) == BiomeKind.Volcano;
             int snow = volcano ? PC(PropColor.AshCap) : Snow;
             bool rocky = height > _surface.RockHeight;
             int above = height - _surface.Width;
@@ -974,7 +990,20 @@ namespace CUBE.WorldSelect
             bool isShore = waterDepth == 0 && _surface.IsShoreAt(u, v) && (_biomes == null || SlotBiomeAt(source) == BiomeKind.Lake);
             int surfaceColor = MouthColorAt(u, v) is int mouth
                 ? mouth
-                : snowy ? snow : rocky ? Rock : SurfaceColorFor(source, biome, InTreeShadow(u, v));
+                : snowy ? snow : rocky ? Rock : SurfaceColorFor(source, biome, InTreeShadow(u, v), bandMixed ? bandBiome : null);
+
+            // 모서리 띠도 안쪽 열과 같은 질감 재질을 쓴다. 띠의 옆벽은 곡면을 메우는 판이라 윗면과 같은 재질로 칠해, 돌·흙 벽이 따로 보여 선이 생기는 것을 막는다.
+            bool useComparison = _lookProfile != null
+                && _lookProfile.ContainsOnFace(_surface.FaceNormal, u, v)
+                && IsLookBiome(source)
+                && (volcano || (!snowy && !rocky))
+                && MouthColorAt(u, v) == null;
+            if (useComparison)
+            {
+                surfaceColor = TexturedToneColor(u, v, _surface.ZoneAt(u, v), volcano && snowy, CompGrass);
+                snowy = false;
+                rocky = false;
+            }
 
             var drops = new int[Sides.Length];
             int depth = 1;
@@ -987,18 +1016,19 @@ namespace CUBE.WorldSelect
 
             MeshBasis basis = BasisAt(u + 0.5f, v + 0.5f);
             var cubeSize = new Vector3(_surface.GroundSpacing(u, v, 1, 0), 1f, _surface.GroundSpacing(u, v, 0, 1));
+            // 윗면 색(구역·물·모래·질감)을 한 번만 정하고 옆벽도 같은 색을 쓴다: 윗면과 벽이 따로 칠해져 띠 시작선이 일자로 보이는 것을 막는다.
+            int bandZone = bandMixed ? -1 : ZoneTopColor(u, v, waterDepth);
+            int bandTop = bandZone >= 0 ? bandZone
+                : waterDepth > 0 ? (waterDepth <= 2 ? WaterShallow : WaterDeep)
+                : isShore ? ShoreSand
+                : surfaceColor + (height % 3);
             for (int k = 0; k < depth; k++)
             {
                 int h = height - 1 - k;
                 Vector3 center = ToPosition(u + 0.5f, h + 0.5f, v + 0.5f);
                 if (k == 0)
                 {
-                    int zoneColor = ZoneTopColor(u, v, waterDepth);
-                    int topColor = zoneColor >= 0 ? zoneColor
-                        : waterDepth > 0 ? (waterDepth <= 2 ? WaterShallow : WaterDeep)
-                        : isShore ? ShoreSand
-                        : surfaceColor + (height % 3);
-                    builder.AddFace(center, cubeSize, Vector3Int.up, topColor, basis);
+                    builder.AddFace(center, cubeSize, Vector3Int.up, bandTop, basis);
                 }
 
                 for (int i = 0; i < Sides.Length; i++)
@@ -1010,9 +1040,7 @@ namespace CUBE.WorldSelect
 
                     int color = snowy ? snow + Shade(u, h, v)
                         : rocky ? Rock + Shade(u, h, v)
-                        : _biomes != null ? StratumColor(SlotBiomeAt(source), k, h)
-                        : k < SoilDepth ? Dirt + (h % 3)
-                        : Stone;
+                        : bandTop;
                     builder.AddFace(center, cubeSize, Sides[i], color, basis);
                 }
             }
@@ -1040,8 +1068,13 @@ namespace CUBE.WorldSelect
 
             bool clipped = height < _surface.HeightAt(u, v);
             Int3 source = _surface.SourceColumn(u, v);
-            Biome biome = _scatter.BiomeAt(source);
-            BiomeKind columnBiome = _biomes == null ? BiomeKind.Grass : SlotBiomeAt(source);
+            // 색·구역·군계는 경계 둘레에서 이웃 열과 섞은 좌표로 읽는다(높이·충돌·장식 자리는 원래 열).
+            BlendCoords(u, v, out int bu, out int bv);
+            Int3 look = bu == u && bv == v ? source : _surface.SourceColumn(bu, bv);
+            Biome biome = _scatter.BiomeAt(look);
+            // 모서리 가까운 열은 모서리 너머 이웃 면 군계와 불규칙하게 뒤섞여 칠해진다.
+            bool bandMixed = TryBandMix(u, v, out BiomeKind bandBiome);
+            BiomeKind columnBiome = _biomes == null ? BiomeKind.Grass : bandMixed ? bandBiome : SlotBiomeAt(look);
             // 화산 고지대는 눈 대신 재가 덮는다. 바위도 바닥과 같은 현무암이라 소품을 받는다.
             bool volcano = columnBiome == BiomeKind.Volcano;
             int snow = volcano ? PC(PropColor.AshCap) : Snow;
@@ -1055,11 +1088,11 @@ namespace CUBE.WorldSelect
             bool isShore = waterDepth == 0 && !pondShore && _surface.IsShoreAt(u, v);
             int surfaceColor = MouthColorAt(u, v) is int mouth
                 ? mouth
-                : snowy ? snow : rocky ? Rock : SurfaceColorFor(source, biome, InTreeShadow(u, v));
+                : snowy ? snow : rocky ? Rock : SurfaceColorFor(look, biome, InTreeShadow(u, v), bandMixed ? bandBiome : null);
 
             bool useComparison = _lookProfile != null
                 && _lookProfile.ContainsOnFace(_surface.FaceNormal, u, v)
-                && IsLookBiome(source)
+                && IsLookBiome(look)
                 && !clipped
                 && (volcano || (!snowy && !rocky))
                 && MouthColorAt(u, v) == null;
@@ -1069,7 +1102,7 @@ namespace CUBE.WorldSelect
                 surfaceColor = pondShore || (!UsePlaces(u, v, source) && InTreeShadow(u, v)) ? CompTreeShadow : CompGrass;
                 if (surfaceColor == CompGrass)
                 {
-                    surfaceColor = TexturedToneColor(u, v, _surface.ZoneAt(u, v), volcano && snowy, surfaceColor);
+                    surfaceColor = TexturedToneColor(bu, bv, _surface.ZoneAt(bu, bv), volcano && snowy, surfaceColor);
                 }
 
                 snowy = false;
@@ -1125,7 +1158,7 @@ namespace CUBE.WorldSelect
                     // 걷어낸 열의 맨 위는 위가 실제로 고체면 단면(CutCap), 빈칸이면 통로 바닥이다.
                     int top = voxels.IsCut(u, h + 1, v) ? CutCap
                         : h == height - 1 && height >= _surface.GroundFloor && !clipped
-                            ? (ZoneTopColor(u, v, waterDepth) is int zc && zc >= 0 ? zc
+                            ? (!bandMixed && ZoneTopColor(bu, bv, waterDepth) is int zc && zc >= 0 ? zc
                                 : waterDepth > 0 ? (waterDepth <= 2 ? WaterShallow : WaterDeep)
                                 : isShore ? ShoreSand
                                 : surfaceColor + (height % 3))

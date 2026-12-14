@@ -308,6 +308,65 @@ namespace CUBE.World
             return SlotCellMapper.WorldCellToSourceCell(_placement, world, _terrain.SlotSize);
         }
 
+        /// <summary>
+        /// 열 (u, v) 에서 가장 가까운 면 가장자리(큐브 모서리) 너머 이웃 면의 슬롯과 그 가장자리까지 거리(블록).
+        /// 이웃 면 슬롯은 현재 배치에서 이 열이 속한 칸의 큐브가 그쪽으로 내놓은 면이다(화면에 보이는 이웃).
+        /// </summary>
+        public bool TryEdgeNeighbor(int u, int v, out int faceSlotId, out int distance)
+        {
+            return TryEdgeNeighbor(u, v, out faceSlotId, out distance, out _);
+        }
+
+        /// <summary><see cref="TryEdgeNeighbor(int, int, out int, out int)"/> 에 이웃 면의 바깥 법선을 더한 것.</summary>
+        public bool TryEdgeNeighbor(int u, int v, out int faceSlotId, out int distance, out Int3 neighborNormal)
+        {
+            int cu = Clamp(u);
+            int cv = Clamp(v);
+            int last = Width - 1;
+            int toLowU = cu;
+            int toHighU = last - cu;
+            int toLowV = cv;
+            int toHighV = last - cv;
+            distance = Math.Min(Math.Min(toLowU, toHighU), Math.Min(toLowV, toHighV));
+            Int3 direction;
+            if (distance == toLowU)
+            {
+                direction = Negate(_frame.Right);
+            }
+            else if (distance == toHighU)
+            {
+                direction = _frame.Right;
+            }
+            else if (distance == toLowV)
+            {
+                direction = Negate(_frame.Forward);
+            }
+            else
+            {
+                direction = _frame.Forward;
+            }
+
+            Int3 world = _frame.ToWorldCell(new Int3(cu / _refine, _coarseWidth - 1, cv / _refine));
+            int size = _terrain.SlotSize;
+            var slot = new Int3(world.X / size, world.Y / size, world.Z / size);
+            neighborNormal = direction;
+            return _placement.TryFaceSlotIdAt(slot, FaceSlots.FaceOfNormal(direction), out faceSlotId);
+        }
+
+        /// <summary>
+        /// 열 (u, v) 위 둥근 바깥 표면의 3차원 점(큐브 좌표). 모서리 양쪽 면이 같은 점은 같은 값을 돌려주므로,
+        /// 이 값으로 뽑은 무늬는 면을 넘어서도 끊기지 않는다.
+        /// </summary>
+        public SurfaceVector3 SurfacePointAt(float u, float v)
+        {
+            return _roundedSurface.Sample(_faceNormal, Math.Min(Math.Max(u, 0f), Width), Math.Min(Math.Max(v, 0f), Width)).Position;
+        }
+
+        private static Int3 Negate(Int3 value)
+        {
+            return new Int3(-value.X, -value.Y, -value.Z);
+        }
+
         /// <summary>열 (u, v) 의 지표 특수 구역(발밑 기믹이 읽는 값).</summary>
         public SurfaceZone ZoneAt(int u, int v)
         {

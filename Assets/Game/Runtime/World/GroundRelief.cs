@@ -14,8 +14,8 @@ namespace CUBE.World
         private const float LargeCell = 11f;
         private const float SmallCell = 4.5f;
         private const float SmallWeight = 0.35f;
-        private const float BumpCut = 0.60f;
-        private const float DipCut = 0.37f;
+        private const float BumpCut = 0.59f;
+        private const float DipCut = 0.39f;
 
         private readonly uint _seed;
 

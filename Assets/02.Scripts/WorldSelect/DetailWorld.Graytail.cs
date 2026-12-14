@@ -130,7 +130,23 @@ namespace CUBE.WorldSelect
                 return Terraced(cu, cv, _surface.UnfilteredHeightAt(cu, cv));
             }
 
-            return (u, v, raw) => relief.Apply(u, v, Terraced(u, v, raw), BaseAt, IsReliefExcluded);
+            // 중간 스케일 오르내림(디렉터 승인 2026-12-14): 단·물·모서리 같은 멈춤 칸에서 멀수록 몇 블록까지 완만히 오르내린다.
+            // 1블록 둔덕·움푹은 이 높이 위에서 판판한 곳에만 얹는다(이웃 3×3 이 같은 높이일 때).
+            Func<int, int, int> swellAt = BuildSwellOffsets(BaseAt);
+            int SwelledAt(int u, int v)
+            {
+                int cu = Mathf.Clamp(u, 0, _surface.Width - 1);
+                int cv = Mathf.Clamp(v, 0, _surface.Width - 1);
+                int ground = BaseAt(cu, cv);
+                return ground <= 0 ? ground : ground + swellAt(cu, cv);
+            }
+
+            return (u, v, raw) =>
+            {
+                int terraced = Terraced(u, v, raw);
+                int swelled = terraced <= 0 ? terraced : terraced + swellAt(u, v);
+                return relief.Apply(u, v, swelled, SwelledAt, IsReliefExcluded);
+            };
         }
 
         // 면마다 다른 둔덕 무늬가 나오도록 지형 시드에 면 법선을 섞는다.

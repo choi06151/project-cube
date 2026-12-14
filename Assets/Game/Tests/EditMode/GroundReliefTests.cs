@@ -78,8 +78,8 @@ namespace CUBE.Tests.EditMode
             }
 
             float total = Size * Size;
-            Assert.That(bumps / total, Is.InRange(0.06f, 0.30f), "둔덕 비율");
-            Assert.That(dips / total, Is.InRange(0.03f, 0.20f), "움푹 비율");
+            Assert.That(bumps / total, Is.InRange(0.06f, 0.34f), "둔덕 비율");
+            Assert.That(dips / total, Is.InRange(0.03f, 0.24f), "움푹 비율");
         }
 
         [Test]

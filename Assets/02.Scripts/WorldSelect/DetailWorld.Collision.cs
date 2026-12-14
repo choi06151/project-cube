@@ -277,6 +277,8 @@ namespace CUBE.WorldSelect
                         {
                             AddTrunkCollision(builder, u, v, tree.Value);
                         }
+
+                        AddSetPieceCollision(builder, u, v);
                     }
                 }
 
