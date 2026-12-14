@@ -206,6 +206,13 @@ namespace CUBE.Integrated
             deltaTime = _combat.AdvanceFeel(deltaTime);
             Vector3 surfaceNormal = _coreArena.IsInBossArena ? Vector3.up : explorer.SurfaceNormal;
             PlayerInput input = CombatInput.Read(keyboard, Mouse.current, _combat.Player.Position, surfaceNormal, camera, out Vector3 worldAim);
+            if (_worldView != null && _worldView.MapOpen)
+            {
+                // 큰 지도(M)를 연 동안의 클릭은 목적지 찍기다. 공격으로 쓰지 않는다.
+                input.Attack = false;
+                input.AttackHeld = false;
+            }
+
             input = _combat.FilterCharge(input, deltaTime);
             bool isWind = !_coreArena.IsInBossArena && explorer.StandingWeather == WeatherKind.WindStorm && !explorer.IsUnderRoof;
             _combat.ApplyInput(input, worldAim, isWind, deltaTime);
@@ -698,7 +705,7 @@ namespace CUBE.Integrated
                 _night.DrawHud(cam, _combat);
                 if (_explorer != null)
                 {
-                    MarkerIndicatorHud.Draw(cam, _combat.Player.Position, _explorer.Markers);
+                    MarkerIndicatorHud.Draw(cam, _explorer.Markers);
                 }
 
                 _combat.DrawReveal(cam);

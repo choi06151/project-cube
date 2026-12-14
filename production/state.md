@@ -2,6 +2,7 @@
 
 ## 현재 요약 (2026-12-14)
 
+- 2026-12-14 103.: **미니맵 밝히기·M 큰 지도·GPS 목적지** — 지나간 곳만 밝게(TDD), M 으로 큰 지도, 클릭으로 목적지·필드 안내 화살표, 화면 가장자리 화살표 제거. Unity `-Batch` PASS 1304/1304 (`production/evidence/20261214-131319-project/results.xml`). 상세는 103.
 - 2026-12-14 102.: **시설 표시 추가** — 미니맵 아이콘과 화면 가장자리 방향·거리 표시(시그니처 건물·모닥불·강화 시설·제단, 코어 입구는 숨김 유지). 시설이 수백 m 떨어져 안 보이던 문제 대응. Unity `-Batch` PASS 1298/1298 (`production/evidence/20261214-124823-project/results.xml`). 상세는 102.
 - 2026-12-14 101.: **배경 퀄리티업 1차** — 시간대 조명(노을·밤 달빛·국소 광원), 큰 오브젝트 군락(TDD), 상징 건물 9종·모닥불·대장장이 집 복셀 모형, 군락 그늘 바닥을 전 군계로, 소품 밀도·둔덕 증가, 바람 줄·가로등 정리. Unity `-Batch` PASS 1298/1298 (`production/evidence/20261214-114454-project/results.xml`). 비교판 `production/evidence/20261214-bg-quality/board-before.png`·`board-after.png`. 큰 지형 실루엣은 미변경(판단 근거 101.).
 - 2026-12-14 100.: **옆면 좌표 문제 수정** — 확대 공간을 서 있는 면이 위(+Y)가 되도록 돌려, 옆면에서도 전투·적 배치·모닥불·자연 생성·날씨가 지면 기준으로 맞는다. 윗면은 회전 없음. Unity `-Batch` PASS 1292/1292 (`production/evidence/20261214-110914-project/results.xml`). 캡처 `production/evidence/20261214-side-face/`. 아랫면·진입 전환 연출은 미검증. 상세는 100.
@@ -2549,3 +2550,17 @@ OverviewCellsPerSlot 33, BuildingCells 1, 그림자 잔량 0.12, `_FillColor`, L
 - 임시값(PROVISIONAL): 색·크기·여백, 화면 밖 모닥불 2개 제한, 이름표 높이.
 - 미검증: 옆면·동굴 안에서 표시, 미니맵 네모 위치의 정확도(면 좌표 투영, 먼 지점), 실제 키 입력으로 표시를 따라 걸어가 도착하기. 재검증: Unity 창에서 직접 플레이.
 - 다음 명령: 디렉터가 표시를 보고 판단 → 필요하면 시설 밀도·시작 지점 둘레 볼거리(102. 이전 답변의 2·3안) 결정.
+
+## 103. 미니맵 밝히기·M 큰 지도·GPS 목적지 (2026-12-14, 계산 TDD + 시각)
+- 디렉터 요청(2026-12-14): 미니맵 시설 표시는 유지. 플레이어가 밝힌 곳은 밝게, 안 간 곳은 어둡게. 확대 화면에서 M 으로 미니맵을 크게 열기. 화면 가장자리 화살표는 빼고, 큰 지도에서 원하는 곳에 GPS 목적지를 찍게.
+- 계산(TDD): `Runtime/World/ExplorationReveal`(면마다 칸 단위 밝힌 기록, 반경 안 칸 가운데면 밝힘, 영구, 면 독립, 새 칸이 생길 때만 버전 증가, Clear). `ExplorationRevealTests` 6건 FAIL `production/evidence/20261214-130001-logic-reveal-fail` → PASS `20261214-130228-logic-reveal-pass`.
+- 화면: `WorldSelect/ExplorationMap`(새, 판 단위: 밝히기 기록·M 토글·Esc 로 지도만 닫기·큰 지도·목적지·필드 안내 화살표), `MinimapView`(보이는 면마다 밝히기 그림을 그 면의 면 좌표로 덮기, 목적지 점), `WorldSelectView`(Tick·그리기·새 판 초기화·`MapOpen`, 지도·미니맵을 HUD 위에 그리도록 GUI.depth), `IntegratedCombatController`(지도 열린 동안 공격 입력 막음), `MarkerIndicatorHud`(가장자리 화살표 제거, 화면 안 이름표만 유지).
+- 큰 지도: 지금 면을 위에서 본 지도. 슬롯 군계색 + 밝히기 덮개 + 시설 점 + 내 위치 + 목적지. 카메라 방위만큼 돌려 화면 위 = 지도 위(돌린 정사각형이 화면에 들어오게 크기 조절). 왼쪽 클릭 목적지, 오른쪽 클릭 지우기, M/Esc 닫기. 아래에 밝힌 비율.
+- 목적지 안내: 같은 면이면 캐릭터 둘레(720p 기준 120px, 해상도 비례)에 초록 화살표 + "목적지 Nm", 화면 안이면 목적지 위 표시, 6m 안에 들어오면 자동 해제. 다른 면이면 "목적지는 다른 면에 있다" 안내.
+- 검증: Unity `-Batch` PASS 종료 0 total=1304 passed=1304 (`production/evidence/20261214-131319-project/results.xml`). check-view-compile PASS, 재컴파일 오류 0, 콘솔 새 오류 0.
+- 캡처(열어서 확인) `production/evidence/20261214-map/`: `01-minimap-fog(-crop).png`(미니맵 전체 어둡고 지나간 자리만 밝음), `02-expanded-map.png`(처음 화면 넘침) → `04-expanded-map-fit.png`(화면 안), `03`·`05`·`06`(작은 화살표) → `07-guide-arrow-final.png`·`07-crop.png`(뾰족한 화살표 + 거리).
+- 시험 방법 주의: M·클릭은 키 주입이 게임 입력에 닿지 않아 같은 상태(`IsOpen`·목적지)를 eval 로 넣었다. 실제 M 키·마우스 클릭으로 찍기는 미검증.
+- **작업 환경 사고 기록**: 세션 재시작 뒤 MCP `unity-editor-mcp` 가 이 프로젝트가 아니라 같은 PC 의 다른 에디터(CapybaraCliker, 포트 7801)에 붙어, 그 프로젝트에 재컴파일 1회와 플레이 모드 진입→즉시 종료를 보냈다(파일 변경 없음). 이후 이 프로젝트는 `unity command --project-path` CLI 로 조작했다. MCP 로 작업하기 전 `list_instances` 의 projectPath 확인(CLAUDE.md 규칙)을 지키지 않은 것이 원인.
+- 임시값(PROVISIONAL): 밝히는 반경 56블록(28m), 칸 24블록, 안 간 곳 어둡기 0.78, 큰 지도 크기, 화살표 크기·거리, 도착 6m.
+- 미검증: 실제 M 키·클릭, 옆면·아랫면에서 큰 지도 방향, 다른 면 목적지 안내, 면 넘기 뒤 밝히기 이어짐.
+- 다음 명령: 디렉터가 직접 M 지도·목적지를 써 보고 판단.

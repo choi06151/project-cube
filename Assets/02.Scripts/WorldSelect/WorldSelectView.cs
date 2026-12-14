@@ -54,6 +54,7 @@ namespace CUBE.WorldSelect
         private GameRun _run;
         private readonly WorldSelectHud _hud = new WorldSelectHud();
         private readonly MinimapView _minimap = new MinimapView();
+        private readonly ExplorationMap _map = new ExplorationMap();
         private float _edgeCooldown;
 
         private CubeRig _rig;
@@ -115,6 +116,9 @@ namespace CUBE.WorldSelect
 
         /// <summary>탐험 중 활성화된 슬롯 탐험자(개요 화면에서는 null).</summary>
         public SlotExplorer ActiveExplorer => _explorer;
+
+        /// <summary>큰 지도(M)가 열려 있는가. 열려 있으면 전투 쪽이 클릭을 공격으로 쓰지 않는다.</summary>
+        public bool MapOpen => _map.IsOpen;
 
         private Axis _selectedAxis = Axis.Y;
         private int _selectedLayer = 2;
@@ -266,6 +270,9 @@ namespace CUBE.WorldSelect
                 return;
             }
 
+            // 미니맵·큰 지도가 전투 HUD 위에 그려지게 한다(값이 작을수록 위).
+            GUI.depth = -10;
+
             if (_hudFrame != Time.frameCount)
             {
                 _hudState = CreateHudState();
@@ -275,7 +282,9 @@ namespace CUBE.WorldSelect
             _hud.Draw(_hudState);
             if (_mode == WorldSelectMode.InSlot && _explorer != null && _cameraRig != null && !ExternalArenaActive)
             {
-                _minimap.Draw(_explorer, _cameraRig.DetailYaw);
+                _minimap.Draw(_explorer, _cameraRig.DetailYaw, _map);
+                _map.DrawGuide(_cameraRig.Camera, _explorer);
+                _map.DrawExpanded(_explorer, _cameraRig.DetailYaw);
             }
         }
 
@@ -397,6 +406,7 @@ namespace CUBE.WorldSelect
                 return;
             }
 
+            _map.TryClose();
             LeaveDetail();
             _zoomElapsed = 0f;
             _mode = WorldSelectMode.ZoomingOut;
@@ -408,8 +418,17 @@ namespace CUBE.WorldSelect
             {
                 if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !ExternalArenaActive)
                 {
-                    ExitSlot();
-                    return;
+                    // 큰 지도가 열려 있으면 Esc 는 지도만 닫는다.
+                    if (!_map.TryClose())
+                    {
+                        ExitSlot();
+                        return;
+                    }
+                }
+
+                if (!ExternalArenaActive)
+                {
+                    _map.Tick(_explorer, keyboard);
                 }
 
                 if (!ExternalArenaActive)
@@ -664,6 +683,7 @@ namespace CUBE.WorldSelect
         // 시드가 바뀌면 지형과 시작 빛 칸이 함께 바뀐다.
         private void ApplyNewSeed()
         {
+            _map.ResetRun();
             _startLightData = StartLight.ForSeed(_run.Seed);
             BuildTerrain();
             ResetPlacement();

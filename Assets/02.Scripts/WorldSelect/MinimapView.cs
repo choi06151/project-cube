@@ -28,10 +28,11 @@ namespace CUBE.WorldSelect
 
         private GUIStyle _label;
         private Material _lineMaterial;
+        private Material _fogMaterial;
 
         /// <param name="explorer">걷는 중인 탐험.</param>
         /// <param name="cameraYawDegrees">확대 카메라의 방위각(도).</param>
-        public void Draw(SlotExplorer explorer, float cameraYawDegrees)
+        public void Draw(SlotExplorer explorer, float cameraYawDegrees, ExplorationMap map = null)
         {
             if (Event.current.type != EventType.Repaint)
             {
@@ -74,12 +75,31 @@ namespace CUBE.WorldSelect
             GL.End();
             GL.PopMatrix();
 
+            // 밝히기(2026-12-14): 보이는 면마다 안 간 곳을 어둡게 덮는다. 칸 그림은 그 면의 면 좌표(u, v)로 붙인다.
+            if (map != null && map.Reveal != null)
+            {
+                foreach (Vector3 normal in LocalNormals)
+                {
+                    if (Vector3.Dot(normal, towardViewer) > 0.01f)
+                    {
+                        DrawFog(explorer, map, normal, center, inverseView);
+                    }
+                }
+            }
+
             // 시설 표시(2026-12-14): 지금 면 위 시설을 종류 색 네모로 찍는다. 내 위치 점이 그 위에 오도록 먼저 그린다.
             DrawMarkers(explorer, center, inverseView);
 
             // 디렉터 요청 2026-12-10: 슬롯 번호는 적지 않는다. 걷는 슬롯은 노란 칸과 빨간 점으로 알 수 있다.
             Vector2 fraction = explorer.FaceFraction;
             Vector2 dot = Project(new Vector3((fraction.x * CubePlacement.AxisLength) - Half, Half, (fraction.y * CubePlacement.AxisLength) - Half), center, inverseView);
+            if (map != null && map.TryWaypointFraction(explorer, out Vector2 waypoint))
+            {
+                Vector2 pin = Project(new Vector3((waypoint.x * CubePlacement.AxisLength) - Half, Half, (waypoint.y * CubePlacement.AxisLength) - Half), center, inverseView);
+                Fill(new Rect(pin.x - 5f, pin.y - 5f, 10f, 10f), Color.black);
+                Fill(new Rect(pin.x - 4f, pin.y - 4f, 8f, 8f), new Color(0.35f, 1f, 0.55f, 1f));
+            }
+
             Fill(new Rect(dot.x - 5f, dot.y - 5f, 10f, 10f), Color.white);
             Fill(new Rect(dot.x - 4f, dot.y - 4f, 8f, 8f), DotColor);
 
@@ -97,6 +117,62 @@ namespace CUBE.WorldSelect
             string stabilityHex = ColorUtility.ToHtmlStringRGB(StabilityColor(stability));
             GUI.Label(infoBar, $"<b>{biomeName} · {weatherName} · <color=#{stabilityHex}>{StabilityJudge.DisplayName(stability)}</color></b>", _label);
         }
+
+        // 면 하나의 밝히기 그림. 미니맵 면 좌표(지금 면이 위)의 네 꼭짓점을 큐브 좌표로 바꾼 뒤 그 면의 면 좌표 비율을 텍스처 좌표로 쓴다.
+        private void DrawFog(SlotExplorer explorer, ExplorationMap map, Vector3 normal, Vector2 center, Quaternion inverseView)
+        {
+            Int3 worldNormal = ToWorldNormal(explorer, normal);
+            int face = FaceSlots.FaceOfNormal(worldNormal);
+            Texture2D fog = map.FogTexture(face);
+            if (fog == null)
+            {
+                return;
+            }
+
+            if (_fogMaterial == null)
+            {
+                Shader shader = Shader.Find("Sprites/Default") ?? Shader.Find("UI/Default");
+                _fogMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+            }
+
+            FaceFrame frame = FaceFrame.ForNormal(worldNormal, CubePlacement.AxisLength);
+            Vector3 axisA = normal.y != 0f ? Vector3.right : normal.x != 0f ? Vector3.up : Vector3.right;
+            Vector3 axisB = normal.y != 0f ? Vector3.forward : normal.x != 0f ? Vector3.forward : Vector3.up;
+            Vector3 faceCenter = normal * Half;
+            _fogMaterial.mainTexture = fog;
+            _fogMaterial.SetPass(0);
+            GL.PushMatrix();
+            GL.LoadPixelMatrix();
+            GL.Begin(GL.QUADS);
+            GL.Color(Color.white);
+            float h = Half;
+            foreach (Vector2 corner in new[] { new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(1f, 1f), new Vector2(-1f, 1f) })
+            {
+                Vector3 local = faceCenter + (axisA * (corner.x * h)) + (axisB * (corner.y * h));
+                Vector3 world = ToCube(explorer, local);
+                float u = (Dot(world, frame.Right) + Half) / CubePlacement.AxisLength;
+                float v = (Dot(world, frame.Forward) + Half) / CubePlacement.AxisLength;
+                GL.TexCoord2(u, v);
+                Vertex(local, center, inverseView);
+            }
+
+            GL.End();
+            GL.PopMatrix();
+        }
+
+        // 미니맵 면 좌표계의 점 → 큐브 중심 원점 좌표(한 변 3).
+        private static Vector3 ToCube(SlotExplorer explorer, Vector3 local)
+        {
+            Int3 right = explorer.FaceRight;
+            Int3 up = explorer.FaceNormal;
+            Int3 forward = explorer.FaceForward;
+            return new Vector3(
+                (right.X * local.x) + (up.X * local.y) + (forward.X * local.z),
+                (right.Y * local.x) + (up.Y * local.y) + (forward.Y * local.z),
+                (right.Z * local.x) + (up.Z * local.y) + (forward.Z * local.z));
+        }
+
+        private static float Dot(Vector3 a, Int3 b) => (a.x * b.X) + (a.y * b.Y) + (a.z * b.Z);
 
         private void DrawMarkers(SlotExplorer explorer, Vector2 center, Quaternion inverseView)
         {
