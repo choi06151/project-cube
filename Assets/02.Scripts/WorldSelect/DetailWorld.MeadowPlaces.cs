@@ -36,6 +36,70 @@ namespace CUBE.WorldSelect
                 && SlotBiomeAt(source) == BiomeKind.Grass && UseMeadow(u, v, source);
         }
 
+        /// <summary>
+        /// 초원·숲이 아닌 군계 열이 장소 바닥(큰 오브젝트 군락 아래 그늘 바닥·빈터 밝힘)만 쓰는가(배경 품질 2026-12-14).
+        /// 식생·턱 띠는 초원 규칙 그대로 두고 바닥색만 군계 색(<see cref="SetPlaceColors"/>)으로 섞는다.
+        /// </summary>
+        private bool UsePlaceGround(int u, int v, Int3 source)
+        {
+            if (_lookProfile == null || !_lookProfile.MeadowPlaces || !_lookProfile.Graytail)
+            {
+                return false;
+            }
+
+            BiomeKind biome = SlotBiomeAt(source);
+            return biome != BiomeKind.Grass && biome != BiomeKind.Forest
+                && _lookProfile.ContainsOnFace(_surface.FaceNormal, u, v) && IsLookBiome(source);
+        }
+
+        // 장소 바닥만: 턱 아래 비중(초록 풀 처리)은 초원 전용이라 0 으로 둔다. 눈·얼음은 빈터의 따뜻한 밝힘도 뺀다.
+        private void SetPlaceGroundCorners(MeshBuilder builder, int u, int v, Int3 source)
+        {
+            EnsureCorners(u, v);
+            BiomeKind biome = SlotBiomeAt(source);
+            float open = biome == BiomeKind.Snow || biome == BiomeKind.Ice ? 0f : 1f;
+            int index = CornerIndex(u, v);
+            builder.SetPlaces(
+                GroundOnly(_placeCorners[index], open),
+                GroundOnly(_placeCorners[index + PlaceSide], open),
+                GroundOnly(_placeCorners[index + 1], open),
+                GroundOnly(_placeCorners[index + PlaceSide + 1], open));
+        }
+
+        private static Vector3 GroundOnly(Vector3 place, float open) => new(place.x, 0f, place.z * open);
+
+        // 군락 그늘 바닥색(흙 대신)과 그 위 작은 점 두 색. PROVISIONAL(확정 아님): 색은 시안이다.
+        private static void SetPlaceColors(Material[] set, BiomeKind biome)
+        {
+            (Color soil, Color a, Color b) = biome switch
+            {
+                BiomeKind.Desert => (new Color(0.66f, 0.50f, 0.34f), new Color(0.82f, 0.70f, 0.52f), new Color(0.46f, 0.36f, 0.28f)),
+                BiomeKind.Snow => (new Color(0.72f, 0.78f, 0.90f), new Color(0.48f, 0.38f, 0.30f), new Color(0.90f, 0.94f, 1.00f)),
+                BiomeKind.Ice => (new Color(0.60f, 0.74f, 0.88f), new Color(0.88f, 0.94f, 1.00f), new Color(0.46f, 0.60f, 0.78f)),
+                BiomeKind.Volcano => (new Color(0.22f, 0.20f, 0.22f), new Color(0.96f, 0.46f, 0.16f), new Color(0.36f, 0.33f, 0.34f)),
+                BiomeKind.Lake => (new Color(0.38f, 0.34f, 0.26f), new Color(0.62f, 0.60f, 0.52f), new Color(0.30f, 0.42f, 0.30f)),
+                BiomeKind.Crystal => (new Color(0.46f, 0.42f, 0.58f), new Color(0.84f, 0.70f, 1.00f), new Color(0.62f, 0.86f, 0.92f)),
+                BiomeKind.Mushroom => (new Color(0.34f, 0.26f, 0.36f), new Color(0.70f, 0.96f, 0.84f), new Color(0.84f, 0.62f, 0.88f)),
+                _ => (new Color(0.49f, 0.40f, 0.29f), new Color(0.56f, 0.42f, 0.24f), new Color(0.36f, 0.28f, 0.20f)),
+            };
+
+            foreach (Material material in set)
+            {
+                if (material == null || !material.HasProperty(PlaceSoilId))
+                {
+                    continue;
+                }
+
+                material.SetColor(PlaceSoilId, soil);
+                material.SetColor(PlaceLeafAId, a);
+                material.SetColor(PlaceLeafBId, b);
+            }
+        }
+
+        private static readonly int PlaceSoilId = Shader.PropertyToID("_PlaceSoil");
+        private static readonly int PlaceLeafAId = Shader.PropertyToID("_PlaceLeafA");
+        private static readonly int PlaceLeafBId = Shader.PropertyToID("_PlaceLeafB");
+
         // 새 구획을 만들기 전에 부른다. 꼭짓점 비중은 초원 열을 처음 만났을 때 한 번만 계산한다.
         private void BeginPlaces()
         {

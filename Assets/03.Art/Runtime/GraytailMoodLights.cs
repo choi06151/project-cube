@@ -55,6 +55,23 @@ namespace CUBE.Art
         /// <summary>광원 색 x 세기(rgb).</summary>
         public Vector4[] Colors => _colors;
 
+        /// <summary>
+        /// 장면이 직접 켠 광원(켜진 모닥불 등)을 더한다. 칸이 다 찼으면 가장 먼 발광 구역 광원(맨 뒤)을 밀어낸다.
+        /// <see cref="Tick"/> 뒤에 부른다.
+        /// </summary>
+        public void AddLight(Vector3 position, Color color, float range)
+        {
+            int slot = Count < ShaderLightCount ? Count : ShaderLightCount - 1;
+            if (slot <= 0)
+            {
+                return;
+            }
+
+            _positions[slot] = new Vector4(position.x, position.y, position.z, range);
+            _colors[slot] = new Vector4(color.r, color.g, color.b, 1f);
+            Count = Mathf.Max(Count, slot + 1);
+        }
+
         /// <summary>목록을 비운다(무드 끔, 탐험 밖).</summary>
         public void Clear()
         {

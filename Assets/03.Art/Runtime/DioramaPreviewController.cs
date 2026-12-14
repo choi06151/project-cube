@@ -33,6 +33,9 @@ namespace CUBE.Art
         // 무드 조명(F12, Graytail 비교 시안): 주변을 누르고 발광 구역 광원·모서리 하이라이트·강한 피사계 심도를 켠다.
         // PROVISIONAL(확정 아님): 채택은 디렉터 결정이다. 켜고 끌 때 MoodBlendRate 로 서서히 옮긴다.
         private bool _mood = true;
+        private TimeOfDayLook _timeOfDay = TimeOfDayLook.At(0.25f);
+        private IntegratedCombatController _timeSource;
+        private readonly List<Vector3> _litCampfires = new();
         private float _moodAmount;
         private const float MoodBlendRate = 4f;
         private readonly GraytailMoodLights _moodLights = new();
@@ -122,6 +125,7 @@ namespace CUBE.Art
 
             if (inSlot)
             {
+                _timeOfDay = TimeOfDayLook.At(CurrentTimeOfDay());
                 Keyboard keyboard = Keyboard.current;
                 if (keyboard != null && keyboard.f7Key.wasPressedThisFrame)
                 {
@@ -181,7 +185,7 @@ namespace CUBE.Art
                 {
                     // 햇빛은 서 있는 큐브 면의 "위"에서 비스듬히 온다(+Y 면의 기본 각도를 그 면으로 돌린다). 옆·아래 면도 같은 분위기로 비춘다.
                     var faceUp = explorer.FaceUpVector;
-                    _sun.transform.rotation = Quaternion.FromToRotation(Vector3.up, faceUp) * Quaternion.Euler(50f, -30f, 0f);
+                    _sun.transform.rotation = Quaternion.FromToRotation(Vector3.up, faceUp) * Quaternion.Euler(_timeOfDay.SunElevation, -30f, 0f);
                 }
 
                 ApplyBigBlock(explorer, _bigBlock);
@@ -398,12 +402,16 @@ namespace CUBE.Art
                 o.ClearU = heroU;
                 o.ClearV = heroV;
                 // 서 있는 자리 둘레에 랜턴 둘(국소 광원): 시작 지점 정리 반경 밖.
+                // 사람 손이 닿은 느낌이 맞는 초원·숲·호수에만 둔다. 사막·화산·빙판까지 같은 가로등이 서면 군계가 같아 보인다.
                 int clear = MeadowCandidateSpec.ClearRadius;
-                o.Lanterns = new[]
-                {
-                    new Vector2Int(Mathf.Clamp(heroU + clear + 8, 0, maxCoord), Mathf.Clamp(heroV + 6, 0, maxCoord)),
-                    new Vector2Int(Mathf.Clamp(heroU - clear - 10, 0, maxCoord), Mathf.Clamp(heroV + clear + 4, 0, maxCoord)),
-                };
+                bool lanternBiome = biome == BiomeKind.Grass || biome == BiomeKind.Forest || biome == BiomeKind.Lake;
+                o.Lanterns = lanternBiome
+                    ? new[]
+                    {
+                        new Vector2Int(Mathf.Clamp(heroU + clear + 8, 0, maxCoord), Mathf.Clamp(heroV + 6, 0, maxCoord)),
+                        new Vector2Int(Mathf.Clamp(heroU - clear - 10, 0, maxCoord), Mathf.Clamp(heroV + clear + 4, 0, maxCoord)),
+                    }
+                    : System.Array.Empty<Vector2Int>();
             }
 
             return o;
@@ -464,14 +472,16 @@ namespace CUBE.Art
             Camera cam = Camera.main;
             if (cam != null)
             {
-                cam.backgroundColor = Color.Lerp(cam.backgroundColor, look.Sky, t);
+                cam.backgroundColor = Color.Lerp(cam.backgroundColor, look.Sky * _timeOfDay.SkyTint, t);
             }
 
+            _atmosphere.ExposureScale = _timeOfDay.Exposure;
+            _atmosphere.SaturationScale = _timeOfDay.Saturation;
             _atmosphere.Tick(explorer, _lookBiome, cam != null ? cam.backgroundColor : look.Sky, _gtPostMat, t);
             if (_sun != null && _sunSetByUs)
             {
-                _sun.color = Color.Lerp(_sun.color, look.Sun, t);
-                _sun.intensity = Mathf.Lerp(_sun.intensity, look.SunIntensity, t);
+                _sun.color = Color.Lerp(_sun.color, look.Sun * _timeOfDay.SunTint, t);
+                _sun.intensity = Mathf.Lerp(_sun.intensity, look.SunIntensity * _timeOfDay.SunScale, t);
                 _sunSetColor = _sun.color;
                 _sunSetIntensity = _sun.intensity;
             }
@@ -504,7 +514,8 @@ namespace CUBE.Art
             if (_moodAmount > 0f)
             {
                 _moodLights.Tick(explorer, 0);
-                ScaleMoodLights(_moodAmount);
+                AddCampfireLights(explorer);
+                ScaleMoodLights(_moodAmount * _timeOfDay.LocalLight);
             }
             else
             {
@@ -520,7 +531,7 @@ namespace CUBE.Art
         // 켜고 끄는 사이에는 광원 세기도 같이 옮긴다.
         private void ScaleMoodLights(float amount)
         {
-            if (amount >= 1f)
+            if (Mathf.Approximately(amount, 1f))
             {
                 return;
             }
@@ -530,6 +541,36 @@ namespace CUBE.Art
             {
                 colors[i] *= amount;
             }
+        }
+
+        // 켜진 모닥불은 지형 셰이더의 국소 광원으로 둘레 바닥을 따뜻하게 밝힌다(유니티 점광원은 시안 셰이더 바닥에 거의 안 닿는다).
+        // PROVISIONAL(확정 아님): 색·세기·반경.
+        private void AddCampfireLights(SlotExplorer explorer)
+        {
+            if (_timeSource == null)
+            {
+                return;
+            }
+
+            _litCampfires.Clear();
+            _timeSource.CollectLitCampfires(_litCampfires);
+            Vector3 up = explorer.SurfaceNormal;
+            float flicker = 0.9f + (0.1f * Mathf.Sin(Time.time * 11f));
+            foreach (Vector3 ground in _litCampfires)
+            {
+                _moodLights.AddLight(ground + (up * 1.2f), new Color(1.0f, 0.55f, 0.24f) * (2.4f * flicker), 7.5f);
+            }
+        }
+
+        // 탐험 진행자의 낮과 밤 시계. 진행자가 없는 장면(작업장 등)은 한낮으로 본다.
+        private float CurrentTimeOfDay()
+        {
+            if (_timeSource == null)
+            {
+                _timeSource = FindFirstObjectByType<IntegratedCombatController>();
+            }
+
+            return _timeSource != null && _timeSource.Clock != null ? _timeSource.Clock.TimeOfDay : 0.25f;
         }
 
         private static string ShotLabel(MeadowCandidateSpec.CameraShot shot)

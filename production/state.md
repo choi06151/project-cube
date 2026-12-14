@@ -2,6 +2,7 @@
 
 ## 현재 요약 (2026-12-14)
 
+- 2026-12-14 101.: **배경 퀄리티업 1차** — 시간대 조명(노을·밤 달빛·국소 광원), 큰 오브젝트 군락(TDD), 상징 건물 9종·모닥불·대장장이 집 복셀 모형, 군락 그늘 바닥을 전 군계로, 소품 밀도·둔덕 증가, 바람 줄·가로등 정리. Unity `-Batch` PASS 1298/1298 (`production/evidence/20261214-114454-project/results.xml`). 비교판 `production/evidence/20261214-bg-quality/board-before.png`·`board-after.png`. 큰 지형 실루엣은 미변경(판단 근거 101.).
 - 2026-12-14 100.: **옆면 좌표 문제 수정** — 확대 공간을 서 있는 면이 위(+Y)가 되도록 돌려, 옆면에서도 전투·적 배치·모닥불·자연 생성·날씨가 지면 기준으로 맞는다. 윗면은 회전 없음. Unity `-Batch` PASS 1292/1292 (`production/evidence/20261214-110914-project/results.xml`). 캡처 `production/evidence/20261214-side-face/`. 아랫면·진입 전환 연출은 미검증. 상세는 100.
 - 2026-12-14 99.: **추가 기획 반영 1차** — 낮과 밤·어둠 판정, 어두운 곳 자연 생성(계획된 적도 어둠·모닥불 조건 적용), 모닥불 점화·도주·진입 차단·휴식, 혼합도 난이도(일반·중간보스·코어), 처치 경험치·주무기 숙련 접두어·강화 시설, 왼쪽 시너지 HUD. Unity `-Batch` PASS 1292/1292 (`production/evidence/20261214-104105-project/results.xml`). 캡처 `production/evidence/20261214-night-campfire/`. 옆면에서는 기존 좌표계 문제로 미검증. Notion https://app.notion.com/p/436e0826c84c814689a6f405f17e82f1 . 상세는 99.
 
@@ -2515,3 +2516,26 @@ OverviewCellsPerSlot 33, BuildingCells 1, 그림자 잔량 0.12, `_FillColor`, L
 - 캡처(열어서 확인) `production/evidence/20261214-side-face/` — 시드 6(시작 칸 서쪽 면): 01 수정 전 중간 상태(충돌체 회전으로 캐릭터가 땅 밑으로 빠져 하늘색만 보임) · 02 수정 후 서쪽 면 빙판·세로로 내리는 비 · 03 밤, 시작 떼·펭귄·북극곰이 캐릭터 옆 지면에서 전투(전에는 y −560) · 04 시험 중 쓰러짐(밤에 적 둘을 더 넣어 체력 소진, 시험 조건 문제) · 05 낮 모닥불 점화 51% · 06 점화 후 구역 안 적이 달아나 사라짐 · 07~09 서쪽 면 모서리 → 둥근 띠 → 북쪽 면으로 넘기(지형·카메라 이어짐). 숫자(eval): 옆면 법선 (0,1,0), 모닥불 5개 모두 지면 높이, 적 y = 지면.
 - 미검증: 아랫면(−Y)에서 시작·넘기, 큐브 화면 → 확대 진입 전환 연출(옆면에서 카메라 회전이 화면 좌표로 바뀜), 윗면 회귀 캡처(수학상 회전 없음), 실제 키 입력 이동, 넘기 직후 날아가던 투척물·이펙트(면 내용은 다시 만든다). 재검증: Unity 창에서 직접 옆면·아랫면 시드로 진입·넘기.
 - 다음 명령: 기획 7번 통합 플레이(낮 시설 → 어두운 곳 전투 → 밤 점화 → 아침 → 강화)를 실제 키 입력으로, 윗면·옆면 각각 확인.
+
+## 101. 배경 퀄리티업 1차: 시간대 조명·군락·상징 건물·소품 밀도·날씨 정리 (2026-12-14, 시각 작업 + 계산 일부 TDD)
+- 요청: "나열한 배경 퀄리티업 다 적용, 판단은 맡긴다"(디렉터). 대상 ①군계별 장소 표현 ②시선이 머무는 배치 ③시간대 조명 ④눈에 띄는 문제 ⑤지형 실루엣.
+- 기준 화면: 군계마다 시작 칸이 면 가운데인 시드(사막 5, 설원 8, 화산 14, 초원 24, 버섯 27, 호수 28, 수정 33, 숲 36, 빙판 72), 한낮(0.25). 비교판 `production/evidence/20261214-bg-quality/board-before.png` → `board-after.png`(열어서 확인).
+- 적용
+  - ④ 바람 폭풍의 불투명 흰 상자 줄 22개 → 바람 방향으로 흐르는 가는 반투명 입자(`AmbientParticleLook.WindFor`, `WeatherView`). 빗줄기 알파 0.55/0.45 → 0.40/0.30.
+  - ④ 시작 지점 가로등 둘이 모든 군계에 서던 것을 초원·숲·호수에만(`DioramaPreviewController`).
+  - ④ 모닥불(돌 고리 8·장작 셋·앉는 통나무·세 겹 불꽃·흔들림)·대장장이 집(돌 기초·나무 벽·모서리 기둥·맞배지붕·굴뚝·창 불빛·화덕·모루·칼)을 지형 소품 재질로 다시 지음(`ExplorationNightField`). 켜진 모닥불은 지형 셰이더 국소 광원으로 둘레 바닥을 밝힌다(`GraytailMoodLights.AddLight`, `IntegratedCombatController.CollectLitCampfires`). 화면 덮개 알파 0.55 → 0.18.
+  - ③ 시간대 조명 `03.Art/Runtime/TimeOfDayLook`: 아침·낮·노을·해질녘·밤·새벽 열쇠로 해 색·세기·높이(그림자 길이), 하늘·안개 색, 노출·채도, 국소 광원 세기(밤 2.1배)를 군계 룩에 곱한다. `DioramaPreviewController`·`GraytailAtmosphereDriver`(ExposureScale·SaturationScale).
+  - ② 큰 오브젝트 군락: 숲이 아닌 군계도 군락(SmoothNoise, 주기 14·문턱 600) 안 4배·밖 1/3(`DetailScatter.Biomes.TreeAt`). TDD: `BiomeVegetationTests.LargeObjects_GatherIntoGroves` 6건 FAIL `production/evidence/20261214-112819-logic-groves-fail` → PASS `20261214-113238-logic-groves-pass`(기존 밀도 테스트 포함).
+  - ② 상징 건물 9종 복셀 모형으로 재작성(`SignatureBuildingView.Models.cs`): 풍차 마을·수관 다리집·이글루 숙영지·유빙 나루·현무암 제련소·말뚝 어촌·대상 우물역·공명 종탑·포자 건조장. 재질을 색마다 한 번만 만든다(예전에는 부품마다 새 재질이 쌓이는 누수).
+  - ① 초원 전용이던 "나무 그늘 바닥·빈터" 셰이더 장소 표현을 다른 군계 큰 오브젝트 군락 아래에도 군계 색으로(`DetailWorld.UsePlaceGround`·`SetPlaceColors`). 턱 아래 초록 처리는 초원 전용이라 빼고, 설원·빙판은 빈터 밝힘도 뺀다.
+  - ① 바닥 소품 밀도: 설원·빙판·사막 약 1.6배, 화산·수정 1.5배, 호수 1.4배(`DetailScatter.PropPermille`).
+  - ⑤ 지면 1블록 둔덕·움푹 조금 늘림(`GroundRelief` 문턱 0.63/0.35 → 0.60/0.37, 기존 비율 테스트 범위 안).
+- 검증: Unity `-Batch` PASS 종료 0 total=1298 passed=1298 (`production/evidence/20261214-114454-project/results.xml`). 로직 dotnet 1298/1298. check-view-compile PASS, 재컴파일 오류 0, 콘솔 새 오류·새 경고 종류 없음.
+- 캡처(열어서 확인) `production/evidence/20261214-bg-quality/`: `board-before.png`·`board-after.png`(9군계 한낮), `step1-volcano-day/dusk/night.png`(시간대), `after2-snow.png`(소품 밀도 뒤), `grass-night-campfire-lit2.png`(밤 모닥불 빛 웅덩이).
+- 판단·한계(정직하게)
+  - ⑤ 큰 지형 실루엣(면 풍경 노이즈 `TerrainField.Faces`)은 건드리지 않았다. 걷기·충돌·지형 골든 테스트 전반에 걸리고 디렉터가 채택한 면 단위 풍경(§75)을 바꾸는 일이라, 1블록 둔덕 조정까지만 했다. 빙판은 매끈한 얼음 구역이 둔덕 제외 구역이라 여전히 평평하다.
+  - 군락 효과는 시작 지점 정리 반경 때문에 기준 화면에서 잘 안 보인다(멀리 걸어가야 보임). 화면 확인은 미흡.
+  - 저녁 캡처는 해 색이 옮겨가는 중간에 찍혔다(대기 보간). 새벽·아침 화면은 미확인.
+  - 모든 색·수치는 PROVISIONAL(대표 팔레트 미정, AGENTS §3.3). 상징 건물·모닥불·대장장이 집 모양은 후보이며 채택은 디렉터 결정.
+- Notion 현황: https://app.notion.com/p/436e0826c84c819c8229f712263ebb11
+- 다음 명령: 디렉터가 비교판을 보고 방향 채택 → 군계별 큰 지형 실루엣(면 풍경)을 손볼지 결정 → 실제 키 입력으로 낮→밤 한 판 플레이 확인.

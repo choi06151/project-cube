@@ -69,6 +69,12 @@ namespace CUBE.Integrated
         /// <summary>이번 판에 모은 누적 아이템 목록.</summary>
         public CUBE.Inventory.CollectedItems Items => Combat.Items;
 
+        /// <summary>탐험의 낮과 밤 시계(한 판). 화면 연출(해·하늘·안개)이 읽는다.</summary>
+        public DayClock Clock => _night.Clock;
+
+        /// <summary>켜진 모닥불의 바닥 위치를 담는다(화면 연출의 국소 광원용).</summary>
+        public void CollectLitCampfires(List<Vector3> into) => _night.CollectLitCampfires(into);
+
         private CombatSession Combat => _combat ??= new CombatSession(
             transform,
             new CombatSpriteSet

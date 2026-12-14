@@ -108,6 +108,7 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 | `Workshop/CombatWorkshop` | 평지 작업장 진행자. 시작 조건·소환·재시작만 다루고 전투 규칙은 갖지 않는다 |
 | `Workshop/WorkshopPanel`, `WorkshopMarker`, `CatalogIdAttribute` | 접이식 패널(IMGUI) · Scene 뷰 지점 · Inspector 카탈로그 선택 |
 | `03.Art/Runtime/GraytailAtmosphereDriver`, WorldSelect `GraytailBiomeGrade` | 탐험 화면(시안 v3)의 거리 안개 전역 값(`_GtFog*`, `GraytailAtmosphere.hlsl`)과 화면 후처리의 군계별 색 보정. `DioramaPreviewController` 가 매 프레임 넣고, F5 로 후처리를 켜고 끈다 |
+| `03.Art/Runtime/TimeOfDayLook` | 하루 시각(탐험 `DayClock`)별 해 색·세기·높이, 하늘·안개 색, 노출·채도, 국소 광원 배율. `DioramaPreviewController` 가 군계 룩에 곱한다. 켜진 모닥불은 `GraytailMoodLights.AddLight` 로 국소 광원이 된다(2026-12-14) |
 | `03.Art/Runtime/GraytailMoodLights` | 무드 조명(F12, Graytail 비교 시안): 플레이어 둘레 발광 구역(용암 홈·수정 광맥·균사 바닥·숲 공터)을 격자 칸으로 묶어 국소 광원을 고르고, 머리 위 약한 빛을 더한다. `MeadowV3Rig` 가 랜턴 뒤 칸에 넣어 `_GtLightPos12`/`_GtLightCol12`(12칸)로 넘긴다. 전역 `_GtMood` 는 `GraytailAtmosphereDriver` 가 넣는다 |
 | `03.Art/Runtime/GraytailLightShadows` | 무드 조명 광원 그림자(§86): 주인공 광원을 뺀 가까운 무드 광원 4개 자리에 그림자만 맡는 URP 점광원을 둔다. 셰이더(`GtLightShadow`)가 위치가 같은 URP 광원의 그림자 감쇠를 가상 광원 빛에 곱한다. `UniversalRP.asset` 추가 광원 그림자 켬 |
 | `03.Art/Runtime/FlatArenaLook` | 평지를 시안 v3 재질·햇빛·후처리로 표시. 픽셀 패스는 탐험 화면과 같은 `GraytailPixelPass` 를 쓴다(대상 카메라 지정) |
@@ -130,6 +131,7 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 | `Runtime/Combat/KillReward`, `ExperiencePurse`, `WeaponMastery`, `WeaponMasteryBook`, `MasteryBonus`, `WeaponEnhancements`, `WeaponPart` | 처치 경험치·주무기 숙련(단계·접두어·보너스, 진화하면 처음부터), 경험치로 붙이는 강화 파츠 |
 | `Runtime/Inventory/SynergyChains`, `Synergy`, `Combat/WeaponSynergyTerms` | 시너지 HUD 근거: 장비가 일으킨 효과에 다른 아이템이 반응하는 조합(`ItemChainTerms` 의 낱말) |
 | `Integrated/ExplorationNightField` | 탐험 화면 쪽: 시계 진행, 지형에서 생성 후보 읽기, 모닥불·강화 시설 배치와 표시, 밤 어둠 덮개 |
+| `Integrated/SignatureBuildingView.Models` | 시그니처 건물 9종 복셀 모형(기초·벽·지붕·창·소품). 재질은 색마다 한 번만 만든다 |
 | `Integrated/CombatSession.Growth`, `CombatView/SynergyHud` | 처치 보상·숙련·강화를 전투 본체에 잇고, 왼쪽 세로 시너지 칸을 그린다 |
 - 이 기능들의 좌표는 기존 전투와 같이 월드 x·z 를 지면으로 본다. 확대 화면은 `SlotExplorer` 의 확대 공간 루트가 서 있는 면을 +Y 로 돌려 모든 면에서 이 가정이 맞는다(`production/state.md` 100.).
 

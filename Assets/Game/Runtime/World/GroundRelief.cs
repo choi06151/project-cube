@@ -10,12 +10,12 @@ namespace CUBE.World
     /// </summary>
     public sealed class GroundRelief
     {
-        // PROVISIONAL(확정 아님): 덩어리 크기(블록)와 둔덕·움푹 문턱. 0.5 근처가 평지다.
+        // PROVISIONAL(확정 아님): 덩어리 크기(블록)와 둔덕·움푹 문턱. 0.5 근처가 평지다. 2026-12-14 배경 품질로 둔덕·움푹을 조금 늘렸다(0.63/0.35 → 0.60/0.37).
         private const float LargeCell = 11f;
         private const float SmallCell = 4.5f;
         private const float SmallWeight = 0.35f;
-        private const float BumpCut = 0.63f;
-        private const float DipCut = 0.35f;
+        private const float BumpCut = 0.60f;
+        private const float DipCut = 0.37f;
 
         private readonly uint _seed;
 

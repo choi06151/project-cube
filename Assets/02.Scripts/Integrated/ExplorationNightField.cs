@@ -26,7 +26,7 @@ namespace CUBE.Integrated
         private const float SmithyReach = 3f;
         private const float FleeScreenRadius = 16f;
         private const float CaveDepthBlocks = 2f;
-        private const float NightTintAlpha = 0.55f;
+        private const float NightTintAlpha = 0.18f;
         private const float MaxSpawnRise = 12f;
 
         private readonly Dictionary<string, Campfire> _campfires = new();
@@ -38,10 +38,20 @@ namespace CUBE.Integrated
         private SlotExplorer _explorer;
         private Transform _parent;
         private Material _stoneMat;
+        private Material _stoneDarkMat;
+        private Material _ashMat;
         private Material _logMat;
-        private Material _flameMat;
+        private Material _beamMat;
         private Material _wallMat;
+        private Material _doorMat;
+        private Material _windowMat;
         private Material _roofMat;
+        private Material _roofDarkMat;
+        private Material _metalMat;
+        private Material _metalDarkMat;
+        private Material _flameMat;
+        private Material _flameCoreMat;
+        private Material _flameTipMat;
         private int _naturalCount;
 
         /// <summary>낮과 밤 시계(한 판).</summary>
@@ -155,8 +165,10 @@ namespace CUBE.Integrated
                 spot.Flame.SetActive(spot.Fire.IsLit);
                 if (spot.Fire.IsLit)
                 {
-                    float flicker = 1f + (0.12f * Mathf.Sin((Time.time * 13f) + spot.Ground.x));
-                    spot.Flame.transform.localScale = new Vector3(0.45f, 0.8f * flicker, 0.45f);
+                    // 불꽃은 위아래로 살짝 일렁이고 빛도 같이 숨 쉰다.
+                    float flicker = 1f + (0.12f * Mathf.Sin((Time.time * 13f) + spot.Ground.x)) + (0.06f * Mathf.Sin((Time.time * 29f) + spot.Ground.z));
+                    spot.Flame.transform.localScale = new Vector3(1f, flicker, 1f);
+                    spot.Light.intensity = 3.2f * (0.85f + (0.15f * flicker));
                 }
             }
 
@@ -208,6 +220,18 @@ namespace CUBE.Integrated
             }
 
             return false;
+        }
+
+        /// <summary>이 면에서 켜져 있는 모닥불의 바닥 위치를 담는다(화면 연출이 국소 광원으로 쓴다).</summary>
+        public void CollectLitCampfires(List<Vector3> into)
+        {
+            foreach (CampfireSpot spot in _shownFires)
+            {
+                if (spot.Fire.IsLit)
+                {
+                    into.Add(spot.Ground);
+                }
+            }
         }
 
         /// <summary>개발용: 하루의 1/4 만큼 시간을 넘긴다.</summary>
@@ -395,20 +419,46 @@ namespace CUBE.Integrated
             root.transform.SetParent(_parent, false);
             root.transform.position = ground;
             _objects.Add(root);
-            for (int i = 0; i < 6; i++)
+            Transform t = root.transform;
+
+            // 재 바닥과 돌 고리(크기·색이 조금씩 다른 돌 여덟 개).
+            AddBox(t, new Vector3(0f, 0.02f, 0f), new Vector3(0.9f, 0.04f, 0.9f), _ashMat);
+            for (int i = 0; i < 8; i++)
             {
-                float a = i * Mathf.PI / 3f;
-                AddBox(root.transform, new Vector3(Mathf.Cos(a) * 0.55f, 0.1f, Mathf.Sin(a) * 0.55f), new Vector3(0.28f, 0.2f, 0.28f), _stoneMat);
+                float a = (i * Mathf.PI / 4f) + 0.2f;
+                float size = (i % 3) == 0 ? 0.34f : (i % 3) == 1 ? 0.27f : 0.3f;
+                GameObject stone = AddBox(t, new Vector3(Mathf.Cos(a) * 0.62f, size * 0.42f, Mathf.Sin(a) * 0.62f), new Vector3(size, size * 0.8f, size * 0.9f), (i % 2) == 0 ? _stoneMat : _stoneDarkMat);
+                stone.transform.localRotation = Quaternion.Euler(0f, i * 37f, 0f);
             }
 
-            AddBox(root.transform, new Vector3(0f, 0.12f, 0f), new Vector3(0.7f, 0.14f, 0.16f), _logMat).transform.localRotation = Quaternion.Euler(0f, 35f, 0f);
-            AddBox(root.transform, new Vector3(0f, 0.12f, 0f), new Vector3(0.7f, 0.14f, 0.16f), _logMat).transform.localRotation = Quaternion.Euler(0f, -35f, 0f);
-            GameObject flame = AddBox(root.transform, new Vector3(0f, 0.55f, 0f), new Vector3(0.45f, 0.8f, 0.45f), _flameMat);
-            flame.SetActive(fire.IsLit);
-            _shownFires.Add(new CampfireSpot { Fire = fire, Ground = ground, Flame = flame });
+            // 가운데로 기댄 장작 셋(원뿔 모양)과 옆에 앉는 통나무.
+            for (int i = 0; i < 3; i++)
+            {
+                GameObject log = AddBox(t, new Vector3(0f, 0.22f, 0f), new Vector3(0.12f, 0.12f, 0.62f), _logMat);
+                log.transform.localRotation = Quaternion.Euler(-28f, i * 120f, 0f);
+                log.transform.localPosition = log.transform.localRotation * new Vector3(0f, 0f, -0.16f) + new Vector3(0f, 0.2f, 0f);
+            }
+
+            AddBox(t, new Vector3(1.25f, 0.14f, 0.35f), new Vector3(0.95f, 0.26f, 0.3f), _logMat).transform.localRotation = Quaternion.Euler(0f, 64f, 0f);
+
+            // 불꽃: 주황 바탕, 노란 가운데, 흰 끝 세 겹. 켜졌을 때만 보이고 흔들린다.
+            var flame = new GameObject("Flame").transform;
+            flame.SetParent(t, false);
+            flame.localPosition = new Vector3(0f, 0.18f, 0f);
+            AddBox(flame, new Vector3(0f, 0.22f, 0f), new Vector3(0.42f, 0.44f, 0.42f), _flameMat);
+            AddBox(flame, new Vector3(0.03f, 0.46f, -0.02f), new Vector3(0.26f, 0.36f, 0.26f), _flameCoreMat);
+            AddBox(flame, new Vector3(-0.02f, 0.68f, 0.02f), new Vector3(0.12f, 0.2f, 0.12f), _flameTipMat);
+            Light light = flame.gameObject.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.62f, 0.32f);
+            light.range = 9f;
+            light.intensity = 3.2f;
+            light.shadows = LightShadows.None;
+            flame.gameObject.SetActive(fire.IsLit);
+            _shownFires.Add(new CampfireSpot { Fire = fire, Ground = ground, Flame = flame.gameObject, Light = light });
         }
 
-        // 강화 시설(대장장이의 집, 시안): 벽 상자와 지붕, 앞의 모루. 상호작용은 문 앞에서 한다.
+        // 강화 시설(대장장이의 집, 시안): 돌 기초 위 나무 벽·기둥, 경사 지붕과 굴뚝, 앞마당의 화덕·모루. 상호작용은 문 앞에서 한다.
         private void PlaceSmithy(SlotExplorer explorer, int u, int v)
         {
             if (!explorer.TrySurfaceGroundPoint(u, v, out Vector3 ground))
@@ -420,9 +470,45 @@ namespace CUBE.Integrated
             root.transform.SetParent(_parent, false);
             root.transform.position = ground;
             _objects.Add(root);
-            AddBox(root.transform, new Vector3(0f, 1.1f, 0f), new Vector3(3.2f, 2.2f, 2.6f), _wallMat);
-            AddBox(root.transform, new Vector3(0f, 2.5f, 0f), new Vector3(3.6f, 0.6f, 3.0f), _roofMat);
-            AddBox(root.transform, new Vector3(0f, 0.3f, -2.0f), new Vector3(0.7f, 0.6f, 0.4f), _stoneMat);
+            Transform t = root.transform;
+
+            AddBox(t, new Vector3(0f, 0.2f, 0f), new Vector3(3.6f, 0.4f, 3.0f), _stoneDarkMat);
+            AddBox(t, new Vector3(0f, 1.4f, 0f), new Vector3(3.2f, 2.0f, 2.6f), _wallMat);
+            foreach (Vector2 c in new[] { new Vector2(-1.6f, -1.3f), new Vector2(1.6f, -1.3f), new Vector2(-1.6f, 1.3f), new Vector2(1.6f, 1.3f) })
+            {
+                AddBox(t, new Vector3(c.x, 1.4f, c.y), new Vector3(0.24f, 2.0f, 0.24f), _beamMat);
+            }
+
+            AddBox(t, new Vector3(0f, 2.36f, -1.31f), new Vector3(3.3f, 0.18f, 0.08f), _beamMat);
+            AddBox(t, new Vector3(0f, 1.1f, -1.32f), new Vector3(0.8f, 1.4f, 0.06f), _doorMat);
+            AddBox(t, new Vector3(-1.0f, 1.6f, -1.32f), new Vector3(0.55f, 0.45f, 0.05f), _windowMat);
+
+            // 맞배지붕: 양쪽으로 기운 판 두 장, 처마가 벽 밖으로 나온다.
+            AddBox(t, new Vector3(-0.92f, 2.95f, 0f), new Vector3(2.15f, 0.2f, 3.3f), _roofMat).transform.localRotation = Quaternion.Euler(0f, 0f, 32f);
+            AddBox(t, new Vector3(0.92f, 2.95f, 0f), new Vector3(2.15f, 0.2f, 3.3f), _roofMat).transform.localRotation = Quaternion.Euler(0f, 0f, -32f);
+            AddBox(t, new Vector3(0f, 3.52f, 0f), new Vector3(0.3f, 0.18f, 3.36f), _roofDarkMat);
+
+            // 굴뚝과 불씨.
+            AddBox(t, new Vector3(1.05f, 3.3f, 0.75f), new Vector3(0.5f, 1.4f, 0.5f), _stoneMat);
+            AddBox(t, new Vector3(1.05f, 4.02f, 0.75f), new Vector3(0.34f, 0.06f, 0.34f), _flameMat);
+
+            // 앞마당: 화덕(빛나는 숯)과 모루, 기대 놓은 칼.
+            AddBox(t, new Vector3(1.15f, 0.4f, -2.05f), new Vector3(0.8f, 0.8f, 0.7f), _stoneMat);
+            AddBox(t, new Vector3(1.15f, 0.82f, -2.05f), new Vector3(0.5f, 0.06f, 0.42f), _flameMat);
+            AddBox(t, new Vector3(-0.2f, 0.2f, -2.1f), new Vector3(0.3f, 0.4f, 0.26f), _metalDarkMat);
+            AddBox(t, new Vector3(-0.2f, 0.47f, -2.1f), new Vector3(0.62f, 0.16f, 0.28f), _metalMat);
+            AddBox(t, new Vector3(-1.2f, 0.6f, -1.55f), new Vector3(0.08f, 1.1f, 0.18f), _metalMat).transform.localRotation = Quaternion.Euler(14f, 0f, 0f);
+            AddBox(t, new Vector3(-1.2f, 0.26f, -1.62f), new Vector3(0.3f, 0.08f, 0.1f), _beamMat);
+
+            var forge = new GameObject("ForgeLight");
+            forge.transform.SetParent(t, false);
+            forge.transform.localPosition = new Vector3(1.15f, 1.3f, -2.05f);
+            Light light = forge.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.55f, 0.25f);
+            light.range = 5f;
+            light.intensity = 1.6f;
+            light.shadows = LightShadows.None;
             _smithies.Add(new SmithySpot { Door = ground + new Vector3(0f, 0f, -2.0f) });
         }
 
@@ -437,6 +523,8 @@ namespace CUBE.Integrated
             return box;
         }
 
+        // 재질은 한 번만 만든다. 돌·나무·쇠는 지형 소품과 같은 시안 재질(잔무늬·면 명암), 불꽃은 빛나는 단색.
+        // PROVISIONAL(확정 아님): 색은 시안이며 대표 팔레트가 정해지면 맞춘다.
         private void EnsureMaterials()
         {
             if (_stoneMat != null)
@@ -444,14 +532,26 @@ namespace CUBE.Integrated
                 return;
             }
 
-            _stoneMat = Solid(new Color(0.42f, 0.42f, 0.45f));
-            _logMat = Solid(new Color(0.42f, 0.27f, 0.15f));
-            _flameMat = Solid(new Color(1f, 0.62f, 0.18f));
-            _wallMat = Solid(new Color(0.62f, 0.5f, 0.38f));
-            _roofMat = Solid(new Color(0.36f, 0.2f, 0.16f));
+            _stoneMat = Prop(new Color(0.58f, 0.57f, 0.56f));
+            _stoneDarkMat = Prop(new Color(0.42f, 0.41f, 0.44f));
+            _ashMat = Prop(new Color(0.24f, 0.22f, 0.22f));
+            _logMat = Prop(new Color(0.50f, 0.33f, 0.19f));
+            _beamMat = Prop(new Color(0.40f, 0.26f, 0.16f));
+            _wallMat = Prop(new Color(0.80f, 0.67f, 0.48f));
+            _doorMat = Prop(new Color(0.34f, 0.21f, 0.13f));
+            _windowMat = Glow(new Color(1.0f, 0.82f, 0.48f));
+            _roofMat = Prop(new Color(0.62f, 0.27f, 0.20f));
+            _roofDarkMat = Prop(new Color(0.42f, 0.18f, 0.14f));
+            _metalMat = Prop(new Color(0.62f, 0.66f, 0.72f));
+            _metalDarkMat = Prop(new Color(0.30f, 0.31f, 0.34f));
+            _flameMat = Glow(new Color(1f, 0.50f, 0.14f));
+            _flameCoreMat = Glow(new Color(1f, 0.80f, 0.28f));
+            _flameTipMat = Glow(new Color(1f, 0.96f, 0.78f));
         }
 
-        private static Material Solid(Color color)
+        private static Material Prop(Color color) => PropSurfaceMaterial.Create(color, PropSurfaceMaterial.PrimitiveEdgeLine);
+
+        private static Material Glow(Color color)
         {
             var material = new Material(PipelineShaders.Unlit);
             material.SetColor(ShaderIds.BaseColor, color);
@@ -491,6 +591,7 @@ namespace CUBE.Integrated
             public Campfire Fire;
             public Vector3 Ground;
             public GameObject Flame;
+            public Light Light;
         }
 
         private sealed class SmithySpot

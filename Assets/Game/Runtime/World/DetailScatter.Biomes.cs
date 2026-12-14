@@ -12,18 +12,25 @@ namespace CUBE.World
     {
         private const int SaltProp = 111;
         private const int SaltPropPick = 112;
+        private const int SaltLargeGrove = 113;
+
+        // PROVISIONAL(확정 아님): 큰 오브젝트 군락의 크기(칸)·문턱(1/1000)·안쪽 배율·바깥 나눗수.
+        private const int LargeGrovePeriod = 14;
+        private const int LargeGroveThreshold = 600;
+        private const int LargeGroveBoost = 4;
+        private const int LargeGroveThin = 3;
 
         // 군계 × 계열(Grass, Flower, Fungus, Ground)의 한 열 확률(1/1000). 장식 무리 패치 안에서는 3.3배, 밖에서는 0.3배로 몰린다.
         private static readonly int[][] PropPermille =
         {
             new[] { 80, 50, 6, 10 },   // 초원
             new[] { 50, 20, 25, 30 },  // 숲
-            new[] { 30, 10, 8, 25 },   // 설원
-            new[] { 25, 25, 15, 10 },  // 빙판
-            new[] { 30, 12, 25, 30 },  // 화산
-            new[] { 60, 40, 12, 30 },  // 호수
-            new[] { 25, 14, 10, 25 },  // 사막
-            new[] { 30, 14, 12, 30 },  // 수정
+            new[] { 48, 16, 14, 40 },  // 설원 (배경 품질 2026-12-14: 약 1.6배)
+            new[] { 40, 40, 26, 18 },  // 빙판 (약 1.6배)
+            new[] { 44, 18, 36, 44 },  // 화산 (약 1.5배)
+            new[] { 84, 56, 18, 42 },  // 호수 (약 1.4배)
+            new[] { 40, 22, 16, 40 },  // 사막 (약 1.6배)
+            new[] { 44, 20, 18, 44 },  // 수정 (약 1.5배)
             new[] { 30, 20, 70, 40 },  // 버섯 숲
         };
 
@@ -154,6 +161,14 @@ namespace CUBE.World
                     break;
                 default:
                     return TreeKind.None;
+            }
+
+            // 숲이 아닌 군계도 큰 오브젝트가 군락으로 몰려 선다(배경 품질 2026-12-14): 군락 안은 4배, 밖은 1/3.
+            // 면 전체에 고르게 흩어지면 빈 공터처럼 보인다(디렉터 평가 2026-12-11).
+            if (biome != BiomeKind.Forest && chance > 0)
+            {
+                bool inGrove = SmoothNoise1000(source, LargeGrovePeriod, SaltLargeGrove) >= LargeGroveThreshold;
+                chance = inGrove ? chance * LargeGroveBoost : chance / LargeGroveThin;
             }
 
             if (chance == 0 || Hash(source.X, source.Y, source.Z, SaltTree) % 100 >= chance)

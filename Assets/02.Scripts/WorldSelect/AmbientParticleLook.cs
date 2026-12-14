@@ -16,8 +16,8 @@ namespace CUBE.WorldSelect
         /// <summary>빗줄기: 짧고 흰 사선.</summary>
         public static AmbientParticleLook Rain { get; } = new()
         {
-            ColorA = new Color(0.90f, 0.94f, 1.00f, 0.55f),
-            ColorB = new Color(0.78f, 0.86f, 0.96f, 0.45f),
+            ColorA = new Color(0.90f, 0.94f, 1.00f, 0.40f),
+            ColorB = new Color(0.78f, 0.86f, 0.96f, 0.30f),
             HalfWidth = 15f,
             Height = 11f,
             Velocity = new Vector3(2.6f, -17f, 1.2f),
@@ -25,6 +25,26 @@ namespace CUBE.WorldSelect
             Width = Dot * 1.2f,
             Density = 1f,
         };
+
+        /// <summary>바람 폭풍: 바람 방향(면 좌표계, 길이 1)으로 낮게 흐르는 가는 반투명 줄.</summary>
+        public static AmbientParticleLook WindFor(Vector3 direction)
+        {
+            Vector3 along = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.right;
+            return new AmbientParticleLook
+            {
+                ColorA = new Color(0.96f, 0.98f, 1.00f, 0.32f),
+                ColorB = new Color(0.86f, 0.91f, 0.98f, 0.22f),
+                HalfWidth = 15f,
+                Height = 4.5f,
+                Lift = 0.3f,
+                Velocity = (along * 15f) + new Vector3(0f, -0.4f, 0f),
+                Length = 1.1f,
+                Width = Dot * 0.9f,
+                Wobble = 0.15f,
+                WobbleSpeed = 2f,
+                Density = 0.85f,
+            };
+        }
 
         /// <summary>주 색(입자 절반).</summary>
         public Color ColorA { get; private set; }

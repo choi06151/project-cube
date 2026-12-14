@@ -11,12 +11,11 @@ namespace CUBE.WorldSelect
     /// </summary>
     public sealed class WeatherView : IDisposable
     {
-        // PROVISIONAL(확정 아님): 빗줄기·떠다니는 입자 수, 바람 큐브 풀 크기·속도, 낙뢰 주기/반경.
+        // PROVISIONAL(확정 아님): 빗줄기·떠다니는 입자·바람 줄 수, 낙뢰 주기/반경.
         private const int RainCount = 360;
         private const int MoteCount = 160;
-        private const int WindCount = 22;
+        private const int WindCount = 140;
         private const float AreaRadius = 13f;
-        private const float WindSpeed = 16f;
         private const float LightningInterval = 4.5f;
         private const float LightningTelegraphSeconds = 1.2f;
         private const float LightningBoltSeconds = 0.25f;
@@ -35,12 +34,12 @@ namespace CUBE.WorldSelect
         // 빗줄기와 군계별 떠다니는 입자(먼지·포자·꽃가루·반짝이·눈송이·불티). 셰이더가 움직인다.
         private readonly AmbientParticleField _rain;
         private readonly AmbientParticleField _motes;
-        private readonly Transform[] _wind = new Transform[WindCount];
-        private readonly Vector3[] _windOffsets = new Vector3[WindCount];
+        // 바람 폭풍: 바람 방향으로 흐르는 가는 반투명 줄(셰이더 입자). 예전의 불투명 상자 줄은 화면을 긋고 가려서 바꿨다.
+        private readonly AmbientParticleField _windField;
+        private Vector3 _windLookDirection;
         private readonly GameObject _lightningWarning;
         private readonly Renderer _lightningWarningRenderer;
         private readonly GameObject _lightningBolt;
-        private readonly Material _windMaterial;
         private readonly Material _warningMaterial;
         private readonly Material _boltMaterial;
 
@@ -67,7 +66,6 @@ namespace CUBE.WorldSelect
             _root.SetParent(parent, false);
 
             Shader shader = PipelineShaders.Unlit;
-            _windMaterial = CreateMaterial(shader, new Color(0.92f, 0.96f, 1.0f, 0.75f));
             _warningMaterial = CreateMaterial(shader, new Color(1.0f, 0.82f, 0.18f, 0.85f));
             _boltMaterial = CreateMaterial(shader, new Color(1.0f, 0.96f, 0.45f, 1.0f));
 
@@ -75,16 +73,7 @@ namespace CUBE.WorldSelect
             _rain.SetLook(AmbientParticleLook.Rain);
             _motes = new AmbientParticleField(_root, "AmbientMotes", MoteCount, 11);
 
-            for (int i = 0; i < WindCount; i++)
-            {
-                GameObject streak = CreateCube($"WindStreak_{i}", new Vector3(1.1f, 0.05f, 0.06f), _windMaterial);
-                _wind[i] = streak.transform;
-                float side = (((i * 7) % WindCount) / (float)WindCount - 0.5f) * AreaRadius * 1.8f;
-                float along = (((i * 13) % WindCount) / (float)WindCount - 0.5f) * AreaRadius * 2f;
-                float height = 0.6f + ((i % 5) * 1.3f);
-                _windOffsets[i] = new Vector3(along, height, side);
-                streak.SetActive(false);
-            }
+            _windField = new AmbientParticleField(_root, "WindStreaks", WindCount, 13);
 
             _lightningWarning = CreateCube("LightningWarning", new Vector3(LightningRadius * 2f, 0.08f, LightningRadius * 2f), _warningMaterial);
             _lightningWarningRenderer = _lightningWarning.GetComponent<Renderer>();
@@ -123,7 +112,6 @@ namespace CUBE.WorldSelect
             if (weather != _activeWeather)
             {
                 _activeWeather = weather;
-                SetPoolActive(_wind, weather == WeatherKind.WindStorm && !underRoof);
                 if (weather != WeatherKind.LightningStorm)
                 {
                     ResetLightning();
@@ -158,29 +146,18 @@ namespace CUBE.WorldSelect
                 }
 
                 CurrentWindDirection = (basis * localDir).normalized;
-                Quaternion windRot = basis * Quaternion.LookRotation(localDir, Vector3.up) * Quaternion.Euler(0f, 90f, 0f);
-                SetPoolActive(_wind, true);
-                for (int i = 0; i < WindCount; i++)
+                if ((localDir - _windLookDirection).sqrMagnitude > 0.0001f)
                 {
-                    Vector3 o = _windOffsets[i];
-                    o.x += WindSpeed * deltaTime;
-                    if (o.x > AreaRadius)
-                    {
-                        o.x -= AreaRadius * 2f;
-                    }
-
-                    _windOffsets[i] = o;
-                    Vector3 rotatedOffset = (localDir * o.x) + (Vector3.Cross(Vector3.up, localDir) * o.z) + (Vector3.up * o.y);
-                    _wind[i].SetPositionAndRotation(center + (basis * rotatedOffset), windRot);
+                    _windLookDirection = localDir;
+                    _windField.SetLook(AmbientParticleLook.WindFor(localDir));
                 }
+
+                _windField.Tick(center, basis, true);
             }
             else
             {
                 CurrentWindDirection = Vector3.zero;
-                if (weather == WeatherKind.WindStorm)
-                {
-                    SetPoolActive(_wind, false);
-                }
+                _windField.Tick(center, basis, false);
             }
 
             if (weather == WeatherKind.LightningStorm && !underRoof)
@@ -213,7 +190,7 @@ namespace CUBE.WorldSelect
             SetRainFall(0f);
             _rain.Dispose();
             _motes.Dispose();
-            UnityEngine.Object.Destroy(_windMaterial);
+            _windField.Dispose();
             UnityEngine.Object.Destroy(_warningMaterial);
             UnityEngine.Object.Destroy(_boltMaterial);
             if (_root != null)
@@ -298,17 +275,6 @@ namespace CUBE.WorldSelect
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             return cube;
-        }
-
-        private static void SetPoolActive(Transform[] pool, bool active)
-        {
-            for (int i = 0; i < pool.Length; i++)
-            {
-                if (pool[i].gameObject.activeSelf != active)
-                {
-                    pool[i].gameObject.SetActive(active);
-                }
-            }
         }
 
         private static Material CreateMaterial(Shader shader, Color color)

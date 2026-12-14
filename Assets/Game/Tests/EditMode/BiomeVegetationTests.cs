@@ -206,6 +206,41 @@ namespace CUBE.Tests.EditMode
             }
         }
 
+        // 2026-12-14 배경 품질: 큰 오브젝트가 면 전체에 고르게 흩어지면 빈 공터처럼 보인다(디렉터 평가 2026-12-11).
+        // 숲이 아닌 군계도 군락(밀집 지대)으로 몰려 서야 한다: 이웃 칸이 같은 대형 오브젝트일 확률이 전체 비율의 2배 이상.
+        [TestCase(BiomeKind.Desert, SurfaceZone.DuneWindward)]
+        [TestCase(BiomeKind.Snow, SurfaceZone.PackedSnow)]
+        [TestCase(BiomeKind.Crystal, SurfaceZone.HostRock)]
+        [TestCase(BiomeKind.Volcano, SurfaceZone.Basalt)]
+        [TestCase(BiomeKind.Grass, SurfaceZone.Plain)]
+        [TestCase(BiomeKind.Ice, SurfaceZone.SmoothIce)]
+        public void LargeObjects_GatherIntoGroves(BiomeKind biome, SurfaceZone zone)
+        {
+            var scatter = new DetailScatter(12345);
+            int total = 0;
+            int placed = 0;
+            int neighborPairs = 0;
+            int neighborPlaced = 0;
+            for (int x = 0; x < 600; x++)
+            {
+                for (int z = 0; z < 600; z++)
+                {
+                    bool here = scatter.TreeAt(new Int3(x, 1187, z), biome, zone) != TreeKind.None;
+                    total++;
+                    placed += here ? 1 : 0;
+                    if (here)
+                    {
+                        neighborPairs++;
+                        neighborPlaced += scatter.TreeAt(new Int3(x + 2, 1187, z), biome, zone) != TreeKind.None ? 1 : 0;
+                    }
+                }
+            }
+
+            double rate = placed / (double)total;
+            double nearRate = neighborPlaced / (double)System.Math.Max(1, neighborPairs);
+            Assert.That(nearRate, Is.GreaterThan(rate * 2.0), $"{biome}: rate {rate:0.000}, near {nearRate:0.000}");
+        }
+
         [Test]
         public void MushroomForest_ReplacesTreesWithGiantMushrooms_AndDeserts_SparseCacti()
         {

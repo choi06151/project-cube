@@ -352,6 +352,7 @@ namespace CUBE.WorldSelect
                         }
 
                         ApplyMacroPatches(_materials, (BiomeKind)b);
+                        SetPlaceColors(_materials, (BiomeKind)b);
                     }
 
                     _materials = baseMaterials;
@@ -1135,6 +1136,10 @@ namespace CUBE.WorldSelect
                         if (UsePlaces(u, v, source))
                         {
                             SetPlaceCorners(builder, u, v);
+                        }
+                        else if (UsePlaceGround(u, v, source))
+                        {
+                            SetPlaceGroundCorners(builder, u, v, source);
                         }
                     }
 

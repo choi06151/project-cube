@@ -90,6 +90,12 @@ namespace CUBE.Art
         /// <summary>무드가 아닐 때의 비네트(시안 v3 기본값).</summary>
         public float BaseVignette { get; set; } = 0.40f;
 
+        /// <summary>시간대 노출 배율(1 = 그대로). 밤에 낮춘다.</summary>
+        public float ExposureScale { get; set; } = 1f;
+
+        /// <summary>시간대 채도 배율(1 = 그대로).</summary>
+        public float SaturationScale { get; set; } = 1f;
+
         /// <summary>서 있는 군계 쪽으로 값을 옮기고 전역 안개·후처리 재질에 넣는다.</summary>
         /// <param name="explorer">탐험자(발 위치·면 위쪽).</param>
         /// <param name="biome">서 있는 군계.</param>
@@ -133,14 +139,14 @@ namespace CUBE.Art
 
             post.SetColor(ShadowToneId, _current.ShadowTone);
             post.SetColor(HighlightToneId, _current.HighlightTone);
-            post.SetFloat(SaturationId, _current.Saturation * Mathf.Lerp(1f, RainSaturation, wet));
+            post.SetFloat(SaturationId, _current.Saturation * SaturationScale * Mathf.Lerp(1f, RainSaturation, wet));
             post.SetFloat(ContrastId, _current.Contrast * Mathf.Lerp(1f, MoodContrast, Mood));
             post.SetFloat(BlurPixelsId, TiltShift ? Mathf.Lerp(BaseBlurPixels, MoodBlurPixels, Mood) : 0f);
             post.SetFloat(FocusBandId, Mathf.Lerp(BaseFocusBand, MoodFocusBand, Mood));
             post.SetFloat(BloomId, Mathf.Lerp(BaseBloom, MoodBloom, Mood));
             post.SetFloat(BloomThresholdId, Mathf.Lerp(BaseBloomThreshold, MoodBloomThreshold, Mood));
             post.SetFloat(VignetteId, Mathf.Lerp(BaseVignette, MoodVignette, Mood));
-            post.SetFloat(ExposureId, _current.Exposure * Mathf.Lerp(1f, RainExposure, wet));
+            post.SetFloat(ExposureId, _current.Exposure * ExposureScale * Mathf.Lerp(1f, RainExposure, wet));
         }
 
         // 군계별 바닥 잔무늬 곱 색: (밝은 결, 짙은 얼룩, 강조 도트). PROVISIONAL(확정 아님).
