@@ -83,7 +83,7 @@ namespace CUBE.CombatView
             GUI.color = savedColor;
             if (HudTooltip.IsUnderCursor(slot))
             {
-                HudTooltip.Offer(TitleOf(item), BodyOf(item.Id));
+                HudTooltip.Offer(TitleOf(item), BodyOf(item.Id), slot);
             }
         }
 
