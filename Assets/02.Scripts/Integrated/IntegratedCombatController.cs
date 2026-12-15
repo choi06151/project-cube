@@ -3,6 +3,7 @@ using CUBE.Combat;
 using CUBE.CombatView;
 using CUBE.Loot;
 using CUBE.Player;
+using CUBE.Shared;
 using CUBE.World;
 using CUBE.WorldSelect;
 using UnityEngine;
@@ -610,7 +611,7 @@ namespace CUBE.Integrated
             _combat.Chests.Tick(deltaTime, camera, position, dead);
             _combat.Enemies.Tick(deltaTime, position, rainExposed);
             _night.Tick(deltaTime, position, _combat);
-            RefreshMarkers(explorer);
+            RefreshMarkers(explorer, position);
             if (keyboard != null && keyboard.f6Key.wasPressedThisFrame)
             {
                 _night.SkipQuarterDay();
@@ -629,13 +630,14 @@ namespace CUBE.Integrated
         }
 
         // 미니맵·화면 가장자리 시설 표시. 숨은 코어 입구는 넣지 않는다.
-        private void RefreshMarkers(SlotExplorer explorer)
+        private void RefreshMarkers(SlotExplorer explorer, Vector3 playerPosition)
         {
             MapMarkerBoard board = explorer.Markers;
             board.Clear();
             _signatureBuildings.CollectMarkers(board);
             _night.CollectMarkers(board);
             _miniboss.CollectMarkers(board);
+            _caveExploration.CollectMarkers(board, playerPosition);
         }
 
         private void TickCoreBossMode(PlayerInput input, Camera camera, float deltaTime)
@@ -911,6 +913,8 @@ namespace CUBE.Integrated
                 _night.DrawNightTint();
             }
 
+            // 로딩 구름이 걷히는 동안 전투 HUD 가 스르륵 나타난다(디렉터 요청 2026-12-15).
+            HudFade.Begin(_worldView != null ? _worldView.DetailHudAlpha : 1f);
             _combat.DrawStatus();
             if (_coreArena.IsInBossArena)
             {
@@ -971,6 +975,8 @@ namespace CUBE.Integrated
                     coreText,
                     TriggerNewGame);
             }
+
+            HudFade.End();
         }
     }
 }

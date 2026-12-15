@@ -90,7 +90,7 @@ namespace CUBE.WorldSelect
                 $"안정도  <color=#{stabilityHex}>{StabilityJudge.DisplayName(stability)}</color>",
                 _lineStyle,
                 u);
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
         }
 
         /// <summary>큐브 전체를 작은 입체 모양(보이는 세 면, 면마다 3×3 슬롯)으로 그리고 내 위치를 점으로 찍는다. M 큰 지도 화면이 부른다(디렉터 요청 2026-12-15).</summary>
@@ -189,7 +189,7 @@ namespace CUBE.WorldSelect
             Texture2D terrain = explorer.MiniMap != null ? explorer.MiniMap : (map != null ? map.TerrainTexture(explorer) : null);
             if (terrain != null)
             {
-                GUI.color = Color.white;
+                GUI.color = HudFade.Tint(Color.white);
                 GUI.DrawTextureWithTexCoords(panel, terrain, uv);
             }
 
@@ -200,12 +200,12 @@ namespace CUBE.WorldSelect
                 // 안개 칸이 번져 흐려 보이지 않게 이 그림만 최근접으로 그린다(큰 지도는 그대로 부드럽게).
                 FilterMode keep = fog.filterMode;
                 fog.filterMode = FilterMode.Point;
-                GUI.color = Color.white;
+                GUI.color = HudFade.Tint(Color.white);
                 GUI.DrawTextureWithTexCoords(panel, fog, uv);
                 fog.filterMode = keep;
             }
 
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
 
             // 면 비율(0~1) → 패널 화면 좌표(이 슬롯 밖이면 패널 밖).
             Vector2 Place(Vector2 faceFraction)
@@ -249,11 +249,9 @@ namespace CUBE.WorldSelect
                 Fill(new Rect(pin.x - 4f, pin.y - 4f, 8f, 8f), new Color(0.35f, 1f, 0.55f, 1f));
             }
 
-            // 내 위치: 바라보는 방향 화살표. 화면 기준 방향을 지도 방향으로 바꾸려고 카메라 방위만큼 돌린다.
-            Vector2 facing = FacingVector(explorer.Facing);
-            float r = yaw * Mathf.Deg2Rad;
-            var mapDir = new Vector2((facing.x * Mathf.Cos(r)) - (facing.y * Mathf.Sin(r)), (facing.x * Mathf.Sin(r)) + (facing.y * Mathf.Cos(r)));
-            float angle = Mathf.Atan2(mapDir.x, -mapDir.y) * Mathf.Rad2Deg; // 위(0,-1)에서 시계 방향
+            // 내 위치: 실제로 움직이는 방향을 가리키는 삼각형. 서 있으면 마지막 방향을 유지한다. 지도는 돌리지 않으므로 면 좌표(u 오른쪽, v 위)의 이동을 그대로 쓴다.
+            Vector2 heading = UpdateHeading(explorer, fraction, faceWidth, yaw);
+            float angle = Mathf.Atan2(heading.x, -heading.y) * Mathf.Rad2Deg; // 위(0,-1)에서 시계 방향
             Vector2 me = Place(fraction);
             me.x = Mathf.Clamp(me.x, panel.x + 8f, panel.xMax - 8f);
             me.y = Mathf.Clamp(me.y, panel.y + 8f, panel.yMax - 8f);
@@ -262,6 +260,53 @@ namespace CUBE.WorldSelect
 
             // 지도 테두리: 군계 색 얇은 선 + 네 모서리 꺾쇠.
             DrawFrame(panel, WorldSelectHud.BiomeColor(explorer.StandingBiome));
+        }
+
+        // 이동 방향 추적: 프레임마다 면 위 위치 변화를 읽어 부드럽게 따라간다. 면을 바꾸거나 순간이동하면 이어 붙이지 않는다.
+        // PROVISIONAL(확정 아님): 최소 이동량·따라가는 속도.
+        private const float HeadingMinMoveBlocks = 0.004f;
+        private const float HeadingFollowPerSecond = 18f;
+        private Vector2 _lastFraction;
+        private int _lastFractionFace = -1;
+        private int _headingFrame = -1;
+        private Vector2 _heading;
+        private bool _hasHeading;
+
+        private Vector2 UpdateHeading(SlotExplorer explorer, Vector2 fraction, float faceWidth, float yaw)
+        {
+            if (!_hasHeading)
+            {
+                // 아직 움직인 적 없으면 4방향 바라보기로 시작한다.
+                Vector2 start = FacingVector(explorer.Facing);
+                float r = yaw * Mathf.Deg2Rad;
+                _heading = new Vector2((start.x * Mathf.Cos(r)) - (start.y * Mathf.Sin(r)), (start.x * Mathf.Sin(r)) + (start.y * Mathf.Cos(r)));
+                _hasHeading = true;
+            }
+
+            if (_headingFrame == Time.frameCount)
+            {
+                return _heading;
+            }
+
+            _headingFrame = Time.frameCount;
+            int face = explorer.StandingFace;
+            if (face == _lastFractionFace)
+            {
+                Vector2 delta = fraction - _lastFraction;
+                float blocks = delta.magnitude * faceWidth;
+                // 한 프레임에 면의 1/5 넘게 움직였으면 이동이 아니라 순간이동(진입·면 전환)으로 본다.
+                if (blocks >= HeadingMinMoveBlocks && delta.magnitude < 0.2f)
+                {
+                    var target = new Vector2(delta.x, -delta.y).normalized; // v 가 위, GUI y 는 아래
+                    float follow = 1f - Mathf.Exp(-HeadingFollowPerSecond * Time.unscaledDeltaTime);
+                    Vector2 blended = Vector2.Lerp(_heading, target, follow);
+                    _heading = blended.sqrMagnitude > 0.0001f ? blended.normalized : target;
+                }
+            }
+
+            _lastFraction = fraction;
+            _lastFractionFace = face;
+            return _heading;
         }
 
         // 내 위치 표시: 단순한 이등변 세모(꼭짓점이 바라보는 쪽). degrees 는 위에서 시계 방향. radius 는 중심에서 꼭짓점까지 화면 픽셀.
@@ -599,7 +644,7 @@ namespace CUBE.WorldSelect
         private static void Fill(Rect rect, Color color)
         {
             Color saved = GUI.color;
-            GUI.color = color;
+            GUI.color = HudFade.Tint(color);
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = saved;
         }

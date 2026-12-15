@@ -1,3 +1,4 @@
+using CUBE.Shared;
 using CUBE.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -179,9 +180,9 @@ namespace CUBE.WorldSelect
             float size = Mathf.Min(Screen.width, Screen.height) * 0.84f / spread;
             var map = new Rect((Screen.width - size) * 0.5f, (Screen.height - size) * 0.5f, size, size);
             Vector2 pivot = map.center;
-            GUI.color = new Color(0f, 0f, 0f, 0.55f);
+            GUI.color = HudFade.Tint(new Color(0f, 0f, 0f, 0.55f));
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
 
             HandleClick(explorer, map, pivot, cameraYawDegrees);
 
@@ -190,9 +191,9 @@ namespace CUBE.WorldSelect
             int slots = CubePlacement.AxisLength;
             float slotSize = size / slots;
             int face = explorer.StandingFace;
-            GUI.color = new Color(0.04f, 0.05f, 0.08f, 1f);
+            GUI.color = HudFade.Tint(new Color(0.04f, 0.05f, 0.08f, 1f));
             GUI.DrawTexture(map, Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
             if ((uint)face < FaceSlots.FaceCount)
             {
                 // 지형 그림(군계 색 + 물·용암 + 높이 음영)은 Tick이 도착 뒤 조금씩 만든다. 아직이면 어두운 바탕만 보인다.
@@ -204,14 +205,14 @@ namespace CUBE.WorldSelect
             }
 
             // 슬롯 경계: 큰 덩어리(군계 슬롯)의 구분을 옅은 선으로 남긴다.
-            GUI.color = new Color(0f, 0f, 0f, 0.35f);
+            GUI.color = HudFade.Tint(new Color(0f, 0f, 0f, 0.35f));
             for (int k = 1; k < slots; k++)
             {
                 GUI.DrawTexture(new Rect(map.x + (k * slotSize) - 1f, map.y, 2f, size), Texture2D.whiteTexture);
                 GUI.DrawTexture(new Rect(map.x, map.y + (k * slotSize) - 1f, size, 2f), Texture2D.whiteTexture);
             }
 
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
             Texture2D fog = FogTexture(explorer.StandingFace);
             if (fog != null)
             {
@@ -231,7 +232,7 @@ namespace CUBE.WorldSelect
             {
                 Vector2 p = ToMap(map, wp);
                 Square(p, 16f, WaypointColor);
-                GUI.color = Color.black;
+                GUI.color = HudFade.Tint(Color.black);
                 GUI.DrawTexture(new Rect(p.x - 2f, p.y - 22f, 4f, 16f), Texture2D.whiteTexture);
             }
 
@@ -239,7 +240,7 @@ namespace CUBE.WorldSelect
             Square(me, 14f, Color.white);
             Square(me, 9f, new Color(1f, 0.2f, 0.2f));
             GUI.matrix = saved;
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
 
             GUI.Label(new Rect(0f, 8f, Screen.width, 30f), "<b>지도</b>  왼쪽 클릭: 목적지 찍기 · 오른쪽 클릭: 지우기 · M/Esc: 닫기", _big);
             GUI.Label(new Rect(0f, Screen.height - 52f, Screen.width, 22f), "<color=#EBA85C>■</color> 돌출 암반   <color=#E0E0EB>■</color> 바위 능선   <color=#80BDFA>■</color> 분지   <color=#A87042>■</color> 도랑", _text);
@@ -370,12 +371,12 @@ namespace CUBE.WorldSelect
             Texture2D arrow = ArrowTexture();
             Matrix4x4 saved = GUI.matrix;
             GUIUtility.RotateAroundPivot(angle, at);
-            GUI.color = new Color(0f, 0f, 0f, 0.75f);
+            GUI.color = HudFade.Tint(new Color(0f, 0f, 0f, 0.75f));
             GUI.DrawTexture(new Rect(at.x - (arrowSize * 0.5f) - 3f, at.y - (arrowSize * 0.5f) - 3f, arrowSize + 6f, arrowSize + 6f), arrow);
-            GUI.color = WaypointColor;
+            GUI.color = HudFade.Tint(WaypointColor);
             GUI.DrawTexture(new Rect(at.x - (arrowSize * 0.5f), at.y - (arrowSize * 0.5f), arrowSize, arrowSize), arrow);
             GUI.matrix = saved;
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
 
             // 거리 글자는 화살표 바깥쪽에 둔다.
             _text.fontSize = Mathf.RoundToInt(13f * ui);
@@ -383,9 +384,9 @@ namespace CUBE.WorldSelect
             Vector2 size = _text.CalcSize(new GUIContent(text));
             Vector2 label = center + (dir * (radius + arrowSize + (size.x * 0.5f * Mathf.Abs(dir.x)) + (size.y * Mathf.Abs(dir.y))));
             var box = new Rect(label.x - (size.x * 0.5f) - 6f, label.y - (size.y * 0.5f) - 2f, size.x + 12f, size.y + 4f);
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.color = HudFade.Tint(new Color(0f, 0f, 0f, 0.6f));
             GUI.DrawTexture(box, Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
             GUI.Label(box, text, _text);
             _text.fontSize = 13;
         }
@@ -469,11 +470,11 @@ namespace CUBE.WorldSelect
 
         private static void Square(Vector2 center, float size, Color color)
         {
-            GUI.color = new Color(0f, 0f, 0f, 0.85f);
+            GUI.color = HudFade.Tint(new Color(0f, 0f, 0f, 0.85f));
             GUI.DrawTexture(new Rect(center.x - (size * 0.5f) - 1f, center.y - (size * 0.5f) - 1f, size + 2f, size + 2f), Texture2D.whiteTexture);
-            GUI.color = color;
+            GUI.color = HudFade.Tint(color);
             GUI.DrawTexture(new Rect(center.x - (size * 0.5f), center.y - (size * 0.5f), size, size), Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
         }
 
         private void EnsureStyles()

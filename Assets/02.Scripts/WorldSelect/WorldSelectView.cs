@@ -1,3 +1,4 @@
+using CUBE.Shared;
 using CUBE.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -138,6 +139,12 @@ namespace CUBE.WorldSelect
         /// <summary>현재 월드 선택/탐험 단계.</summary>
         public WorldSelectMode Mode => _mode;
 
+        /// <summary>
+        /// 상세 지면(슬롯 안) HUD 의 투명도(0~1). 로딩 구름이 덮은 동안 0, 구름이 걷히며 1 까지 올라간다. 슬롯 밖에서는 1.
+        /// 전투 HUD(<c>IntegratedCombatController</c>)도 이 값으로 그려 한꺼번에 스르륵 나타난다.
+        /// </summary>
+        public float DetailHudAlpha => _mode == WorldSelectMode.InSlot ? Mathf.SmoothStep(0f, 1f, 1f - Mathf.Clamp01(_flash)) : 1f;
+
         /// <summary>탐험 중 활성화된 슬롯 탐험자(개요 화면에서는 null).</summary>
         public SlotExplorer ActiveExplorer => _explorer;
 
@@ -151,6 +158,7 @@ namespace CUBE.WorldSelect
         // 슬롯 확대(인게임 진입).
         private WorldSelectMode _mode;
         private float _zoomElapsed;
+        private float _cubeHudAlpha = 1f; // 확대·축소 중 큐브 화면 패널의 투명도
         private int _focusSlotId = -1;
         private SlotExplorer _explorer;
         private float _arrival;
@@ -339,7 +347,13 @@ namespace CUBE.WorldSelect
                 _hudFrame = Time.frameCount;
             }
 
+            // 큐브 화면 패널은 확대가 시작되면 스르륵 사라지고, 되돌아오면 스르륵 나타난다(디렉터 요청 2026-12-15).
+            HudFade.Begin(_mode == WorldSelectMode.Overview ? 1f : _cubeHudAlpha);
             _hud.Draw(_hudState);
+            HudFade.End();
+
+            // 로딩 구름이 걷히는 동안 미니맵·지도 같은 상세 지면 HUD 도 같이 스르륵 나타난다.
+            HudFade.Begin(DetailHudAlpha);
             if (_mode == WorldSelectMode.InSlot && _explorer != null && _cameraRig != null && !ExternalArenaActive)
             {
                 _minimap.Draw(_explorer, _cameraRig.DetailYaw, _map);
@@ -352,6 +366,8 @@ namespace CUBE.WorldSelect
                     _minimap.DrawCube(_explorer, _cameraRig.DetailYaw, _map, new Rect(40f, (Screen.height - cubeSize) * 0.5f, cubeSize, cubeSize));
                 }
             }
+
+            HudFade.End();
 
             // 구름은 미니맵·지도까지 가리도록 맨 마지막에 그린다.
             _hud.DrawFlash(_hudState);
@@ -652,6 +668,10 @@ namespace CUBE.WorldSelect
             float t = Mathf.Clamp01(_zoomElapsed / Mathf.Max(_zoomSeconds, 0.01f));
             float amount = _mode == WorldSelectMode.ZoomingIn ? t : 1f - t;
             _cameraRig.ShowZoom(amount * amount * (3f - (2f * amount)), _explorer, _rig.Spacing);
+            // 확대는 앞 절반 동안 패널이 사라지고, 축소는 뒤 절반 동안 다시 나타난다. PROVISIONAL(확정 아님): 구간.
+            _cubeHudAlpha = _mode == WorldSelectMode.ZoomingIn
+                ? 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.55f, t))
+                : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1f, t));
             _flash = _mode == WorldSelectMode.ZoomingIn
                 ? Mathf.Clamp01((t - 0.7f) / 0.3f)
                 : Mathf.MoveTowards(_flash, 0f, Time.deltaTime * 3f);

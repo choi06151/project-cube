@@ -206,7 +206,6 @@ namespace CUBE.Integrated
             if (worldAimDirection.sqrMagnitude > 0.0001f)
             {
                 _worldAimDirection = worldAimDirection;
-                Player.SetAimDirection(_worldAimDirection);
             }
 
             bool isMoving = Mathf.Abs(input.MoveX) > 0.01f || Mathf.Abs(input.MoveY) > 0.01f;

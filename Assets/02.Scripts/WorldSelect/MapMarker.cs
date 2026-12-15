@@ -29,6 +29,7 @@ namespace CUBE.WorldSelect
                 case MapMarkerKind.Smithy: return new Color(0.70f, 0.86f, 1.00f);
                 case MapMarkerKind.CampfireLit: return new Color(1.00f, 0.55f, 0.20f);
                 case MapMarkerKind.Altar: return new Color(0.86f, 0.50f, 1.00f);
+                case MapMarkerKind.Cave: return new Color(0.45f, 0.86f, 0.80f);
                 default: return new Color(0.80f, 0.62f, 0.46f);
             }
         }

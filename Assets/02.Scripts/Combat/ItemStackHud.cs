@@ -63,14 +63,14 @@ namespace CUBE.CombatView
             {
                 icon.filterMode = FilterMode.Point;
                 float shadow = ShadowOffset * scale;
-                GUI.color = ShadowColor;
+                GUI.color = HudFade.Tint(ShadowColor);
                 GUI.DrawTexture(new Rect(slot.x + shadow, slot.y + shadow, slot.width, slot.height), icon, ScaleMode.ScaleToFit);
-                GUI.color = HudTone.Tint;
+                GUI.color = HudFade.Tint(HudTone.Tint);
                 GUI.DrawTexture(slot, icon, ScaleMode.ScaleToFit);
             }
             else
             {
-                GUI.color = HudTone.Tint;
+                GUI.color = HudFade.Tint(HudTone.Tint);
                 _letterStyle.fontSize = Mathf.RoundToInt(14f * scale);
                 GUI.Label(slot, item.Id.Substring(0, 1).ToUpperInvariant(), _letterStyle);
             }
@@ -81,7 +81,7 @@ namespace CUBE.CombatView
                 GUI.Label(new Rect(slot.x, slot.y, slot.width - 3f * scale, slot.height - 1f * scale), item.Count.ToString(), _countStyle);
             }
 
-            GUI.color = savedColor;
+            GUI.color = HudFade.Tint(savedColor);
             if (HudTooltip.IsUnderCursor(slot))
             {
                 HudTooltip.Offer(TitleOf(item), BodyOf(item.Id));

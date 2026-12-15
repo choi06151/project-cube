@@ -1,3 +1,4 @@
+using CUBE.Shared;
 using CUBE.WorldSelect;
 using UnityEngine;
 
@@ -115,16 +116,16 @@ namespace CUBE.CombatView
             WorldSelectHud.PixelLabel(new Rect(x, y, width, lineH), $"레벨  <color=#{levelHex}>Lv.{playerLevel}</color>", _style, u);
             y += lineH;
             Bar(new Rect(x, y, width, barH), levelProgress, LevelColor);
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
         }
 
         private static void Bar(Rect rect, float fraction, Color color)
         {
-            GUI.color = BarBack;
+            GUI.color = HudFade.Tint(BarBack);
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = color;
+            GUI.color = HudFade.Tint(color);
             GUI.DrawTexture(new Rect(rect.x, rect.y, Mathf.Round(rect.width * Mathf.Clamp01(fraction)), rect.height), Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
         }
     }
 }

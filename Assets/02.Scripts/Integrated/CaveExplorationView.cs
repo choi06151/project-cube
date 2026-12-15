@@ -16,7 +16,11 @@ namespace CUBE.Integrated
         private const float DespawnRadius = 36f;
         private const float RoomEnterRadius = 5.5f;
 
+        // 디렉터 요청 2026-12-15: 동굴 입구를 미니맵·화면 가장자리에 표시한다. PROVISIONAL(확정 아님): 가까운 3곳만.
+        private const int MarkedMouthCount = 3;
+
         private readonly List<RoomNode> _nodes = new();
+        private readonly List<MouthNode> _mouths = new();
         private Transform _parent;
         private SlotExplorer _explorer;
 
@@ -34,7 +38,81 @@ namespace CUBE.Integrated
             public bool Dead;
         }
 
+        private readonly struct MouthNode
+        {
+            public MouthNode(Vector3 ground, string label)
+            {
+                Ground = ground;
+                Label = label;
+            }
+
+            public Vector3 Ground { get; }
+
+            public string Label { get; }
+        }
+
         public string CurrentRoomLabel { get; private set; } = string.Empty;
+
+        /// <summary>이 면 위의 동굴 입구 중 플레이어에게 가까운 몇 곳을 표시 목록에 넣는다.</summary>
+        public void CollectMarkers(MapMarkerBoard board, Vector3 playerPos)
+        {
+            if (_mouths.Count == 0)
+            {
+                return;
+            }
+
+            var picked = new bool[_mouths.Count];
+            for (int n = 0; n < MarkedMouthCount && n < _mouths.Count; n++)
+            {
+                int best = -1;
+                float bestDistance = float.MaxValue;
+                for (int i = 0; i < _mouths.Count; i++)
+                {
+                    if (picked[i])
+                    {
+                        continue;
+                    }
+
+                    Vector3 away = _mouths[i].Ground - playerPos;
+                    away.y = 0f;
+                    if (away.sqrMagnitude < bestDistance)
+                    {
+                        bestDistance = away.sqrMagnitude;
+                        best = i;
+                    }
+                }
+
+                if (best < 0)
+                {
+                    break;
+                }
+
+                picked[best] = true;
+                board.Add(_mouths[best].Ground, MapMarkerKind.Cave, _mouths[best].Label);
+            }
+        }
+
+        // 이 면 바깥(지표) 근처에 입구가 있는 것만 모은다. 입구는 큐브 전체에 약 70곳이라 면마다 걸러야 한다.
+        private void FindMouths(SlotExplorer explorer)
+        {
+            TerrainField terrain = explorer.Terrain;
+            if (terrain == null)
+            {
+                return;
+            }
+
+            int colony = terrain.Caves.ColonyEntrances.Count;
+            IReadOnlyList<Int3> entrances = terrain.CaveEntrances;
+            int surfaceFloor = terrain.WorldSize - terrain.MaxRelief - 4;
+            for (int i = 0; i < entrances.Count; i++)
+            {
+                if (explorer.TryLocateColumn(entrances[i], out int u, out int v, out int feet)
+                    && (feet / DetailWorld.Refine) >= surfaceFloor)
+                {
+                    _mouths.Add(new MouthNode(explorer.ColumnPoint(u, v), i < colony ? "개미굴 입구" : "동굴 입구"));
+                }
+            }
+        }
 
         public void EnterFace(SlotExplorer explorer, Transform parent, CaveRoomThemePlan plan)
         {
@@ -46,6 +124,7 @@ namespace CUBE.Integrated
                 return;
             }
 
+            FindMouths(explorer);
             for (int i = 0; i < plan.RoomInfos.Count; i++)
             {
                 CaveRoomThemeInfo info = plan.RoomInfos[i];
@@ -157,6 +236,7 @@ namespace CUBE.Integrated
             }
 
             _nodes.Clear();
+            _mouths.Clear();
             _explorer = null;
             CurrentRoomLabel = string.Empty;
         }

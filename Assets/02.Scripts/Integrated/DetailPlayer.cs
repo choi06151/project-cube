@@ -32,10 +32,6 @@ namespace CUBE.Integrated
         private Sprite[] _sprites;
         private readonly SpriteRenderer _renderer;
         private readonly GameObject _root;
-        private readonly GameObject _aimIndicator;
-        private readonly Material _aimShaftMaterial;
-        private readonly Material _aimTipMaterial;
-        private Vector3 _aimDirection = Vector3.forward;
         private GameObject _shieldRing;
         private GameObject _wetDrop;
         private readonly PlayerFloatView _float;
@@ -75,32 +71,6 @@ namespace CUBE.Integrated
             _renderer = new GameObject("Sprite").AddComponent<SpriteRenderer>();
             _renderer.transform.SetParent(_root.transform, false);
             _float = new PlayerFloatView(_root.transform, _renderer, PixelsPerUnit, FeetPivotPixels);
-
-            // PROVISIONAL(확정 아님): 플레이어 발 아래 조준 방향 표시 인디케이터(큐브 2개로 만든 화살표).
-            _aimIndicator = new GameObject("AimIndicator");
-            _aimIndicator.transform.SetParent(_root.transform, false);
-            Shader unlit = PipelineShaders.Unlit;
-            _aimShaftMaterial = new Material(unlit);
-            _aimShaftMaterial.SetColor(ShaderIds.BaseColor, new Color(1.0f, 0.95f, 0.55f, 0.9f));
-            _aimTipMaterial = new Material(unlit);
-            _aimTipMaterial.SetColor(ShaderIds.BaseColor, new Color(1.0f, 0.62f, 0.18f, 0.95f));
-
-            GameObject shaft = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            shaft.name = "AimShaft";
-            UnityEngine.Object.Destroy(shaft.GetComponent<Collider>());
-            shaft.transform.SetParent(_aimIndicator.transform, false);
-            shaft.transform.localPosition = new Vector3(0f, 0f, 0.48f);
-            shaft.transform.localScale = new Vector3(0.14f, 0.04f, 0.44f);
-            shaft.GetComponent<Renderer>().sharedMaterial = _aimShaftMaterial;
-
-            GameObject tip = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            tip.name = "AimTip";
-            UnityEngine.Object.Destroy(tip.GetComponent<Collider>());
-            tip.transform.SetParent(_aimIndicator.transform, false);
-            tip.transform.localPosition = new Vector3(0f, 0f, 0.78f);
-            tip.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
-            tip.transform.localScale = new Vector3(0.24f, 0.045f, 0.24f);
-            tip.GetComponent<Renderer>().sharedMaterial = _aimTipMaterial;
         }
 
         private static Sprite[] CutSheet(Texture2D sheet)
@@ -541,15 +511,6 @@ namespace CUBE.Integrated
             }
         }
 
-        /// <summary>플레이어가 바라보는 월드 조준 방향을 갱신한다(발 아래 인디케이터 회전용).</summary>
-        public void SetAimDirection(Vector3 worldAimDirection)
-        {
-            if (worldAimDirection.sqrMagnitude > 0.0001f)
-            {
-                _aimDirection = worldAimDirection.normalized;
-            }
-        }
-
         /// <summary>현재 위치·동작을 스프라이트에 반영한다.</summary>
         public void Render(Camera camera)
         {
@@ -568,21 +529,6 @@ namespace CUBE.Integrated
             _renderer.sortingOrder = GroundSorting.Order(Position, camera);
             _float.Layout(sink, Position, _up, _renderer, _renderer.sortingOrder);
 
-            if (_aimIndicator != null)
-            {
-                Vector3 flatAim = Vector3.ProjectOnPlane(_aimDirection, _up);
-                if (flatAim.sqrMagnitude < 0.0001f)
-                {
-                    flatAim = Vector3.ProjectOnPlane(camera.transform.forward, _up);
-                }
-
-                if (flatAim.sqrMagnitude > 0.0001f)
-                {
-                    // 공중에서도 조준 화살표(그림자 역할)는 발 아래 바닥에 붙는다.
-                    _aimIndicator.transform.position = Position - (_up * (_groundGap - _spriteLift)) + (_up * 0.08f);
-                    _aimIndicator.transform.rotation = Quaternion.LookRotation(flatAim.normalized, _up);
-                }
-            }
         }
 
         public void Dispose()
@@ -590,16 +536,6 @@ namespace CUBE.Integrated
             foreach (Sprite sprite in _sprites)
             {
                 UnityEngine.Object.Destroy(sprite);
-            }
-
-            if (_aimShaftMaterial != null)
-            {
-                UnityEngine.Object.Destroy(_aimShaftMaterial);
-            }
-
-            if (_aimTipMaterial != null)
-            {
-                UnityEngine.Object.Destroy(_aimTipMaterial);
             }
 
             _float.Dispose();

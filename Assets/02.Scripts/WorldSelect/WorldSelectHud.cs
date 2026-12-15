@@ -1,6 +1,7 @@
 using System;
 using System.Text.RegularExpressions;
 using CUBE.Combat;
+using CUBE.Shared;
 using CUBE.World;
 using UnityEngine;
 
@@ -376,7 +377,7 @@ namespace CUBE.WorldSelect
 
         internal static void PixelLabel(Rect rect, string text, GUIStyle style, float u)
         {
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
             Color keep = style.normal.textColor;
             SetAllStateColors(style, OutlineColor);
             string plain = RichTag.Replace(text, string.Empty); // 색 태그가 외곽선 색을 덮지 않게 한다.
@@ -404,9 +405,9 @@ namespace CUBE.WorldSelect
 
         private static void Fill(Rect rect, Color color)
         {
-            GUI.color = color;
+            GUI.color = HudFade.Tint(color);
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
         }
 
         private static (string Name, WorldStability Level, string Description) MixingLevel(int mixing)
@@ -491,13 +492,13 @@ namespace CUBE.WorldSelect
             _stabilityStyle.wordWrap = true;
             PixelLabel(new Rect(x, y, width, descHeight), description, _stabilityStyle, u);
             _stabilityStyle.wordWrap = false;
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
         }
 
         private void DrawLabelsAndButtons(in WorldSelectHudState state)
         {
             _backButtonVisible = false;
-            if (state.Mode != WorldSelectMode.Overview)
+            if (state.Mode == WorldSelectMode.InSlot)
             {
                 // 디렉터 요청(2026-12-10): 슬롯 안 좌측 상단 안내 글자는 지웠다(하트 HUD 로 대체).
                 // 디렉터 요청 2026-12-15: 우하단 "Back to cube (Esc)" 버튼도 지웠다. Esc 키로 그대로 돌아간다.
@@ -568,7 +569,7 @@ namespace CUBE.WorldSelect
             PixelLabel(new Rect(x, y, width, lineH), $"변이 몬스터 출현  <color=#{hex}>{monsterPercent}%</color>", _slotStyle, u);
             y += lineH;
             PixelLabel(new Rect(x, y, width, lineH), $"변이 아이템 획득  <color=#{hex}>{monsterPercent}%</color>", _slotStyle, u);
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
         }
 
         /// <summary>구분선: 왼쪽 끝 마름모에서 오른쪽으로 옅어진다. 큐브 화면 지역 정보와 인게임 미니맵이 같이 쓴다.</summary>

@@ -58,9 +58,9 @@ namespace CUBE.CombatView
             var rect = new Rect(Mathf.Round(room.center.x - w * 0.5f), Mathf.Round(room.center.y - h * 0.5f), w, h);
             float shadow = ShadowOffset * scale;
             Color previous = GUI.color;
-            GUI.color = ShadowColor;
+            GUI.color = HudFade.Tint(ShadowColor);
             GUI.DrawTextureWithTexCoords(new Rect(rect.x + shadow, rect.y + shadow, w, h), texture, uv);
-            GUI.color = HudTone.Tint;
+            GUI.color = HudFade.Tint(HudTone.Tint);
             GUI.DrawTextureWithTexCoords(rect, texture, uv);
             GUI.color = previous;
         }
