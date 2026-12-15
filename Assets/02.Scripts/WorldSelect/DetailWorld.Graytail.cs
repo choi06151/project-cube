@@ -656,10 +656,12 @@ namespace CUBE.WorldSelect
             {
                 case Decoration.Flower:
                     Sprite[] flowers = MeadowBillboardSprites.Flowers;
+                    AddContactShadow(u, v, height, 1f, 1f, 1.5f, 0.38f);
                     AddBillboard(flowers[(hash >> 7) % flowers.Length], u, v, height, 1f, 0f, 1f, 0.95f);
                     break;
                 case Decoration.TallGrass:
                     Sprite[] tufts = MeadowBillboardSprites.Tufts;
+                    AddContactShadow(u, v, height, 0.8f, 1.2f, 1.8f, 0.4f);
                     AddBillboard(tufts[(hash >> 5) % tufts.Length], u, v, height, 0.8f, 0f, 1.2f, 1f);
                     break;
                 case Decoration.SmallStone:
@@ -707,6 +709,7 @@ namespace CUBE.WorldSelect
                     AddContactShadow(u, v, height, 1f, 1f, 3.4f, 0.55f);
                     break;
                 case Decoration.Mushroom:
+                    AddContactShadow(u, v, height, 1f, 1f, 2f, 0.45f);
                     MeadowBox(builder, u, v, height, 1f, 0.6f, 1f, new Vector3(0.6f, 1.2f, 0.6f), MushroomStem);
                     MeadowBox(builder, u, v, height, 1f, 1.5f, 1f, new Vector3(1.8f, 0.8f, 1.8f), MushroomCap);
                     break;

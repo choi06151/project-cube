@@ -491,8 +491,12 @@ namespace CUBE.World
                 return false;
             }
 
+            CoarseProbeCount++;
             return _terrain.IsSolidInWorld(_placement, _frame.ToWorldCell(new Int3(u, h, v)));
         }
+
+        /// <summary>열 높이를 구하려고 지형을 읽은 칸 수(진단·테스트용).</summary>
+        public long CoarseProbeCount { get; private set; }
 
         private int CoarseHeight(int u, int v)
         {
@@ -505,18 +509,50 @@ namespace CUBE.World
                 return cached - 1;
             }
 
-            int height = 0;
-            for (int h = _coarseMaxHeight - 1; h >= 0; h--)
+            int height = TopSolidAbove(cu, cv);
+            if (height == 0)
             {
-                if (CoarseSolid(cu, h, cv))
+                for (int h = _coarseWidth - 1; h >= 0; h--)
                 {
-                    height = h + 1;
-                    break;
+                    if (CoarseSolid(cu, h, cv))
+                    {
+                        height = h + 1;
+                        break;
+                    }
                 }
             }
 
             _heights[index] = height + 1;
             return height;
+        }
+
+        // 큐브 겉 위(h >= 월드 크기)의 가장 높은 고체 칸 + 1, 없으면 0.
+        // 그 구간은 열이 큐브 겉의 같은 점으로 투영되어 지면 깊이가 모두 같고 칸 깊이만 높이에 따라 줄어든다.
+        // 그래서 고체 여부가 아래쪽부터 이어진 구간(아래 = 고체, 위 = 공기)이라 이분 탐색으로 경계를 찾는다.
+        // 위에서 한 칸씩 훑는 것과 결과가 같다(DetailSurfaceColumnScanTests 가 전수 비교한다).
+        private int TopSolidAbove(int u, int v)
+        {
+            int low = _coarseWidth;
+            int high = _coarseMaxHeight - 1;
+            if (low > high || !CoarseSolid(u, low, v))
+            {
+                return 0;
+            }
+
+            while (low < high)
+            {
+                int mid = (low + high + 1) >> 1;
+                if (CoarseSolid(u, mid, v))
+                {
+                    low = mid;
+                }
+                else
+                {
+                    high = mid - 1;
+                }
+            }
+
+            return low + 1;
         }
 
         private int FineHeightAt(int u, int v)

@@ -118,7 +118,8 @@ namespace CUBE.WorldSelect
                 }
             }
 
-            Vector3 center = explorer.Focus;
+            // 점프 높이를 뺀 지면 기준: 비·바람 입자가 점프에 같이 뜨지 않게 한다(사용자 제보 2026-12-15).
+            Vector3 center = explorer.GroundFocus;
             Vector3 up = explorer.SurfaceNormal;
             Quaternion basis = Quaternion.FromToRotation(Vector3.up, up);
 

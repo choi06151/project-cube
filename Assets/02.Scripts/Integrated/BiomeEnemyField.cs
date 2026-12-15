@@ -124,11 +124,24 @@ namespace CUBE.Integrated
         /// <summary>현재 활성 면의 9개 바깥 슬롯에 각 슬롯 군계에 맞는 적 스폰 지점을 계획한다.</summary>
         public void EnterFace(SlotExplorer explorer, Transform parent)
         {
+            BeginEnter(explorer, parent);
+            StepEnter(0f);
+        }
+
+        private int _enterSlotCursor;
+
+        /// <summary>
+        /// <see cref="EnterFace"/> 의 첫 단계(시작 무리 배치). 슬롯별 순찰 계획은 <see cref="StepEnter"/> 가 시간 한도 안에서 이어 한다.
+        /// 슬롯마다 지형을 처음 읽어 한 번에 하면 에디터에서 약 400ms 멈추기 때문이다.
+        /// </summary>
+        public void BeginEnter(SlotExplorer explorer, Transform parent)
+        {
             ClearFace();
             _explorer = explorer;
             _fled.Clear();
             _parent = parent;
             _active = explorer != null;
+            _enterSlotCursor = 0;
             if (explorer == null)
             {
                 return;
@@ -157,18 +170,41 @@ namespace CUBE.Integrated
                 });
             }
 
+        }
+
+        /// <summary>슬롯별 순찰 계획을 시간 한도(ms) 안에서 이어 한다. 한도가 0 이하면 끝까지 한다.</summary>
+        /// <returns>모두 끝났으면 true.</returns>
+        public bool StepEnter(float maxMilliseconds)
+        {
+            SlotExplorer explorer = _explorer;
+            if (explorer == null)
+            {
+                return true;
+            }
+
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            long limit = (long)(maxMilliseconds * System.Diagnostics.Stopwatch.Frequency / 1000f);
             int slotWidth = explorer.SlotWidth;
             int seed = explorer.Seed;
-            for (int su = 0; su < explorer.SlotsPerSide; su++)
+            int perSide = explorer.SlotsPerSide;
+            int total = perSide * perSide;
+            while (_enterSlotCursor < total)
             {
-                for (int sv = 0; sv < explorer.SlotsPerSide; sv++)
+                int su = _enterSlotCursor / perSide;
+                int sv = _enterSlotCursor % perSide;
+                _enterSlotCursor++;
+
+                // 슬롯(노출 면) 번호로 군계·적 id·해시를 정한다: 같은 작은 큐브의 다른 면 슬롯과 구분된다.
+                int slotId = explorer.FaceSlotIdAtFace(su, sv);
+                BiomeKind biome = explorer.Biomes != null ? explorer.Biomes.OfFaceSlot(slotId) : BiomeKind.Grass;
+                PlanPatrol(explorer, seed, slotId, biome, su * slotWidth, sv * slotWidth, slotWidth);
+                if (limit > 0 && System.Diagnostics.Stopwatch.GetTimestamp() - start >= limit)
                 {
-                    // 슬롯(노출 면) 번호로 군계·적 id·해시를 정한다: 같은 작은 큐브의 다른 면 슬롯과 구분된다.
-                    int slotId = explorer.FaceSlotIdAtFace(su, sv);
-                    BiomeKind biome = explorer.Biomes != null ? explorer.Biomes.OfFaceSlot(slotId) : BiomeKind.Grass;
-                    PlanPatrol(explorer, seed, slotId, biome, su * slotWidth, sv * slotWidth, slotWidth);
+                    break;
                 }
             }
+
+            return _enterSlotCursor >= total;
         }
 
         // 순찰 조우 하나를 슬롯 안에 놓는다. 무리(0)와 따로 다니는 중장(1)은 슬롯 안의 서로 다른 자리에 선다.

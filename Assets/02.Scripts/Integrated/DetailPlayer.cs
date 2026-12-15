@@ -38,8 +38,13 @@ namespace CUBE.Integrated
         private Vector3 _aimDirection = Vector3.forward;
         private GameObject _shieldRing;
         private GameObject _wetDrop;
+        private readonly PlayerFloatView _float;
+        private bool _floating;
+        private bool _movingNow;
+        private static readonly int WetnessId = Shader.PropertyToID("_GtWetness");
         private SurfaceZone _groundZone = SurfaceZone.Plain;
         private WeatherKind _groundWeather = WeatherKind.Clear;
+        private bool _groundBeach;
         private GroundEffect _groundEffect = GroundEffects.Evaluate(SurfaceZone.Plain, WeatherKind.Clear);
         private Vector2 _iceVelocity;
         // 공중 표시: 스프라이트를 접은 자세로 그릴지, 발 아래 바닥까지의 높이(월드 단위), 평평한 방에서 스프라이트만 들어 올린 높이.
@@ -69,6 +74,7 @@ namespace CUBE.Integrated
 
             _renderer = new GameObject("Sprite").AddComponent<SpriteRenderer>();
             _renderer.transform.SetParent(_root.transform, false);
+            _float = new PlayerFloatView(_root.transform, _renderer, PixelsPerUnit, FeetPivotPixels);
 
             // PROVISIONAL(확정 아님): 플레이어 발 아래 조준 방향 표시 인디케이터(큐브 2개로 만든 화살표).
             _aimIndicator = new GameObject("AimIndicator");
@@ -128,10 +134,26 @@ namespace CUBE.Integrated
         }
 
         /// <summary>발밑 구역과 그 자리 날씨를 알려 준다. 매 프레임 <see cref="Tick"/> 전에 호출한다(노면 속도·빙판 관성에 쓴다).</summary>
-        public void SetGroundContext(SurfaceZone zone, WeatherKind weather)
+        /// <param name="onBeach">호수 물가 모래 띠 위인가(모래 발자국용).</param>
+        public void SetGroundContext(SurfaceZone zone, WeatherKind weather, bool onBeach = false)
         {
             _groundZone = zone;
             _groundWeather = weather;
+            _groundBeach = onBeach;
+        }
+
+        // 비 웅덩이는 셰이더가 그리는 칸이다. 같은 노이즈로 발밑을 판정한다(면 평면 좌표 = 셰이더의 plane).
+        private bool IsOnPuddle(SlotExplorer explorer)
+        {
+            float wetness = Shader.GetGlobalFloat(WetnessId);
+            if (wetness <= 0.001f)
+            {
+                return false;
+            }
+
+            float u = Vector3.Dot(Position, explorer.FaceRightVector);
+            float v = Vector3.Dot(Position, explorer.FaceForwardVector);
+            return PuddleField.Contains(u, v, DetailWorld.BlockSize, wetness);
         }
 
         /// <summary>이번 프레임에 밀려나는 속도(상세 공간 월드, 증기 분출 등). 매 프레임 <see cref="Tick"/> 전에 정한다.</summary>
@@ -201,6 +223,8 @@ namespace CUBE.Integrated
             _spriteLift = 0f;
             _groundGap = 0f;
             _airborne = false;
+            _floating = false;
+            _movingNow = false;
             _renderer.color = Color.white;
         }
 
@@ -215,6 +239,12 @@ namespace CUBE.Integrated
 
             // 빙판 관성: 미끄러운 노면에서는 입력이 바로 속도가 되지 않고 현재 속도가 천천히 목표로 수렴한다. 그 밖에서는 즉시 제동.
             GroundEffect zoneEffect = GroundEffects.Evaluate(_groundZone, _groundWeather);
+            bool onPuddle = !_airborne && IsOnPuddle(explorer);
+            if (onPuddle)
+            {
+                zoneEffect = GroundEffects.WithPuddle(zoneEffect);
+            }
+
             if (deltaTime > 0f)
             {
                 Vector2 targetVelocity = delta / deltaTime;
@@ -232,7 +262,9 @@ namespace CUBE.Integrated
             }
 
             _groundEffect = zoneEffect;
+            _floating = zoneEffect.Floating;
             float distance = delta.magnitude;
+            _movingNow = distance > 0.00001f;
             if (distance > 0.00001f)
             {
                 int steps = Mathf.CeilToInt(distance / MaxStep);
@@ -244,7 +276,12 @@ namespace CUBE.Integrated
                 var direction = new Vector2(Vector3.Dot(world, faceRight), Vector3.Dot(world, faceForward)).normalized;
 
                 // 노면 속도 배율(수레길 +12%, 신설 -15%, 사구 오르막/내리막)은 이동 방향 경사까지 읽어 정한다.
-                _groundEffect = GroundEffects.Evaluate(_groundZone, _groundWeather, explorer.SlopeAhead(direction));
+                _groundEffect = GroundEffects.Evaluate(_groundZone, _groundWeather, explorer.SlopeAhead(direction), false, false, _groundBeach);
+                if (onPuddle)
+                {
+                    _groundEffect = GroundEffects.WithPuddle(_groundEffect);
+                }
+
                 float stepDistance = distance * _groundEffect.SpeedMultiplier / steps;
                 for (int i = 0; i < steps; i++)
                 {
@@ -525,8 +562,11 @@ namespace CUBE.Integrated
             _renderer.transform.localScale = new Vector3(_flinch.ScaleXZ, _flinch.ScaleY, 1f);
             // 직교 카메라라 화면 위치는 그대로이고, 기울인 스프라이트의 발 아래 픽셀이 바닥에 파묻히지 않는다.
             // 점프 높이는 캡슐의 실제 발 위치(Position)에 이미 들어 있다. 평평한 방만 _spriteLift 로 따로 든다.
-            _renderer.transform.position = Position + _up * _spriteLift + (view * (Vector3.back * DepthLift));
+            // 깊은 물에서는 몸이 살짝 가라앉아 출렁이고, 잠긴 아랫부분은 물빛 띠로 덮는다(PlayerFloatView).
+            float sink = _float.Advance(_floating && !_airborne, _movingNow, Time.deltaTime);
+            _renderer.transform.position = Position + _up * (_spriteLift - sink) + (view * (Vector3.back * DepthLift));
             _renderer.sortingOrder = GroundSorting.Order(Position, camera);
+            _float.Layout(sink, Position, _up, _renderer, _renderer.sortingOrder);
 
             if (_aimIndicator != null)
             {
@@ -562,6 +602,7 @@ namespace CUBE.Integrated
                 UnityEngine.Object.Destroy(_aimTipMaterial);
             }
 
+            _float.Dispose();
             UnityEngine.Object.Destroy(_root);
         }
     }

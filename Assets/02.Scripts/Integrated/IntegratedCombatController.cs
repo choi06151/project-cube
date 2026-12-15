@@ -75,6 +75,7 @@ namespace CUBE.Integrated
         private int _runSeed;
         private float _playerWetRemaining;
         private readonly BurnAccumulator _burn = new();
+        private ExplorationAudio _audio;
 
         /// <summary>이번 판에 모은 누적 아이템 목록.</summary>
         public CUBE.Inventory.CollectedItems Items => Combat.Items;
@@ -348,12 +349,15 @@ namespace CUBE.Integrated
         // 면 내용(적·픽업·상자·건물 등) 배치는 지형을 처음 읽어 한 프레임에 약 200ms 걸린다. 단계로 나눠 TickSlot 이 프레임당 시간 한도 안에서 이어 한다.
         // 끝날 때까지 TickSlot 은 전투·이동 갱신을 건너뛴다(아직 없는 내용을 갱신하지 않게). PROVISIONAL(확정 아님): 한도.
         // 구름 로딩이 화면을 가리는 동안만 쓰므로 한도를 넉넉히 둔다(구름이 계속 움직일 정도).
-        private const float EnterContentMilliseconds = 30f;
+        private const float EnterContentMilliseconds = 12f;
         private const int EnterStageCount = 9;
         private SlotExplorer _enterExplorer;
         private bool _enterStarters;
         private int _enterStage = -1;
         private bool _enterChestsBegun;
+        private bool _enterEnemiesBegun;
+        private bool _enterBuildingsBegun;
+        private bool _enterNightBegun;
 
         private void BeginEnterContent(SlotExplorer explorer, bool placeStarters)
         {
@@ -361,6 +365,21 @@ namespace CUBE.Integrated
             _enterStarters = placeStarters;
             _enterStage = 0;
             _enterChestsBegun = false;
+            _enterEnemiesBegun = false;
+            _enterBuildingsBegun = false;
+            _enterNightBegun = false;
+        }
+
+        /// <summary>이번 단계 호출에 남은 시간(ms). 한도가 0 이하(끝까지)면 0, 아니면 최소 1ms.</summary>
+        private static float RemainingMilliseconds(long start, float maxMilliseconds)
+        {
+            if (maxMilliseconds <= 0f)
+            {
+                return 0f;
+            }
+
+            float used = (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000f / System.Diagnostics.Stopwatch.Frequency;
+            return Mathf.Max(1f, maxMilliseconds - used);
         }
 
         /// <summary>대기 중인 면 내용 배치를 시간 한도 안에서 이어 한다. 한도가 0 이하면 끝까지 한다.</summary>
@@ -380,7 +399,17 @@ namespace CUBE.Integrated
                 switch (_enterStage)
                 {
                     case 0:
-                        _combat.Enemies.EnterFace(explorer, transform);
+                        if (!_enterEnemiesBegun)
+                        {
+                            _combat.Enemies.BeginEnter(explorer, transform);
+                            _enterEnemiesBegun = true;
+                        }
+
+                        if (!_combat.Enemies.StepEnter(RemainingMilliseconds(start, maxMilliseconds)))
+                        {
+                            return false;
+                        }
+
                         break;
                     case 1:
                         _combat.Pickups.EnterFace(explorer, transform, _weaponPlan, _branchSprite, explorer.Focus, _enterStarters);
@@ -394,10 +423,7 @@ namespace CUBE.Integrated
                                 _enterChestsBegun = true;
                             }
 
-                            float remaining = limit > 0
-                                ? Mathf.Max(1f, maxMilliseconds - ((System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000f / System.Diagnostics.Stopwatch.Frequency))
-                                : 0f;
-                            if (!_combat.Chests.StepEnter(remaining))
+                            if (!_combat.Chests.StepEnter(RemainingMilliseconds(start, maxMilliseconds)))
                             {
                                 return false;
                             }
@@ -411,7 +437,17 @@ namespace CUBE.Integrated
                         _coreArena.EnterFace(explorer, transform, _coreEntrancePlan);
                         break;
                     case 5:
-                        _signatureBuildings.EnterFace(explorer, transform, _buildingPlan);
+                        if (!_enterBuildingsBegun)
+                        {
+                            _signatureBuildings.BeginEnter(transform);
+                            _enterBuildingsBegun = true;
+                        }
+
+                        if (!_signatureBuildings.StepEnter(explorer, _buildingPlan, RemainingMilliseconds(start, maxMilliseconds)))
+                        {
+                            return false;
+                        }
+
                         break;
                     case 6:
                         _gimmicks.EnterFace(transform);
@@ -420,7 +456,17 @@ namespace CUBE.Integrated
                         _caveExploration.EnterFace(explorer, transform, _caveThemePlan);
                         break;
                     case 8:
-                        _night.EnterFace(explorer, transform);
+                        if (!_enterNightBegun)
+                        {
+                            _night.BeginEnter(explorer, transform);
+                            _enterNightBegun = true;
+                        }
+
+                        if (!_night.StepEnter(RemainingMilliseconds(start, maxMilliseconds)))
+                        {
+                            return false;
+                        }
+
                         break;
                 }
 
@@ -518,9 +564,15 @@ namespace CUBE.Integrated
         {
             DetailPlayer player = _combat.Player;
             explorer.SyncWeatherVisuals();
-            player.SetGroundContext(explorer.StandingZone, explorer.StandingWeather);
+            player.SetGroundContext(explorer.StandingZone, explorer.StandingWeather, explorer.StandingOnBeach);
             player.ExternalPush = _gimmicks.PushAt(player.Position);
             player.Tick(input, deltaTime, explorer, camera);
+            if (_audio == null)
+            {
+                _audio = ExplorationAudio.Create(transform, camera);
+            }
+
+            _audio.Tick(player, explorer, player.Enabled && input.Jump, Clock.Period, deltaTime);
             GroundEffect ground = player.GroundEffect;
             int burnHearts = _burn.Tick(_combat.PlayerHealth.IsDead ? 0f : ground.BurnPerSecond, deltaTime);
             if (burnHearts > 0)
@@ -730,7 +782,7 @@ namespace CUBE.Integrated
             }
 
             _gimmicks.Tick(explorer, _combat.Player.Position, explorer.StandingWeather, _actorPositions, deltaTime);
-            _gimmicks.TickPlayerFeedback(_combat.Player.Position, ground, deltaTime);
+            _gimmicks.TickPlayerFeedback(_combat.Player.Position, ground, deltaTime, _combat.Player.IsAirborne);
 
             PlayerMotion motion = _combat.Player.Motion;
             bool striking = !_combat.PlayerHealth.IsDead && motion.Action == PlayerAction.Attack && motion.Frame == CombatSession.StrikeFrame;

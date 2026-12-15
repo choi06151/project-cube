@@ -56,9 +56,9 @@ namespace CUBE.WorldSelect
         private const float ArrivalPrepareMilliseconds = 8f;
         private const float EnterDetailMilliseconds = 30f; // PROVISIONAL(확정 아님)
         // PROVISIONAL(확정 아님): 구름 로딩 중 프레임마다 도착 구획 만들기에 쓰는 최대 시간(ms). 구름에 가려 있어 프레임이 느려져도 된다.
-        private const float LoadingPrepareMilliseconds = 40f;
+        private const float LoadingPrepareMilliseconds = 14f;
         // PROVISIONAL(확정 아님): 구름이 걷히는 동안 바깥 고리 구획 만들기에 쓰는 프레임당 최대 시간(ms).
-        private const float RevealPrepareMilliseconds = 30f;
+        private const float RevealPrepareMilliseconds = 6f;
 
         // PROVISIONAL(확정 아님): 슬롯 확대(인게임 진입) 시간.
         [SerializeField] private float _zoomSeconds = 0.9f;
@@ -451,8 +451,27 @@ namespace CUBE.WorldSelect
             _mode = WorldSelectMode.ZoomingOut;
         }
 
+        // EnterDetail 이 끝난 프레임에서 상세 지면(과 날씨) 켜기를 한 프레임 미룬다(이유는 EnterDetail 주석).
+        private bool _revealPending;
+
+        private void LateUpdate()
+        {
+            // 지면이 아직 꺼진 그 프레임에는 구름이 합성되지 않을 수 있으니 배경을 구름 색으로 맞춘다(DioramaPreviewController 가 하늘색으로 바꾼 뒤).
+            if (_revealPending && _cameraRig != null && _cameraRig.Camera != null)
+            {
+                _cameraRig.Camera.backgroundColor = WorldSelectHud.CloudBase;
+            }
+        }
+
         private void UpdateZoomMode(Keyboard keyboard)
         {
+            if (_revealPending && _mode == WorldSelectMode.InSlot && _explorer != null)
+            {
+                _revealPending = false;
+                _explorer.Visible = true;
+                _weatherView?.SetVisible(true);
+            }
+
             if (_mode == WorldSelectMode.InSlot)
             {
                 if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !ExternalArenaActive)
@@ -597,13 +616,14 @@ namespace CUBE.WorldSelect
             // 나머지는 탐험 중 스트리밍이 따라잡는다(한꺼번에 만들면 약 1초 멈춘다).
             _explorer.PrepareArrival(EnterDetailMilliseconds);
             _explorer.RequestCatchUp();
-            _explorer.Visible = true;
+            // 상세 지면은 다음 프레임에 켠다. 이 프레임은 DioramaPreviewController 가 후처리 패스(메인 카메라 → 렌더 텍스처 → 표시 카메라)를
+            // 처음 켜는 프레임이라 IMGUI 구름이 화면에 합성되지 않는다(2026-12-15 캡처로 확인). 지면을 켜 두면 구름 없이 평평한 지면이 한 프레임 보인다.
+            _revealPending = true;
             _cameraRig.ResetDetailYaw();
             _cameraRig.ShowDetail(0f, _explorer);
             _detailExtension?.EnterSlot(_explorer, Camera.main);
             _cameraRig.ApplyDetailLook();
             _space.SetActive(false);
-            _weatherView?.SetVisible(true);
             _arrival = 0f;
             _flash = 1f;
             _cameraRig.ShowDetail(_arrival, _explorer);

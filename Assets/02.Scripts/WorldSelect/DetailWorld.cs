@@ -1258,6 +1258,11 @@ namespace CUBE.WorldSelect
                     if (graytailColumn && h == height - 1 && !clipped)
                     {
                         builder.Info = TopFaceInfo(voxels, u, v, height, columnBasis);
+                        if (waterDepth > 0)
+                        {
+                            builder.Info += new Vector2(WaterInfoFraction(u, v, waterDepth), 0f);
+                        }
+
                         if (UsePlaces(u, v, source))
                         {
                             SetPlaceCorners(builder, u, v);
@@ -1418,6 +1423,12 @@ namespace CUBE.WorldSelect
                 return;
             }
 
+            // 소품은 기준 열보다 옆으로 PropScale 칸까지 퍼진다. 기준 열 높이만 쓰면 이웃이 낮은 곳(암반 가장자리·도랑·오르내림 비탈)에서 허공에 뜬다.
+            if (!TryFootprintGround(u, v, height, out height))
+            {
+                return;
+            }
+
             if (_collisionMode)
             {
                 // 충돌 메시에는 풀·꽃·덤불·소품 빌보드를 넣지 않는다. 막히는 바위(Boulder)만 상자로 넣는다.
@@ -1502,6 +1513,27 @@ namespace CUBE.WorldSelect
                     Box(0.5f, 0.2f, 0.5f, size, Wood);
                     break;
             }
+        }
+
+        // 소품이 덮는 칸(기준 열 ~ +PropScale)의 가장 낮은 지면 높이. 높이 차가 한 단(Refine)을 넘으면 비탈·벽 끝이라 놓지 않는다(false).
+        // 약간 기운 곳은 낮은 쪽에 맞춰 높은 쪽에 살짝 묻힌다. PROVISIONAL(확정 아님): 한 단 한도.
+        private bool TryFootprintGround(int u, int v, int height, out int ground)
+        {
+            int lowest = height;
+            int highest = height;
+            int far = PropScale - 1;
+            int mid = far / 2;
+            for (int i = 0; i < 5; i++)
+            {
+                int cu = u + (i == 1 || i == 3 ? far : i == 4 ? mid : 0);
+                int cv = v + (i == 2 || i == 3 ? far : i == 4 ? mid : 0);
+                int near = _surface.HeightAt(cu, cv);
+                lowest = Mathf.Min(lowest, near);
+                highest = Mathf.Max(highest, near);
+            }
+
+            ground = lowest;
+            return highest - lowest <= Refine;
         }
 
         // 연못 물이나 그 물가인가. 큰 바위·덤불이 물에 잠기거나 물가를 막지 않게 한다.

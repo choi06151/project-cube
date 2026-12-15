@@ -18,6 +18,9 @@ Shader "CUBE/Comparison/GraytailScreenPost"
         _BloomThreshold ("Bloom Threshold", Float) = 0.62
         _ShadowTone ("Shadow Tone", Color) = (0.90, 0.97, 1.08, 1)
         _HighlightTone ("Highlight Tone", Color) = (1.07, 1.00, 0.90, 1)
+        // 태양 광선(빛줄기): xy = 화면에서 해가 있는 쪽(단위 벡터), z = 세기(0 = 끔), w = 줄기가 흐르는 속도. 색은 _ShaftColor. GraytailAtmosphereDriver.SetSun 이 넣는다.
+        _Shaft ("Sun Shafts", Vector) = (0, 1, 0, 0.02)
+        _ShaftColor ("Sun Shaft Color", Color) = (1, 0.92, 0.78, 1)
         // 1 = 후처리를 건너뛴 원본 화면(비교용).
         _Bypass ("Bypass", Float) = 0
     }
@@ -56,8 +59,12 @@ Shader "CUBE/Comparison/GraytailScreenPost"
                 float _BloomThreshold;
                 half4 _ShadowTone;
                 half4 _HighlightTone;
+                float4 _Shaft;
+                half4 _ShaftColor;
                 float _Bypass;
             CBUFFER_END
+            // 비에 젖은 정도(전역, WeatherView). 비 오는 날은 빛줄기를 지운다.
+            float _GtWetness;
 
             struct Attributes
             {
@@ -95,7 +102,7 @@ Shader "CUBE/Comparison/GraytailScreenPost"
                 col = pow(saturate(g), 2.2);
 
                 float2 q = (uv - 0.5) * float2(1.0, 0.9);
-                float vig = smoothstep(0.30, 0.78, length(q));
+                float vig = smoothstep(0.46, 0.80, length(q));
                 return col * (1.0 - vig * _Vignette);
             }
 
@@ -147,6 +154,29 @@ Shader "CUBE/Comparison/GraytailScreenPost"
 
                 wide /= bloomTaps;
                 col += max(wide - _BloomThreshold, 0.0) * _Bloom * float3(1.0, 0.92, 0.80);
+
+                // 태양 광선: 화면에서 해가 있는 쪽 가장자리에서 반대쪽으로 뻗는 부드러운 빛줄기 몇 가닥이 천천히 흐른다.
+                // 줄기 폭은 몇 단계로 끊어(도트 그림처럼) 경계가 계단으로 읽힌다. 비 오는 날과 밤(세기 0)에는 없다.
+                // PROVISIONAL(확정 아님): 줄기 수·폭·세기는 시험값이다.
+                float shaftPower = _Shaft.z * (1.0 - saturate(_GtWetness * 1.6));
+                if (shaftPower > 0.001)
+                {
+                    float aspect = _ScreenParams.x / _ScreenParams.y;
+                    float2 sp = (uv - 0.5) * float2(aspect, 1.0);
+                    float2 toSun = normalize(_Shaft.xy + 1e-4);
+                    float along = dot(sp, toSun);
+                    float across = dot(sp, float2(-toSun.y, toSun.x));
+                    float drift = _Time.y * _Shaft.w;
+                    float lane = floor((across + drift) * 7.0);
+                    float lanePhase = frac((across + drift) * 7.0);
+                    float h = frac(sin(lane * 12.9898 + 4.1414) * 43758.5453);
+                    // 칸마다 켜지고 꺼지는 줄기(약 40%)와 줄기 안쪽이 밝은 부드러운 폭.
+                    // 2026-12-15 사용자 제보(떨리고 시야를 가림): 계단 양자화와 깜박임을 없애 부드럽게 흘리고, 화면 중앙(플레이어 쪽)은 비운다.
+                    float on = smoothstep(0.55, 0.70, h);
+                    float soft = smoothstep(0.0, 0.5, lanePhase) * (1.0 - smoothstep(0.5, 1.0, lanePhase));
+                    float reach = smoothstep(0.18, 0.80, along) * (1.0 - smoothstep(0.9, 1.7, along));
+                    col += _ShaftColor.rgb * (on * soft * soft * reach * shaftPower);
+                }
 
                 return half4(Grade(col, uv), 1.0);
             }

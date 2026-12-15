@@ -18,6 +18,8 @@ namespace CUBE.World
         private const int SaltToneLine = 128;
         private const int SaltToneBreak = 129;
         private const int SaltWind = 130;
+        private const int SaltPickDrift = 126;
+        private const int PickDriftPeriod = 8;
 
         // 초원 나무 무리: 무리 안은 촘촘히, 밖은 아주 드문 외딴 나무만(1/1000).
         private const int GrassGrovePermille = 150;
@@ -189,7 +191,7 @@ namespace CUBE.World
                     return BiomeProp.None;
                 }
 
-                int forestPick = Hash(source.X, source.Y, source.Z, SaltCoverPick) % 100;
+                int forestPick = DriftedPick(source, Hash(source.X, source.Y, source.Z, SaltCoverPick) % 100);
                 return forestPick < 46 ? BiomeProp.ForestFern : forestPick < 66 ? BiomeProp.ForestBerry : forestPick < 84 ? BiomeProp.ForestLeafPile : BiomeProp.ForestBracket;
             }
 
@@ -213,6 +215,11 @@ namespace CUBE.World
             }
 
             int pick = Hash(source.X, source.Y, source.Z, SaltCoverPick) % 100;
+            if (place != CoverPlace.Waterline && place != CoverPlace.Shallows)
+            {
+                pick = DriftedPick(source, pick);
+            }
+
             bool grass = biome == BiomeKind.Grass;
             switch (place)
             {
@@ -224,6 +231,14 @@ namespace CUBE.World
                     return grass ? (pick < 50 ? BiomeProp.MeadowTuft : pick < 85 ? BiomeProp.MeadowFlower : BiomeProp.PondReed)
                         : (pick < 50 ? BiomeProp.ForestFern : pick < 80 ? BiomeProp.ForestBerry : BiomeProp.ForestBracket);
             }
+        }
+
+        // 종류 고르기(0~99)를 큰 덩어리마다 밀어 한 덩어리 안에서는 같은 종류가 우세하게 한다(고사리밭·열매 덤불밭 등). 전체 비율은 그대로다.
+        // PROVISIONAL(확정 아님): 덩어리 크기는 시험값이다.
+        private int DriftedPick(Int3 source, int pick)
+        {
+            int shift = SmoothNoise1000(source, PickDriftPeriod, SaltPickDrift) / 10;
+            return (pick + shift) % 100;
         }
 
         // 버섯 갓 선반은 오르는 발판이라 분홍 갓 색은 그대로 두고, 갓에 붙은 흰 혹과 드문 빛버섯만 무리 지어 얹는다.

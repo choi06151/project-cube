@@ -8,6 +8,19 @@ namespace CUBE.World
         private const int SaltMeadowPatch = 123;
         private const int SaltMeadowLedge = 124;
 
+        private const int SaltMeadowDrift = 125;
+        private const int SaltMeadowFlower = 127;
+
+        // 꽃밭 덩어리 안에서 한 칸에 꽃이 설 확률(1/1000). PROVISIONAL(확정 아님).
+        private const int FlowerBedPermille = 330;
+
+        // 꽃밭 덩어리: 주기(칸), 노이즈 문턱(0~999), 그 안의 꽃 비율(%).
+        private const int FlowerDriftPeriod = 9;
+        private const int FlowerDriftHigh = 600;
+        private const int FlowerDriftLow = 300;
+        private const int FlowerDriftHighPercent = 70;
+        private const int FlowerDriftLowPercent = 2;
+
         // 턱 구간(잔디·흙·돌)이 바뀌는 주기(원본 칸).
         private const int LedgeSegmentPeriod = 3;
 
@@ -53,6 +66,13 @@ namespace CUBE.World
                         : MeadowCover.TallGrass;
 
                 default:
+                    // 꽃밭 덩어리 안은 빈터 규칙과 무관하게 꽃이 빽빽하다. 꽃은 낮아 이동·전투를 막지 않는다(디렉터 결정 2026-12-15).
+                    if (SmoothNoise1000(source, FlowerDriftPeriod, SaltMeadowDrift) >= FlowerDriftHigh
+                        && Hash(source.X, source.Y, source.Z, SaltMeadowFlower) % 1000 < FlowerBedPermille)
+                    {
+                        return MeadowCover.Flower;
+                    }
+
                     if (SmoothNoise1000(source, ClearingPatchPeriod, SaltMeadowPatch) < ClearingPatchThreshold)
                     {
                         return MeadowCover.None;
@@ -60,9 +80,19 @@ namespace CUBE.World
 
                     int chance = ClearingRimPermille - (int)((ClearingRimPermille - ClearingCentrePermille) * blend.Open);
                     return roll >= chance ? MeadowCover.None
-                        : kind < ClearingFlowerPercent ? MeadowCover.Flower
+                        : kind < ClearingFlowerShare(source) ? MeadowCover.Flower
                         : MeadowCover.ShortGrass;
             }
+        }
+
+        // 빈터 풀밭의 꽃 비율(%): 칸마다 섞지 않고 큰 덩어리로 갈라 꽃밭·풀밭·보통 자리가 번갈아 나온다. 전체 밀도는 건드리지 않는다.
+        // PROVISIONAL(확정 아님): 덩어리 크기·문턱·비율은 시험값이다.
+        private int ClearingFlowerShare(Int3 source)
+        {
+            int drift = SmoothNoise1000(source, FlowerDriftPeriod, SaltMeadowDrift);
+            return drift >= FlowerDriftHigh ? FlowerDriftHighPercent
+                : drift < FlowerDriftLow ? FlowerDriftLowPercent
+                : ClearingFlowerPercent;
         }
 
         /// <summary>턱 구간 값(0~1). 이어진 칸끼리 천천히 바뀌며 <see cref="MeadowLedges.KindOf"/> 로 잔디·흙·돌을 정한다.</summary>

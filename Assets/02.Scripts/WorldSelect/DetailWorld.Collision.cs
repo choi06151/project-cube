@@ -275,7 +275,14 @@ namespace CUBE.WorldSelect
                         PlacedTree? tree = TreeIn(new Vector2Int(u / TreeGrid, v / TreeGrid));
                         if (tree.HasValue && tree.Value.Position == new Vector2Int(u, v))
                         {
-                            AddTrunkCollision(builder, u, v, tree.Value);
+                            if (IsBiomeLarge(tree.Value.Kind))
+                            {
+                                AddLargeObjectCollision(builder, u, v, tree.Value);
+                            }
+                            else
+                            {
+                                AddTrunkCollision(builder, u, v, tree.Value);
+                            }
                         }
 
                         AddSetPieceCollision(builder, u, v);
@@ -347,7 +354,34 @@ namespace CUBE.WorldSelect
             builder.AddBox(center, new Vector3(width, height, width), Stone, BasisAt(u + (width * 0.5f), v + (width * 0.5f)));
         }
 
-        // 막히는 바위(Boulder) 한 개. 장식 종류 고르는 규칙은 AddDecoration 과 같다.
+        // 군계 대형 오브젝트(선인장·거대 버섯·수정 스파이어·유빙 갈빗대·흑요석 기둥·탄화 고사목·수양버들·사암 기둥): 보이는 복셀 면 그대로를 충돌로 쓴다.
+        // 예전에는 줄기 발치 4x4 칸 상자뿐이라 팔·갓·넓은 아랫부분은 통과됐다(디렉터 요청 2026-12-15). 수양버들 늘어진 가닥은 걸리적거려서 뺀다.
+        private void AddLargeObjectCollision(MeshBuilder builder, int u, int v, PlacedTree tree)
+        {
+            int ground = _surface.HeightAt(u, v);
+            var large = new Dictionary<Vector3Int, int>();
+            BuildBiomeLarge(large, tree.Kind, Hash(new Int3(u, v, 9), 6));
+            if (tree.Kind == TreeKind.Willow)
+            {
+                var strands = new List<Vector3Int>();
+                foreach (Vector3Int cell in large.Keys)
+                {
+                    if (cell.y < 5 && (cell.x < 0 || cell.x > 1 || cell.z < 0 || cell.z > 1))
+                    {
+                        strands.Add(cell);
+                    }
+                }
+
+                foreach (Vector3Int cell in strands)
+                {
+                    large.Remove(cell);
+                }
+            }
+
+            EmitVoxels(builder, u, v, ground, large, false, true);
+        }
+
+        // 막히는 바위(Boulder)·통나무(Log)·덤불(Bush) 한 개. 장식 종류 고르는 규칙은 AddDecoration 과 같다.
         private void AddBoulderCollision(MeshBuilder builder, int u, int v, int height, Int3 source, Biome biome)
         {
             Decoration kind;
@@ -373,12 +407,34 @@ namespace CUBE.WorldSelect
                 }
             }
 
+            float scale = PropScale;
+            if (kind == Decoration.Bush)
+            {
+                builder.AddBox(
+                    ToPosition(u + (0.5f * scale), height + (0.42f * scale), v + (0.5f * scale)),
+                    new Vector3(0.95f, 0.84f, 0.95f) * scale,
+                    Stone,
+                    BasisAt(u + (0.5f * scale), v + (0.5f * scale)));
+                return;
+            }
+
+            if (kind == Decoration.Log)
+            {
+                int logHash = Hash(source, 2);
+                Vector3 logSize = (logHash & 1) == 0 ? new Vector3(1.7f, 0.4f, 0.45f) : new Vector3(0.45f, 0.4f, 1.7f);
+                builder.AddBox(
+                    ToPosition(u + (0.5f * scale), height + (0.2f * scale), v + (0.5f * scale)),
+                    logSize * scale,
+                    Stone,
+                    BasisAt(u + (0.5f * scale), v + (0.5f * scale)));
+                return;
+            }
+
             if (kind != Decoration.Boulder)
             {
                 return;
             }
 
-            float scale = PropScale;
             builder.AddBox(
                 ToPosition(u + (0.5f * PropScale), height + (0.6f * scale), v + (0.5f * PropScale)),
                 new Vector3(1.5f, 1.2f, 1.5f) * scale,

@@ -52,6 +52,7 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 | `Loot/ItemGrade`, `ItemGradeCatalog`(누적 아이템 등급은 카탈로그 표), `WeaponGradeStatus`, `GradeOutlineMask` | 아이템·주무기 ID별 5등급(도감 표에서 옮김, 주무기는 번호 순서로 54종 모두), 등급선 1도트가 들어갈 칸 계산(바깥과 이어진 투명 칸만, 사방 1칸 여백) |
 | `Loot/WeaponSpawnWeights` | 주무기 등급별 출현 가중치(PROVISIONAL) |
 | `Inventory/CollectedItems`, `ItemStackLayout`, `ItemChainTerms`, `ItemChainGroups` | 모은 누적 아이템 목록, 옛 좌측 세로줄 배치(`ItemStackLayout`, 2026-12-12 하단 핫바로 바뀐 뒤 HUD 는 쓰지 않음), 도감 "효과 연계" 칸(작동하는 아이템만)(호버 설명의 "연계" 줄)과 이어지는 아이템을 묶는 규칙(`ItemChainGroups`, 2026-12-12 디렉터가 HUD 에서 묶지 않기로 해 지금은 테스트만 쓴다). 새 아이템이 작동하게 되면 `ItemChainTerms` 에도 연계를 적는다 |
+| `Audio/FootstepSurface`, `FootstepMaterial`, `FootstepCadence`, `FootstepVariant`, `AmbienceMix`, `AmbienceBase` | 소리 고르기 계산(2026-12-15): 군계·지표 구역 → 발소리 재질 10종, 걸은 거리 → 발 디딤 순간, 변형 클립(직전 것 제외), 시간대·날씨·동굴 → 바탕 환경음과 층 음량. 대응표·음량은 PROVISIONAL. 재생은 `Integrated/ExplorationAudio` |
 
 ## CUBE.WorldSelect (화면)
 `WorldSelectView`(MonoBehaviour)는 진행자이고 일은 아래 조각이 나눠 맡는다. 서로 직접 부르지 않고 `WorldSelectView` 를 통해 연결한다.
@@ -107,6 +108,7 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 |---|---|
 | `Integrated/CombatSession`(`.Arts`, `.Hud`, `.Log`) | **탐험과 작업장이 같이 쓰는 전투 본체**: 무기·투척·누적 아이템 효과·적 진행과 타격·피격·줍기·상자·전투 HUD·이벤트(`Logged`). 무기·아이템·적 동작을 고칠 때는 여기를 고친다 |
 | `Integrated/ICombatSurroundings` | 장소가 더하는 대상(중간보스·코어 심장)과 엄폐물. 탐험의 `IntegratedCombatController` 만 구현한다 |
+| `Integrated/ExplorationAudio` | 탐험 화면 소리: 바탕·군계 환경음 두 층(층마다 소스 두 개로 교차 페이드), 발소리·점프·착지음. `IntegratedCombatController.TickExplorationMode` 가 매 프레임 부른다. 클립은 `Assets/04.Audio/Resources/Audio/`(목록 `production/audio-manifest.md`). 장면에 `AudioListener` 가 없으면 카메라에 단다 |
 | `Workshop/CombatWorkshop` | 평지 작업장 진행자. 시작 조건·소환·재시작만 다루고 전투 규칙은 갖지 않는다 |
 | `Workshop/WorkshopPanel`, `WorkshopMarker`, `CatalogIdAttribute` | 접이식 패널(IMGUI) · Scene 뷰 지점 · Inspector 카탈로그 선택 |
 | `03.Art/Runtime/GraytailAtmosphereDriver`, WorldSelect `GraytailBiomeGrade` | 탐험 화면(시안 v3)의 거리 안개 전역 값(`_GtFog*`, `GraytailAtmosphere.hlsl`)과 화면 후처리의 군계별 색 보정. `DioramaPreviewController` 가 매 프레임 넣고, F5 로 후처리를 켜고 끈다 |

@@ -7,7 +7,7 @@ namespace CUBE.WorldSelect
     public sealed partial class SlotExplorer
     {
         /// <summary>
-        /// 지면 방향(u, v) 으로 <paramref name="distance"/> 나아간 열이 도보로 들어갈 수 없는 구역(깊은 물·빙판 물틈)인가.
+        /// 지면 방향(u, v) 으로 <paramref name="distance"/> 나아간 열이 도보로 들어갈 수 없는 구역(빙판 물틈)인가. 깊은 물은 들어가면 뜨므로 막지 않는다.
         /// 이미 그런 구역 안에 있으면 빠져나오는 걸음은 막지 않는다.
         /// </summary>
         public bool IsGroundBlockedAhead(Vector2 groundDirection, float distance)
@@ -265,8 +265,9 @@ namespace CUBE.WorldSelect
                 return false;
             }
 
-            // 깊은 물·빙판 물틈 한가운데는 도보로 설 수 없는 곳이라 전투 시작 지점으로 쓰지 않는다.
-            if (GroundEffects.Evaluate(_surface.ZoneAt(centerU, centerV), WeatherKind.Clear).Blocked)
+            // 깊은 물(둥둥 뜸)·빙판 물틈 한가운데는 전투 시작 지점으로 쓰지 않는다.
+            GroundEffect spot = GroundEffects.Evaluate(_surface.ZoneAt(centerU, centerV), WeatherKind.Clear);
+            if (spot.Blocked || spot.Floating)
             {
                 return false;
             }

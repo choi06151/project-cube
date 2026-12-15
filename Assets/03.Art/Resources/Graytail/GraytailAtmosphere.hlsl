@@ -167,9 +167,44 @@ float GtFogAmount(float3 positionWS)
     return saturate(far + valley * (1.0 - far)) * _GtFogColor.a;
 }
 
+// 하늘 그라데이션용 해: xyz = 해 쪽 방향(월드, 단위), w = 세기(0 = 꺼짐). 안개(=하늘색)가 해 쪽에서 해 색으로 환해진다.
+float4 _GtSunDirWS;
+// 해 색(rgb, 시간대 색조가 곱해진 값).
+float4 _GtSunColorWS;
+
+// 안개가 녹아드는 하늘색: 기본 안개 색에 ① 높이 그라데이션(기준보다 높은 쪽이 서늘하고 깊어진다) ② 해 방향 산란(해 쪽을 볼수록 해 색으로 환하다)을 더한다.
+// 시간대(TimeOfDayLook)가 해 색·고도·세기를 바꾸므로 아침·노을·밤이 따로 설계 없이 달라진다. PROVISIONAL(확정 아님): 계수는 시험값이다.
+half3 GtSkyFogColor(float3 positionWS)
+{
+    half3 sky = _GtFogColor.rgb;
+    float height = dot(positionWS - _GtFogAnchor.xyz, _GtFogUp.xyz);
+    sky *= lerp(half3(1, 1, 1), half3(0.86, 0.94, 1.10), saturate(height / 8.0));
+    if (_GtSunDirWS.w > 0.001)
+    {
+        float3 view = normalize(positionWS - _WorldSpaceCameraPos.xyz);
+        float toSun = saturate(dot(view, _GtSunDirWS.xyz));
+        float glow = pow(toSun, 3.0) * 0.55 + pow(toSun, 12.0) * 0.55;
+        sky += _GtSunColorWS.rgb * glow * _GtSunDirWS.w;
+    }
+
+    return sky;
+}
+
+// 대기 원근: 멀수록 채도가 빠지고(공기 중 먼지) 서늘한 푸른 기가 돌며, 마지막에 하늘색(GtSkyFogColor)으로 녹아든다.
+// PROVISIONAL(확정 아님): 채도 감소 0.55 배·푸른 기 계수는 시험값이다.
 half3 GtApplyFog(half3 color, float3 positionWS)
 {
-    return lerp(color, _GtFogColor.rgb, GtFogAmount(positionWS));
+    float amount = GtFogAmount(positionWS);
+    if (amount <= 0.0005)
+    {
+        return color;
+    }
+
+    half lum = dot(color, half3(0.299, 0.587, 0.114));
+    float dust = saturate(amount * 1.8);
+    color = lerp(color, lum.xxx, dust * 0.55);
+    color *= lerp(half3(1, 1, 1), half3(0.93, 0.98, 1.07), dust);
+    return lerp(color, GtSkyFogColor(positionWS), amount);
 }
 
 // ── 플레이어 주변 지형 컷아웃(원형 Bayer 도트 망점) ──

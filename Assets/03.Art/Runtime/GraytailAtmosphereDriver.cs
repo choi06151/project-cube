@@ -12,8 +12,9 @@ namespace CUBE.Art
     public sealed class GraytailAtmosphereDriver
     {
         // 기준점(플레이어 발)보다 이만큼 멀어지면 안개가 시작되고, FogRange 더 가면 최대 농도다(월드).
-        private const float FogStart = 9f;
-        private const float FogRange = 24f;
+        // 2026-12-15 원경 개선: 시작 9→3.5, 범위 24→15. 화면에 보이는 가장 먼 땅이 시작 거리 근처라 약하게만 걸려서 당겼다(화면 위쪽 1/3 이 눈에 띄게 흐려진다).
+        private const float FogStart = 3.5f;
+        private const float FogRange = 15f;
         // 발 높이보다 낮은 골짜기에 더하는 안개(최대 농도 비율)와 그 높이 범위(월드).
         private const float ValleyFog = 0.30f;
         private const float ValleyDepth = 3f;
@@ -23,6 +24,14 @@ namespace CUBE.Art
         private const float RainFogBoost = 0.14f;
         private static readonly Color RainFogTint = new(0.56f, 0.60f, 0.66f, 1f);
 
+        // 하늘 그라데이션(안개의 해 방향 산란)과 태양 광선(후처리 빛줄기) 세기. PROVISIONAL(확정 아님).
+        private const float SunGlowScale = 0.5f;
+        private const float ShaftScale = 0.10f;
+        private const float ShaftSpeed = 0.004f;
+        private static readonly int SunDirId = Shader.PropertyToID("_GtSunDirWS");
+        private static readonly int SunColorId = Shader.PropertyToID("_GtSunColorWS");
+        private static readonly int ShaftId = Shader.PropertyToID("_Shaft");
+        private static readonly int ShaftColorId = Shader.PropertyToID("_ShaftColor");
         private static readonly int FogColorId = Shader.PropertyToID("_GtFogColor");
         private static readonly int FogAnchorId = Shader.PropertyToID("_GtFogAnchor");
         private static readonly int FogParamsId = Shader.PropertyToID("_GtFogParams");
@@ -63,13 +72,16 @@ namespace CUBE.Art
         private const float MoodFocusBand = 0.10f;
         private const float MoodBloom = 0.75f;
         private const float MoodBloomThreshold = 0.42f;
-        private const float MoodVignette = 0.62f;
-        private const float MoodFogScale = 0.55f;
+        // 디렉터 요청 2026-12-15(재): 가장자리가 너무 어둡다. 0.62 → 0.45(PROVISIONAL, 확정 아님).
+        private const float MoodVignette = 0.45f;
+        private const float MoodFogScale = 0.8f;
         private const float MoodContrast = 1.08f;
 
         private readonly GraytailBiomeGrade _current = GraytailBiomeGrade.CreateWorking();
         private readonly GraytailBiomeGrade _mixed = GraytailBiomeGrade.CreateWorking();
         private bool _hasCurrent;
+        private Vector2 _shaftDir = Vector2.up;
+        private bool _hasShaftDir;
 
         /// <summary>안개를 켜고 끈다(비교용). 끄면 지형 셰이더가 안개를 건너뛴다.</summary>
         public bool FogEnabled { get; set; } = true;
@@ -117,7 +129,7 @@ namespace CUBE.Art
             _hasCurrent = true;
 
             float wet = Mathf.Clamp01(Shader.GetGlobalFloat(WetnessId));
-            Vector3 feet = explorer.Focus;
+            Vector3 feet = explorer.GroundFocus;
             Vector3 up = explorer.SurfaceNormal;
             Color fogColor = Color.Lerp(sky, RainFogTint, wet * 0.5f);
             // 무드에서는 먼 곳을 하늘색 안개로 밝히면 어두운 바탕이 들뜨므로 안개를 줄인다.
@@ -187,8 +199,50 @@ namespace CUBE.Art
         public void Disable()
         {
             _hasCurrent = false;
+            _hasShaftDir = false;
             Shader.SetGlobalVector(FogAnchorId, Vector4.zero);
             Shader.SetGlobalFloat(MoodId, 0f);
+            Shader.SetGlobalVector(SunDirId, Vector4.zero);
+        }
+
+        /// <summary>
+        /// 하늘 그라데이션(안개 색의 해 방향 산란)과 태양 광선(후처리 빛줄기)에 해를 넣는다. 시간대가 해 색·세기·고도를 정한다.
+        /// 해가 낮을수록(노을) 강하고, 밤(해 세기 작음)에는 거의 없다. 비는 셰이더가 <c>_GtWetness</c> 로 지운다.
+        /// PROVISIONAL(확정 아님): 세기 계수는 시험값이다.
+        /// </summary>
+        /// <param name="camera">화면 방향 계산에 쓰는 카메라(없으면 끈다).</param>
+        /// <param name="towardSun">월드에서 해가 있는 쪽 방향(해 빛이 오는 반대).</param>
+        /// <param name="sunColor">해 색(시간대 색조가 곱해진 값).</param>
+        /// <param name="sunScale">시간대의 해 세기 배율(<see cref="TimeOfDayLook.SunScale"/>).</param>
+        /// <param name="sunElevation">해 높이(도).</param>
+        /// <param name="post">화면 후처리 재질(없으면 하늘 그라데이션만).</param>
+        public void SetSun(Camera camera, Vector3 towardSun, Color sunColor, float sunScale, float sunElevation, Material post)
+        {
+            // 밤(0.14)은 거의 0, 낮(1)은 1. 낮은 해일수록 한 단 강하다.
+            float day = Mathf.Clamp01((sunScale - 0.25f) / 0.65f);
+            float low = 1f + (Mathf.Clamp01((30f - sunElevation) / 30f) * 0.6f);
+            float strength = day * low * SunGlowScale;
+            Shader.SetGlobalVector(SunDirId, new Vector4(towardSun.x, towardSun.y, towardSun.z, strength));
+            Shader.SetGlobalColor(SunColorId, sunColor);
+            if (post == null)
+            {
+                return;
+            }
+
+            Vector2 screen = Vector2.up;
+            if (camera != null)
+            {
+                Transform t = camera.transform;
+                screen = new Vector2(Vector3.Dot(towardSun, t.right), Vector3.Dot(towardSun, t.up));
+                screen = screen.sqrMagnitude < 0.0004f ? Vector2.up : screen.normalized;
+            }
+
+            // 해 방향·카메라가 조금씩 움직여도 줄기가 떨리지 않게 화면상 방향을 천천히 따라가게 한다.
+            _shaftDir = _hasShaftDir ? Vector2.Lerp(_shaftDir, screen, 1f - Mathf.Exp(-2f * Time.unscaledDeltaTime)) : screen;
+            _hasShaftDir = true;
+            Vector2 shaftDir = _shaftDir.sqrMagnitude < 0.0004f ? screen : _shaftDir.normalized;
+            post.SetVector(ShaftId, new Vector4(shaftDir.x, shaftDir.y, day * low * ShaftScale, ShaftSpeed));
+            post.SetColor(ShaftColorId, sunColor);
         }
     }
 }

@@ -72,13 +72,23 @@ namespace CUBE.Tests.EditMode
         }
 
         [Test]
-        public void Lake_ShallowIsWalkableAndWets_DeepIsBlocked()
+        public void Lake_ShallowIsWalkableAndWets_DeepIsEnterableAndFloats()
         {
+            // 디렉터 결정 2026-12-15: 깊은 물도 막지 않고 들어가면 물에 둥둥 뜬다(전에는 도보 진입 불가였다).
             GroundEffect shallow = GroundEffects.Evaluate(SurfaceZone.ShallowWater, WeatherKind.Clear);
             Assert.That(shallow.Blocked, Is.False);
             Assert.That(shallow.Wet, Is.True);
-            Assert.That(GroundEffects.Evaluate(SurfaceZone.DeepWater, WeatherKind.Clear).Blocked, Is.True);
+            Assert.That(shallow.Floating, Is.False);
+            GroundEffect deep = GroundEffects.Evaluate(SurfaceZone.DeepWater, WeatherKind.Clear);
+            Assert.That(deep.Blocked, Is.False);
+            Assert.That(deep.Floating, Is.True);
+            Assert.That(deep.Wet, Is.True);
+            // 디렉터 결정 2026-12-15: 헤엄 중에는 감속하고, 얕은 물은 그대로다.
+            Assert.That(deep.SpeedMultiplier, Is.EqualTo(GroundEffects.SwimSlow).Within(0.0001f));
+            Assert.That(GroundEffects.SwimSlow, Is.EqualTo(0.85f).Within(0.0001f));
+            Assert.That(shallow.SpeedMultiplier, Is.EqualTo(1f));
             Assert.That(GroundEffects.Evaluate(SurfaceZone.Shore, WeatherKind.Clear).Wet, Is.False);
+            Assert.That(GroundEffects.Evaluate(SurfaceZone.Crevasse, WeatherKind.Clear).Floating, Is.False);
         }
 
         [Test]

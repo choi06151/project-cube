@@ -198,14 +198,16 @@ namespace CUBE.Art
                 camera,
                 explorer.ViewRotation * new Vector3(explorer.FaceRight.X, explorer.FaceRight.Y, explorer.FaceRight.Z),
                 explorer.ViewRotation * new Vector3(explorer.FaceForward.X, explorer.FaceForward.Y, explorer.FaceForward.Z),
-                explorer.Focus);
+                explorer.GroundFocus);
             if (_focus != explorer.BillboardFocus)
             {
                 ClearFadeTarget();
                 _focus = explorer.BillboardFocus;
             }
 
-            _focus.FadeTarget = explorer.Focus;
+            // 점프 높이를 뺀 지면 기준: 점프할 때 초점 띠·나무 페이드가 따라 오르내리면 지형이 보였다 사라진다(사용자 제보 2026-12-15).
+            _focus.FadeTarget = explorer.GroundFocus;
+            _focus.AirLift = explorer.Focus - explorer.GroundFocus;
             if (_overhangDue > 0f && Time.unscaledTime >= _overhangDue)
             {
                 _overhangDue = -1f;

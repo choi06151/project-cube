@@ -91,7 +91,10 @@ Shader "CUBE/Comparison/AmbientParticles"
                 float2 rel = frac((p.xz - _Anchor.xz) / span + 0.5) - 0.5;
                 float3 local;
                 local.xz = _Anchor.xz + rel * span;
-                local.y = _Anchor.y + _Area.z + frac(p.y / max(0.01, _Area.y)) * _Area.y;
+                // 세로도 가로처럼 월드에 붙인다. 예전에는 기준점 높이에 그대로 얹어서 언덕을 오르내리면 입자 전체가 같이 위아래로 움직였다(사용자 제보 2026-12-15).
+                float baseY = _Anchor.y + _Area.z;
+                float relY = frac((p.y - baseY) / max(0.01, _Area.y));
+                local.y = baseY + relY * _Area.y;
 
                 float3 centerWS = TransformObjectToWorld(local);
                 float3 viewDirWS = normalize(_WorldSpaceCameraPos.xyz - centerWS);
@@ -116,7 +119,7 @@ Shader "CUBE/Comparison/AmbientParticles"
 
                 // 상자 가장자리·위아래 끝에서 서서히 사라져 감길 때 튀지 않는다. 밀도 밖 입자는 숨긴다.
                 float edge = 1.0 - smoothstep(0.38, 0.5, max(abs(rel.x), abs(rel.y)));
-                float h = frac(p.y / max(0.01, _Area.y));
+                float h = relY;
                 float ends = smoothstep(0.0, 0.08, h) * (1.0 - smoothstep(0.85, 1.0, h));
                 float twinkle = lerp(1.0, step(0.45, frac(t * 0.9 + r.w * 7.3)) * 0.8 + 0.2, _Twinkle);
                 float alive = step(r.w, _Density);

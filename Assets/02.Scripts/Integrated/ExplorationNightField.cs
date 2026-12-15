@@ -78,30 +78,54 @@ namespace CUBE.Integrated
         /// <summary>면에 들어오면 이 면의 모닥불·강화 시설을 놓는다. 켜진 불은 판 동안 켜진 채로 남는다.</summary>
         public void EnterFace(SlotExplorer explorer, Transform parent)
         {
+            BeginEnter(explorer, parent);
+            StepEnter(0f);
+        }
+
+        private int _enterSlotCursor;
+
+        /// <summary>면 진입 첫 단계. 슬롯별 시설은 <see cref="StepEnter"/> 가 시간 한도 안에서 이어 놓는다.</summary>
+        public void BeginEnter(SlotExplorer explorer, Transform parent)
+        {
             ClearFace();
             _explorer = explorer;
             _parent = parent;
+            _enterSlotCursor = 0;
             _spawner ??= new NaturalSpawner(SpawnIntervalSeconds, SpawnMinDistance, SpawnMaxDistance, SpawnCap);
             EnsureMaterials();
+        }
 
-            int width = explorer.SlotWidth;
-            int smithySlot = (int)(Hash(explorer.Seed, explorer.StandingFace, 77) % 9u);
-            for (int su = 0; su < explorer.SlotsPerSide; su++)
+        /// <summary>슬롯별 모닥불·강화 시설을 시간 한도(ms) 안에서 이어 놓는다. 한도가 0 이하면 끝까지 한다.</summary>
+        /// <returns>모두 끝났으면 true.</returns>
+        public bool StepEnter(float maxMilliseconds)
+        {
+            SlotExplorer explorer = _explorer;
+            if (explorer == null)
             {
-                for (int sv = 0; sv < explorer.SlotsPerSide; sv++)
+                return true;
+            }
+
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            long limit = (long)(maxMilliseconds * System.Diagnostics.Stopwatch.Frequency / 1000f);
+            int width = explorer.SlotWidth;
+            int perSide = explorer.SlotsPerSide;
+            int total = perSide * perSide;
+            int smithySlot = (int)(Hash(explorer.Seed, explorer.StandingFace, 77) % 9u);
+            while (_enterSlotCursor < total)
+            {
+                int su = _enterSlotCursor / perSide;
+                int sv = _enterSlotCursor % perSide;
+                _enterSlotCursor++;
+
+                int slotId = explorer.FaceSlotIdAtFace(su, sv);
+                uint h = Hash(explorer.Seed, slotId, 31);
+                if ((su * perSide) + sv == smithySlot)
                 {
-                    int slotId = explorer.FaceSlotIdAtFace(su, sv);
-                    uint h = Hash(explorer.Seed, slotId, 31);
-                    if ((su * explorer.SlotsPerSide) + sv == smithySlot)
-                    {
-                        PlaceSmithy(explorer, (su * width) + (width / 3), (sv * width) + (width * 2 / 3));
-                    }
+                    PlaceSmithy(explorer, (su * width) + (width / 3), (sv * width) + (width * 2 / 3));
+                }
 
-                    if ((h % 1000u) / 1000f >= CampfireChancePerSlot)
-                    {
-                        continue;
-                    }
-
+                if ((h % 1000u) / 1000f < CampfireChancePerSlot)
+                {
                     int u = (su * width) + (width / 4) + (int)((h >> 10) % (uint)Mathf.Max(1, width / 2));
                     int v = (sv * width) + (width / 4) + (int)((h >> 20) % (uint)Mathf.Max(1, width / 2));
                     if (explorer.TrySurfaceGroundPoint(u, v, out Vector3 ground))
@@ -109,7 +133,14 @@ namespace CUBE.Integrated
                         PlaceCampfire($"fire-{slotId}", ground);
                     }
                 }
+
+                if (limit > 0 && System.Diagnostics.Stopwatch.GetTimestamp() - start >= limit)
+                {
+                    break;
+                }
             }
+
+            return _enterSlotCursor >= total;
         }
 
         public void ClearFace()

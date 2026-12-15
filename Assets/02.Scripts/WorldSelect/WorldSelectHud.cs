@@ -141,7 +141,8 @@ namespace CUBE.WorldSelect
         // 큰 덩어리 → 작은 덩어리까지 5겹 잡음(fBm)이라 모자이크처럼 각져 보이지 않는다. PROVISIONAL(확정 아님): 크기·속도·색(디렉터가 룩을 고른다).
         private static Texture2D _cloudNoise;
         private static Texture2D _cloudVignette;
-        private static readonly Color CloudBase = new(0.56f, 0.59f, 0.65f, 1f);
+        /// <summary>구름 바탕색. 구름이 화면에 합성되지 않는 프레임의 배경을 이 색으로 맞춰 지면이 비치지 않게 한다.</summary>
+        public static readonly Color CloudBase = new(0.56f, 0.59f, 0.65f, 1f);
 
         // 구름이 가장 짙을 때도 뒤의 맵이 아주 은은하게 비치도록 바탕과 구름 층의 불투명도를 낮춘다(디렉터 요청 2026-12-14).
         // PROVISIONAL(확정 아님): 바탕 최대 불투명도, 구름 층 불투명도.

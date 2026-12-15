@@ -189,6 +189,8 @@ namespace CUBE.WorldSelect
             float ov = 0.25f + ((hash >> 11) % 100 * 0.005f);
             int pick = (hash >> 7) % 4;
 
+            AddPropShadow(u, v, height, prop);
+
             void B(float du, float up, float dv, float sx, float sy, float sz, PropColor color)
             {
                 float cu = u + (du * PropScale);
@@ -446,9 +448,10 @@ namespace CUBE.WorldSelect
         }
 
         // 복셀 사전을 면으로 내보낸다. shade 가 참이면 3단 색(+0..2)으로 복셀마다 명암을 준다. 군계 전용 색은 단색이다.
-        private void EmitVoxels(MeshBuilder builder, int u, int v, int ground, Dictionary<Vector3Int, int> voxels, bool shade)
+        // coarse 가 참이면 세분 복셀 대신 한 단 복셀 면으로 내보낸다(충돌용: 면 수가 훨씬 적다).
+        private void EmitVoxels(MeshBuilder builder, int u, int v, int ground, Dictionary<Vector3Int, int> voxels, bool shade, bool coarse = false)
         {
-            if (UseVoxelCrowns)
+            if (UseVoxelCrowns && !coarse)
             {
                 EmitFineVoxels(builder, u, v, ground, voxels, shade);
                 return;

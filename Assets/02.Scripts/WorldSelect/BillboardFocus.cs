@@ -25,5 +25,11 @@ namespace CUBE.WorldSelect
 
         /// <summary>플레이어 발 위치(월드). 이 값이 있으면 가리는 빌보드를 비운다.</summary>
         public Vector3? FadeTarget { get; set; }
+
+        /// <summary>
+        /// 점프로 지면에서 뜬 만큼(월드 벡터, 실제 위치 - 지면 기준 위치). 가림 판정은 플레이어가 땅에 선 것처럼 재야
+        /// 점프할 때 나무가 같이 비었다 찼다 하지 않는다(사용자 제보 2026-12-15).
+        /// </summary>
+        public Vector3 AirLift { get; set; }
     }
 }

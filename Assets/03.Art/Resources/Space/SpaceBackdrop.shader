@@ -166,7 +166,7 @@ Shader "CUBE/SpaceBackdrop"
 
                 // 가장자리를 눌러 큐브가 화면 가운데서 돋보이게 한다.
                 float2 centered = i.uv - 0.5;
-                float vignette = 1.0 - (smoothstep(0.35, 0.95, length(centered * float2(1.0, 1.15))) * 0.55);
+                float vignette = 1.0 - (smoothstep(0.65, 1.05, length(centered * float2(1.0, 1.15))) * 0.55);
                 color *= vignette;
                 return fixed4(saturate(color), 1.0);
             }
