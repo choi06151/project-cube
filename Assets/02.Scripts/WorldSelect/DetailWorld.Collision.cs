@@ -381,7 +381,7 @@ namespace CUBE.WorldSelect
             EmitVoxels(builder, u, v, ground, large, false, true);
         }
 
-        // 막히는 바위(Boulder)·통나무(Log)·덤불(Bush) 한 개. 장식 종류 고르는 규칙은 AddDecoration 과 같다.
+        // 막히는 바위(Boulder)·통나무(Log) 한 개(덤불은 통과). 장식 종류 고르는 규칙은 AddDecoration 과 같다.
         private void AddBoulderCollision(MeshBuilder builder, int u, int v, int height, Int3 source, Biome biome)
         {
             Decoration kind;
@@ -410,12 +410,7 @@ namespace CUBE.WorldSelect
             float scale = PropScale;
             if (kind == Decoration.Bush)
             {
-                builder.AddBox(
-                    ToPosition(u + (0.5f * scale), height + (0.42f * scale), v + (0.5f * scale)),
-                    new Vector3(0.95f, 0.84f, 0.95f) * scale,
-                    Stone,
-                    BasisAt(u + (0.5f * scale), v + (0.5f * scale)));
-                return;
+                return; // 덤불은 지나갈 수 있다(디렉터 요청 2026-12-15): 보이기만 하고 충돌은 넣지 않는다.
             }
 
             if (kind == Decoration.Log)

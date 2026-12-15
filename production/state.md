@@ -2962,3 +2962,22 @@ OverviewCellsPerSlot 33, BuildingCells 1, 그림자 잔량 0.12, `_FillColor`, L
 - 로딩: `DetailWorld.StepMapTexture(budget, column, row)`가 서 있는 슬롯 화소를 먼저 읽고 그 칸이 끝나면 미니맵을 먼저 게시(`BuildMiniTexture`는 읽은 화소만 사용, 원본 색 복사본에 작업). 미니맵이 뜨기 전 예산 3ms→7.5ms. 면 전체가 끝나면 한 번 더 만들어 교체. 측정(에디터, 새 Play 첫 진입): 도착 준비 4.0초, 미니맵 6.2초(이전 약 20초 이상).
 - 증거: `production/evidence/2026-12-15-ingame-hud/138-screen.png`, `139-zoom.png`.
 - 미검증: 걸을 때 삼각형 이동·방향 부호, 부분→전체 교체 시 높이 단계 색 변화, 다른 군계, `verify.ps1 -Batch`, Notion.
+
+### §99 날씨 덩어리 둥글게 + 구름 경계 휘기 (2026-12-15, 후보)
+디렉터 요청: 날씨 군계가 직선으로 나올 때가 있다 → 둥글게. 이어서 스크린샷으로 "이렇게 각지지 않았으면" (구름이 날씨 경계에서 직선으로 잘림).
+- 계산(TDD): `WeatherMap.TryGrowClusters` 가 다음 칸을 고를 때 덩어리에 가장 많이 맞닿은 후보만 남기고(`CountTouching`), 완성된 덩어리의 맞닿은 짝 수가 셀 수 미만(직선·가지)이면 버리고 다시 뽑는다. 새 테스트 `ForSeed_StormZonesAreCompactBlobs_NotLines_ForManySeeds`(300 시드). FAIL: `production/evidence/20261215-165114-logic-weather-round-fail`(dotnet 로직) → PASS: `20261215-165807-logic-weather-round-pass`(1422/1422). `tools/required-tests.txt` 추가.
+- 시각: `CloudShell.shader` `NeighborAxis`/`NeighborBlend` 경계를 낮은 주파수 노이즈(×2.6, 진폭 ±0.3 슬롯)로 휘게 하고 양쪽 슬롯이 같은 곡선을 쓰도록 부호를 맞췄다. 섞임 곡선은 0.24 폭의 홀함수(틈 없이 이어짐). PROVISIONAL(확정 아님).
+- 증거: `production/evidence/20261215-cloud-weather/q1.png`(변경 전 실제 날씨), `r1.png`(변경 후, 슬롯 날씨 0~3 강제 시험 장면).
+- 검증: `-Batch` PASS 종료 0 total=1422 passed=1422 (`production/evidence/20261215-170907-weather-round-edge/results.xml`).
+- 미검증/한계: r1 에서 경계 일부는 휘었으나 큐브 모서리에 걸친 판 조각(오른쪽, 왼쪽 아래)은 아직 직선·각진 끝이 남았다(구름 껍데기 모양 자체). 실제 날씨 배치로 새 덩어리 모양은 못 찍었다. 성능·Notion 미확인.
+
+## 2026-12-15 덤불 충돌 제거 / 마우스 별가루 약화
+- `DetailWorld.Collision.AddBoulderCollision`: `Decoration.Bush`는 충돌 상자를 넣지 않음(보이기만, 통과). 바위·통나무는 그대로.
+- `MouseTrail`: 생성 간격 11→22, 프레임당 최대 3→2, 수명 0.9→0.65, 밝기 ×0.55, 빛무리 0.15→0.10, 십자 40%→15% (PROVISIONAL).
+- 검증: view-compile PASS, `verify-logic` 1422/1422 PASS(`production/evidence/20261215-172334-logic-bush-passthrough`). 미검증: 실제 플레이에서 덤불 통과, 마우스 별가루 체감, `verify.ps1 -Batch`. 다른 군계의 덤불류(눈·호수 덤불)는 이번 범위 밖.
+
+### §99 추가 (2026-12-15): 구름 껍데기 모서리 둥글게
+- `CloudShellView.Roundness` 0.08→0.28(PROVISIONAL). 둥글수록 큐브 바깥 모서리에서 구름이 안쪽으로 물러난다(대각선 기준 약 0.2).
+- 증거: `production/evidence/20261215-cloud-weather/s1.png`(실제 날씨, 왼쪽 아래 모서리가 둥글게 휨).
+- 검증: check-view-compile PASS, `-Batch` PASS 종료 0 total=1422 passed=1422 (`production/evidence/20261215-172051-cloud-shell-round/results.xml`).
+- 미검증: 다른 모서리·시드, 모서리에서 지형 복셀이 구름 밖으로 비죽 나오는지, 층 회전 중 모습. Notion 미반영.

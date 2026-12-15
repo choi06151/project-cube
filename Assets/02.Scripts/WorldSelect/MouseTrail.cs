@@ -13,9 +13,9 @@ namespace CUBE.WorldSelect
     public sealed class MouseTrail
     {
         private const int Capacity = 56;
-        private const float SpawnDistance = 11f; // 화면 높이 540 기준 픽셀. 이만큼 움직일 때마다 하나 생긴다.
-        private const int MaxSpawnPerFrame = 3;
-        private const float Lifetime = 0.9f;
+        private const float SpawnDistance = 22f; // 화면 높이 540 기준 픽셀. 이만큼 움직일 때마다 하나 생긴다.
+        private const int MaxSpawnPerFrame = 2;
+        private const float Lifetime = 0.65f;
 
         // 금빛(시작 빛), 크림, 하늘, 분홍. 어두운 우주 배경에서 부드럽게 빛나도록 파스텔로 잡았다.
         private static readonly Color[] Palette =
@@ -110,14 +110,14 @@ namespace CUBE.WorldSelect
                 float t = _age[i] / Lifetime;
                 // 깜박임: 빠르게 밝았다 어두워지고, 끝으로 갈수록 옅어진다.
                 float twinkle = 0.65f + (0.35f * Mathf.Sin((_age[i] * 22f) + _phase[i]));
-                float alpha = (1f - (t * t)) * twinkle;
+                float alpha = (1f - (t * t)) * twinkle * 0.55f;
                 float cx = Mathf.Round(_x[i] / u) * u;
                 float cy = Mathf.Round(_y[i] / u) * u;
                 Color color = Palette[_color[i]];
 
                 // 빛무리: 크고 옅은 정사각형.
                 int halo = _cross[i] ? 5 : 3;
-                color.a = alpha * 0.15f;
+                color.a = alpha * 0.10f;
                 GUI.color = color;
                 float haloSide = halo * u;
                 GUI.DrawTexture(new Rect(cx - (haloSide * 0.5f), cy - (haloSide * 0.5f), haloSide, haloSide), Texture2D.whiteTexture);
@@ -165,7 +165,7 @@ namespace CUBE.WorldSelect
                 _vy[i] = Random.Range(-26f, -10f) * u; // 위로 떠오른다.
                 _phase[i] = Random.value * 6.2832f;
                 _color[i] = Random.Range(0, Palette.Length);
-                _cross[i] = Random.value < 0.4f;
+                _cross[i] = Random.value < 0.15f;
                 return;
             }
         }

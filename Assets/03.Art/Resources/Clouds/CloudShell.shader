@@ -414,11 +414,11 @@ Shader "CUBE/CloudShell"
                     float travel = (dot(_Center.xyz, _Normal.xyz) + 0.42 - dot(cell, _Normal.xyz)) / facing;
                     float3 offset = cell + view * travel - _Center.xyz;
                     float3 sideOffset = abs(offset - dot(offset, _Normal.xyz) * _Normal.xyz);
-                    float edge = max(sideOffset.x, max(sideOffset.y, sideOffset.z)) + (density - 0.5) * 0.1;
+                    float edge = length(sideOffset) + (density - 0.5) * 0.2;
                     if (travel > -0.3)
                     {
                         // 칸 전체와 둘레 조금까지는 완전히 비우고, 그 밖에서 구름이 다시 낀다.
-                        alpha *= smoothstep(0.58, 0.74, edge);
+                        alpha *= smoothstep(0.62, 0.9, edge);
                     }
                 }
 
@@ -609,11 +609,11 @@ Shader "CUBE/CloudShell"
                     float travel = (dot(_Center.xyz, _Normal.xyz) + 0.42 - dot(cell, _Normal.xyz)) / facing;
                     float3 offset = cell + view * travel - _Center.xyz;
                     float3 sideOffset = abs(offset - dot(offset, _Normal.xyz) * _Normal.xyz);
-                    float edge = max(sideOffset.x, max(sideOffset.y, sideOffset.z)) + (density - 0.5) * 0.1;
+                    float edge = length(sideOffset) + (density - 0.5) * 0.2;
                     if (travel > -0.3)
                     {
                         // 칸 전체와 둘레 조금까지는 완전히 비우고, 그 밖에서 구름이 다시 낀다.
-                        alpha *= smoothstep(0.58, 0.74, edge);
+                        alpha *= smoothstep(0.62, 0.9, edge);
                     }
                 }
 
