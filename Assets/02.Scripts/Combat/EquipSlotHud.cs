@@ -31,7 +31,7 @@ namespace CUBE.CombatView
 
             if (HudTooltip.IsUnderCursor(area))
             {
-                HudTooltip.Offer(string.IsNullOrEmpty(weaponLabel) ? "맨손" : weaponLabel, statsText);
+                HudTooltip.Offer(string.IsNullOrEmpty(weaponLabel) ? "맨손" : weaponLabel, statsText, area);
             }
         }
 
