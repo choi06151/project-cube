@@ -44,8 +44,7 @@ namespace CUBE.Integrated
         }
 
         /// <summary>
-        /// 계속 쏘는 무기를 쐈다. 떼기 전까지의 다음 발은 내구를 깎지 않는다.
-        /// PROVISIONAL(확정 아님): 광선 무기의 내구는 누를 때마다 1 닳는다.
+        /// 계속 쏘는 무기를 쐈다. 떼기 전까지의 다음 발은 새로 쏜 것으로 세지 않는다.
         /// </summary>
         private void MarkStreamed(Weapon thrown)
         {

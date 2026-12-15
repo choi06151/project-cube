@@ -23,8 +23,6 @@ namespace CUBE.CombatView
         private const float ArenaHalfExtent = 12f;
         private const float PlayerFlashSeconds = 0.25f;
         private const int PlayerId = 1;
-        private const int LowDurability = 2;
-        private const float BreakMessageSeconds = 1.2f;
         private const float SpriteDepthLift = 0.4f;
 
         [SerializeField] private PlayerController _player;
@@ -40,8 +38,6 @@ namespace CUBE.CombatView
         private SpriteRenderer _playerSprite;
         private Vector3 _playerStart;
         private float _playerFlash;
-        private int _swing;
-        private float _breakMessage;
 
         /// <summary>플레이어 체력.</summary>
         public Health PlayerHealth { get; private set; }
@@ -57,9 +53,6 @@ namespace CUBE.CombatView
 
         /// <summary>들고 있는 주무기.</summary>
         public Weapon CurrentWeapon => _weapon.Current;
-
-        /// <summary>들고 있는 주무기의 남은 내구도(맨손은 0).</summary>
-        public int WeaponDurability => _weapon.Durability;
 
         private void Start()
         {
@@ -84,15 +77,6 @@ namespace CUBE.CombatView
                 TryPickUp();
             }
 
-            bool swinging = _player.Motion.Action == PlayerAction.Attack;
-            if (swinging && _player.Motion.AttackCount != _swing)
-            {
-                _weapon.BeginSwing();
-            }
-
-            _swing = swinging ? _player.Motion.AttackCount : 0;
-
-            _breakMessage = Mathf.Max(0f, _breakMessage - deltaTime);
             ResolvePlayerStrike();
 
             Vector3 position = _player.transform.position;
@@ -152,8 +136,6 @@ namespace CUBE.CombatView
             _knocked.Clear();
             ShotsDeflected = 0;
             _weapon.Clear();
-            _swing = 0;
-            _breakMessage = 0f;
             _weaponView.Clear();
             _branch.Place();
             foreach (EnemyActor enemy in _enemies)
@@ -189,30 +171,15 @@ namespace CUBE.CombatView
             Vector3 position = _player.transform.position;
             var origin = new CombatVector(position.x, position.z);
             CombatVector facing = FacingDirection(motion.Facing);
-            // 첫 대상에서 부러져도 이번 휘두름의 판정은 들고 있던 무기로 끝낸다.
             Weapon weapon = _weapon.Current;
-            bool landed = false;
             foreach (EnemyActor enemy in _enemies)
             {
                 if (MeleeStrike.InArc(origin, facing, weapon.Range, weapon.HalfAngleDegrees, enemy.Brain.Position, enemy.BodyRadius))
                 {
-                    landed |= enemy.Brain.TakeDamage(weapon.Damage, origin);
+                    enemy.Brain.TakeDamage(weapon.Damage, origin);
                 }
             }
 
-            if (landed)
-            {
-                WearWeapon();
-            }
-        }
-
-        private void WearWeapon()
-        {
-            if (_weapon.RegisterHit())
-            {
-                _breakMessage = BreakMessageSeconds;
-                _weaponView.Break();
-            }
         }
 
         private void UpdateShots(float deltaTime, CombatVector playerPosition)
@@ -239,7 +206,6 @@ namespace CUBE.CombatView
                 if (deflecting && shot.Projectile.TryDeflect(playerPosition, facing, weapon.Range, weapon.HalfAngleDegrees))
                 {
                     ShotsDeflected++;
-                    WearWeapon();
                     shot.Knock(facing);
                     _knocked.Add(shot);
                     _shots.RemoveAt(i);
@@ -321,12 +287,11 @@ namespace CUBE.CombatView
                 _branch.SetHighlighted(false);
             }
 
-            DrawDurability();
             HeartHud.Draw(PlayerHealth.Current, PlayerHealth.Max);
             float hud = HeartHud.Height;
             DrawBox(new Rect(4f, 30f + hud, 720f, PlayerHealth.IsDead ? 48f : 24f), new Color(0f, 0f, 0f, 0.55f));
             GUI.Label(new Rect(10f, 30f + hud, 700f, 24f),
-                $"Player HP {PlayerHealth.Current}/{PlayerHealth.Max}   hits taken {HitsTaken}   seeds knocked {ShotsDeflected}   weapon {_weapon.Current.Name}{(_weapon.IsArmed ? $" {_weapon.Durability}/{_weapon.Current.MaxDurability}" : string.Empty)}   R reset   V 2D/3D");
+                $"Player HP {PlayerHealth.Current}/{PlayerHealth.Max}   hits taken {HitsTaken}   seeds knocked {ShotsDeflected}   weapon {_weapon.Current.Name}   R reset   V 2D/3D");
             if (PlayerHealth.IsDead)
             {
                 GUI.Label(new Rect(10f, 52f + hud, 300f, 24f), "DOWN - press R");
@@ -338,40 +303,6 @@ namespace CUBE.CombatView
                 {
                     DrawEnemyBar(enemy);
                 }
-            }
-        }
-
-        // 발밑의 칸 수가 남은 내구도다. 얼마 안 남으면 빨갛게 바뀐다.
-        private void DrawDurability()
-        {
-            Vector3 screen = _camera.WorldToScreenPoint(_player.transform.position);
-            float top = Screen.height - screen.y + 40f;
-            if (_breakMessage > 0f)
-            {
-                var message = new Rect(screen.x - 52f, top - 4f, 104f, 22f);
-                DrawBox(message, new Color(0.45f, 0.05f, 0.05f, 0.85f));
-                GUI.Label(new Rect(message.x + 8f, message.y + 1f, 100f, 22f), "Branch broke!");
-            }
-
-            int max = _weapon.Current.MaxDurability;
-            if (max <= 0)
-            {
-                return;
-            }
-
-            const float Pip = 18f;
-            const float Height = 12f;
-            float left = screen.x - max * Pip * 0.5f;
-            DrawBox(new Rect(left - 3f, top - 3f, max * Pip + 3f, Height + 6f), new Color(0f, 0f, 0f, 0.75f));
-            for (int i = 0; i < max; i++)
-            {
-                DrawBox(new Rect(left + i * Pip, top, Pip - 3f, Height), new Color(1f, 1f, 1f, 0.18f));
-            }
-
-            Color full = _weapon.Durability <= LowDurability ? new Color(1f, 0.32f, 0.25f) : new Color(0.95f, 0.72f, 0.38f);
-            for (int i = 0; i < _weapon.Durability; i++)
-            {
-                DrawBox(new Rect(left + i * Pip, top, Pip - 3f, Height), full);
             }
         }
 

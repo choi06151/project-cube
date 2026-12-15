@@ -38,7 +38,6 @@ namespace CUBE.Integrated
         {
             public string Id;
             public Weapon Weapon;
-            public int Durability = -1;
             public Vector3 Ground;
 
             /// <summary>놓인 자리 땅의 바깥 방향. 큐브 윗면이 아니면 세계 위쪽과 다르다.</summary>
@@ -133,7 +132,7 @@ namespace CUBE.Integrated
             }
         }
 
-        public void DropWeapon(Weapon weapon, int durability, Vector3 position)
+        public void DropWeapon(Weapon weapon, Vector3 position)
         {
             if (weapon == null || weapon == Weapon.BareHands || _parent == null)
             {
@@ -144,7 +143,6 @@ namespace CUBE.Integrated
             {
                 Id = $"drop-{++_dynamicId}",
                 Weapon = weapon,
-                Durability = durability,
                 Ground = position,
                 Up = StandingUp,
                 AlwaysVisible = true,
@@ -265,7 +263,7 @@ namespace CUBE.Integrated
             var actor = new GameObject($"Weapon_{entry.Weapon.Id}_{entry.Id}").AddComponent<WeaponPickup>();
             actor.transform.SetParent(_parent, false);
             actor.transform.SetPositionAndRotation(entry.Ground, Quaternion.FromToRotation(Vector3.up, entry.Up));
-            actor.Configure(entry.Weapon, _branchFallback, entry.Durability);
+            actor.Configure(entry.Weapon, _branchFallback);
             actor.Place();
             entry.Actor = actor;
         }

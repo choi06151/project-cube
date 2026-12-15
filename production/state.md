@@ -2981,3 +2981,51 @@ OverviewCellsPerSlot 33, BuildingCells 1, 그림자 잔량 0.12, `_FillColor`, L
 - 증거: `production/evidence/20261215-cloud-weather/s1.png`(실제 날씨, 왼쪽 아래 모서리가 둥글게 휨).
 - 검증: check-view-compile PASS, `-Batch` PASS 종료 0 total=1422 passed=1422 (`production/evidence/20261215-172051-cloud-shell-round/results.xml`).
 - 미검증: 다른 모서리·시드, 모서리에서 지형 복셀이 구름 밖으로 비죽 나오는지, 층 회전 중 모습. Notion 미반영.
+
+### §99 추가 2 (2026-12-15): 시작 칸 구멍을 원형으로
+디렉터 지적: 모서리 둥글게 뒤에도 한 곳이 여전히 각져 있다(스크린샷: 세로 직선 끝). 원인은 껍데기가 아니라 시작 칸 구멍이 `max(x,y,z)` 거리로 정사각형이었던 것.
+- `CloudShell.shader` 두 패스: `edge = length(sideOffset) + (density-0.5)*0.2`, `smoothstep(0.62, 0.9, edge)`(원형, 가장자리는 구름 밀도로 살짝 울퉁불퉁). PROVISIONAL(확정 아님).
+- 증거: `production/evidence/20261215-cloud-weather/u1.png`(전 슬롯을 바람으로 강제한 시험 장면, 왼쪽 면 시작 칸 구멍이 둥글게 열림). t1~t5 는 구름 없음/로딩 화면이라 무효.
+- 검증: `-Batch` PASS 종료 0 total=1422 passed=1422 (`production/evidence/20261215-172924-cloud-hole-round/results.xml`).
+- 미검증: 사용자 스크린샷과 같은 시드·각도 비교는 못 했다(시드가 매번 다름). 구멍 크기가 이전과 같은지(원 반지름 0.62~0.9 ≈ 이전 정사각 0.58~0.74), 시작 오라 테두리(노란 네모)와의 어울림. 오라 테두리(StartLightView)는 여전히 사각형이다. Notion 미반영.
+
+## 2026-12-15 큐브 전체 화면 퀄리티 일괄 조정 (시각 작업, PROVISIONAL)
+- 요청: 큐브 화면이 부족해 보여 "면 위계·실루엣 분리·배경 정리·움직임"을 한 번에 적용.
+- 변경(전부 시험값, 확정 아님):
+  - `OverviewVoxel.shader`: 조명에 `lerp(0.92, 1.08, normal.y)` 곱(윗면 밝게, 옆·아랫면 어둡게).
+  - `CubeTerrainRenderer.Motes.cs`·`OverviewMotes.shader`: 화산 불씨 확률 0.06→0.02, 색 세기 1.5→1.1(용암 면 노란 점이 잡음처럼 보임).
+  - `SpaceBackdrop.shader`: 별 밀도 0.55→0.42, 가까운 별 1.15→0.90, 성운 0.17→0.13, 비네트 0.50→0.62, 후광 0.40→0.48(지수 2.4→2.1; 처음 0.58로 올렸다가 디렉터 요청으로 낮춤)에 ±7%·약 8초 주기 맥동.
+  - `OverviewPostLook.cs`: Bloom intensity 0.7→0.8.
+- 이미 있어서 새로 만들지 않은 것: 큐브 부유(`FloatHeight`), 용암 맥동, 운석·별똥별(`SpaceVoxelProps`), 구름.
+- 검증: `check-view-compile` PASS errors=0. `verify.ps1 -Batch` exit 0, total=1422 passed=1422 failed=0 (`production/evidence/20261215-173447-cube-polish-1/results.xml`). 콘솔 오류 1993건 → 1993건(증가 없음; 기존 `WorldSelectView.cs:282` NullReference 누적분, 이번 작업과 무관).
+- 시각 증거: `production/evidence/20261215-cube-polish/after-1.png`(후광 0.58), `after-3-halo048.png`(후광 0.48)를 열어 확인.
+- 미검증: 같은 시드 before/after 비교(시작 시드가 `Random.Range`라 매번 다른 큐브), 다른 군계 면(호수·설원·빙원), 층 회전 중 후광 맥동 느낌, 확대(슬롯 진입) 화면 영향 없음 재확인.
+- 미반영: 림 라이트(정사영 카메라에서 면 법선 기반 림이 상수라 효과 없음 → 후광 강화로 대체), Notion 현황(이번 세션 미연결 확인 안 함).
+- 디렉터 확인 대기: 이번 조정 채택 여부, 후광·면 위계 강도.
+- 다음: 같은 시드로 전후 비교 캡처가 필요하면 시드를 고정해 재촬영.
+
+## 2026-12-15 주무기 정보 HUD (WeaponInfoHud)
+- 주무기 칸 위에 "주무기 정보" 패널(무기 이름·숙련 접두어/처치 진행·플레이어 레벨, 지역 정보와 같은 모양). 변경: `Assets/02.Scripts/Combat/WeaponInfoHud.cs`(신규), `Integrated/CombatSession.Hud.cs`, `WorldSelect/AssemblyInfo.cs`(InternalsVisibleTo CombatView), `Game/Runtime/Combat/PlayerLevel.cs`(신규), `ExperiencePurse.TotalEarned`.
+- PROVISIONAL: 플레이어 레벨 = 누적 획득 경험치 곡선(5*(L-1)*L/2), 스탯 영향 없음. 색·크기·문구.
+- 계산(TDD): FAIL `production/evidence/20261215-173817-logic-playerlevel-fail` → PASS `20261215-173829-logic-playerlevel-pass`(1425/1425, 로직 dotnet 검증). `check-view-compile` PASS.
+- 미검증: 전투 화면 캡처(에디터가 큐브 선택 화면이라 못 봄), `verify.ps1 -Batch`, Notion 미반영. 재검증: 전투 진입 후 `game_view` 캡처를 열어 확인.
+
+## 2026-12-15 주무기 내구도·소모 폐기 (디렉터 결정)
+- 폐기: 내구도 수치·HUD 막대·부러짐(맨손 전환, 안내·로그)·일회 투척/발사 마모 소모·`WeaponConsumeKind.HitWear`. `ConsumeKind` 는 None/Thrown/Returnable/Launched 만 남음(던져도 손에 남고, 회수형만 돌아와야 다시 던짐).
+- 변경: `Weapon`·`WeaponSlot`·`WeaponCatalog`·`WeaponConsumeKind`·`WeaponArts.*`(WearIf 제거)·`IWeaponField.Wear` 제거·`ItemArts.*`(isLast·G094 구슬 경로 제거)·`CombatSession*`·`CombatArena`·`EquipSlotHud`·`WeaponPickup`·`WorldPickupField`·`PlayerWeaponView.Break` 제거·테스트(`WeaponDurabilityTests` 삭제, 관련 테스트 정리)·`tools/required-tests.txt`.
+- G094(동전 반환구): 발동 조건("마지막 공격")이 사라져 `ItemEffectCatalog` 를 NotConnected 로 바꾸고 연쇄표·테스트에서 뺌. **새 조건은 디렉터가 정한다.**
+- 검증: 로직 dotnet PASS 1418/1418(`20261215-175308-logic-durability-removed4`; 중간 FAIL 폴더 `...174746-logic-durability-removed`는 삭제된 테스트·G094 때문), `check-view-compile` PASS.
+- 문서: `주무기-도감.md`·`주무기-도감-개편.md` 머리에 폐기 안내, `탐험-전투-HUD.md`·`공용-누적-아이템-도감.md`(G094)·`architecture.md` 갱신. 도감 표의 개별 "내구 N" 칸은 옛 기획으로 남겨 둠.
+- 미검증: `verify.ps1 -Batch`(Unity), 전투 화면 확인, Notion. 투척 무기가 안 사라져 난이도·밸런스 확인 필요.
+
+### §94 추가 4 (2026-12-15): 비·바람 구름 표현 교체 (시각 작업, 후보, 화면 미확인)
+디렉터 요청: 번개는 괜찮다. 비는 구름 전체에 점이 떴다 사라지는 느낌으로, 바람은 에이전트 판단으로.
+- `CloudShell.shader`: 날씨 장식을 공용 함수 `WeatherFx` 로 모았다(앞면 패스 2곳이 같은 코드를 중복하던 것 정리, 번개 식은 그대로).
+  - 비: 낙하하던 빗줄기 도트 대신, 구름 전체의 13% 칸에서 밝은 푸른 점이 제자리에서 떴다 사라진다(칸마다 주기 1~2초·시작이 달라 반짝이듯 번진다, 3단 밝기로 서서히).
+  - 바람: 흰 가로 줄무늬(7%) 제거. 구름 덩어리 전체가 +x 한 방향으로 뚜렷하게 흐르고(`CloudAt` drift ×3 → ×14, 방향 고정), 옅은 짧은 돌풍 대시를 드물게(1.8%) 지나가게 했다.
+- PROVISIONAL(확정 아님): 점 비율 0.13·주기·3단 밝기, 바람 속도 14배·대시 빈도 0.018·길이 약 5칸.
+- 검증: 셰이더 컴파일 지원 확인(Unity `isSupported=True`, 패스 3), 콘솔 셰이더 오류 없음. **화면은 확인 못 함**: 에디터가 다른 장면(확대 화면)으로 돌아가 있어 큐브 화면의 구름 캡처를 얻지 못했다(`production/evidence/20261215-cloud-weather-fx/` 의 캡처는 구름이 없는 상태). 움직임(점 점멸·구름 흐름)은 정지 캡처로 못 봄 → 디렉터가 플레이로 확인 필요. `verify.ps1 -Batch` 미실행.
+- §94 추가 5 (2026-12-15): 바람이 "바람처럼 안 읽힘"(디렉터 피드백, 비는 채택) → 바람 재작업. 흰 구름 위 흰 줄이 묻히던 것이 원인으로 보여 ① 구름색을 옅은 청록 회색으로(light 0.76/0.90/0.90) ② 구름 양 줄임(`CoverOf` 바람 `_Cover-0.04`→`+0.03`, 땅이 드러남) ③ 가로로 아주 길게 늘어진 결(`p.x *= 0.3`)·흐름 14배→4배(지글거림 완화) ④ 꼬리 달린 돌풍 줄(`WeatherFx`, 면 방향별 흐름 축, 물결치듯 출렁임, 머리 밝고 꼬리 옅음, 줄 비율 10%·길이 8칸·9~16칸/초)로 교체. PROVISIONAL(확정 아님).
+  증거: `production/evidence/20261215-cloud-weather-fx/w3.png`(전 슬롯 바람 강제, 비교용 w2.png/w2-crop.png 비 확인). 셰이더 컴파일 정상(`isSupported`, 메시지 0). 미검증: 돌풍 줄·구름 흐름의 움직임(정지 캡처로 줄은 안 보임), `verify.ps1 -Batch`. 이 캡처는 에디터에서 머티리얼의 날씨 배열을 직접 바꿔 얻은 시험 화면(실제 시드 날씨 아님).
+- §94 추가 6 (2026-12-15): 큐브가 위아래로 떠다닐 때 구름이 깨지는 현상(디렉터 지적). 원인 추정: `WorldSelectView` 가 transform 을 움직여(`FloatHeight` 0.07, 주기 6.5초) 구름 무늬·도트 격자가 월드 좌표라 칸에 걸리는 값이 매 프레임 바뀜. 수정: `CloudShell.shader` 에 `CloudOrigin()`(껍질 원점=큐브 중심) 추가, 무늬·도트 칸·그림자·정점 부풀림을 원점 기준 좌표로 읽고, 시작 칸 구멍(월드 `_Center` 비교)만 월드로 되돌려 계산. PROVISIONAL 해당 없음.
+  검증: 셰이더 컴파일 정상(`isSupported`, 메시지 0). **화면 미확인**: 확인 시점에 에디터가 확대 화면이라 큐브 화면 구름을 못 봄. 재검증: 큐브 화면에서 떠다니는 동안 구름·비 점 확인. 번개/바람의 월드 기준 흐름은 시간 기반이라 영향 없음. `verify.ps1 -Batch` 미실행.

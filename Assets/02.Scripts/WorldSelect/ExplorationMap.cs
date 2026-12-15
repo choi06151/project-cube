@@ -22,8 +22,12 @@ namespace CUBE.WorldSelect
         private static readonly Color Unrevealed = new(0.02f, 0.03f, 0.07f, 0.78f);
         private static readonly Color WaypointColor = new(0.35f, 1f, 0.55f, 1f);
 
+        private static readonly Color UnrevealedOpaque = new(0.02f, 0.03f, 0.07f, 1f);
+
         private readonly Texture2D[] _fog = new Texture2D[FaceSlots.FaceCount];
         private readonly int[] _fogVersion = new int[FaceSlots.FaceCount];
+        private readonly Texture2D[] _fogOpaque = new Texture2D[FaceSlots.FaceCount];
+        private readonly int[] _fogOpaqueVersion = new int[FaceSlots.FaceCount];
         private Color32[] _pixels;
         private Texture2D _arrow;
         private GUIStyle _text;
@@ -99,31 +103,35 @@ namespace CUBE.WorldSelect
         }
 
         /// <summary>면의 밝히기 그림(칸 하나 = 화소 하나, 가로 = u, 세로 = v). 안 간 곳은 어두운 반투명, 간 곳은 투명.</summary>
-        public Texture2D FogTexture(int face)
+        /// <param name="face">면 번호.</param>
+        /// <param name="opaque">true 면 안 간 곳을 지형이 비치지 않게 완전히 덮는다(슬롯 미니맵용).</param>
+        public Texture2D FogTexture(int face, bool opaque = false)
         {
             if (Reveal == null || (uint)face >= FaceSlots.FaceCount)
             {
                 return null;
             }
 
+            Texture2D[] cache = opaque ? _fogOpaque : _fog;
+            int[] versions = opaque ? _fogOpaqueVersion : _fogVersion;
             int side = Reveal.CellsPerSide;
-            Texture2D texture = _fog[face];
+            Texture2D texture = cache[face];
             if (texture == null || texture.width != side)
             {
                 texture = new Texture2D(side, side, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-                _fog[face] = texture;
-                _fogVersion[face] = -1;
+                cache[face] = texture;
+                versions[face] = -1;
             }
 
-            if (_fogVersion[face] != Reveal.Version(face))
+            if (versions[face] != Reveal.Version(face))
             {
-                _fogVersion[face] = Reveal.Version(face);
+                versions[face] = Reveal.Version(face);
                 if (_pixels == null || _pixels.Length != side * side)
                 {
                     _pixels = new Color32[side * side];
                 }
 
-                Color32 dark = Unrevealed;
+                Color32 dark = opaque ? UnrevealedOpaque : Unrevealed;
                 Color32 clear = new(0, 0, 0, 0);
                 for (int u = 0; u < side; u++)
                 {

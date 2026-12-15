@@ -26,6 +26,27 @@ namespace CUBE.Tests
             Assert.AreEqual(0, book.KillsOf("W011", WeaponStage.Base), "다른 무기에는 쌓이지 않는다");
         }
 
+        // 숙련도는 처치 수가 아니라 점수(%)로 쌓인다(디렉터 2026-12-15). 점수는 그 처치가 준 경험치와 같다(적마다 다르게 할 자리).
+        [Test]
+        public void Grant_MasteryGainEqualsExperienceGiven_SoBiggerKillsFillMore()
+        {
+            var purse = new ExperiencePurse();
+            var book = new WeaponMasteryBook();
+            KillReward.Grant(purse, book, Id, WeaponStage.Base, 3);
+            Assert.AreEqual(3, purse.Amount);
+            Assert.AreEqual(3f, book.PointsOf(Id, WeaponStage.Base), 0.0001f);
+        }
+
+        [Test]
+        public void ProgressPercent_IsShareOfTheCurrentLevelBand_AndFullAtTop()
+        {
+            int band = WeaponMastery.KillsForLevel(1) - WeaponMastery.KillsForLevel(0);
+            Assert.AreEqual(0f, WeaponMastery.ProgressPercent(0f), 0.001f);
+            Assert.AreEqual(50f, WeaponMastery.ProgressPercent(band / 2f), 0.001f);
+            Assert.AreEqual(0f, WeaponMastery.ProgressPercent(band), 0.001f, "다음 단계에 들어서면 0 부터 다시");
+            Assert.AreEqual(100f, WeaponMastery.ProgressPercent(100000f), 0.001f);
+        }
+
         [Test]
         public void LevelBoundary_ChangesPrefixAndStatTogether()
         {

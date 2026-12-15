@@ -18,7 +18,7 @@ namespace CUBE.Tests
             Assert.IsNotNull(WeaponCatalog.ById("W054"));
             Assert.IsNull(WeaponCatalog.ById("W055"));
             Assert.AreEqual(WeaponAttackKind.Throw, WeaponCatalog.ById("W001").AttackKind);
-            Assert.AreEqual(WeaponConsumeKind.SingleThrow, WeaponCatalog.ById("W001").ConsumeKind);
+            Assert.AreEqual(WeaponConsumeKind.Thrown, WeaponCatalog.ById("W001").ConsumeKind);
             Assert.AreEqual(WeaponConsumeKind.Returnable, WeaponCatalog.ById("W007").ConsumeKind);
         }
 
@@ -51,8 +51,6 @@ namespace CUBE.Tests
                 Assert.IsTrue(names.Add(weapon.DisplayName), weapon.DisplayName);
                 StringAssert.DoesNotEndWith($"] {weapon.DisplayName}", WeaponCatalog.DescriptionOf(weapon), "설명이 빠진 무기");
                 Assert.Greater(weapon.Range, 0f, weapon.Id);
-                bool wears = weapon.ConsumeKind == WeaponConsumeKind.HitWear || weapon.ConsumeKind == WeaponConsumeKind.ShotWear;
-                Assert.AreEqual(wears, weapon.MaxDurability > 0, weapon.Id);
             }
 
             foreach (string biomeId in new[] { "grass", "forest", "snow", "ice", "volcano", "lake", "desert", "crystal", "mushroom" })

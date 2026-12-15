@@ -845,7 +845,7 @@ namespace CUBE.Integrated
             {
                 case MinibossRewardKind.Weapon:
                     Weapon dropped = WeaponCatalog.ById(reward.Id);
-                    _combat.Pickups.DropWeapon(dropped, -1, _combat.Player.Position);
+                    _combat.Pickups.DropWeapon(dropped, _combat.Player.Position);
                     _combat.ShowBanner($"중간보스 처치! {dropped.DisplayName} 을(를) 떨어뜨렸다");
                     break;
                 case MinibossRewardKind.Item:

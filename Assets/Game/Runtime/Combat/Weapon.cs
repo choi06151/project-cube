@@ -2,7 +2,7 @@ using CUBE.Loot;
 
 namespace CUBE.Combat
 {
-    /// <summary>주무기 하나의 공격·소모·효과 수치(docs/design/주무기-도감-개편.md).</summary>
+    /// <summary>주무기 하나의 공격·효과 수치(docs/design/주무기-도감-개편.md).</summary>
     public sealed class Weapon
     {
         // PROVISIONAL(확정 아님): 판정 수치는 시험값이다.
@@ -16,8 +16,7 @@ namespace CUBE.Combat
             effectKind: WeaponEffectKind.None,
             range: 1.3f,
             halfAngleDegrees: 70f,
-            damage: 1,
-            maxDurability: 0);
+            damage: 1);
 
         public static readonly Weapon Branch = new(
             id: "W002",
@@ -25,27 +24,25 @@ namespace CUBE.Combat
             displayName: "나뭇가지",
             biomeId: "common",
             attackKind: WeaponAttackKind.Melee,
-            consumeKind: WeaponConsumeKind.HitWear,
+            consumeKind: WeaponConsumeKind.None,
             effectKind: WeaponEffectKind.None,
             range: 1.8f,
             halfAngleDegrees: 80f,
-            damage: 1,
-            maxDurability: 8);
+            damage: 1);
 
         /// <summary>기존 테스트와 호환되는 근접 무기 생성자.</summary>
-        public Weapon(string name, float range, float halfAngleDegrees, int damage, int maxDurability = 0)
+        public Weapon(string name, float range, float halfAngleDegrees, int damage)
             : this(
                 id: name == "Branch" ? "W002" : "W000",
                 name: name,
                 displayName: name,
                 biomeId: "common",
                 attackKind: WeaponAttackKind.Melee,
-                consumeKind: maxDurability > 0 ? WeaponConsumeKind.HitWear : WeaponConsumeKind.None,
+                consumeKind: WeaponConsumeKind.None,
                 effectKind: WeaponEffectKind.None,
                 range: range,
                 halfAngleDegrees: halfAngleDegrees,
-                damage: damage,
-                maxDurability: maxDurability)
+                damage: damage)
         {
         }
 
@@ -60,7 +57,6 @@ namespace CUBE.Combat
             float range,
             float halfAngleDegrees,
             int damage,
-            int maxDurability = 0,
             float throwSpeed = 10f,
             float effectStrength = 0f,
             float effectRadius = 0f,
@@ -76,7 +72,6 @@ namespace CUBE.Combat
             Range = range;
             HalfAngleDegrees = halfAngleDegrees;
             Damage = damage;
-            MaxDurability = maxDurability;
             ThrowSpeed = throwSpeed;
             EffectStrength = effectStrength;
             EffectRadius = effectRadius;
@@ -102,9 +97,6 @@ namespace CUBE.Combat
         public float HalfAngleDegrees { get; }
 
         public int Damage { get; }
-
-        /// <summary>맞힐 수 있는 휘두름 수. 0 이면 닳지 않는다.</summary>
-        public int MaxDurability { get; }
 
         public float ThrowSpeed { get; }
 

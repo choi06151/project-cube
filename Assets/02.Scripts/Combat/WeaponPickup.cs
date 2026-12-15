@@ -37,23 +37,18 @@ namespace CUBE.CombatView
         /// <summary>이 바닥 픽업이 대표하는 주무기(기본값 나뭇가지).</summary>
         public Weapon Weapon { get; private set; } = Weapon.Branch;
 
-        /// <summary>교체 드롭 시 보존된 잔여 내구도(-1이면 최대 내구도).</summary>
-        public int Durability { get; private set; } = -1;
-
         /// <summary>런타임 통합 장면에서 나뭇가지 그림을 연결한다.</summary>
         public void Configure(Sprite sprite)
         {
             _sprite = sprite;
             Weapon = Weapon.Branch;
-            Durability = -1;
             _previewGrade = null;
         }
 
         /// <summary>임의의 주무기 도감 항목으로 픽업을 구성한다. Resources/Weapons/&lt;id&gt;가 없으면 큐브 폴백을 쓴다.</summary>
-        public void Configure(Weapon weapon, Sprite branchFallback = null, int durability = -1)
+        public void Configure(Weapon weapon, Sprite branchFallback = null)
         {
             Weapon = weapon ?? Weapon.Branch;
-            Durability = durability;
             _previewGrade = null;
             Texture2D realTex = Resources.Load<Texture2D>($"Weapons/{Weapon.Id}");
             if (realTex != null)

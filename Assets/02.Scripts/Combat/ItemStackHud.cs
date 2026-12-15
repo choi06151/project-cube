@@ -38,7 +38,8 @@ namespace CUBE.CombatView
             float size = SlotSize * scale;
             float gap = Gap * scale;
             Rect weapon = EquipSlotHud.Area();
-            float left = weapon.xMax + WeaponGap * scale;
+            // 주무기 정보(이름·효과 글) 폭만큼 비워 두고 그 오른쪽에서 시작한다.
+            float left = weapon.x + WeaponInfoHud.PanelWidth() + WeaponGap * scale;
             float right = Mathf.Max(left + size, Screen.width - RightMargin * scale);
             int perRow = Mathf.Max(1, Mathf.FloorToInt((right - left + gap) / (size + gap)));
             int rows = (items.Count + perRow - 1) / perRow;

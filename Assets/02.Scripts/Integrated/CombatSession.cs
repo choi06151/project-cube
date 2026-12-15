@@ -46,7 +46,6 @@ namespace CUBE.Integrated
         private static readonly int HeroFlashId = Shader.PropertyToID("_CubeHeroFlash");
 
         private float _playerFlash;
-        private int _swing;
         private Vector3 _worldAimDirection = Vector3.forward;
 
         public CombatSession(Transform host, CombatSpriteSet sprites, ICombatSurroundings surroundings = null)
@@ -104,7 +103,6 @@ namespace CUBE.Integrated
             Weapon.Clear();
             PlayerHealth = new Health(PlayerMaxHealth);
             _strike.Update(false, 0, StrikeFrame);
-            _swing = 0;
             _playerFlash = 0f;
             _feel.Clear();
             ResetMessages();
@@ -228,13 +226,6 @@ namespace CUBE.Integrated
             TickUmbrella();
             PlayerMotion motion = Player.Motion;
             bool swinging = !PlayerHealth.IsDead && motion.Action == PlayerAction.Attack;
-            if (swinging && motion.AttackCount != _swing)
-            {
-                Weapon.BeginSwing();
-            }
-
-            _swing = swinging ? motion.AttackCount : 0;
-
             if (!_strike.Update(swinging, motion.Frame, StrikeFrame))
             {
                 return;
@@ -260,7 +251,7 @@ namespace CUBE.Integrated
                 // 꽂아 둔 회수형 무기(바다를 부르는 닻)는 거두면 손으로 돌아온다. 회수형이 아니면 아무 일도 없다.
                 Weapon.CompleteReturn(Weapon.ThrowGeneration);
             }
-            else if (!IsFlying(current))
+            else
             {
                 Throw(position, facing, isWindStorm);
             }
@@ -352,7 +343,6 @@ namespace CUBE.Integrated
                     && shot.Projectile.TryDeflect(playerPosition, facing, weapon.Range, weapon.HalfAngleDegrees))
                 {
                     LogDeflect(weapon);
-                    WearWeapon();
                     _enemyShots.RemoveAt(i);
                     if (WeaponArts.Reflects(weapon, StageOfWeapon(weapon)))
                     {
@@ -652,7 +642,7 @@ namespace CUBE.Integrated
                 return true;
             }
 
-            if (!Weapon.TryPickUp(entry.Weapon, Pickups.ReachableDistance, entry.Durability, out Weapon dropped, out int droppedDurability))
+            if (!Weapon.TryPickUp(entry.Weapon, Pickups.ReachableDistance, out Weapon dropped))
             {
                 return false;
             }
@@ -661,7 +651,7 @@ namespace CUBE.Integrated
             if (dropped != null)
             {
                 _arts.Cancel(dropped);
-                Pickups.DropWeapon(dropped, droppedDurability, Player.Position);
+                Pickups.DropWeapon(dropped, Player.Position);
             }
 
             ShowBanner($"{entry.Weapon.DisplayName} 장착");
@@ -680,7 +670,7 @@ namespace CUBE.Integrated
             }
             else
             {
-                Weapon.TryPickUp(weapon, 0f, -1, out _, out _);
+                Weapon.TryPickUp(weapon, 0f, out _);
             }
 
             LogEquipped("즉시 장착", null);
@@ -743,12 +733,8 @@ namespace CUBE.Integrated
                 generation);
             AddPlayerShot(projectile);
             _arts.Thrown(projectile, stage, Flat(position), charge);
-            _reactions.Thrown(projectile, isLast: !Weapon.IsArmed);
+            _reactions.Thrown(projectile);
             LogThrow(thrown, isWindStorm);
-            if (thrown.ConsumeKind == WeaponConsumeKind.ShotWear && !Weapon.IsArmed)
-            {
-                BreakWeapon(thrown);
-            }
         }
 
         private void ResolveProjectileHits(PlayerProjectile projectile, float groundY)
@@ -823,24 +809,6 @@ namespace CUBE.Integrated
         private void AddPlayerShot(PlayerProjectile projectile)
         {
             _playerShots.Add(new PlayerProjectileView(projectile, _host));
-        }
-
-        private void WearWeapon()
-        {
-            Weapon worn = Weapon.Current;
-            if (Weapon.RegisterHit())
-            {
-                BreakWeapon(worn);
-            }
-        }
-
-        private void BreakWeapon(Weapon worn)
-        {
-            _arts.Cancel(worn);
-            ShowBroken();
-            WeaponView.Break();
-            LogBroken(worn);
-            _reactions.WeaponBroken(worn);
         }
 
         private CombatVector AimOrFacingDirection(PlayerFacing facing, Camera camera)

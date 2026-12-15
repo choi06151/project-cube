@@ -119,7 +119,7 @@ namespace CUBE.Combat
                 AddZone(WeaponZoneKind.Ripple, weapon, pen, FlockStompRadius, 0.4f);
                 List<WeaponTarget> trampled = Around(pen, FlockStompRadius);
                 trampled.ForEach(target => target.Brain.Status.ApplyStagger(HerdStaggerSeconds));
-                WearIf(StrikeAll(weapon, trampled, damage, pen), weapon);
+                StrikeAll(weapon, trampled, damage, pen);
             });
         }
 

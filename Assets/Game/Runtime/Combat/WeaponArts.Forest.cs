@@ -137,7 +137,6 @@ namespace CUBE.Combat
                 landed |= _field.Strike(weapon, target, fromBehind ? damage * BackstabScale : damage, origin, melee: true);
             }
 
-            WearIf(landed, weapon);
             return hit;
         }
 

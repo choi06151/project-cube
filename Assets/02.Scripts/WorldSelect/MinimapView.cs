@@ -193,13 +193,14 @@ namespace CUBE.WorldSelect
                 GUI.DrawTextureWithTexCoords(panel, terrain, uv);
             }
 
-            Texture2D fog = map != null && map.Reveal != null ? map.FogTexture(explorer.StandingFace) : null;
+            Texture2D fog = map != null && map.Reveal != null ? map.FogTexture(explorer.StandingFace, true) : null;
             if (fog != null)
             {
+                // 안 가 본 곳은 지형 실루엣이 비치지 않게 완전히 어둡게 덮는다(디렉터 요청 2026-12-15).
                 // 안개 칸이 번져 흐려 보이지 않게 이 그림만 최근접으로 그린다(큰 지도는 그대로 부드럽게).
                 FilterMode keep = fog.filterMode;
                 fog.filterMode = FilterMode.Point;
-                GUI.color = new Color(1f, 1f, 1f, FogStrength);
+                GUI.color = Color.white;
                 GUI.DrawTextureWithTexCoords(panel, fog, uv);
                 fog.filterMode = keep;
             }

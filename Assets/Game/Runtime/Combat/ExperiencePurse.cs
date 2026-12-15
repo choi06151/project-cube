@@ -8,6 +8,9 @@ namespace CUBE.Combat
         /// <summary>가진 경험치.</summary>
         public int Amount { get; private set; }
 
+        /// <summary>지금까지 얻은 경험치 합계(쓴 만큼 줄지 않는다). 플레이어 레벨의 기준.</summary>
+        public int TotalEarned { get; private set; }
+
         /// <summary>경험치를 더한다.</summary>
         public void Add(int amount)
         {
@@ -17,6 +20,7 @@ namespace CUBE.Combat
             }
 
             Amount += amount;
+            TotalEarned += amount;
         }
 
         /// <summary>충분하면 쓰고 true, 부족하면 아무것도 하지 않고 false.</summary>
@@ -32,6 +36,10 @@ namespace CUBE.Combat
         }
 
         /// <summary>비운다(새 판).</summary>
-        public void Clear() => Amount = 0;
+        public void Clear()
+        {
+            Amount = 0;
+            TotalEarned = 0;
+        }
     }
 }

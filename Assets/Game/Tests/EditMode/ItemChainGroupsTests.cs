@@ -82,7 +82,7 @@ namespace CUBE.Tests.EditMode
         [Test]
         public void ChainTable_CoversOnlyWorkingItems()
         {
-            Assert.AreEqual(66, ItemChainTerms.Ids.Count());
+            Assert.AreEqual(65, ItemChainTerms.Ids.Count());
             foreach (string id in ItemChainTerms.Ids)
             {
                 Assert.AreEqual(ItemEffectStatus.Implemented, ItemEffectCatalog.Of(id).Status, id);

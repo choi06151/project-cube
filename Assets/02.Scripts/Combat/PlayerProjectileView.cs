@@ -151,7 +151,7 @@ namespace CUBE.CombatView
                 WeaponEffectKind.LowGlide => FlightLook.Upright,
                 WeaponEffectKind.OpeningNet => FlightLook.Upright,
                 WeaponEffectKind.LanternLure => FlightLook.Upright,
-                _ => projectile.Weapon.ConsumeKind == WeaponConsumeKind.ShotWear ? FlightLook.Bolt : FlightLook.Spinning,
+                _ => projectile.Weapon.ConsumeKind == WeaponConsumeKind.Launched ? FlightLook.Bolt : FlightLook.Spinning,
             };
         }
 

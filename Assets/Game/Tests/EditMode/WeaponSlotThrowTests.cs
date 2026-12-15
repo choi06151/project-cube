@@ -6,17 +6,17 @@ namespace CUBE.Tests
     public sealed class WeaponSlotThrowTests
     {
         [Test]
-        public void SingleThrow_ConsumesOnLaunch_AndReturnable_DoesNotOverwriteSwappedWeapon()
+        public void Throw_KeepsWeaponInHand_AndReturnable_DoesNotOverwriteSwappedWeapon()
         {
             var slot = new WeaponSlot();
             Weapon rock = WeaponCatalog.ById("W001");
             Assert.IsTrue(slot.TryPickUp(rock, 0.5f, out Weapon dropped));
             Assert.IsNull(dropped);
-            Assert.Less(slot.DurabilityFraction, 0f);
 
             Assert.IsTrue(slot.TryConsumeThrow(out Weapon thrown, out _));
             Assert.AreEqual("W001", thrown.Id);
-            Assert.AreEqual(Weapon.BareHands, slot.Current);
+            Assert.AreEqual(rock, slot.Current, "던져도 닳지 않아 손에 남는다");
+            Assert.IsFalse(slot.IsAwaitingReturn);
 
             Weapon sling = WeaponCatalog.ById("W007");
             Assert.IsTrue(slot.TryPickUp(sling, 0.5f, out _));

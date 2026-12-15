@@ -40,13 +40,13 @@ namespace CUBE.Tests
             Assert.AreEqual(biome, weapon.BiomeId);
         }
 
-        [TestCase("W001", WeaponAttackKind.Throw, WeaponConsumeKind.SingleThrow)]
-        [TestCase("W002", WeaponAttackKind.Melee, WeaponConsumeKind.HitWear)]
+        [TestCase("W001", WeaponAttackKind.Throw, WeaponConsumeKind.Thrown)]
+        [TestCase("W002", WeaponAttackKind.Melee, WeaponConsumeKind.None)]
         [TestCase("W011", WeaponAttackKind.Throw, WeaponConsumeKind.Returnable)]
-        [TestCase("W017", WeaponAttackKind.Throw, WeaponConsumeKind.ShotWear)]
+        [TestCase("W017", WeaponAttackKind.Throw, WeaponConsumeKind.Launched)]
         [TestCase("W026", WeaponAttackKind.Throw, WeaponConsumeKind.Returnable)]
         [TestCase("W036", WeaponAttackKind.Throw, WeaponConsumeKind.Returnable)]
-        [TestCase("W045", WeaponAttackKind.Throw, WeaponConsumeKind.ShotWear)]
+        [TestCase("W045", WeaponAttackKind.Throw, WeaponConsumeKind.Launched)]
         public void Catalog_AttackAndConsumeKind_FollowBookType(string id, WeaponAttackKind attack, WeaponConsumeKind consume)
         {
             Weapon weapon = WeaponCatalog.ById(id);
@@ -61,10 +61,10 @@ namespace CUBE.Tests
             {
                 WeaponConsumeKind expected = WeaponEvolution.BookKindOf(weapon.Id) switch
                 {
-                    WeaponBookKind.ThrowOnce => WeaponConsumeKind.SingleThrow,
+                    WeaponBookKind.ThrowOnce => WeaponConsumeKind.Thrown,
                     WeaponBookKind.ThrowReturn => WeaponConsumeKind.Returnable,
-                    WeaponBookKind.Shot => WeaponConsumeKind.ShotWear,
-                    _ => WeaponConsumeKind.HitWear,
+                    WeaponBookKind.Shot => WeaponConsumeKind.Launched,
+                    _ => WeaponConsumeKind.None,
                 };
                 Assert.AreEqual(expected, weapon.ConsumeKind, weapon.Id);
             }
