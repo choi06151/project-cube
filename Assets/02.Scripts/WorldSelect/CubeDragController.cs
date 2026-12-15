@@ -112,23 +112,50 @@ namespace CUBE.WorldSelect
                 return;
             }
 
+            if (!TryPick(screenPosition, out int slotId, out Vector3 point, out Vector3 normal))
+            {
+                return;
+            }
+
+            _pressSlotId = slotId;
+            _pressScreen = screenPosition;
+            _pressPoint = point;
+            _pressNormal = normal;
+            CurrentPhase = Phase.Pressed;
+        }
+
+        /// <summary>화면 한 점 아래의 슬롯 번호와 눌린 면의 법선(축 단위 벡터). 마우스 올림 표시와 누르기가 같이 쓴다.</summary>
+        public bool TryPick(Vector2 screenPosition, out int slotId, out Vector3 normal)
+        {
+            return TryPick(screenPosition, out slotId, out _, out normal);
+        }
+
+        private bool TryPick(Vector2 screenPosition, out int slotId, out Vector3 point, out Vector3 normal)
+        {
+            slotId = -1;
+            point = Vector3.zero;
+            normal = Vector3.zero;
+            if (_camera == null)
+            {
+                return false;
+            }
+
             Ray ray = _camera.ScreenPointToRay(screenPosition);
             if (!Physics.Raycast(ray, out RaycastHit hit, 200f))
             {
-                return;
+                return false;
             }
 
             Transform slot = hit.collider.transform.parent;
             if (slot == null || slot.parent != _cubeRoot)
             {
-                return;
+                return false;
             }
 
-            _pressSlotId = slot.GetSiblingIndex();
-            _pressScreen = screenPosition;
-            _pressPoint = hit.point;
-            _pressNormal = SnapToAxis(hit.normal);
-            CurrentPhase = Phase.Pressed;
+            slotId = slot.GetSiblingIndex();
+            point = hit.point;
+            normal = SnapToAxis(hit.normal);
+            return true;
         }
 
         // 끈 방향이 눌린 면의 두 변 중 어느 쪽에 가까운지로 회전축과 방향을 정한다(루빅스 큐브와 같다).

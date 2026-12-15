@@ -1,4 +1,6 @@
 using System;
+using System.Text.RegularExpressions;
+using CUBE.Combat;
 using CUBE.World;
 using UnityEngine;
 
@@ -24,8 +26,22 @@ namespace CUBE.WorldSelect
             string startSummary = "",
             string coreSummary = "",
             WorldStability startStability = WorldStability.Unstable,
-            int[] stabilityCounts = null)
+            int[] stabilityCounts = null,
+            bool hasSlotInfo = false,
+            string slotBiome = "",
+            string slotWeather = "",
+            bool hasStart = false,
+            bool cubePerfect = false,
+            BiomeKind slotBiomeKind = BiomeKind.Grass,
+            WeatherKind slotWeatherKind = WeatherKind.Clear)
         {
+            SlotWeatherKind = slotWeatherKind;
+            SlotBiomeKind = slotBiomeKind;
+            HasSlotInfo = hasSlotInfo;
+            SlotBiome = slotBiome ?? string.Empty;
+            SlotWeather = slotWeather ?? string.Empty;
+            HasStart = hasStart;
+            CubePerfect = cubePerfect;
             StartStability = startStability;
             StabilityCounts = stabilityCounts ?? new int[4];
             Mode = mode;
@@ -44,6 +60,23 @@ namespace CUBE.WorldSelect
             StartSummary = startSummary ?? string.Empty;
             CoreSummary = coreSummary ?? string.Empty;
         }
+
+        /// <summary>마우스가 올라온 슬롯(시작 위치 표시)의 정보가 있는가.</summary>
+        public bool HasSlotInfo { get; }
+
+        public string SlotBiome { get; }
+
+        public BiomeKind SlotBiomeKind { get; }
+
+        public WeatherKind SlotWeatherKind { get; }
+
+        public string SlotWeather { get; }
+
+        /// <summary>시작 위치 표시가 할당되어 있는가.</summary>
+        public bool HasStart { get; }
+
+        /// <summary>큐브 전체가 완전한가(표시가 없을 때 우측 패널의 기준).</summary>
+        public bool CubePerfect { get; }
 
         public WorldSelectMode Mode { get; }
 
@@ -93,7 +126,6 @@ namespace CUBE.WorldSelect
     /// </summary>
     public sealed class WorldSelectHud
     {
-        private GUIStyle _style;
         private GUIStyle _stabilityStyle;
 
         /// <summary>"Reset world seed (test)" 버튼이 눌렸다.</summary>
@@ -297,97 +329,300 @@ namespace CUBE.WorldSelect
             return new Rect(Screen.width - buttonWidth - 16f, y, buttonWidth, buttonHeight);
         }
 
+        private static bool _backButtonVisible;
+
         public static bool IsOverButton(Vector2 imguiPosition)
         {
-            return ButtonRect(0).Contains(imguiPosition) || ButtonRect(1).Contains(imguiPosition) || ButtonRect(2).Contains(imguiPosition);
+            // 큐브 화면에는 버튼이 없다. 슬롯 안의 "Back to cube" 버튼 영역만 큐브 선택으로 치지 않는다.
+            return _backButtonVisible && ButtonRect(0).Contains(imguiPosition);
         }
 
         // 디렉터 요청 2026-12-11: 큐브 화면 우측 상단에 안정도를 표시한다(시작 지역 등급 + 슬롯 분포).
-        private void DrawStabilityPanel(in WorldSelectHudState state)
+        // 디렉터 요청 2026-12-15: 픽셀 글씨체(Galmuri11, OFL)로 다듬는다. PROVISIONAL(확정 아님): 색·크기·배치.
+        internal static readonly Color DimText = new(0.62f, 0.62f, 0.78f, 1f);
+
+        private static Font _pixelFont;
+
+        internal static Font PixelFont()
         {
-            const float width = 250f;
-            var panel = new Rect(Screen.width - width - 16f, 12f, width, 48f);
-            GUI.color = new Color(0f, 0f, 0f, 0.45f);
-            GUI.DrawTexture(panel, Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            if (_stabilityStyle == null)
+            if (_pixelFont == null)
             {
-                _stabilityStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, richText = true, alignment = TextAnchor.UpperLeft };
-                _stabilityStyle.normal.textColor = new Color(0.88f, 0.9f, 1f);
+                _pixelFont = Resources.Load<Font>("Galmuri11"); // Assets/Fonts/Resources. 없으면 기본 글꼴로 대신한다.
             }
 
-            string hex = ColorUtility.ToHtmlStringRGB(MinimapView.StabilityColor(state.StartStability));
-            int[] c = state.StabilityCounts;
-            int stable = c[(int)WorldStability.Stable] + c[(int)WorldStability.Perfect];
-            GUI.Label(
-                new Rect(panel.x + 8f, panel.y + 3f, panel.width - 16f, panel.height - 6f),
-                $"안정도  <b><color=#{hex}>{StabilityJudge.DisplayName(state.StartStability)}</color></b> <size=11>(시작 지역)</size>\n"
-                + $"<size=12>안정 {stable} · 부분 {c[(int)WorldStability.PartiallyStable]} · 불안정 {c[(int)WorldStability.Unstable]} / {FaceSlots.Count}</size>",
-                _stabilityStyle);
+            return _pixelFont;
+        }
+
+        // 배경 판 없이 글자만 쓴다(디렉터 요청 2026-12-15). 우주·큐브 위에서도 읽히도록 어두운 한 칸 외곽선을 8방향으로 두른다.
+        private static readonly Color OutlineColor = new(0.04f, 0.03f, 0.10f, 0.95f);
+        private static readonly Regex RichTag = new("<[^>]*>");
+        private static readonly Vector2[] OutlineDirections =
+        {
+            new(-1f, -1f), new(0f, -1f), new(1f, -1f), new(-1f, 0f), new(1f, 0f), new(-1f, 1f), new(0f, 1f), new(1f, 1f),
+        };
+
+        // 디렉터 요청 2026-12-15: 글자에 마우스를 올리면 진해지거나 밝아지는 반응을 없앤다. IMGUI 는 마우스가 올라오면 hover/active 상태 색을 쓰므로 모든 상태를 같은 색으로 맞춘다.
+        private static void SetAllStateColors(GUIStyle style, Color color)
+        {
+            style.normal.textColor = color;
+            style.hover.textColor = color;
+            style.active.textColor = color;
+            style.focused.textColor = color;
+            style.onNormal.textColor = color;
+            style.onHover.textColor = color;
+            style.onActive.textColor = color;
+            style.onFocused.textColor = color;
+        }
+
+        internal static void PixelLabel(Rect rect, string text, GUIStyle style, float u)
+        {
+            GUI.color = Color.white;
+            Color keep = style.normal.textColor;
+            SetAllStateColors(style, OutlineColor);
+            string plain = RichTag.Replace(text, string.Empty); // 색 태그가 외곽선 색을 덮지 않게 한다.
+            foreach (Vector2 d in OutlineDirections)
+            {
+                GUI.Label(new Rect(rect.x + (d.x * u), rect.y + (d.y * u), rect.width, rect.height), plain, style);
+            }
+
+            SetAllStateColors(style, keep);
+            GUI.Label(rect, text, style);
+        }
+
+        // 현재 지역 안정도가 플레이에 주는 영향(PRD "월드 안정도 시스템" + 구현된 변이 확률). 난이도는 안정도가 낮을수록 어려워진다는 디렉터 설명(2026-12-15) 기준 문구.
+        // PROVISIONAL(확정 아님): 문구.
+        private static string StabilityDescription(WorldStability stability)
+        {
+            return stability switch
+            {
+                WorldStability.Perfect => "변이 몬스터가 나오지 않는다\n변이 아이템이 나오지 않는다",
+                WorldStability.Stable => "변이 몬스터가 나오지 않는다\n변이 아이템이 나오지 않는다",
+                WorldStability.PartiallyStable => "변이 몬스터 출현 확률 10%\n변이 아이템 획득 확률이 늘어난다",
+                _ => "변이 몬스터 출현 확률 33%\n변이 아이템 획득 확률이 크게 늘어난다",
+            };
+        }
+
+        private static void Fill(Rect rect, Color color)
+        {
+            GUI.color = color;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
+
+        private static (string Name, WorldStability Level, string Description) MixingLevel(int mixing)
+        {
+            if (mixing <= 0)
+            {
+                return ("섞이지 않음", WorldStability.Perfect, "적 체력·공격력이 기본값이다");
+            }
+
+            if (mixing <= 33)
+            {
+                return ("조금 섞임", WorldStability.Stable, "적 체력·공격력이 조금 증가한다");
+            }
+
+            if (mixing <= 66)
+            {
+                return ("많이 섞임", WorldStability.PartiallyStable, "적 체력·공격력이 증가한다");
+            }
+
+            return ("뒤죽박죽", WorldStability.Unstable, "적 체력·공격력이 크게 증가한다");
+        }
+
+        // 디렉터 요청 2026-12-15: 우측 상단에 붙여 오른쪽 정렬로 다듬는다. PROVISIONAL(확정 아님): 여백·크기·구분선 모양.
+        private void DrawStabilityPanel(in WorldSelectHudState state)
+        {
+            // 픽셀 글꼴은 정수 배율일 때만 또렷하다. 화면 높이 540 당 1배.
+            float u = Mathf.Max(1f, Mathf.Round(Screen.height / 540f));
+            Font font = PixelFont();
+            int small = Mathf.RoundToInt(11f * u);
+            if (_stabilityStyle == null || _stabilityStyle.font != font)
+            {
+                _stabilityStyle = new GUIStyle(GUI.skin.label) { richText = true, alignment = TextAnchor.UpperRight, wordWrap = false, font = font };
+            }
+
+            _stabilityStyle.alignment = TextAnchor.UpperRight;
+            _stabilityStyle.wordWrap = false;
+            _stabilityStyle.fontSize = small;
+            _stabilityStyle.normal.textColor = DimText;
+
+            // 디렉터 결정 2026-12-15: 우측은 큐브 전체의 혼합도(전투 난이도), 좌측은 슬롯별 안정도. 안정도라는 말은 좌측에서만 쓴다.
+            // PROVISIONAL(확정 아님): 혼합도 산식(100 - 슬롯 점수 평균), 구간(0/33/66)·이름·설명. PRD: 혼합도 공식은 미정.
+            int mixing = 100 - StabilityScore.Percent(state.StabilityCounts);
+            (string gradeName, WorldStability level, string description) = MixingLevel(mixing);
+            Color gradeColor = MinimapView.StabilityColor(level);
+            string hex = ColorUtility.ToHtmlStringRGB(gradeColor);
+
+            float width = 150f * u * 2f;
+            float right = Screen.width - (22f * u);
+            float x = right - width;
+            float y = 20f * u;
+            _stabilityStyle.wordWrap = true;
+            float descHeight = _stabilityStyle.CalcHeight(new GUIContent(description), width);
+            _stabilityStyle.wordWrap = false;
+
+            // 1) 이름 + 퍼센트.
+            float titleH = small + (4f * u);
+            PixelLabel(new Rect(x, y, width, titleH), $"큐브 혼합도  <color=#{hex}>{mixing}%</color>", _stabilityStyle, u);
+            y += titleH + (2f * u);
+
+            // 2) 구분선: 오른쪽 끝에서 왼쪽으로 옅어지는 등급 색 선과 끝의 작은 마름모.
+            const int steps = 24;
+            float stepW = width / steps;
+            for (int i = 0; i < steps; i++)
+            {
+                float t = (i + 1f) / steps;
+                Fill(new Rect(x + (i * stepW), y, Mathf.Ceil(stepW) + 0.5f, 2f * u), new Color(gradeColor.r, gradeColor.g, gradeColor.b, t * t * 0.9f));
+            }
+
+            Fill(new Rect(right - (3f * u), y - (u), 4f * u, 4f * u), gradeColor);
+            y += (2f * u) + (3f * u);
+
+            // 3) 등급: 큰 글자, 등급 색.
+            float gradeH = (small * 2) + (4f * u);
+            _stabilityStyle.fontSize = small * 2;
+            _stabilityStyle.normal.textColor = gradeColor;
+            PixelLabel(new Rect(x, y, width, gradeH), gradeName, _stabilityStyle, u);
+            y += gradeH + (2f * u);
+
+            // 4) 상태 설명.
+            _stabilityStyle.fontSize = small;
+            _stabilityStyle.normal.textColor = DimText;
+            _stabilityStyle.wordWrap = true;
+            PixelLabel(new Rect(x, y, width, descHeight), description, _stabilityStyle, u);
+            _stabilityStyle.wordWrap = false;
+            GUI.color = Color.white;
         }
 
         private void DrawLabelsAndButtons(in WorldSelectHudState state)
         {
-            if (_style == null)
-            {
-                _style = new GUIStyle(GUI.skin.label) { fontSize = 14, richText = true };
-                _style.normal.textColor = new Color(0.12f, 0.12f, 0.2f);
-            }
-
-            // 큐브 화면은 어두운 우주 배경, 확대 화면은 하늘색 배경이라 글자 색을 나눈다.
-            _style.normal.textColor = state.Mode == WorldSelectMode.Overview
-                ? new Color(0.88f, 0.9f, 1f)
-                : new Color(0.12f, 0.12f, 0.2f);
-
+            _backButtonVisible = false;
             if (state.Mode != WorldSelectMode.Overview)
             {
                 // 디렉터 요청(2026-12-10): 슬롯 안 좌측 상단 안내 글자는 지웠다(하트 HUD 로 대체).
-                if (state.Mode == WorldSelectMode.InSlot && GUI.Button(ButtonRect(0), "Back to cube (Esc)"))
-                {
-                    BackClicked?.Invoke();
-                }
-
+                // 디렉터 요청 2026-12-15: 우하단 "Back to cube (Esc)" 버튼도 지웠다. Esc 키로 그대로 돌아간다.
                 return;
             }
 
-            string placement = state.PlacementRestored ? "<color=#6be08f>complete (all faces restored)</color>" : "<color=#ffb066>mixed</color>";
-            string extra = string.IsNullOrEmpty(state.StartSummary)
-                ? string.Empty
-                : $"\n시작 위치: <b>{state.StartSummary}</b>   코어 6면: {state.CoreSummary}";
-            // 2026-12-13 큐브 전체 화면 3차: 글자가 우주 배경·큐브와 섞이지 않게 반투명 어두운 판 위에 둔다.
-            GUI.color = new Color(0f, 0f, 0f, 0.45f);
-            GUI.DrawTexture(new Rect(8f, 6f, 780f, 84f), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            GUI.Label(
-                new Rect(14, 9, 960, 140),
-                $"Project CUBE (9군계 프로토타입)   World seed: <b>{state.Seed}</b>\nAxis: <b>{state.SelectedAxis}</b>   Layer: <b>{state.SelectedLayer + 1}</b>   Moves: {state.MoveCount}   Placement: {placement}{extra}\n"
-                + "드래그: 층 회전   Enter / 배치 확정: 시작 위치로 탐험 시작   X/Y/Z 축, 1/2/3 층, Q/E 회전, N 새 게임, Space 벌려 보기",
-                _style);
-
+            // 디렉터 요청 2026-12-15: 큐브 화면 좌상단 안내 글자와 우하단 시험 버튼(Reset·New game·배치 확정)은 지웠다.
+            // 조작은 키보드(Enter 확정, N 새 게임, 드래그 회전)로 그대로 가능하다.
             DrawStabilityPanel(state);
+            DrawSlotPanel(state);
+        }
 
-            // 테스트 버튼(우측 하단): 탐험 시작 전에만 시드를 초기화할 수 있다. 탐험 중에는 잠긴다.
-            bool wasEnabled = GUI.enabled;
-            GUI.enabled = state.CanInteract && state.CanResetSeed;
-            string resetLabel = state.CanResetSeed ? "Reset world seed (test)" : "Reset locked (exploring)";
-            if (GUI.Button(ButtonRect(0), resetLabel))
+        private GUIStyle _slotStyle;
+
+        // 디렉터 요청 2026-12-15: 우측 패널의 좌우 대칭(데칼코마니). 마우스가 올라온 슬롯의 군계·날씨·안정도. 위치 정보는 없다.
+        // PROVISIONAL(확정 아님): 여백·크기·문구.
+        private void DrawSlotPanel(in WorldSelectHudState state)
+        {
+            if (!state.HasSlotInfo)
             {
-                ResetSeedClicked?.Invoke();
+                return;
             }
 
-            // 새 게임(시험용): 어느 때나 새 시드로 처음부터 시작하고 잠금을 푼다.
-            GUI.enabled = state.CanInteract;
-            if (GUI.Button(ButtonRect(1), "New game (test)"))
+            float u = Mathf.Max(1f, Mathf.Round(Screen.height / 540f));
+            Font font = PixelFont();
+            int small = Mathf.RoundToInt(11f * u);
+            if (_slotStyle == null || _slotStyle.font != font)
             {
-                NewGameClicked?.Invoke();
+                _slotStyle = new GUIStyle(GUI.skin.label) { richText = true, alignment = TextAnchor.UpperLeft, wordWrap = false, font = font };
             }
 
-            if (GUI.Button(ButtonRect(2), "배치 확정 · 탐험 시작 (Enter)"))
+            _slotStyle.fontSize = small;
+            _slotStyle.normal.textColor = DimText;
+
+            Color gradeColor = MinimapView.StabilityColor(state.StartStability);
+            string hex = ColorUtility.ToHtmlStringRGB(gradeColor);
+            Color biomeColor = BiomeColor(state.SlotBiomeKind); // 구분선·군계 이름은 군계 색, 안정도 줄만 등급 색.
+            float width = 150f * u * 2f;
+            float x = 22f * u;
+            float y = 20f * u;
+
+            float titleH = small + (4f * u);
+            PixelLabel(new Rect(x, y, width, titleH), "지역 정보", _slotStyle, u);
+            y += titleH + (2f * u);
+
+            DrawDivider(x, y, width, biomeColor, u);
+            y += (2f * u) + (3f * u);
+
+            float bigH = (small * 2) + (4f * u);
+            _slotStyle.fontSize = small * 2;
+            _slotStyle.normal.textColor = biomeColor;
+            PixelLabel(new Rect(x, y, width, bigH), state.SlotBiome, _slotStyle, u);
+            y += bigH + (2f * u);
+
+            _slotStyle.fontSize = small;
+            _slotStyle.normal.textColor = DimText;
+            float lineH = small + (4f * u);
+            // 날씨는 다른 줄보다 눈에 띄게: 날씨 색 글자.
+            Color weatherColor = WeatherColor(state.SlotWeatherKind);
+            PixelLabel(new Rect(x, y, width, lineH), $"날씨  <color=#{ColorUtility.ToHtmlStringRGB(weatherColor)}>{state.SlotWeather}</color>", _slotStyle, u);
+            y += lineH;
+            PixelLabel(new Rect(x, y, width, lineH), $"안정도  <color=#{hex}>{StabilityName(state.StartStability)}</color>", _slotStyle, u);
+            y += lineH;
+
+            // 안정도가 바꾸는 것은 변이 콘텐츠뿐이라 모든 등급에서 같은 두 줄로 보여 준다(큐브 전체 난이도는 우측 혼합도가 맡는다).
+            // 변이 몬스터 확률은 EnemyMutationPlan 값. PROVISIONAL(확정 아님): 변이 아이템 확률(아직 구현 전이라 몬스터와 같은 값을 임시로 쓴다).
+            int monsterPercent = EnemyMutationPlan.MutationPercent(state.StartStability);
+            PixelLabel(new Rect(x, y, width, lineH), $"변이 몬스터 출현  <color=#{hex}>{monsterPercent}%</color>", _slotStyle, u);
+            y += lineH;
+            PixelLabel(new Rect(x, y, width, lineH), $"변이 아이템 획득  <color=#{hex}>{monsterPercent}%</color>", _slotStyle, u);
+            GUI.color = Color.white;
+        }
+
+        /// <summary>구분선: 왼쪽 끝 마름모에서 오른쪽으로 옅어진다. 큐브 화면 지역 정보와 인게임 미니맵이 같이 쓴다.</summary>
+        internal static void DrawDivider(float x, float y, float width, Color color, float u, bool alignRight = false)
+        {
+            const int steps = 24;
+            float stepW = width / steps;
+            for (int i = 0; i < steps; i++)
             {
-                ConfirmClicked?.Invoke();
+                float t = alignRight ? (i + 1f) / steps : 1f - (i / (float)steps);
+                Fill(new Rect(x + (i * stepW), y, Mathf.Ceil(stepW) + 0.5f, 2f * u), new Color(color.r, color.g, color.b, t * t * 0.9f));
             }
 
-            GUI.enabled = wasEnabled;
+            Fill(alignRight ? new Rect(x + width - (3f * u), y - u, 4f * u, 4f * u) : new Rect(x - u, y - u, 4f * u, 4f * u), color);
+        }
+
+        // 군계 이름 색: 군계 모습에서 따온 밝은 색(어두운 우주 배경에서 읽히도록 밝게). PROVISIONAL(확정 아님).
+        internal static Color BiomeColor(BiomeKind biome)
+        {
+            return biome switch
+            {
+                BiomeKind.Forest => new Color(0.30f, 0.78f, 0.46f),
+                BiomeKind.Snow => new Color(0.86f, 0.94f, 1.00f),
+                BiomeKind.Ice => new Color(0.50f, 0.86f, 1.00f),
+                BiomeKind.Volcano => new Color(1.00f, 0.50f, 0.25f),
+                BiomeKind.Lake => new Color(0.36f, 0.62f, 1.00f),
+                BiomeKind.Desert => new Color(0.96f, 0.80f, 0.50f),
+                BiomeKind.Crystal => new Color(0.72f, 0.52f, 1.00f),
+                BiomeKind.Mushroom => new Color(1.00f, 0.52f, 0.68f),
+                _ => new Color(0.66f, 0.92f, 0.34f), // 초원: 연두
+            };
+        }
+
+        // 날씨 강조 색. PROVISIONAL(확정 아님).
+        internal static Color WeatherColor(WeatherKind weather)
+        {
+            return weather switch
+            {
+                WeatherKind.Rain => new Color(0.36f, 0.58f, 1.00f),
+                WeatherKind.WindStorm => new Color(0.55f, 0.95f, 0.85f),
+                WeatherKind.LightningStorm => new Color(1.00f, 0.90f, 0.35f),
+                _ => new Color(0.62f, 0.88f, 1.00f), // 맑음: 맑은 하늘색
+            };
+        }
+
+        private static string StabilityName(WorldStability stability)
+        {
+            return stability switch
+            {
+                WorldStability.Perfect => "완전",
+                WorldStability.Stable => "안정",
+                WorldStability.PartiallyStable => "부분 안정",
+                _ => "불안정",
+            };
         }
     }
 }

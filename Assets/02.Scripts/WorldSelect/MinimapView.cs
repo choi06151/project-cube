@@ -12,12 +12,15 @@ namespace CUBE.WorldSelect
     {
         // PROVISIONAL(확정 아님): 미니맵 크기·색. 디렉터 요청 2026-12-09(우측 상단, 큐브 전체 모양과 내 위치).
         private const float PanelSize = 210f;
-        private const float PixelsPerUnit = 40f;
         private const float Margin = 16f;
         private const float CellShrink = 0.9f;
         private const float Half = CubePlacement.AxisLength * 0.5f;
 
-        private static readonly Color PanelColor = new(0.05f, 0.07f, 0.13f, 0.72f);
+        // 지도 뒤 어두운 바탕만 남긴다(테두리 없음). PROVISIONAL(확정 아님): 투명도.
+        private static readonly Color MapBackdrop = new(0.04f, 0.03f, 0.10f, 0.40f);
+
+        // 안 가 본 칸을 덮는 어둠의 진하기(큰 지도 값에 곱한다). 전장의 시야를 적용하기 전까지 기본이 너무 어두워 옅게 둔다(디렉터 요청 2026-12-15). PROVISIONAL(확정 아님).
+        private const float FogStrength = 0.4f;
         private static readonly Color StandingColor = new(1f, 0.78f, 0.22f, 1f);
         private static readonly Color DotColor = new(1f, 0.2f, 0.2f, 1f);
 
@@ -26,7 +29,7 @@ namespace CUBE.WorldSelect
             Vector3.up, Vector3.down, Vector3.right, Vector3.left, Vector3.forward, Vector3.back,
         };
 
-        private GUIStyle _label;
+        private GUIStyle _lineStyle;
         private Material _lineMaterial;
         private Material _fogMaterial;
 
@@ -39,26 +42,73 @@ namespace CUBE.WorldSelect
                 return;
             }
 
-            if (_label == null)
+            // 디렉터 요청 2026-12-15: 큐브 화면 HUD 와 같은 픽셀 글꼴·외곽선으로 맞춘다.
+            Font font = WorldSelectHud.PixelFont();
+            if (_lineStyle == null || _lineStyle.font != font)
             {
-                _label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 12, richText = true };
-                _label.normal.textColor = Color.white;
+                _lineStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, richText = true, font = font, wordWrap = false };
             }
 
-            if (_lineMaterial == null)
+            // 디렉터 요청 2026-12-15: 큐브 화면 "지역 정보"와 같은 모양으로 꾸민다(배경 판·테두리 없이 구분선 + 외곽선 글자).
+            float u = Mathf.Max(1f, Mathf.Round(Screen.height / 540f));
+            int small = Mathf.RoundToInt(11f * u);
+            Color accent = WorldSelectHud.BiomeColor(explorer.StandingBiome);
+            float headerX = Screen.width - PanelSize - Margin;
+            float headerY = Margin;
+            float titleH = (small * 2) + (4f * u);
+            _lineStyle.fontSize = small * 2; // 디렉터 요청 2026-12-15: 군계 이름은 큰 글자(작게 하면 눈에 안 띈다). 아래 줄 전에 small 로 되돌린다.
+            // 디렉터 요청 2026-12-15: "현재 지형" 제목을 빼고 그 자리에 군계 이름을 넣는다.
+            _lineStyle.normal.textColor = accent;
+            WorldSelectHud.PixelLabel(new Rect(headerX, headerY, PanelSize, titleH), BiomeMap.DisplayName(explorer.StandingBiome), _lineStyle, u);
+            WorldSelectHud.DrawDivider(headerX, headerY + titleH + (2f * u), PanelSize, accent, u, alignRight: true); // 큐브 화면 우측 패널과 같이 오른쪽 정렬
+            float headerH = titleH + (2f * u) + (2f * u) + (4f * u);
+
+            var panel = new Rect(headerX, headerY + headerH, PanelSize, PanelSize);
+            int standing = explorer.StandingFaceSlotId;
+
+            // 디렉터 요청 2026-12-15: 인게임 미니맵은 확대 화면을 위에서 내려다본 평범한 미니맵으로 한다. 큐브 모양은 M 큰 지도에서 보여 준다(DrawCube).
+            DrawTopDown(explorer, cameraYawDegrees, map, panel);
+
+            // 디렉터 요청 2026-12-15: 미니맵 위 "Top face" 글자는 지웠다.
+
+            // docs/design/탐험-전투-HUD.md: 미니맵 바로 아래에 군계·날씨·안정도 표시. 군계 이름을 크게, 날씨·안정도를 아래 줄에 둔다.
+            float infoY = panel.yMax + (4f * u);
+            string weatherName = WeatherMap.DisplayName(explorer.StandingWeather);
+            // 디렉터 요청 2026-12-11: 군계·날씨 옆에 현재 지역의 안정도를 함께 표시한다.
+            WorldStability stability = explorer.Biomes != null
+                ? StabilityJudge.Judge(explorer.Biomes, explorer.Placement, standing)
+                : WorldStability.Unstable;
+            string stabilityHex = ColorUtility.ToHtmlStringRGB(StabilityColor(stability));
+            string weatherHex = ColorUtility.ToHtmlStringRGB(WorldSelectHud.WeatherColor(explorer.StandingWeather));
+
+            _lineStyle.fontSize = small;
+            _lineStyle.normal.textColor = WorldSelectHud.DimText;
+            float lineH = small + (4f * u);
+            WorldSelectHud.PixelLabel(new Rect(headerX, infoY, PanelSize, lineH), $"날씨  <color=#{weatherHex}>{weatherName}</color>", _lineStyle, u);
+            WorldSelectHud.PixelLabel(
+                new Rect(headerX, infoY + lineH, PanelSize, lineH),
+                $"안정도  <color=#{stabilityHex}>{StabilityJudge.DisplayName(stability)}</color>",
+                _lineStyle,
+                u);
+            GUI.color = Color.white;
+        }
+
+        /// <summary>큐브 전체를 작은 입체 모양(보이는 세 면, 면마다 3×3 슬롯)으로 그리고 내 위치를 점으로 찍는다. M 큰 지도 화면이 부른다(디렉터 요청 2026-12-15).</summary>
+        public void DrawCube(SlotExplorer explorer, float cameraYawDegrees, ExplorationMap map, Rect panel)
+        {
+            if (Event.current.type != EventType.Repaint)
             {
-                _lineMaterial = new Material(Shader.Find("Hidden/Internal-Colored")) { hideFlags = HideFlags.HideAndDontSave };
-                _lineMaterial.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
-                _lineMaterial.SetInt(ShaderIds.Cull, (int)UnityEngine.Rendering.CullMode.Off);
+                return;
             }
 
-            var panel = new Rect(Screen.width - PanelSize - Margin, Margin, PanelSize, PanelSize);
-            Vector2 center = new(panel.center.x, panel.center.y + 12f);
+            EnsureResources();
+            _pixelsPerUnit = panel.width / 5.25f; // 한 변 210 일 때 40
+            Vector2 center = new(panel.center.x, panel.center.y + (panel.width * 12f / 210f));
             Quaternion inverseView = Quaternion.Inverse(Quaternion.Euler(SlotExplorer.DetailPitch, cameraYawDegrees, 0f));
             Vector3 towardViewer = Quaternion.Euler(SlotExplorer.DetailPitch, cameraYawDegrees, 0f) * Vector3.back;
             int standing = explorer.StandingFaceSlotId;
 
-            Fill(panel, PanelColor);
+            Fill(panel, MapBackdrop);
 
             _lineMaterial.SetPass(0);
             GL.PushMatrix();
@@ -113,20 +163,246 @@ namespace CUBE.WorldSelect
 
             Fill(new Rect(dot.x - 5f, dot.y - 5f, 10f, 10f), Color.white);
             Fill(new Rect(dot.x - 4f, dot.y - 4f, 8f, 8f), DotColor);
+        }
 
-            GUI.Label(new Rect(panel.x, panel.y + 4f, panel.width, 18f), $"<b>{FaceName(explorer.FaceNormal)}</b> face", _label);
+        // 도트 아이콘(5x5 / 7x7). X = 아이콘 색, 바깥은 어두운 외곽선이 자동으로 붙는다. PROVISIONAL(확정 아님): 모양.
+        private static readonly string[] StarIcon = { "..X..", ".XXX.", "XXXXX", ".XXX.", "..X.." };
+        private static readonly string[] SquareIcon = { "XXXXX", "XXXXX", "XXXXX", "XXXXX", "XXXXX" };
+        private static readonly string[] FlameIcon = { "..X..", ".XXX.", ".XXX.", "XXXXX", "XXXXX" };
+        private static readonly string[] CrossIcon = { "..X..", "..X..", "XXXXX", "..X..", "..X.." };
+        private static readonly Color IconOutline = new(0.13f, 0.09f, 0.27f, 1f);
+        private static readonly Color ArrowColor = new(1f, 0.97f, 0.88f, 1f);
 
-            // docs/design/탐험-전투-HUD.md: 미니맵 바로 아래에 "군계 · 날씨" 문구 표시.
-            var infoBar = new Rect(panel.x, panel.yMax + 6f, panel.width, 28f);
-            Fill(infoBar, PanelColor);
-            string biomeName = BiomeMap.DisplayName(explorer.StandingBiome);
-            string weatherName = WeatherMap.DisplayName(explorer.StandingWeather);
-            // 디렉터 요청 2026-12-11: 군계·날씨 옆에 현재 지역의 안정도를 함께 표시한다.
-            WorldStability stability = explorer.Biomes != null
-                ? StabilityJudge.Judge(explorer.Biomes, explorer.Placement, standing)
-                : WorldStability.Unstable;
-            string stabilityHex = ColorUtility.ToHtmlStringRGB(StabilityColor(stability));
-            GUI.Label(infoBar, $"<b>{biomeName} · {weatherName} · <color=#{stabilityHex}>{StabilityJudge.DisplayName(stability)}</color></b>", _label);
+        // 슬롯 미니맵(디렉터 요청 2026-12-15): 지금 서 있는 슬롯 하나(면의 3x3 중 한 칸)를 사각형 그대로 보여 주고
+        // 내 위치 화살표가 그 안에서 움직인다(가운데 고정 아님). 지도는 돌리지 않고 u = 오른쪽, v = 위(큰 지도와 같은 면 좌표).
+        private void DrawTopDown(SlotExplorer explorer, float yaw, ExplorationMap map, Rect panel)
+        {
+            Fill(panel, new Color(0.04f, 0.03f, 0.10f, 0.85f)); // 아직 안 만든 곳. 게임 화면과 섞이지 않게 거의 불투명.
+            const int slots = CubePlacement.AxisLength;
+            float faceWidth = Mathf.Max(1, explorer.FaceWidth);
+            Vector2 fraction = explorer.FaceFraction;
+            int column = Mathf.Clamp(Mathf.FloorToInt(fraction.x * slots), 0, slots - 1);
+            int row = Mathf.Clamp(Mathf.FloorToInt(fraction.y * slots), 0, slots - 1);
+            var uv = new Rect(column / (float)slots, row / (float)slots, 1f / slots, 1f / slots);
+
+            // 평면색 도트 지형(없으면 큰 지도용 그림으로 대신).
+            Texture2D terrain = explorer.MiniMap != null ? explorer.MiniMap : (map != null ? map.TerrainTexture(explorer) : null);
+            if (terrain != null)
+            {
+                GUI.color = Color.white;
+                GUI.DrawTextureWithTexCoords(panel, terrain, uv);
+            }
+
+            Texture2D fog = map != null && map.Reveal != null ? map.FogTexture(explorer.StandingFace) : null;
+            if (fog != null)
+            {
+                // 안개 칸이 번져 흐려 보이지 않게 이 그림만 최근접으로 그린다(큰 지도는 그대로 부드럽게).
+                FilterMode keep = fog.filterMode;
+                fog.filterMode = FilterMode.Point;
+                GUI.color = new Color(1f, 1f, 1f, FogStrength);
+                GUI.DrawTextureWithTexCoords(panel, fog, uv);
+                fog.filterMode = keep;
+            }
+
+            GUI.color = Color.white;
+
+            // 면 비율(0~1) → 패널 화면 좌표(이 슬롯 밖이면 패널 밖).
+            Vector2 Place(Vector2 faceFraction)
+            {
+                return new Vector2(
+                    panel.x + ((faceFraction.x - uv.x) / uv.width * panel.width),
+                    panel.yMax - ((faceFraction.y - uv.y) / uv.height * panel.height));
+            }
+
+            bool Inside(Vector2 at, float margin) => at.x > panel.x + margin && at.x < panel.xMax - margin && at.y > panel.y + margin && at.y < panel.yMax - margin;
+
+            if (map != null && map.Reveal != null)
+            {
+                foreach (CUBE.World.GroundFeature feature in map.RevealedFeatures(explorer))
+                {
+                    Vector2 at = Place(new Vector2(feature.CenterU, feature.CenterV) / faceWidth);
+                    if (Inside(at, 4f))
+                    {
+                        Fill(new Rect(at.x - 3f, at.y - 3f, 6f, 6f), IconOutline);
+                        Fill(new Rect(at.x - 2f, at.y - 2f, 4f, 4f), ExplorationMap.FeatureColor(feature.Kind));
+                    }
+                }
+            }
+
+            foreach (MapMarker marker in explorer.Markers.Markers)
+            {
+                explorer.ToFaceCoords(marker.Position, out float fineU, out float fineV);
+                Vector2 at = Place(new Vector2(fineU, fineV) / faceWidth);
+                if (Inside(at, 8f))
+                {
+                    DrawIcon(at, IconOf(marker.Kind), MapMarker.ColorOf(marker.Kind), 2f, 0f);
+                }
+            }
+
+            if (map != null && map.TryWaypointFraction(explorer, out Vector2 waypoint))
+            {
+                Vector2 pin = Place(waypoint);
+                pin.x = Mathf.Clamp(pin.x, panel.x + 6f, panel.xMax - 6f); // 슬롯 밖이어도 가장자리에 붙여 방향을 알려 준다.
+                pin.y = Mathf.Clamp(pin.y, panel.y + 6f, panel.yMax - 6f);
+                Fill(new Rect(pin.x - 5f, pin.y - 5f, 10f, 10f), Color.black);
+                Fill(new Rect(pin.x - 4f, pin.y - 4f, 8f, 8f), new Color(0.35f, 1f, 0.55f, 1f));
+            }
+
+            // 내 위치: 바라보는 방향 화살표. 화면 기준 방향을 지도 방향으로 바꾸려고 카메라 방위만큼 돌린다.
+            Vector2 facing = FacingVector(explorer.Facing);
+            float r = yaw * Mathf.Deg2Rad;
+            var mapDir = new Vector2((facing.x * Mathf.Cos(r)) - (facing.y * Mathf.Sin(r)), (facing.x * Mathf.Sin(r)) + (facing.y * Mathf.Cos(r)));
+            float angle = Mathf.Atan2(mapDir.x, -mapDir.y) * Mathf.Rad2Deg; // 위(0,-1)에서 시계 방향
+            Vector2 me = Place(fraction);
+            me.x = Mathf.Clamp(me.x, panel.x + 8f, panel.xMax - 8f);
+            me.y = Mathf.Clamp(me.y, panel.y + 8f, panel.yMax - 8f);
+            DrawTriangle(me, angle, 9f + 2f, IconOutline); // 외곽선(한 겹 크게)
+            DrawTriangle(me, angle, 9f, ArrowColor);
+
+            // 지도 테두리: 군계 색 얇은 선 + 네 모서리 꺾쇠.
+            DrawFrame(panel, WorldSelectHud.BiomeColor(explorer.StandingBiome));
+        }
+
+        // 내 위치 표시: 단순한 이등변 세모(꼭짓점이 바라보는 쪽). degrees 는 위에서 시계 방향. radius 는 중심에서 꼭짓점까지 화면 픽셀.
+        private static void DrawTriangle(Vector2 center, float degrees, float radius, Color color)
+        {
+            float rad = degrees * Mathf.Deg2Rad;
+            var forward = new Vector2(Mathf.Sin(rad), -Mathf.Cos(rad)); // GUI 좌표(y 아래)
+            var side = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+            Vector2 tip = center + (forward * radius);
+            Vector2 back = center - (forward * radius * 0.7f);
+            Vector2 left = back - (side * radius * 0.75f);
+            Vector2 right = back + (side * radius * 0.75f);
+
+            // GL 로 그리면 IMGUI 사각형들 뒤에 깔려서, 같은 IMGUI 순서로 한 줄(1px)씩 채운다.
+            float top = Mathf.Min(tip.y, Mathf.Min(left.y, right.y));
+            float bottom = Mathf.Max(tip.y, Mathf.Max(left.y, right.y));
+            for (float y = Mathf.Floor(top); y < bottom; y += 1f)
+            {
+                float sample = y + 0.5f;
+                float minX = float.MaxValue;
+                float maxX = float.MinValue;
+                AccumulateEdge(tip, right, sample, ref minX, ref maxX);
+                AccumulateEdge(right, left, sample, ref minX, ref maxX);
+                AccumulateEdge(left, tip, sample, ref minX, ref maxX);
+                if (maxX > minX)
+                {
+                    float x0 = Mathf.Round(minX);
+                    Fill(new Rect(x0, y, Mathf.Max(1f, Mathf.Round(maxX) - x0), 1f), color);
+                }
+            }
+        }
+
+        private static void AccumulateEdge(Vector2 a, Vector2 b, float y, ref float minX, ref float maxX)
+        {
+            if ((a.y <= y && b.y > y) || (b.y <= y && a.y > y))
+            {
+                float x = a.x + ((y - a.y) / (b.y - a.y) * (b.x - a.x));
+                minX = Mathf.Min(minX, x);
+                maxX = Mathf.Max(maxX, x);
+            }
+        }
+
+        // 화면 기준 방향 → GUI 좌표(y 아래) 방향 벡터.
+        private static Vector2 FacingVector(CUBE.Player.PlayerFacing facing)
+        {
+            switch (facing)
+            {
+                case CUBE.Player.PlayerFacing.East: return new Vector2(1f, 0f);
+                case CUBE.Player.PlayerFacing.North: return new Vector2(0f, -1f);
+                case CUBE.Player.PlayerFacing.West: return new Vector2(-1f, 0f);
+                default: return new Vector2(0f, 1f);
+            }
+        }
+
+        private static string[] IconOf(MapMarkerKind kind)
+        {
+            switch (kind)
+            {
+                case MapMarkerKind.Signature: return StarIcon;
+                case MapMarkerKind.Smithy: return SquareIcon;
+                case MapMarkerKind.Campfire:
+                case MapMarkerKind.CampfireLit: return FlameIcon;
+                default: return CrossIcon;
+            }
+        }
+
+        // 비트맵 아이콘을 도트 한 칸 = px 화면 픽셀로 그린다. degrees 만큼 시계 방향으로 돌리고(0이면 그대로), 바깥 한 칸은 어두운 외곽선.
+        private static void DrawIcon(Vector2 center, string[] bitmap, Color color, float px, float degrees)
+        {
+            int n = bitmap.Length;
+            int m = bitmap[0].Length;
+            float half = (n - 1) * 0.5f;
+            float halfM = (m - 1) * 0.5f;
+            float rad = degrees * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(rad);
+            float sin = Mathf.Sin(rad);
+            bool turned = Mathf.Abs(degrees % 90f) > 0.01f;
+            float cellSize = turned ? px * 1.4f : px; // 비스듬히 돌릴 때 칸 사이 틈을 메운다.
+            for (int pass = 0; pass < 2; pass++)
+            {
+                for (int rr = 0; rr < n; rr++)
+                {
+                    for (int cc = 0; cc < m; cc++)
+                    {
+                        if (bitmap[rr][cc] != 'X')
+                        {
+                            continue;
+                        }
+
+                        float dx = cc - halfM;
+                        float dy = rr - half;
+                        float x = center.x + (((dx * cos) - (dy * sin)) * px);
+                        float y = center.y + (((dx * sin) + (dy * cos)) * px);
+                        x = Mathf.Round(x / px) * px; // 도트 격자에 맞춘다.
+                        y = Mathf.Round(y / px) * px;
+                        if (pass == 0)
+                        {
+                            float o = cellSize + px; // 외곽선: 한 칸 더 크게
+                            Fill(new Rect(x - (o * 0.5f), y - (o * 0.5f), o, o), IconOutline);
+                        }
+                        else
+                        {
+                            Fill(new Rect(x - (cellSize * 0.5f), y - (cellSize * 0.5f), cellSize, cellSize), color);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 도트 느낌의 테두리: 옅은 한 줄 + 네 모서리의 짧은 꺾쇠. PROVISIONAL(확정 아님): 두께·길이·투명도.
+        private static void DrawFrame(Rect rect, Color accent)
+        {
+            var soft = new Color(accent.r, accent.g, accent.b, 0.55f);
+            Fill(new Rect(rect.x, rect.y, rect.width, 1f), soft);
+            Fill(new Rect(rect.x, rect.yMax - 1f, rect.width, 1f), soft);
+            Fill(new Rect(rect.x, rect.y, 1f, rect.height), soft);
+            Fill(new Rect(rect.xMax - 1f, rect.y, 1f, rect.height), soft);
+            const float Arm = 8f;
+            const float Thick = 2f;
+            var bright = new Color(accent.r, accent.g, accent.b, 1f);
+            foreach (float cx in new[] { rect.x, rect.xMax - Thick })
+            {
+                foreach (float cy in new[] { rect.y, rect.yMax - Thick })
+                {
+                    bool left = cx == rect.x;
+                    bool top = cy == rect.y;
+                    Fill(new Rect(left ? cx : cx - (Arm - Thick), cy, Arm, Thick), bright);
+                    Fill(new Rect(cx, top ? cy : cy - (Arm - Thick), Thick, Arm), bright);
+                }
+            }
+        }
+
+        private void EnsureResources()
+        {
+            if (_lineMaterial != null)
+            {
+                return;
+            }
+
+            _lineMaterial = new Material(Shader.Find("Hidden/Internal-Colored")) { hideFlags = HideFlags.HideAndDontSave };
+            _lineMaterial.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
+            _lineMaterial.SetInt(ShaderIds.Cull, (int)UnityEngine.Rendering.CullMode.Off);
         }
 
         // 면 하나의 밝히기 그림. 미니맵 면 좌표(지금 면이 위)의 네 꼭짓점을 큐브 좌표로 바꾼 뒤 그 면의 면 좌표 비율을 텍스처 좌표로 쓴다.
@@ -140,11 +416,11 @@ namespace CUBE.WorldSelect
                 return;
             }
 
-            DrawFaceTexture(explorer, fog, normal, center, inverseView);
+            DrawFaceTexture(explorer, fog, normal, center, inverseView, FogStrength);
         }
 
         // 면 하나에 텍스처를 얹는다(꼭짓점의 면 좌표 비율을 텍스처 좌표로 쓴다).
-        private void DrawFaceTexture(SlotExplorer explorer, Texture2D texture, Vector3 normal, Vector2 center, Quaternion inverseView)
+        private void DrawFaceTexture(SlotExplorer explorer, Texture2D texture, Vector3 normal, Vector2 center, Quaternion inverseView, float alpha = 1f)
         {
             Int3 worldNormal = ToWorldNormal(explorer, normal);
             if (_fogMaterial == null)
@@ -162,7 +438,7 @@ namespace CUBE.WorldSelect
             GL.PushMatrix();
             GL.LoadPixelMatrix();
             GL.Begin(GL.QUADS);
-            GL.Color(Color.white);
+            GL.Color(new Color(1f, 1f, 1f, alpha));
             float h = Half;
             foreach (Vector2 corner in new[] { new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(1f, 1f), new Vector2(-1f, 1f) })
             {
@@ -260,7 +536,7 @@ namespace CUBE.WorldSelect
                         : explorer.Biomes != null
                             ? BiomePalette.MinimapColor(explorer.Biomes.OfFaceSlot(slotId), slotId)
                             : SlotTint(slotId);
-                    GL.Color(HudTone.Apply(new Color(color.r * shade, color.g * shade, color.b * shade, 1f)));
+                    GL.Color(new Color(color.r * shade, color.g * shade, color.b * shade, 1f)); // 2026-12-15: 글자와 밝기를 맞추려고 HudTone 뮤트를 거치지 않는다.
                     float h = 0.5f * CellShrink;
                     Vertex(cellCenter - (axisA * h) - (axisB * h), center, inverseView);
                     Vertex(cellCenter + (axisA * h) - (axisB * h), center, inverseView);
@@ -305,10 +581,12 @@ namespace CUBE.WorldSelect
             return Color.Lerp(new Color(0.42f, 0.62f, 0.42f), new Color(0.62f, 0.72f, 0.5f), t);
         }
 
+        private static float _pixelsPerUnit = 40f;
+
         private static Vector2 Project(Vector3 local, Vector2 center, Quaternion inverseView)
         {
             Vector3 view = inverseView * local;
-            return new Vector2(center.x + (view.x * PixelsPerUnit), center.y - (view.y * PixelsPerUnit));
+            return new Vector2(center.x + (view.x * _pixelsPerUnit), center.y - (view.y * _pixelsPerUnit));
         }
 
         private static void Vertex(Vector3 local, Vector2 center, Quaternion inverseView)
@@ -317,25 +595,10 @@ namespace CUBE.WorldSelect
             GL.Vertex3(p.x, p.y, 0f);
         }
 
-        private static string FaceName(Int3 normal)
-        {
-            if (normal.Y != 0)
-            {
-                return normal.Y > 0 ? "Top" : "Bottom";
-            }
-
-            if (normal.X != 0)
-            {
-                return normal.X > 0 ? "East" : "West";
-            }
-
-            return normal.Z > 0 ? "North" : "South";
-        }
-
         private static void Fill(Rect rect, Color color)
         {
             Color saved = GUI.color;
-            GUI.color = HudTone.Apply(color);
+            GUI.color = color;
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = saved;
         }

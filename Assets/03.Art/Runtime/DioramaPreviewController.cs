@@ -65,7 +65,6 @@ namespace CUBE.Art
         private Shader _heroShader;
         private readonly EntityDotScaler _dotScaler = new();
 
-        private GUIStyle _pillStyle;
 
         // 시안 v3 가 입힌 군계(서 있는 슬롯의 군계). 군계가 바뀌면 재질·빌보드·빛·하늘을 그 군계 색으로 다시 입힌다.
         private BiomeKind _lookBiome = BiomeKind.Grass;
@@ -269,29 +268,7 @@ namespace CUBE.Art
             _pixelPass?.LateTick();
         }
 
-        private void OnGUI()
-        {
-            if (_worldView == null || _worldView.Mode != WorldSelectMode.InSlot)
-            {
-                return;
-            }
-
-            if (_pillStyle == null)
-            {
-                _pillStyle = new GUIStyle(GUI.skin.box)
-                {
-                    fontSize = 13,
-                    alignment = TextAnchor.MiddleCenter,
-                    normal = { textColor = new Color(0.95f, 0.97f, 0.98f, 0.95f) },
-                };
-            }
-
-            string label = $"초원 시안 v3 · [F7] 구도 {ShotLabel(_shot)} · [F10] 탐험가 {(_characterIsCandidate ? "후보" : "기존")} · [Shift+F8] 풀·흙 재질 A/B · [F11] 큰 블록 {(_bigBlock ? "켬" : "끔")} · [F5] 후처리 {(_postBypass ? "끔" : "켬")} · [F12] 무드 조명 {(_mood ? "켬" : "끔")}";
-
-            const float Width = 560f;
-            const float Height = 28f;
-            GUI.Box(new Rect(Screen.width - Width - 14f, 14f, Width, Height), label, _pillStyle);
-        }
+        // 디렉터 요청 2026-12-15: 화면 위의 개발자용 단축키 안내 글자("초원 시안 v3 · [F7] 구도 …")는 지웠다. 단축키 동작은 그대로다.
 
         private void LoadAssets()
         {

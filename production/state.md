@@ -2730,3 +2730,235 @@ OverviewCellsPerSlot 33, BuildingCells 1, 그림자 잔량 0.12, `_FillColor`, L
 - 믹스(PROVISIONAL): 낮 바탕 0.3/군계 0.55, 밤 0.5/0.25, 폭풍 0.6/0.25, 동굴 0.6/0, 발소리 0.6, 착지 0.45~0.85, 점프 0.5.
 - 검증: 로직 dotnet 1402/1402 (`production/evidence/*-logic-audio-balance`), check-view-compile PASS, 에디터 새로고침·재컴파일 성공, 콘솔 오류 0(기존 경고 2만).
 - 미검증: Play 청취(발소리가 실제로 들리는지, 상대 크기 느낌). 재검증: IntegratedCombatScene Play → 탐험에서 걷기·점프.
+
+## 2026-12-15 HUD 다듬기 (시각 작업)
+- 큐브 화면 좌상단 안내 글자 판, 우하단 시험 버튼 3개(Reset seed·New game·배치 확정) 제거. 키보드(Enter·N·드래그)는 그대로.
+- 안정도 패널을 픽셀 스타일로 교체: 계단 모서리 테두리 판 + 등급 색 큰 글자 + 안정/부분/불안정 분포 막대. 글꼴 Galmuri11(OFL) `Assets/Fonts/Resources/`, 라이선스 `Assets/Fonts/Galmuri-LICENSE-OFL.txt`.
+- 변경: `Assets/02.Scripts/WorldSelect/WorldSelectHud.cs`. 색·크기는 PROVISIONAL(확정 아님).
+- 증거: `production/evidence/2026-12-15-hud-stability/overview4.png`(1920x1080 확인). check-view-compile PASS.
+- 미검증: `verify.ps1 -Batch` 미실행(HUD 뷰 코드만 변경). 재검증: 해당 명령 실행.
+- 2026-12-15 피드백 반영: 안정도 패널을 "안정도 NN%"(안정+완전 슬롯 / 전체, 내림) + "완전/불완전"(시작 지역 등급이 완전이면 완전)으로 단순화, 숫자 줄 제거. PROVISIONAL(확정 아님). 증거: `production/evidence/2026-12-15-hud-stability/overview5.png`.
+
+## 107. 환경음 28초 루프로 교체 (2026-12-15)
+- 요청: 5초 루프 반복이 귀 아픔 → 30초 목표, "환경음인 걸 느끼지만 거슬리지 않게".
+- ElevenLabs MCP 도구는 5초 초과를 거부(`Duration must be between 0.5 and 5 seconds`, 크레딧 소모 없음). 그래서 환경음마다 은은한 5초 변형 7개(총 91개)를 만들고 이어 붙였다: 변형별 크기 맞춤 → 1초 등전력 교차 페이드 연결 → 0.4초 느린 자동 음량(튀는 소리 최대 -12dB 깎고 빈 곳 최대 +6dB) → 끝 1초를 처음에 겹쳐 이음새 없는 루프 → 9kHz 저역 통과, 리미터 -6dBFS → ogg(vorbis q4, mp3 앞뒤 패딩 없는 루프). 결과 13개 모두 28.0초, RMS -32dB(±0.6), 가장 큰 100ms가 중앙값보다 최대 12dB.
+- 파일: `Assets/04.Audio/Resources/Audio/Ambience/{Base,Biome}/Amb_*.ogg`(이름 같고 확장자만 바뀜, Resources.Load 경로 그대로라 코드 변경 없음). 이전 5초 mp3 는 `production/audio-raw/amb5s-normalized/`, 변형 원본 91개는 `production/audio-raw/Amb30/`.
+- 임포트 규칙 `Assets/02.Scripts/Editor/AudioImportRules.cs`: 환경음 Streaming·Vorbis 0.6, 발소리·점프·착지 DecompressOnLoad·ADPCM·모노.
+- 크레딧: 1,135 → 5,685(4,550 사용), 잔여 4,315/10,000.
+- 미검증: 에디터가 Play 중이라 새로고침·재임포트·콘솔 확인 못 함. 재검증: Play 정지 → `Assets/04.Audio` 우클릭 Reimport(규칙 적용) → Play 청취.
+- 2026-12-15 피드백 2: 안정도 패널 테두리·"시작 지역"·막대 제거, 등급별 상태 설명 2줄 추가(`StabilityDescription`, PROVISIONAL). 아이템 효과 증감은 규칙 미정이라 문구에서 제외(디렉터 결정 대기). 증거: `production/evidence/2026-12-15-hud-stability/overview7.png`. `verify.ps1 -Batch` 미실행.
+
+## §94 큐브 화면 슬롯 날씨 구름 (2026-12-15, 후보)
+디렉터 요청: 큐브 상태(전체 화면)에서 슬롯별 날씨를 구름으로 확인하고 싶다.
+### 바꾼 것
+- `CloudShell.shader`: 정점의 오브젝트 좌표로 3×3×3 슬롯 칸을 찾아 `_Weather[27]`(0 맑음, 1 비, 2 바람, 3 번개)대로 구름을 바꾼다.
+  - 맑음: 기존 그대로. 비: 빽빽한 짙은 푸른 회색 + 푸른 빗방울 도트. 바람: 모래빛 + 빠르게 가로로 늘어진 줄무늬. 번개: 어두운 보랏빛 + 칸마다 어긋난 번쩍임.
+  - 구름 그림자 패스도 날씨별 문턱을 쓴다.
+- `CloudShellView.SetWeather(WeatherMap)`, `WorldSelectView.AdoptSeedBuild`·생성 직후에서 호출.
+### 증거 (`production/evidence/20261215-cloud-weather/`)
+- `b2.png`(최종, 시드 혼합 날씨), `all-rain.png`(전 슬롯 비 시험, 색 조정 전), `a1.png`·`a2.png`(색 조정 전).
+### 검증
+- `check-view-compile` PASS. Unity `-Batch` PASS 종료 0 total=1406 passed=1406 (`production/evidence/20261215-144857-cloud-weather/results.xml`). 콘솔 오류 0.
+### PROVISIONAL(확정 아님)
+날씨별 구름 문턱(-0.12/-0.04/-0.17), 색, 빗방울 빈도 0.10, 번개 주기·밝기, 바람 줄무늬 비율.
+### 미검증
+- 번개 번쩍임·빗방울은 움직임이라 정지 캡처로는 일부만 봤다. 벌려 보기·층 회전 중 날씨 경계, 슬롯 줌인 전환은 보지 않았다.
+- Notion 미반영(이번 세션에서 반영하지 않음).
+### 다음
+- 디렉터 확인: 날씨별 색·구름 양 채택 여부. 필요하면 슬롯 호버 정보 칸(1번) 추가.
+
+### §94 추가 (2026-12-15): 슬롯 경계 자르기
+디렉터 요청: 구름이 모서리를 넘어 이웃 슬롯까지 번져 보인다 → 한 칸에 그 칸 날씨만. 날씨 배정(월드 칸 고정)은 그대로.
+- `CloudShell.shader`: 면 위의 슬롯 사이 경계선(`SlotEdge`) 가까이는 구름 밀도를 깎고(`EdgeCut`, 경계 0.02 슬롯 이내 완전 제거, 0.07까지 점감) 부풀림도 줄인다. 큐브 바깥 모서리는 같은 슬롯이라 이어진다. 그림자 패스도 같은 규칙.
+- 증거: `production/evidence/20261215-cloud-weather/c2.png`(실제 시드 날씨). 콘솔 오류 0. check-view-compile 은 03.Art 를 검사하지 않아 Unity 컴파일로 확인.
+- 미검증: 이번 수정 뒤 `-Batch` 재실행 안 함(셰이더만 변경, 직전 통과 1406/1406). 시점 때문에 구름이 이웃 칸 위로 겹쳐 보이는 시차는 남을 수 있다. 층 회전 중 모습 미확인.
+- PROVISIONAL: 경계 간격 0.02·0.07, 깎는 양 0.7.
+- 2026-12-15 피드백 3 (계산 TDD + 시각): 안정도 퍼센트를 `StabilityScore.Percent`(`Assets/Game/Runtime/World/StabilityScore.cs`)로 분리. 슬롯 점수 평균(안정·완전 1.0 / 부분 0.6 / 불안정 0.1, 완전일 때만 100, 아니면 최대 99). PROVISIONAL(확정 아님): 가중치. 층 하나 돌리면 약 73%.
+  테스트 `StabilityScoreTests`(5개). FAIL 증거 `production/evidence/20261215-145743-logic-stabscore-fail`, PASS `…145758-logic-stabscore-pass`(로직 dotnet 검증 total=1411 passed=1411). `verify.ps1 -Batch`(Unity 러너) 미실행.
+  설명 문구를 디렉터 지시대로 교체(완전: 모든 면이 완성된 상태/아이템과 적이 평화롭다 … 불안정: 완전히 어긋나 버린 상태/모든 것이 혼잡하다). 난이도는 안정도가 낮을수록 어려워지는 시스템(디렉터 설명).
+  미검증: 불완전 3종 화면(Q 키 입력으로는 층이 안 돌아가 완전 상태만 캡처함). 증거 `production/evidence/2026-12-15-hud-stability/overview10.png`.
+
+### §94 추가 2 (2026-12-15): 날씨 표현을 색이 아니라 모양·움직임으로
+디렉터 지적: 보라 구름은 번개 같지 않고, 모래빛 바람은 모래 지형에만 있어야 할 것 같다.
+- 번개: 어두운 회청색 먹구름 + 노란 불꽃 도트 상시 + 칸마다 어긋난 큰 번쩍임. 바람: 지형과 무관한 회백색 + 가로 흰 속도선(빠르게 이동). 비: 유지.
+- 증거: `production/evidence/20261215-cloud-weather/d1.png`, `d2-mix.png`(슬롯을 번개/바람/비 순환으로 강제한 시험 화면, 실제 시드 날씨 아님). 콘솔 오류 0.
+- 미검증: 움직임(속도선·번쩍임)은 실제 플레이로 확인 필요. 후처리로 색이 밝아져 번개 구름이 아직 옅은 회색으로 보인다. 범례(색 견본)는 아직 없음.
+- PROVISIONAL: 날씨별 색, 불꽃 빈도 0.015, 속도선 빈도 0.07.
+- 2026-12-15 피드백 4: 안정도 패널 배경 판 제거, 글자만 표시(8방향 한 칸 외곽선으로 가독성 확보). 증거 `production/evidence/2026-12-15-hud-stability/overview11.png`. `verify.ps1 -Batch` 미실행.
+- 2026-12-15 피드백 5: 안정도 HUD를 우측 상단 오른쪽 정렬로 재구성(이름·퍼센트 / 등급색 구분선+마름모 / 큰 등급 / 설명 2줄, 마침표 제거). PROVISIONAL(확정 아님). 증거 `production/evidence/2026-12-15-hud-stability/overview13.png`. `verify.ps1 -Batch` 미실행.
+- 2026-12-15 우주 배경 다듬기 (시각): `Assets/03.Art/Resources/Space/SpaceBackdrop.shader` — 덩어리 보라 구름 → 비스듬한 은하 띠 1개(청록 핵·보라 가장자리), Bayer 4x4 디더로 끊은 그라데이션, 띠 안 별 밀도↑, 대기광 계단 띠 제거. PROVISIONAL(확정 아님): 색·각도·폭·세기. 증거 `production/evidence/2026-12-15-space-backdrop/space1.png`. `verify.ps1 -Batch` 미실행.
+- 2026-12-15 우주 배경 2차 (시각): 은하 띠 세기 축소(0.34→0.17, 띠 폭↓). 셰이더 평면 행성은 폐기하고 **실제 복셀 행성**으로 교체: `Assets/02.Scripts/WorldSelect/SpaceVoxelProps.cs`(가스 행성+고리·얼음 달·바다 행성, 공통 블록 크기 0.030 반높이, 카메라 기준 화면 비율 배치·큐브 뒤 깊이 0.62×far), 셰이더 `Assets/03.Art/Resources/Space/SpaceVoxel.shader`(화면 기준 왼쪽 위 빛 4단계+대기광). `WorldSelectView` 에서 생성·`LateUpdate` 동기화·확대 화면에서 숨김. PROVISIONAL(확정 아님): 개수·위치·크기·색. 증거 `production/evidence/2026-12-15-space-backdrop/voxel2.png`(1920x1080, 불완전 73% 상태도 함께 확인). `verify.ps1 -Batch` 미실행. 새 셰이더 .meta 는 Unity 가 만든다(커밋 시 함께 추가).
+- 2026-12-15 우주 복셀 행성 3차: 크기 축소(반지름 칸 가스 4·달 2·바다 3), 남색 안개(_HazeAmount 0.58, _Dim 0.8)로 멀리 가라앉힘, 좌측 상단 비움(가스 좌하·달 우중·바다 우하). PROVISIONAL(확정 아님). 증거 `production/evidence/2026-12-15-space-backdrop/voxel3.png`. `verify.ps1 -Batch` 미실행.
+
+### §94 추가 3 (2026-12-15): 비나무 소품은 구름이 덮는다
+디렉터 요청: 나무만 구름 위로 나오고, 버섯·수정·얼음·선인장·메사·상징 건물 같은 나머지 소품은 구름 위로 나오지 않게(선택: "구름이 비나무 소품을 덮음").
+- `CubeTerrainRenderer.Props.cs`: `EmitShape` 에 `coveredByClouds` 인자. 비나무 소품(초원·숲·설원 외 군계)과 시그니처 건물의 정점색 알파를 1로 표시한다(발광 번짐은 1 미만).
+- `OverviewVoxel.shader`: 알파 1 은 번짐으로 읽지 않는다. 새 `CoverMark` 패스(`UniversalForwardOnly`)가 그 소품의 화면 자리에 스텐실 1을 쓴다.
+- `CloudShell.shader`: 앞면 패스를 둘로 나눴다. 일반(스텐실 ≠ 1, ZTest LEqual) + 소품 자리(스텐실 = 1, ZTest Always, 태그 `UniversalForwardOnly`). 소품 자리에서는 깊이와 상관없이 같은 구름이 그려진다.
+- 증거: `production/evidence/20261215-cloud-weather/e1.png`, `e2-crop.png`(수정 지대 확대: 구름 아래로 들어간 수정뿔).
+- 검증: check-view-compile PASS. Unity `-Batch` PASS 종료 0 total=1411 passed=1411 (`production/evidence/20261215-150609-cloud-cover-props/results.xml`). 콘솔 오류 0(플레이 중 재컴파일로 생긴 NullReference는 플레이 재시작 뒤 사라짐).
+- 미검증: 숲·초원·설원 면에서 나무가 구름 위로 그대로 나오는지 캡처하지 않았다(코드상 표시 없음). 버섯·선인장·메사·화산·건물도 캡처하지 않았다. 구름이 듬성한 자리에서는 소품이 그대로 보이는 것이 정상이다. 재검증: 시드를 바꿔 해당 군계 면을 캡처한다.
+- 미검증: 스텐실이 후처리·다른 카메라 설정에서도 동작하는지는 이 화면에서만 확인했다.
+- 2026-12-15 우주 배경 4차: 행성 → **떠다니는 복셀 운석·우주 쓰레기**로 교체(`SpaceVoxelProps.cs` 재작성). 운석 12(울퉁불퉁 구, 회갈색+얼음·광물 점)·잔해 7(태양전지판·지지대·위성·선체판), 화면을 천천히 가로지르며 구르고(6~34°/s, 0.03~0.12 반높이/초) 가장자리에서 재진입, 남색 안개 2단계, 화면 위쪽 띠(HUD) 비움. 증거 `production/evidence/2026-12-15-space-backdrop/debris1.png`·`debris2.png`(같은 장면에서 조각 위치가 달라짐 = 이동 확인).
+  **주의**: 이 캡처에서 큐브 지면이 마젠타. 콘솔에 `CUBE/CloudShell` 셰이더 컴파일 오류(`CloudShell.shader(95)`, `(123)`). `CloudShell.shader`·`CloudShellView.cs`·`OverviewVoxel.shader`·`CubeTerrainRenderer.Props.cs` 는 내가 건드리지 않은 작업 트리 변경(다른 작업자/세션의 진행 중 수정으로 보임). 건드리지 않음. 원인 확인은 그 변경 담당 확인 필요. `verify.ps1 -Batch` 미실행.
+- 2026-12-15 우주 잔해 5차 ("훨씬 더 멀리"): 블록 크기 0.030 → 먼 층 0.0085·중간 층 0.0135(큐브 도트 밀도 기준의 예외, 배경 소품에 한정), 속도 약 1/3(먼 층 0.010~0.035), 구름 22→4~22°/s, 안개 0.84/0.70, 운석 16개. PROVISIONAL(확정 아님). 증거 `production/evidence/2026-12-15-space-backdrop/debris3.png`. 큐브 지면 마젠타(`CUBE/CloudShell` 컴파일 오류, 내 변경 아님)는 여전함. `verify.ps1 -Batch` 미실행.
+- 2026-12-15 우주 잔해 6차 (더 멀리 + 다듬기): 블록 먼 층 0.0072·중간 0.0115(약 15% 더 작게)·느리게. 추가: 빛나는 수정 무리, 탈출 캡슐(푸른 창+깜빡이는 붉은 신호등), 위성/지지대 깜빡이는 신호등, 운석 속 청록 광물 점, 먼지 알갱이 40개(0.0042), 가끔(14~32초) 지나가는 별똥별(꼬리 12칸, 위쪽 띠 제외). 셰이더 `SpaceVoxel` 정점 알파 규칙: 0.2~0.5 은은한 빛, 0.2 미만 깜빡임(안개에 덜 묻힘). PROVISIONAL(확정 아님). 증거 `production/evidence/2026-12-15-space-backdrop/debris4.png`(+확대 crop 2장). 별똥별은 캡처에 못 잡음(14초 이상 간격). 큐브 지면 색 이상(`CloudShell`/`OverviewVoxel` 작업 중 변경)은 내 변경이 아님. `verify.ps1 -Batch` 미실행.
+
+## §95 날씨 군집 배정 + 구름 이음 (2026-12-15)
+디렉터 결정: 날씨를 슬롯마다 섞어 놓지 말고 군집화해서 랜덤하게 뿌린다. 같은 날씨 슬롯끼리 구름은 끊지 않고 이어도 된다.
+### 계산 작업 (TDD)
+- 새 테스트(`WeatherMapTests`): `ForSeed_StormZonesAreEachOneConnectedCluster_ForManySeeds`(시드 300개에서 비 6·바람 5·번개 4 각각이 면으로 맞닿은 한 덩어리), `ForSeed_DifferentSeedsGiveDifferentLayouts`(시드 40개 중 20개 초과 서로 다른 배치). `tools/required-tests.txt` 에 추가.
+- FAIL 증거: `production/evidence/20261215-151433-logic-weather-cluster-red` (1413 중 1 FAIL: 덩어리 테스트).
+- PASS 증거: `production/evidence/20261215-151704-logic-weather-cluster-green` (로직 dotnet 검증 1413/1413).
+- 구현: `WeatherMap.ForSeed` — 번개·비·바람 순서를 시드로 섞고, 종류마다 씨앗 셀 하나를 잡아 맞닿은 빈 셀로 목표 개수까지 키운다(막히면 다른 난수로 최대 200회 재시도, 실패 시 번호순 채움). 맑음은 나머지 11칸(분포 개수는 그대로, PROVISIONAL). 맑음 지대는 덩어리를 보장하지 않는다.
+### 시각
+- `CloudShell.shader`: 슬롯 경계 틈(`EdgeCutFor`)을 이웃 슬롯 날씨가 다를 때만 낸다. 같은 날씨끼리는 이어진다. (동적 배열 인덱스 쓰기는 컴파일 오류라 축별 함수로 풀었다.)
+- 증거: `production/evidence/20261215-cloud-weather/f3-forced-clusters.png`(시험용으로 슬롯을 덩어리로 강제: 번개 면이 틈 없이 이어짐, 바람 줄무늬 이어짐), `f2.png`(실제 시드).
+### 검증
+- Unity `-Batch` PASS 종료 0 total=1413 passed=1413 (`production/evidence/20261215-151945-weather-cluster/results.xml`). 콘솔 오류 0. check-view-compile 은 03.Art 를 검사하지 않아 Unity 컴파일로 확인.
+### 미검증
+- 실제 시드의 군집 배치를 큐브 전체 화면에서 여러 시드로 본 것은 아니다(이번 시드는 보이는 면 대부분이 맑음). 층 회전 중 모습 미확인. Notion 미반영.
+### 다음
+- 디렉터 확인: 군집 배치(맑음 11·비 6·바람 5·번개 4 개수는 시험값)와 구름 이음 모양. 맑음 지대도 한 덩어리로 보장할지 결정 필요.
+
+## 2026-12-15 호버 슬롯 정보 패널 + 시작 위치 표시 할당 (디렉터 요청)
+- 요청: 좌상단에 우측 패널의 좌우 대칭으로 마우스가 올라온 슬롯의 군계·날씨·안정도(위치 정보 없음). 시작 위치 표시는 처음엔 없고, 마우스가 올라간 슬롯에 할당.
+- 계산(TDD): `StartMarker`(+`StartMarkerTests` 8개). FAIL→PASS 증거는 위 StartMarker 로직 FAIL/PASS 폴더, verify-logic PASS 1421/1421.
+- 시각: `WorldSelectView`가 마커를 따라 시작 빛·시임 마스크·구름 구멍을 옮긴다(마커 없으면 구름이 큐브 전체를 덮음). `WorldSelectHud.DrawSlotPanel` 추가. `CubeDragController.TryPick` 추가. Enter 확정은 마커가 있을 때만.
+- 증거: `production/evidence/2026-12-15-hover-slot-panel/initial.png`(표시·좌측 패널 없음), `hover.png`(초원/날씨 맑음/안정도 완전, 구름 구멍이 호버 면으로 이동) — 열어서 확인함.
+- check-view-compile PASS. 콘솔 C# 오류 없음(CloudShell 셰이더 오류는 기존, 타 작업자 변경).
+- **PRD 갱신 필요**: §1 "시작 빛 시드 고정" 규칙이 이 요청으로 대체됨(디렉터 결정). `StartLight` 클래스는 유지.
+- 미검증: `verify.ps1 -Batch` 미실행, 비완전 상태(불완전·다른 날씨)의 좌측 패널 모습, 호버 중 회전 후 동작, Notion 미반영.
+
+### 2026-12-15 후속: PRD 시작 빛 규칙·오라 다듬기·좌측 패널
+- PRD 갱신: `docs/PRD-prototype.md` §1 3항·완료 기준 6항, `docs/PRD-full.md` 시작 위치 2곳, `docs/architecture.md`(StartMarker). 디렉터 변경 2026-12-15: 시작 표시는 처음엔 없고 호버한 슬롯에 할당.
+- 오라: `StartGroundGlow.shader`를 바닥 전체 채움 → 칸 테두리 띠만(가운데 비움, 옆벽은 아래로 옅어짐)으로 변경, `StartLightGlow.shader`에 `_Rim`(판 아래쪽 페이드) 추가, `StartLightView`가 켬. PROVISIONAL(확정 아님): 띠 폭·세기(4.5배).
+- 좌측 패널의 안정도 줄은 디렉터 요청으로 남겨 둠(제거 시도 후 복원).
+- 증거: `production/evidence/2026-12-15-hover-slot-panel/aura-before*.png`(이전), `aura-after4.png`·`crop-after4.png`(테두리만 빛남). 미검증: `-Batch`, 호버 중 회전, 오로라 판(seam-veil) 자체는 캡처에서 거의 안 보임.
+- 구름: 시작 표시 지역에서도 날씨 구름이 사라지지 않게 함(`WorldSelectView.Update`가 구름의 뚫린 칸을 항상 먼 곳으로 보냄. 셰이더 미변경). 증거 `production/evidence/2026-12-15-hover-slot-panel/clouds-keep.png`. 부작용: 구름이 두꺼운 곳에서는 그 밑 오라·테두리 빛이 가려진다.
+- HUD 용어 분리(디렉터 결정): 좌 = 슬롯별 안정도(+효과 문구), 우 = 큐브 혼합도(=100−슬롯 점수 평균, 구간 0/33/66 이름·문구 PROVISIONAL)와 난이도 영향. PRD §1에 용어 구분 줄 추가. 증거 `production/evidence/2026-12-15-hover-slot-panel/hud-split.png`(혼합도 0% 상태만 확인, 섞인 상태 3구간 미확인).
+- HUD 문구를 구체 효과로 교체: 좌측 = 안정도별 군계 능력/변이 몬스터 출현 확률(부분 10%·불안정 33%, EnemyMutationPlan 값)/변이 아이템 획득 확률(아이템 변이는 아직 미구현·수치 미정), 우측 = 혼합도별 적 체력·공격력 증가(증가량 미정). 문구의 확률 숫자는 EnemyMutationPlan 임시 상수를 손으로 옮긴 것이라 상수가 바뀌면 같이 고쳐야 함.
+- 호버 빛 끔 + 군계 색: `WorldSelectView.ShowMarkerGlow = false`(오라·테두리 빛·시임 마스크 끔, 시작 위치 값/진입/좌측 패널은 유지). 좌측 패널 군계 이름·구분선을 군계별 색으로(`WorldSelectHud.BiomeColor`, 초원=연두, PROVISIONAL). 증거 `production/evidence/2026-12-15-hover-slot-panel/biome-color.png`(빙판만 확인, 다른 군계 색 미확인).
+
+## §96 큐브 화면 퀄리티: 접촉 그늘 + 살아 있는 입자 (2026-12-15, 후보)
+디렉터 선택: 약점 목록의 2번(접촉 그림자 없음), 4번(정지 화면), 5번(표면 단조로움). 실루엣·군계 경계는 건드리지 않음(큐브월드 표현은 이미 만족).
+### 2번 접촉 그늘 (완료)
+- `CubeTerrainRenderer.Props.cs`: 소품이 놓일 때 그 발치 지면 정점색을 부드러운 원형(`ContactDisc`)으로 어둡힌다(`ApplyContactShade`). 같은 평면·같은 방향 정점만, 겹치면 더 어두운 쪽만.
+- 증거: `production/evidence/20261215-cube-quality/a1-crop.png`(설원, 약함), `a2-crop.png`(버섯 숲, 세기 상향 뒤).
+- PROVISIONAL: `ContactMargin` 2.0, `ContactStrengthProp` 0.58, `ContactStrengthTree` 0.52.
+### 4번 살아 있는 입자 (완료, 후보)
+- 새 `CubeTerrainRenderer.Motes.cs` + `Assets/03.Art/Resources/Overview/OverviewMotes.shader`: 군계별 입자(화산 불씨, 버섯 포자, 설원·빙판 눈송이, 숲·초원 반딧불·꽃가루, 수정 반짝임, 사막 모래먼지). 슬롯마다 사각형 메시 하나를 슬롯 자식으로 붙이고 움직임은 셰이더가 계산한다(CPU 갱신 없음). 입자는 슬롯과 함께 움직인다.
+- 증거: `b2.png`(풀·호수·사막·버섯 면: 흰 점·노란 점이 면 둘레에 떠 있음).
+- PROVISIONAL: 종류별 확률(0.14~0.45), 크기 0.016, 속도·색.
+### 검증
+- check-view-compile PASS. Unity `-Batch` PASS 종료 0 total=1421 passed=1421 (`production/evidence/20261215-153814-cube-contact-motes/results.xml`). 콘솔 오류 0.
+### 미검증
+- 입자는 움직임이라 정지 캡처로는 색·움직임을 구분하기 어렵다. 화산 불씨·수정 반짝임 면은 이번 시드에 없어 보지 못했다. 재검증: 시드를 바꿔 해당 군계 면을 캡처하고 실제 플레이로 본다.
+- 입자 수(시드당 약 수천 개)의 성능은 측정하지 않았다.
+### 남은 일
+- 5번(표면 단조로움: 얼음 균열·모래 물결무늬·풀 길이 변화 등)은 아직 하지 않았다.
+- 좌측 HUD에서 '군계 능력' 문구 제거(안정·완전 = 변이 몬스터/아이템이 나오지 않는다). PRD: 군계 발밑 기믹은 큐브 배치·안정도와 무관한 고정 특징(디렉터 결정).
+- 좌측 HUD: 모든 안정도에서 같은 두 줄 '변이 몬스터 출현 N%' / '변이 아이템 획득 N%'. 몬스터는 EnemyMutationPlan.MutationPercent(신규, Roll 과 같은 상수). 아이템 N%는 PROVISIONAL(몬스터와 같은 값을 임시 표시, 아이템 변이 미구현). 증거 mutation-rows.png(완전 0%만 확인, 10%·33% 미확인). StabilityDescription 은 미사용.
+- 좌측 HUD 날씨 줄 강조: 날씨 색 네모 + 날씨 색 글자(WeatherColor, PROVISIONAL). 증거 weather-emph.png / crop-weather.png(비만 확인).
+- 날씨 줄의 색 네모 제거(날씨 색 글자만 유지).
+
+### §96 추가 (2026-12-15): 입자 줄임 + 5번 표면 무늬
+디렉터 지적: 입자가 구름 위에 떠서 혼잡하다 → 적게·살살. 5번은 전부 적용.
+- 입자: 상승·낙하 높이를 구름(지면 위 약 0.05) 아래로 낮추고(불씨 0.04, 포자 0.04, 눈송이 0.045 등), 확률을 0.04~0.10으로 낮췄다. 알파 ×0.7, 크기 0.013, 불씨 색 (1,0.42,0.1)×1.5.
+- 5번 표면 무늬(`CubeTerrainRenderer.Surface.cs`, 칸 색조 곱셈으로 적용, 메시 증가 없음): 얼음 균열선·서리 자리, 사막 모래 물결·사구, 초원 풀 길이·메마른 자리, 숲 이끼·낙엽, 설원 눈 이랑·푸른 그늘, 화산 재 줄무늬·식은 자리, 수정 보랏빛·광맥, 버섯 분홍 번짐·어두운 포자 점.
+- 증거: `production/evidence/20261215-cube-quality/c1.png`(입자 줄이기 전, 화산 불씨 과다), `c2.png`(최종, 초원·호수·사막·숲 면).
+- 검증: check-view-compile PASS. Unity `-Batch` PASS 종료 0 total=1421 passed=1421 (`production/evidence/20261215-154658-cube-surface-detail/results.xml`). 콘솔 오류 0.
+- PROVISIONAL: 무늬 크기·세기 전부, 입자 확률·높이.
+- 미검증: 얼음·화산·수정·설원·버섯 면의 새 무늬는 이번 캡처에서 확대해 보지 못했다(c2 에는 초원·호수·사막·숲만). 재검증: 시드를 바꿔 해당 군계 면 캡처. 입자 줄인 뒤 화산 면도 다시 봐야 한다. Notion 미반영.
+- 맑음 글자 흰색. 시작 위치 오라 재활성(ShowMarkerGlow=true: '호버 효과 없애기'를 오라 끄기로 오해했음) + 구름에 가려 안 보이던 문제 수정(StartLightView 재질 renderQueue 3020 > CloudShell 3010). 증거 aura-restored.png(가려짐 확인), aura-above-cloud.png(구름 위로 노란 테두리 확인). 사용자가 말한 '없앨 호버 효과'가 무엇인지 재확인 필요.
+- 맑음 = 맑은 하늘색(0.62,0.88,1.0), 비 = 더 진한 파랑. 흰 격자 SeamVeilView.Strength 0.25→0.45, 노란 오라 AuraIntensity 1.7→2.6(PROVISIONAL). 증거 stronger7.png(호버 사막 슬롯의 노란 테두리·좌측 패널). 팁: MCP 호버 시험은 focus 호출 뒤에 simulate_pointer 를 보내야 먹힌다.
+- HUD 글자 호버 반응 제거: PixelLabel 이 그릴 때 GUIStyle 의 hover/active/focused(on*) 글자색을 normal 과 같게 맞춤(IMGUI 가 마우스가 올라오면 상태 색으로 바꿔서 진해지거나 밝아졌음). 화면 검증은 미실시.
+- 글자 호버 반응 제거 확인: text-nohover-cmp.png(위=큐브 위, 아래=포인터를 글자 위에 둠, 같은 색).
+
+### §97 큐브 화면 구름: 이어진 큰 구름 + 자연스러운 경계 (2026-12-15, 후보)
+디렉터 지적: 군집 날씨인데 구름이 끊겨 번잡 → 어느 정도 이어지게, 모서리에서 잘려 사라지는 구름은 없애고 자연스럽게 끊기게.
+- `CloudShell.shader`: 날씨가 다른 이웃 슬롯과의 경계에서 구름을 끊던 틈(gap cut)을 없애고, 경계 근처(너비 0.24)에서 두 날씨의 덮임·색을 부드럽게 섞는다(`NeighborBlend`). 구름 무늬를 더 크게(`_Scale` 1.0, 옥타브 0.78/0.22, `_Cover` 0.60) 바꿔 덩어리가 이어지게 했다.
+- 증거: `production/evidence/20261215-cloud-weather/h1.png`(조립 상태, 바람 구름이 큰 덩어리로 이어지고 경계가 부드러움). g1~g4 는 분해 상태라 구름이 안 보여 평가에 쓰지 않았다.
+- 검증: Unity `-Batch` PASS 종료 0 total=1421 passed=1421 (`production/evidence/20261215-155713-cloud-blend/results.xml`). 콘솔 ground truth 오류 0(누적 오류 카운트는 이전 핫리로드 NullReference).
+- PROVISIONAL(확정 아님): `_Scale` 1.0, 옥타브 0.78/0.22, `_Cover` 0.60, 경계 섞임 너비 0.24, 날씨별 덮임 보정.
+- 미검증: h1 한 장(바람·눈 면)만 확인. 비·번개 구름의 이음새, 다른 시드, 층 회전 중 경계, 큐브 아래쪽 판처럼 튀어나온 구름 조각(h1 오른쪽 아래)이 자연스러운지. 재검증: 시드를 바꿔 조립 상태 캡처. Notion 미반영.
+- 마우스: PixelCursor(크림색+금빛 도트 화살표 32x32, 커서 전체 적용, OnDestroy 에서 복원) + MouseTrail(마우스 이동 시 금·크림·하늘·분홍 파스텔 십자/점 별가루가 떠오르며 깜박임, 수명 0.9s, 용량 56 고정 배열, IMGUI). 모두 PROVISIONAL. 증거 cursor-preview.png, trail-stardust2-crop.png(시험용 긴 수명으로 촬영; 실제 수명 0.9s 로 복원). 미검증: 실제 OS 커서 모양(캡처에 안 찍힘), 실제 마우스 연속 이동 체감.
+
+## 2026-12-15 인게임 HUD 정리 (시각 작업)
+- 제거: 낮/밤 "N일째 · 낮 (F6 시간 넘기기)" 문구(`ExplorationNightField.DrawHud`, F6 동작은 유지), 상단 개발자 문구 `DioramaPreviewController.OnGUI`(구도 A·[F10] 등), 미니맵 "Top face" 라벨.
+- 꾸밈: `MinimapView` 패널·정보 칸에 군계색 꺾쇠 테두리(`DrawFrame`), Galmuri11 픽셀 글꼴, 정보 칸을 2줄로(군계 이름 크게 + 날씨/안정도 색 구분). PROVISIONAL(확정 아님): 테두리 두께·길이·투명도.
+- 검증: `tools\check-view-compile.ps1` PASS(errors=0). Unity 캡처 확인: `production/evidence/2026-12-15-ingame-hud/06-ingame.png`, 확대 `07-minimap-zoom.png`(열어서 확인).
+- 미검증: `verify.ps1 -Batch` 미실행, 다른 군계(설원 등)·비/눈 날씨 색 상태의 정보 칸, 긴 군계 이름 잘림, Notion 미반영.
+- 정리 후보: `DioramaPreviewController.ShotLabel`, `WorldSelectHud.StabilityDescription` 미사용 가능.
+
+### 2026-12-15 인게임 HUD 추가 정리
+- 제거: 슬롯 안 우하단 "Back to cube (Esc)" 버튼(Esc 키는 그대로). `WorldSelectHud.DrawLabelsAndButtons`.
+- 시설 이름표("쉐빙선 악어 제단" 등)는 플레이어와 6 월드 단위 안일 때만 표시. `MarkerIndicatorHud.NearRadius` PROVISIONAL(확정 아님). `Draw`에 playerPosition 추가.
+- 검증: `check-view-compile.ps1` PASS. **미검증**: Unity 화면 캡처(버튼 사라짐·이름표 근거리 표시·거리 6이 적당한지), `verify.ps1 -Batch`.
+
+### §98 큐브 화면 구름: 지구 사진처럼 (2026-12-15, 후보)
+디렉터 요청: 실제 지구 구름처럼 자연스럽게, 이동은 아주 느려도 되고 구름이 크고 많이 가려도 됨.
+- `CloudShell.shader` `CloudAt`: 좌표를 노이즈 3개로 휘감는 도메인 워프(×3.4)로 소용돌이·결을 만들고 4옥타브(0.40/0.28/0.20/0.12). 흐름 `_Drift` 0.05→0.012(바람 ×3, 번개 ×1.5), 워프는 아주 느리게 변형.
+- 가장자리·두께: 덮임 경계 부드러움 0.02→0.26, 덩어리 색 단 `step`→`smoothstep`, `_Puff` 0.12→0.035, `_Thickness` 0.07→0.025, `_Opacity` 0.78, `_Thin` 0.38, `_Cover` 0.57. 얇게 비치는 자락이 생긴다.
+- 증거: `production/evidence/20261215-cloud-weather/i2~i5.png`(i5 최종). 시드는 실행마다 달라 같은 면 비교는 아님.
+- 검증: `-Batch` PASS 종료 0 total=1421 passed=1421 (`production/evidence/20261215-160658-cloud-earthlike/results.xml`). 콘솔 ground truth 오류 0은 §97 시점 확인, 이번엔 재조회 안 함.
+- PROVISIONAL(확정 아님): 위 수치 전부.
+- 미검증/한계: 흰 타원 모양 덩어리가 여전히 불투명하고 가장자리가 또렷한 곳이 있어 지구 사진만큼 결이 가늘지 않다. 비·번개·바람 색 구분, 층 회전, 성능(CloudAt 노이즈 6→7개 호출, 프레임 측정 안 함)은 확인 못 했다. Notion 미반영.
+
+### 2026-12-15 미니맵을 큐브 화면 "지역 정보" 모양으로
+- `MinimapView`: 테두리·꺾쇠·정보 칸 배경 제거. 위에 작은 "현재 지형" 제목 + 군계색 구분선(`WorldSelectHud.DrawDivider`, 지역 정보와 공용), 지도 뒤는 옅은 어두운 바탕만, 아래에 군계 이름(큰 글자, 군계색) + 날씨·안정도 줄(외곽선 글자). PROVISIONAL(확정 아님): 바탕 투명도.
+- 버그 수정: `PixelCursor` 텍스처가 읽기 불가여서 Unity 가 "Invalid texture used for cursor" 경고 → `Apply(false, false)`로 수정(경고 사라짐 확인, 콘솔 오류·경고 0).
+- 검증: `check-view-compile.ps1` PASS, 캡처 `production/evidence/2026-12-15-ingame-hud/12-minimap-cubestyle.png`, 확대 `13-minimap-zoom.png`(열어서 확인, 초원·비·완전). 미검증: 다른 군계 색, 커서 실제 모양(OS 커서는 캡처에 안 찍힘), `verify.ps1 -Batch`.
+- 2026-12-15 인게임 현재 지형 우측 정렬: 제목·구분선(오른쪽 끝 마름모, 왼쪽으로 옅어짐)·군계 이름·날씨/안정도 줄을 오른쪽 정렬(`DrawDivider(alignRight)`). 캡처 `production/evidence/2026-12-15-ingame-hud/16-right-aligned.png`, 확대 `17-zoom.png`(사막·바람 폭풍·완전, 열어서 확인). `check-view-compile` PASS.
+- 2026-12-15 인게임 현재 지형: "현재 지형" 제목 삭제, 그 자리에 군계 이름을 같은 작은 크기(군계색)로. 큰 이름이 있던 지도 아래 자리는 날씨·안정도 두 줄이 올라와 차지. 캡처 `production/evidence/2026-12-15-ingame-hud/20-final.png`, 확대 `21-zoom.png`(수정 지대·맑음·완전, 열어서 확인). `check-view-compile` PASS.
+- 2026-12-15 인게임 군계 이름 키움: 지도 위 군계 이름을 큰 글자(small*2)로. 캡처 `production/evidence/2026-12-15-ingame-hud/29-final.png`, 확대 `30-zoom.png`(설원·맑음·완전, 열어서 확인). `check-view-compile` PASS.
+
+### §98 정정 (2026-12-15): 복셀 느낌 복구
+디렉터 지적: §98 구름이 픽셀·복셀 느낌이 없고 지형이 안 보인다. 직전 도트형 구름이 더 어울렸다.
+- 되돌림: 경계 부드러움 0.02(step 느낌), 덩어리 색 `step`, `_Thickness` 0.07, `_Opacity` 0.92, `_Thin` 0.82. 유지: 소용돌이 워프(×2.0)·느린 흐름(`_Drift` 0.012). 옥타브 0.56/0.30/0.14, `_Cover` 0.60, `_Puff` 0.05.
+- 증거: `production/evidence/20261215-cloud-weather/j1.png`(_Cover 0.64, 구름 거의 없음), j5(0.56, 한 덩어리로 과다), j8(0.60 최종). 시드는 매번 다르다.
+- 검증: `-Batch` PASS 종료 0 total=1421 passed=1421 (`production/evidence/20261215-161515-cloud-voxel-back/results.xml`).
+- PROVISIONAL(확정 아님): 위 수치 전부. 미검증: 큰 덩어리 표면이 아직 매끈해 h1(§97)만큼 도트감이 나는지는 디렉터 판단 필요. 다른 시드·날씨 색·성능·Notion 미확인.
+- 2026-12-15 HUD 밝기: 하트(`HeartHud`)와 미니맵(`MinimapView`)이 어두운 뮤트 톤(`HudTone`, v3 연출이 켜지면 적용)을 거치지 않게 함. 미니맵 안 가 본 칸 어둠 진하기 `FogStrength` 0.4(큰 지도 값에 곱함, 기본 너무 어두워서; 전장 시야 적용 때 다시 정함), 지도 바탕 알파 0.55→0.40. PROVISIONAL(확정 아님). 캡처 `production/evidence/2026-12-15-ingame-hud/36-final.png`, 확대 `37-zoom.png`(열어서 확인). `check-view-compile` PASS. 미검증: 큰 지도(M) 밝기(변경 없음), 다른 HUD(장비칸·아이템)는 아직 뮤트 톤, `verify.ps1 -Batch`.
+- 2026-12-15 하트 새로 제작: 이전 18x16 부드러운 시트를 버리고 9x8 도트 하트(가득/빈/반 3칸, 27x8)로 교체. 생성기 `tools/make-heart-sheet.ps1`(팔레트 **HUD-Heart v1** PROVISIONAL(확정 아님): 외곽선 #2A1840, 하이라이트 #FFB3C1, 기본 #F2557E, 음영 #B8305F, 빈 칸 #3B2C5C/#544 17F → `#54417F`). 도트 1칸 = 화면 정수 배율(720p 4배, 하트 36x32px, `Scale = round(h/180)` 4..12), 간격 도트 1. `HeartHud` 열 번호 0/1/2로 변경. 기준 격자·배율은 큐브 화면 글자/커서 도트와 따로(HUD 도트 밀도 통일은 디렉터 결정 대기). 캡처 `production/evidence/2026-12-15-ingame-hud/46-final.png`, 확대 `47-hearts-zoom.png`, 시트 x16 `40-heart-sheet-x16.png`(열어서 확인). 미검증: 빈 칸·반 칸 하트의 인게임 표시(체력이 깎여야 보임; 시트 그림으로만 확인), `verify.ps1 -Batch`. 옛 시트 사본 없음(Git 기록으로 복원 가능).
+- 2026-12-15 하트 둥글게: 윗부분 파임을 3칸→1칸(가운데 한 도트)으로 줄이고 윗선을 3도트 폭으로 넓힘(`tools/make-heart-sheet.ps1` 모양만 변경, 팔레트 그대로). 시트 확대 `production/evidence/2026-12-15-ingame-hud/48-heart-sheet-round-x16.png`(열어서 확인). 인게임 재캡처는 안 함(같은 시트를 같은 방식으로 그림).
+- 2026-12-15 둥근 하트 인게임 확인: `production/evidence/2026-12-15-ingame-hud/53-hearts.png`, 확대 `54-hearts-zoom.png`(열어서 확인, 숲 배경 위 가득 하트 5개). 빈 칸·반 칸은 여전히 인게임 미확인.
+- 2026-12-15 하트 색을 분홍→붉은색으로: 팔레트 HUD-Heart v1 수정(PROVISIONAL(확정 아님)) 하이라이트 #FF9A9A, 기본 #E23D4F, 음영 #A6263C (외곽선·빈 칸 색 그대로). 인게임 확인 `production/evidence/2026-12-15-ingame-hud/61-hearts.png`, 확대 `62-hearts-zoom.png`(열어서 확인).
+
+### §98 추가 (2026-12-15): 구름 칸 키움 + 맑음은 구름 없음
+디렉터 요청: 구름 칸 복셀 느낌 더, 맑은 날씨는 구름 없이.
+- `CloudShell.shader`: `_Grain` 33→11(구름 한 칸 = 지형 3칸, PROVISIONAL), `CoverOf(0)=2.0`(맑음 슬롯은 문턱을 못 넘어 구름·그림자 없음). 경계 섞임(0.24) 때문에 맑음과 맞닿은 날씨 구름은 경계 근처에서 얇아진다.
+- `_Grain` 은 비 방울·바람 선·번개 불꽃 칸 크기도 함께 키운다(같은 값 사용).
+- 증거: `production/evidence/20261215-cloud-weather/k6.png`(조립 상태 1장, 숲 면 맑음에 구름 없음). k1~k5 는 로딩 화면(13 KB)이라 무효.
+- 검증: `-Batch` PASS 종료 0 total=1421 passed=1421 (`production/evidence/20261215-162659-cloud-coarse-clear/results.xml`). 콘솔 오류 0(재생 중 조회).
+- 미검증: 비·바람·번개 효과의 큰 칸 모습, 맑음 경계가 자연스러운지, 시작 위치 구멍, 다른 시드, 성능. Notion 미반영.
+
+### 2026-12-15 인게임 미니맵을 위에서 내려다본 지도로, 큐브는 M 큰 지도로
+- `MinimapView.Draw`: 큐브 대신 **위에서 본 지역 지도**(`DrawTopDown`): 지형 그림을 내 위치가 가운데에 오게 놓고 카메라 방위만큼 돌림(화면 위 = 지도 위), 안 가 본 곳 어둠(`FogStrength` 0.4), 시설·마커·목적지·내 위치 점. 회전한 그림은 IMGUI 클립이 안 먹어 다각형 클리핑(Sutherland-Hodgman)으로 패널에 직접 잘라 그림. `ViewBlocks` 150(미니맵 한 변이 보여 주는 블록 수) PROVISIONAL(확정 아님).
+- 큐브 모양은 `MinimapView.DrawCube`로 옮겨 M 큰 지도(`WorldSelectView.OnGUI`, `_map.IsOpen`일 때) 화면 왼쪽에 표시(크기 min(260, 폭×0.2)).
+- 검증: `check-view-compile.ps1` PASS. 캡처 `production/evidence/2026-12-15-ingame-hud/89-minimap.png`·확대 `90-minimap-zoom.png`(버섯 숲), M 지도 `92-bigmap.png`(열어서 확인, 큐브가 왼쪽에 보임). 
+- 미검증: 걷는 중 지도 회전·갱신 느낌, 지형 그림이 어두운 군계에서의 가독성(버섯 숲은 매우 어두움), ViewBlocks 적정 배율, 목적지 핀 가장자리 표시, 해상도 변경. 이 세션에서는 M·Enter 키 입력이 게임에 전달되지 않아 M 지도는 `IsOpen`을 리플렉션으로 켜서 확인함. `verify.ps1 -Batch` 미실행.
+
+### 2026-12-15 미니맵을 도트 데이터 방식(3번)으로 재제작
+- 지형: `DetailWorld.Map.cs`에 미니맵 전용 평면색 도트 그림 `MiniTexture`(지형 종류별 한 색 + 군계 색 땅, 높이 4단계 밝기차, 구역 경계 윤곽 어둡게, 최근접, **linear 텍스처**: sRGB 면 IMGUI/GL 에서 어둡게 찍혀 이전 미니맵이 탁했던 원인). `SlotExplorer.MiniMap`/`Facing` 추가.
+- 표시: `MinimapView.DrawTopDown` 가 `MiniMap` 사용, 회전 유지(화면 위 = 지도 위), `ViewBlocks` 240, 안 가 본 곳 안개는 최근접으로(번짐 제거), 불투명 바탕(0.85), 군계 색 테두리+꺾쇠, 내 위치는 바라보는 방향 화살표(도트 비트맵), 시설은 모양 아이콘(시그니처 별·대장간 네모·모닥불 불꽃·제단 십자) + 어두운 외곽선. 모두 PROVISIONAL(확정 아님).
+- 검증: `check-view-compile` PASS. 캡처 `production/evidence/2026-12-15-ingame-hud/105-minimap.png`·확대 `106-minimap-zoom.png`(사막, 열어서 확인: 밝은 평면색, 점 아닌 화살표, 안개 칸이 또렷).
+- 미검증: 물·용암·얼음이 있는 군계의 색 구분, 시설 아이콘 실제 모양(근처 시설이 없어 못 봄), 걸을 때 방향 화살표 갱신·지도 회전, 해상도 변경. 지형 그림 만드는 데 약 15~20초(면 전체 계산, 기존 동작)라 진입 직후엔 지도가 비어 있음. Unity 가 한 번 "ILPPTrigger pipe" 컴파일 오류를 냈으나 Assets/Refresh 로 복구(코드 오류 아님). `verify.ps1 -Batch` 미실행.
+
+## 2026-12-15 슬롯형 미니맵 (시각 작업, PROVISIONAL)
+- 디렉터 요청: 미니맵을 지금 서 있는 슬롯 하나(정사각형)로, 플레이어는 중앙 고정이 아님.
+- `MinimapView.DrawTopDown`: 면 3x3 중 현재 슬롯의 UV 부분만 `MiniTexture`에서 잘라 그림. 지도는 **회전하지 않음**(u=오른쪽, v=위). 화살표는 카메라 yaw만큼 돌린 방향으로 표시, 슬롯 안에서 위치가 움직임.
+- 증거: `production/evidence/2026-12-15-ingame-hud/121-minimap.png`, 확대 `122-minimap-zoom.png`(화산 슬롯 6: 정사각 패널, 화살표가 중앙이 아닌 곳, 주황 테두리, 안개 칸 단위).
+- 미검증: 걸을 때 화살표 이동·방향 부호, 다른 군계 색, 시설 아이콘 모양, `verify.ps1 -Batch`, Notion 반영.
+
+### §98 추가 2 (2026-12-15): 구름 색·톤 다듬기("밤티" 지적)
+- `CloudShell.shader`(두 패스): 구름 색을 가장자리→안쪽 3단 톤(그늘·중간·밝음)으로 칸 단위로 끊고, 칸 해시로 밝기 ±0.035 흔들림, 맨 윗단 하이라이트. 날씨 색을 맑고 밝게: 바람 밝은 흰색(0.97,0.98,1.0)/푸른 그늘(0.64,0.73,0.88), 비 청회색(0.55,0.68,0.90)/(0.28,0.40,0.64), 번개 남색(0.40,0.44,0.58)/(0.17,0.19,0.32). PROVISIONAL(확정 아님).
+- 증거: `production/evidence/20261215-cloud-weather/m5.png`(색 변경 전, 칙칙한 회색), `p1.png`(변경 후). p1 은 `eval`로 슬롯 날씨를 0~3 번갈아 강제한 시험 장면이며, 실제 날씨 배치가 아니다.
+- 검증: `-Batch` PASS 종료 0 total=1421 passed=1421 (`production/evidence/20261215-164123-cloud-pretty/results.xml`).
+- 미검증: p1 에는 바람(흰색) 구름만 크게 보였다. 비·번개 구름 새 색, 비 방울·번개 불꽃 큰 칸 모습은 못 봤다. 자동화 입력(Esc)이 확대 전환과 겹쳐 개요 화면 캡처가 불안정했다. Notion 미반영.
+
+## 2026-12-15 미니맵 세모 표시 + 로딩 단축 (시각 작업, PROVISIONAL)
+- 내 위치 표시: 화살표 비트맵 → 단순 이등변 세모(`MinimapView.DrawTriangle`, IMGUI `Fill` 줄 채우기; GL은 IMGUI 사각형 뒤에 깔려서 못 씀). 바라보는 방향이 꼭짓점. 반지름 9px(PROVISIONAL).
+- 로딩: `DetailWorld.StepMapTexture(budget, column, row)`가 서 있는 슬롯 화소를 먼저 읽고 그 칸이 끝나면 미니맵을 먼저 게시(`BuildMiniTexture`는 읽은 화소만 사용, 원본 색 복사본에 작업). 미니맵이 뜨기 전 예산 3ms→7.5ms. 면 전체가 끝나면 한 번 더 만들어 교체. 측정(에디터, 새 Play 첫 진입): 도착 준비 4.0초, 미니맵 6.2초(이전 약 20초 이상).
+- 증거: `production/evidence/2026-12-15-ingame-hud/138-screen.png`, `139-zoom.png`.
+- 미검증: 걸을 때 삼각형 이동·방향 부호, 부분→전체 교체 시 높이 단계 색 변화, 다른 군계, `verify.ps1 -Batch`, Notion.

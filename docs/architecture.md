@@ -33,7 +33,7 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 | `TerrainField.Faces.cs`, `TerrainField.Zones.cs` | 군계 적용 지형. 큰 면 하나를 면 좌표의 노이즈로 한 풍경으로 만들고(슬롯 번호를 읽지 않음), 지표 구역도 같은 함수에서 읽는다 |
 | `CubePlacement`, `SlotPose`, `Orientation`, `SlotCellMapper` | 작은 큐브(셀) 27개 배치(코드의 기존 "슬롯 번호" 0~26), 층 회전·복원, 월드 칸 ↔ 원본 칸 |
 | `FaceSlots`, `FaceSlotPose`, `LayerMove`, `RunLayout` | **슬롯 = 노출 면 54개**(번호 0~53), 회전 뒤 위치·방향(`CubePlacement.GetFaceSlotPose`), 한 판의 군계 6종 배정 + 섞인 시작 배치(`RunLayout.ForSeed`) |
-| `StartLight` | 시드로 정하는 시작 빛 칸(보이는 면만) |
+| `StartMarker` | 시작 위치 표시: 처음엔 없고 마우스가 올라온 슬롯의 바깥면에 할당(월드 칸+면). 구 `StartLight`(시드 고정)는 코드만 남아 있고 화면은 쓰지 않는다 |
 | `GameRun` | 탐험 시작 뒤 시드 초기화 잠금 |
 | `FaceFrame`, `FaceWalker`, `DetailSurface` | 한 바깥면을 바닥으로 보는 좌표계, 걷기 판정, 확대 화면 지형(열 단위 지연 캐시) |
 | `BiomeKind`, `BiomeMap`, `WeatherKind`, `WeatherMap`, `RunPhase`, `CoreEntrancePlan`, `SignatureBuildingPlan`, `CaveRoomThemePlan` | 군계 배정(후보 9종 중 6종을 면 슬롯 54개에 배정, 슬롯 고유), 월드 고정 날씨 4종, 런 단계, 지하 코어 입구·시그니처 건물 9종·지하 던전 6종 테마 계획 |

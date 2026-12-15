@@ -36,8 +36,11 @@ namespace CUBE.WorldSelect
             List<Vector3> vertices,
             List<Vector3> normals,
             List<Color> colors,
-            List<int>[] triangles)
+            List<int>[] triangles,
+            List<MoteSeed> motes)
         {
+            int terrainVertexCount = vertices.Count;
+            var contacts = new List<ContactDisc>();
             Int3 origin = CubePlacement.OriginalPositionOf(slotId);
             int size = terrain.SlotSize;
             var first = new Int3(origin.X * size, origin.Y * size, origin.Z * size);
@@ -78,12 +81,91 @@ namespace CUBE.WorldSelect
                             continue;
                         }
 
-                        EmitShape(OverviewProps.Signature(spot.Biome), axis, sign, t1, t2, p + 0.5f, q + 0.5f, top[p, q], gridSize, vertices, normals, colors, triangles);
+                        EmitShape(OverviewProps.Signature(spot.Biome), axis, sign, t1, t2, p + 0.5f, q + 0.5f, top[p, q], gridSize, vertices, normals, colors, triangles, true, contacts);
                         placed.Add(new Vector2Int(p, q));
                     }
                 }
 
-                PlaceBiomeProps(terrain, biomes, slotId, dirIndex, axis, sign, t1, t2, top, first, stride, sampleOffset, gridSize, placed, vertices, normals, colors, triangles);
+                PlaceBiomeProps(terrain, biomes, slotId, dirIndex, axis, sign, t1, t2, top, first, stride, sampleOffset, gridSize, placed, vertices, normals, colors, triangles, contacts);
+                AddMotes(terrain, biomes, slotId, dirIndex, axis, sign, t1, t2, top, first, stride, sampleOffset, gridSize, motes);
+            }
+
+            ApplyContactShade(vertices, normals, colors, terrainVertexCount, contacts, gridSize);
+        }
+
+        // 소품 발치 접촉 그늘의 모양·세기. PROVISIONAL(확정 아님).
+        private const float ContactMargin = 2.0f;
+        private const float ContactStrengthProp = 0.58f;
+        private const float ContactStrengthTree = 0.52f;
+
+        private readonly struct ContactDisc
+        {
+            public ContactDisc(Vector3 center, int axis, int sign, float radius, float strength)
+            {
+                Center = center;
+                Axis = axis;
+                Sign = sign;
+                Radius = radius;
+                Strength = strength;
+            }
+
+            public Vector3 Center { get; }
+
+            public int Axis { get; }
+
+            public int Sign { get; }
+
+            public float Radius { get; }
+
+            public float Strength { get; }
+        }
+
+        // 지면 정점(처음 terrainCount 개) 중 소품과 같은 평면·같은 방향의 것을, 소품 중심에서 멀수록 덜 어둡게 곱한다. 겹치면 더 어두운 쪽만 쓴다.
+        private static void ApplyContactShade(List<Vector3> vertices, List<Vector3> normals, List<Color> colors, int terrainCount, List<ContactDisc> contacts, int gridSize)
+        {
+            if (contacts.Count == 0)
+            {
+                return;
+            }
+
+            float planeTolerance = 0.5f / gridSize;
+            for (int i = 0; i < terrainCount; i++)
+            {
+                Vector3 position = vertices[i];
+                Vector3 normal = normals[i];
+                float dark = 0f;
+                for (int c = 0; c < contacts.Count; c++)
+                {
+                    ContactDisc disc = contacts[c];
+                    float facing = disc.Axis == 0 ? normal.x : disc.Axis == 1 ? normal.y : normal.z;
+                    if (facing * disc.Sign < 0.9f)
+                    {
+                        continue;
+                    }
+
+                    Vector3 offset = position - disc.Center;
+                    float height = disc.Axis == 0 ? offset.x : disc.Axis == 1 ? offset.y : offset.z;
+                    if (Math.Abs(height) > planeTolerance)
+                    {
+                        continue;
+                    }
+
+                    float distance = Mathf.Sqrt(offset.sqrMagnitude - (height * height));
+                    if (distance >= disc.Radius)
+                    {
+                        continue;
+                    }
+
+                    float f = 1f - (distance / disc.Radius);
+                    dark = Math.Max(dark, disc.Strength * f * f * (3f - (2f * f)));
+                }
+
+                if (dark > 0f)
+                {
+                    Color color = colors[i];
+                    float multiply = 1f - dark;
+                    colors[i] = new Color(color.r * multiply, color.g * multiply, color.b * multiply, color.a);
+                }
             }
         }
 
@@ -105,7 +187,8 @@ namespace CUBE.WorldSelect
             List<Vector3> vertices,
             List<Vector3> normals,
             List<Color> colors,
-            List<int>[] triangles)
+            List<int>[] triangles,
+            List<ContactDisc> contacts)
         {
             // 군계에 따라 버킷(상징물 사이 간격, 격자 칸)이 다르다. 한 면 슬롯 안에서 군계는 하나지만 꼭짓점·모서리 큐브는 면마다 다르다.
             for (int pass = 0; pass < 1; pass++)
@@ -169,7 +252,9 @@ namespace CUBE.WorldSelect
                             continue;
                         }
 
-                        EmitShape(shape, axis, sign, t1, t2, p + 0.5f, q + 0.5f, a, gridSize, vertices, normals, colors, triangles);
+                        // 나무(초원·숲·설원)만 구름 위로 나오고, 나머지 소품은 구름이 덮는다(디렉터 요청 2026-12-15).
+                        bool isTree = biome == BiomeKind.Grass || biome == BiomeKind.Forest || biome == BiomeKind.Snow;
+                        EmitShape(shape, axis, sign, t1, t2, p + 0.5f, q + 0.5f, a, gridSize, vertices, normals, colors, triangles, !isTree, contacts);
                         placed.Add(new Vector2Int(p, q));
                     }
                 }
@@ -367,16 +452,35 @@ namespace CUBE.WorldSelect
             List<Vector3> vertices,
             List<Vector3> normals,
             List<Color> colors,
-            List<int>[] triangles)
+            List<int>[] triangles,
+            bool coveredByClouds,
+            List<ContactDisc> contacts)
         {
+            // 알파 1 = 구름이 덮는 소품 표시(발광 번짐은 1 미만이라 겹치지 않는다). 나무는 구름 위로 나올 수 있어 0.
+            float coverMark = coveredByClouds ? 1f : 0f;
             float cells = shape.CellsPerVoxel;
             float plane = sign > 0 ? top + 1f : top;
             int tallest = 1;
+            float reach = 0f;
             foreach (KeyValuePair<int, PropColor> voxel in shape.Voxels)
             {
-                OverviewProps.Shape.Unpack(voxel.Key, out _, out _, out int voxelHeight);
+                OverviewProps.Shape.Unpack(voxel.Key, out int fu, out int fv, out int voxelHeight);
                 tallest = Math.Max(tallest, voxelHeight);
+                reach = Math.Max(reach, Math.Max(Math.Abs(fu), Math.Abs(fv)));
             }
+
+            // 접촉 그늘: 소품 발치 지면을 부드럽게 어둡힌다(정점색으로 굽는다).
+            float along0 = plane;
+            var contactCell = new Vector3(
+                axis == 0 ? along0 : t1 == 0 ? centerP : centerQ,
+                axis == 1 ? along0 : t1 == 1 ? centerP : centerQ,
+                axis == 2 ? along0 : t1 == 2 ? centerP : centerQ);
+            contacts.Add(new ContactDisc(
+                (contactCell / gridSize) - (Vector3.one * 0.5f),
+                axis,
+                sign,
+                ((reach + ContactMargin) * cells) / gridSize,
+                coveredByClouds ? ContactStrengthProp : ContactStrengthTree));
 
             foreach (KeyValuePair<int, PropColor> voxel in shape.Voxels)
             {
@@ -419,7 +523,7 @@ namespace CUBE.WorldSelect
                     float shade = rise * jitter * (dh < 0 ? 0.7f : 1f);
                     for (int i = 0; i < 4; i++)
                     {
-                        colors.Add(new Color(shade, shade, shade, 0f));
+                        colors.Add(new Color(shade, shade, shade, coverMark));
                     }
                 }
             }

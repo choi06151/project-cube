@@ -64,7 +64,8 @@ namespace CUBE.WorldSelect
 
             if (explorer.IsArrivalReady)
             {
-                explorer.StepTerrainJobs(TerrainJobBudgetMs);
+                // 미니맵이 뜨기 전에는 예산을 늘려 빨리 띄운다(PROVISIONAL, 확정 아님).
+                explorer.StepTerrainJobs(explorer.MiniMap == null ? TerrainJobBudgetMs * 2.5f : TerrainJobBudgetMs);
             }
 
             Vector2 at = explorer.FaceFraction * explorer.FaceWidth;

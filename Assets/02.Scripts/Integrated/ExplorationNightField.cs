@@ -300,14 +300,7 @@ namespace CUBE.Integrated
         /// <summary>시계 표시와 모닥불·시설 안내.</summary>
         public void DrawHud(Camera camera, CombatSession combat)
         {
-            string period = Clock.Period switch
-            {
-                DayPeriod.Evening => "저녁",
-                DayPeriod.Night => "밤",
-                DayPeriod.Dawn => "새벽",
-                _ => "낮",
-            };
-            GUI.Label(new Rect((Screen.width * 0.5f) - 140f, 44f, 280f, 24f), $"<b>{Clock.Day}일째 · {period}</b>  (F6 시간 넘기기)");
+            // 디렉터 요청 2026-12-15: 화면 위의 "N일째 · 낮 (F6 시간 넘기기)" 글자는 지웠다(F6 키 동작은 그대로).
 
             if (IgnitingFire != null)
             {

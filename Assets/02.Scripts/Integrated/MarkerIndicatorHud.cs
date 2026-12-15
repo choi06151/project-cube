@@ -13,9 +13,12 @@ namespace CUBE.Integrated
         private const float OnScreenInset = 30f;
         private const float TagLift = 2.4f;
 
+        // 디렉터 결정 2026-12-15: 시설 이름은 코앞에 다가갔을 때만 보인다. PROVISIONAL(확정 아님): 거리(월드 단위).
+        private const float NearRadius = 6f;
+
         private static GUIStyle _text;
 
-        public static void Draw(Camera camera, MapMarkerBoard board)
+        public static void Draw(Camera camera, MapMarkerBoard board, Vector3 playerPosition)
         {
             if (camera == null || board == null || Event.current.type != EventType.Repaint)
             {
@@ -26,6 +29,11 @@ namespace CUBE.Integrated
             var screen = new Rect(OnScreenInset, OnScreenInset, Screen.width - (2f * OnScreenInset), Screen.height - (2f * OnScreenInset));
             foreach (MapMarker marker in board.Markers)
             {
+                if ((marker.Position - playerPosition).sqrMagnitude > NearRadius * NearRadius)
+                {
+                    continue;
+                }
+
                 Vector3 sp = camera.WorldToScreenPoint(marker.Position + (Vector3.up * TagLift));
                 var gui = new Vector2(sp.x, Screen.height - sp.y);
                 if (sp.z > 0f && screen.Contains(gui))

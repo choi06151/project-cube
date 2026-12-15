@@ -476,6 +476,12 @@ namespace CUBE.WorldSelect
         /// <summary>지금 면의 지형 그림(큰 지도·미니맵 바탕). <see cref="StepTerrainJobs"/>가 다 만들기 전에는 null.</summary>
         public Texture2D TerrainMap => _world?.MapTexture;
 
+        /// <summary>미니맵용 평면색 도트 지형 그림. <see cref="StepTerrainJobs"/>가 다 만들기 전에는 null.</summary>
+        public Texture2D MiniMap => _world?.MiniTexture;
+
+        /// <summary>플레이어가 바라보는 화면 기준 방향(미니맵 화살표용).</summary>
+        public PlayerFacing Facing => _facing;
+
         /// <summary>지금 면에 놓인 화면 규모 지형물 목록(지금까지 찾은 것).</summary>
         public System.Collections.Generic.IReadOnlyList<GroundFeature> TerrainFeatures() => _world == null ? System.Array.Empty<GroundFeature>() : _world.PlacedFeatures();
 
@@ -487,7 +493,11 @@ namespace CUBE.WorldSelect
                 return;
             }
 
-            if (!_world.StepMapTexture(budgetMs))
+            // 지금 서 있는 슬롯(면 3x3 중 한 칸)을 먼저 읽어 미니맵을 일찍 띄운다.
+            Vector2 fraction = FaceFraction;
+            int column = Mathf.Clamp(Mathf.FloorToInt(fraction.x * 3f), 0, 2);
+            int row = Mathf.Clamp(Mathf.FloorToInt(fraction.y * 3f), 0, 2);
+            if (!_world.StepMapTexture(budgetMs, column, row))
             {
                 return;
             }

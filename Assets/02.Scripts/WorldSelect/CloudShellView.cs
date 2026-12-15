@@ -32,6 +32,31 @@ namespace CUBE.WorldSelect
             _shell.AddComponent<MeshRenderer>().sharedMaterial = _material;
         }
 
+        /// <summary>슬롯 칸마다 날씨를 알려 구름이 날씨대로 보이게 한다(셰이더 번호: 칸 x + 3y + 9z).</summary>
+        public void SetWeather(WeatherMap weather)
+        {
+            if (weather == null)
+            {
+                return;
+            }
+
+            var values = new float[CubePlacement.SlotCount];
+            int length = CubePlacement.AxisLength;
+            for (int z = 0; z < length; z++)
+            {
+                for (int y = 0; y < length; y++)
+                {
+                    for (int x = 0; x < length; x++)
+                    {
+                        values[x + (length * y) + (length * length * z)] = (float)weather.AtWorldCell(new Int3(x, y, z));
+                    }
+                }
+            }
+
+            _material.SetFloatArray("_Weather", values);
+            _material.SetFloat("_Spacing", CubeRig.AssembledSpacing);
+        }
+
         public void SetActive(bool active)
         {
             _active = active;

@@ -137,6 +137,7 @@ namespace CUBE.WorldSelect
                 _meshes[id] = new Mesh { name = $"SlotTerrain {id}", indexFormat = IndexFormat.UInt32 };
                 child.AddComponent<MeshFilter>().sharedMesh = _meshes[id];
                 _renderers[id] = child.AddComponent<MeshRenderer>();
+                CreateMoteObject(id, slots[id]);
             }
         }
 
@@ -208,6 +209,7 @@ namespace CUBE.WorldSelect
 
             UnityEngine.Object.Destroy(_normalMaterial);
             UnityEngine.Object.Destroy(_highlightMaterial);
+            DisposeMotes();
 
         }
 
@@ -353,7 +355,7 @@ namespace CUBE.WorldSelect
                             AddFace(vertices, normals, triangles[faceColor], local, direction, gridSize);
                             if (!tintReady)
                             {
-                                cellTint = HeightTint(terrain, worldCell) * Patch(worldCell, stride);
+                                cellTint = HeightTint(terrain, worldCell) * Patch(worldCell, stride) * SurfaceDetail(biome, worldCell, stride);
                                 tintReady = true;
                             }
 
@@ -363,9 +365,10 @@ namespace CUBE.WorldSelect
                 }
             }
 
+            var motes = new List<MoteSeed>();
             if (biomes != null)
             {
-                AddProps(terrain, biomes, buildings, slotId, solid, low, high, stride, gridSize, vertices, normals, colors, triangles);
+                AddProps(terrain, biomes, buildings, slotId, solid, low, high, stride, gridSize, vertices, normals, colors, triangles, motes);
             }
 
             while (colors.Count < vertices.Count)
@@ -396,7 +399,7 @@ namespace CUBE.WorldSelect
                 merged.AddRange(list);
             }
 
-            return new SlotGeometry(vertices, normals, colors, palette, paletteHighlight, merged);
+            return new SlotGeometry(vertices, normals, colors, palette, paletteHighlight, merged, motes);
         }
 
         private void ApplySlot(int slotId, SlotGeometry geometry)
@@ -411,14 +414,16 @@ namespace CUBE.WorldSelect
             mesh.subMeshCount = 1;
             mesh.SetTriangles(geometry.Triangles, 0);
             mesh.RecalculateBounds();
+            ApplyMotes(slotId, geometry.Motes);
             SetHighlighted(slotId, false);
         }
 
         // 작업 스레드가 만든 슬롯 하나의 메시 자료(Unity 객체는 메인 스레드에서만 만질 수 있어 자료만 넘긴다).
         internal sealed class SlotGeometry
         {
-            public SlotGeometry(List<Vector3> vertices, List<Vector3> normals, List<Color> colors, Vector4[] palette, Vector4[] paletteHighlight, List<int> triangles)
+            public SlotGeometry(List<Vector3> vertices, List<Vector3> normals, List<Color> colors, Vector4[] palette, Vector4[] paletteHighlight, List<int> triangles, List<MoteSeed> motes)
             {
+                Motes = motes;
                 Vertices = vertices;
                 Normals = normals;
                 Colors = colors;
@@ -438,6 +443,9 @@ namespace CUBE.WorldSelect
             public Vector4[] PaletteHighlight { get; }
 
             public List<int> Triangles { get; }
+
+            /// <summary>군계별로 떠다니는 작은 입자의 씨앗(위치·방향·종류). 입자 메시를 만든다.</summary>
+            public List<MoteSeed> Motes { get; }
         }
 
         // 고체 칸의 드러난 면 하나의 색. 그 면이 바라보는 빈칸이 속한 큐브 면의 바깥쪽이 "위"다.

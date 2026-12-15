@@ -937,7 +937,7 @@ namespace CUBE.Integrated
                 _night.DrawHud(cam, _combat);
                 if (_explorer != null)
                 {
-                    MarkerIndicatorHud.Draw(cam, _explorer.Markers);
+                    MarkerIndicatorHud.Draw(cam, _explorer.Markers, _combat.Player.Position);
                 }
 
                 _combat.DrawReveal(cam);
