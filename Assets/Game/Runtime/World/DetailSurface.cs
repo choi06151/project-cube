@@ -283,12 +283,17 @@ namespace CUBE.World
             return _roundedSurface.MapPoint(_faceNormal, edgeU, 0f, edgeV).Position;
         }
 
-        /// <summary>상세 지면의 면 좌표를 둥근 큐브 중심 원점의 블록 좌표로 바꾼다.</summary>
+        /// <summary>
+        /// 상세 지면의 면 좌표를 둥근 큐브 중심 원점의 블록 좌표로 바꾼다. 오프셋은 "그 열의 지면 높이" 기준이라
+        /// 면 모서리에서 면끼리 열 높이가 어긋나도 이어져 보인다. 다만 그대로면 동굴로 판 바닥(높이 = 지면 높이)이
+        /// 오프셋 0 이 되어 파기 전 지표 위치로 되돌아가므로(화면·충돌에서 구덩이가 메워짐, 디렉터 확인 2026-12-15),
+        /// 입구 구덩이로 파인 열은 판 깊이(SunkDepthAt)만큼 내린다. 입구는 모서리에서 떨어져 있어 모서리 연속성과 무관하다.
+        /// </summary>
         public SurfaceVector3 WorldPosition(float u, float height, float v)
         {
             int columnU = (int)Math.Floor(Clamp(u));
             int columnV = (int)Math.Floor(Clamp(v));
-            float normalOffset = height - HeightAt(columnU, columnV);
+            float normalOffset = height - HeightAt(columnU, columnV) - (SunkDepthAt(columnU, columnV) * _refine);
             // 가장자리 열의 장식처럼 면 끝을 살짝 넘는 좌표는 면 경계로 붙인다.
             float edgeU = Math.Min(Math.Max(u, 0f), Width);
             float edgeV = Math.Min(Math.Max(v, 0f), Width);
@@ -320,30 +325,29 @@ namespace CUBE.World
         }
 
         /// <summary>
-        /// 열 (u, v) 이 동굴 입구 구덩이로 파였는가: 입구 둘레(구덩이 너비 안)이고, 둘레 18 열 밖 여덟 방향의 가장 높은 지면보다
-        /// 큐브 칸 한 칸 넘게 낮을 때(필터 전 높이 기준). 입구 구덩이 바닥을 어둡게 칠하는 데 쓴다.
-        /// 입구에서 멀면 비탈·골짜기를 구덩이로 오인하지 않게 항상 false 다.
+        /// 열 (u, v) 이 동굴 입구 구덩이로 파였는가: 입구 둘레(구덩이 너비 안)이고, 그 열의 지면이 동굴을 파기 전
+        /// 원래 지면(<see cref="TerrainField.ReliefAt"/>)보다 두 칸 이상 낮을 때. 구덩이 바닥·아래 벽을 어둡게 칠하는 데 쓴다.
+        /// 이웃 높이와 비교하면 비탈·계단 지형을 구덩이로 오인해 "어두운 평지" 얼룩이 생긴다(2026-12-15 확인). 실제 판 양과 비교하면 오인이 없다.
         /// </summary>
         public bool IsSunkAt(int u, int v)
         {
-            const int Reach = 15; // 입구 구덩이 반지름 7 의 중심이 입구에서 7칸 앞이라 가장 먼 열이 14칸. 여유 1칸.
-            const int Ring = 18;
-            if (MouthDistanceSquared(u, v) > Reach * Reach)
-            {
-                return false;
-            }
-
-            int here = RawHeightAt(Clamp(u), Clamp(v));
-            int rim = 0;
-            for (int i = 0; i < SunkProbe.Length; i += 2)
-            {
-                rim = Math.Max(rim, RawHeightAt(Clamp(u + (SunkProbe[i] * Ring)), Clamp(v + (SunkProbe[i + 1] * Ring))));
-            }
-
-            return here < rim - _refine;
+            return SunkDepthAt(u, v) >= 2;
         }
 
-        private static readonly int[] SunkProbe = { 1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1 };
+        /// <summary>열 (u, v) 이 입구 구덩이로 파인 깊이(큐브 칸). 안 파였거나 입구에서 멀면 0. 깊을수록 어둡게 칠하는 데 쓴다.</summary>
+        public int SunkDepthAt(int u, int v)
+        {
+            const int Reach = 15; // 입구 구덩이 반지름 7 의 중심이 입구에서 2칸 앞이라 가장 먼 열이 9칸(월드 칸). 경사로 절개부 여유.
+            if (MouthDistanceSquared(u, v) > Reach * Reach)
+            {
+                return 0;
+            }
+
+            int cu = Clamp(u) / _refine;
+            int cv = Clamp(v) / _refine;
+            int original = _terrain.WorldSize - _terrain.ReliefAt(SourceColumn(u, v));
+            return Math.Max(0, original - CoarseHeight(cu, cv));
+        }
 
         /// <summary>
         /// 원본 지형 칸이 이 면의 맨 위 지면(필터 전 높이 기준)에 놓여 있으면 그 열을 돌려준다. 건물 자리처럼 지형물이 피해야 하는 곳을 찾을 때 쓴다.

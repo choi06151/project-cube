@@ -926,6 +926,13 @@ namespace CUBE.WorldSelect
             return spriteRenderer;
         }
 
+        // 지붕 아래이거나 입구 구덩이 안이면 굴 안으로 본다(디렉터 2026-12-16 "구덩이 바닥부터 뚫려 있게").
+        // 구덩이는 하늘이 열려 있어 지붕 판정만으로는 굴 지도가 구덩이에서 더 뻗지 못한다.
+        private bool InCaveSpace(int u, int feet, int v)
+        {
+            return _surface.IsCovered(u, feet, v) || _surface.IsSunkAt(u, v);
+        }
+
         // 지붕 아래에 있으면 이어진 통로를 따라 머리 위 땅을 걷어낸다.
         private void UpdateCave(float deltaTime)
         {
@@ -938,7 +945,7 @@ namespace CUBE.WorldSelect
             }
 
             var here = new Int3(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v));
-            _covered = _surface.IsCovered(here.X, here.Y, here.Z);
+            _covered = InCaveSpace(here.X, here.Y, here.Z);
             if (_covered)
             {
                 _openSkySeconds = 0f;
@@ -947,7 +954,7 @@ namespace CUBE.WorldSelect
                     || _world.Cave.FloorAt(here.X, here.Z) != here.Y)
                 {
                     _caveOrigin = here;
-                    _world.Cave = new CaveMap(_walker, _surface.IsCovered, here, CaveMapRadius);
+                    _world.Cave = new CaveMap(_walker, InCaveSpace, here, CaveMapRadius);
                 }
 
                 var cutaway = new CaveCutaway(_u, _v, _feet, CameraYawDegrees(), DetailPitch, DetailWorld.Refine);

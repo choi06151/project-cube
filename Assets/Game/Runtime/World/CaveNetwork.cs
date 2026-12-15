@@ -44,6 +44,8 @@ namespace CUBE.World
         private const int TunnelHeight = 5;
         private const int RunPerRise = 2;
         private const int MouthBowlRadius = 7;
+        private const int MouthPitDepth = 4; // PROVISIONAL(확정 아님): 입구 구덩이 바닥 깊이(지면 아래 칸).
+        private const int MouthCenterOffset = 2; // PROVISIONAL(확정 아님): 구덩이 중심을 입구에서 경사 방향으로 이만큼만 앞에 둔다. 7칸 앞이면 입구 표식 옆이 평지로 보인다(2026-12-15).
         private static readonly Int3[] BowlSteps = { new Int3(1, 0, 0), new Int3(-1, 0, 0), new Int3(0, 1, 0), new Int3(0, -1, 0), new Int3(0, 0, 1), new Int3(0, 0, -1) };
         private const int MinRise = 5;
         private const int MaxLegs = 8;
@@ -858,7 +860,7 @@ namespace CUBE.World
                     break;
                 }
 
-                AddFlat(cells, false, u, v, v + (side * LegShift), floor);
+                AddFlat(cells, false, u, v, v + (side * LegShift), floor, dir);
                 v += side * LegShift;
                 dir = -dir;
                 int run = RunPerRise * rise;
@@ -920,7 +922,7 @@ namespace CUBE.World
             }
             else
             {
-                AddFlat(cells, false, landing.U, landing.V, landing.V + (sign * length), landing.Floor);
+                AddFlat(cells, false, landing.U, landing.V, landing.V + (sign * length), landing.Floor, landing.Dir);
                 AddRoom(cells, drafts, kind, landing.U, landing.V + (sign * length), landing.Floor, shortRadius, longRadius, spec.Height);
                 return new Int3(landing.U, landing.V + (sign * (length + longRadius - 1)), landing.Floor - (TunnelHeight / 2));
             }
@@ -943,13 +945,14 @@ namespace CUBE.World
             }
         }
 
-        // 입구 구덩이(디렉터 요청 2026-12-15, PROVISIONAL(확정 아님) 반지름 7칸): 경사 첫머리 7칸 앞을 중심으로 그릇 모양으로 판다.
-        // 바닥 깊이 = 지면 깊이 + (반지름 - 중심까지 거리)/2 이라 평지에서는 경사 축 위에서 경사 바닥(s/2)과 같고, 옆으로는 1:2 비탈이라 걸어 올라올 수 있다.
+        // 입구 구덩이(디렉터 요청 2026-12-15, 재확인 2026-12-15: 1:2 접시는 화면에서 평지로 읽혀 깊고 평평한 바닥으로 바꿈. PROVISIONAL(확정 아님) 반지름 7·깊이 4칸):
+        // 입구 2칸 앞을 중심으로(입구 칸이 바닥 안에 들어와 표식 = 구덩이 한가운데), 바닥은 깊이 4칸의 평평한 원반(반지름 5칸), 둘레 2칸은 1칸에 2칸씩 떨어지는 가파른 벽으로 판다.
+        // 벽은 걸어서 못 오르지만 세밀 격자에서 1m 단이 되어 점프로 나올 수 있고, 주 출입은 경사로다.
         // 비탈에서는 위쪽이 이미 하늘이라 파이지 않으므로 열마다 실제 지면 깊이에서부터 판다. 경사 칸과 이어지지 않는 조각(막힌 주머니)은 버린다.
         private void AddMouthBowl(List<Int3> cells, int face, int u0, int v0, int surface, int dir, int latMin)
         {
             int limit = _world - 1 - latMin;
-            int centerU = u0 + (dir * MouthBowlRadius);
+            int centerU = u0 + (dir * MouthCenterOffset);
             var connected = new HashSet<Int3>(cells);
             var pending = new List<Int3>();
             var candidates = new HashSet<Int3>();
@@ -964,7 +967,12 @@ namespace CUBE.World
                         continue;
                     }
 
-                    int rise = (int)((MouthBowlRadius - Math.Sqrt((du * du) + (dv * dv))) / RunPerRise);
+                    int rise = Math.Min(MouthPitDepth, (int)((MouthBowlRadius - Math.Sqrt((du * du) + (dv * dv))) * 2.0));
+                    if (rise < 0)
+                    {
+                        continue;
+                    }
+
                     int top = Math.Max(surface, _reliefAt(Map(face, u, v, 0)));
                     for (int d = top - 1; d <= top + rise; d++)
                     {
@@ -992,7 +1000,10 @@ namespace CUBE.World
         }
 
         // 평평한 통로. alongU 면 u 방향(고정 v), 아니면 v 방향(고정 u)으로 from ~ to.
-        private static void AddFlat(List<Int3> cells, bool alongU, int fixedCoord, int from, int to, int floor)
+        // bevelDir 이 0 이 아니면 경사로가 fixedCoord 축 bevelDir 방향으로 들어와 끝나는 착지라서,
+        // 경사로 쪽 두 열(w = -bevelDir, -2·bevelDir)의 접합 구간(from 둘레 통로 폭)은 바닥 칸을 파지 않고 디딤단(바닥-1)을 남긴다.
+        // 그냥 파면 경사로 마지막 디딤단이 바닥까지 깎여 2칸 낭떠러지가 되고, 걸어서 방에 못 가고 돌아오지도 못한다(2026-12-15).
+        private static void AddFlat(List<Int3> cells, bool alongU, int fixedCoord, int from, int to, int floor, int bevelDir = 0)
         {
             int low = Math.Min(from, to);
             int high = Math.Max(from, to);
@@ -1001,7 +1012,11 @@ namespace CUBE.World
             {
                 for (int w = -HalfWidth; w <= HalfWidth; w++)
                 {
-                    for (int d = floor - TunnelHeight + 1; d <= floor; d++)
+                    bool tread = bevelDir != 0
+                        && Math.Abs(t - from) <= HalfWidth
+                        && (w == -bevelDir || w == -2 * bevelDir);
+                    int bottom = tread ? floor - 1 : floor;
+                    for (int d = floor - TunnelHeight + 1; d <= bottom; d++)
                     {
                         cells.Add(alongU ? new Int3(t, fixedCoord + w, d) : new Int3(fixedCoord + w, t, d));
                     }

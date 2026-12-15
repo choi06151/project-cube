@@ -58,6 +58,12 @@ namespace CUBE.World
             return TryIndex(u, v, out int index) ? _floors[index] : null;
         }
 
+        /// <summary>열 (u, v) 가 이 지도의 범위(캐릭터 중심 정사각형) 안인가. 밖이면 <see cref="DrawHeight"/> 를 쓰지 않는다.</summary>
+        public bool Covers(int u, int v)
+        {
+            return TryIndex(u, v, out _);
+        }
+
         /// <summary>열 (u, v) 를 어느 높이까지 그릴지. 실제 지면(<paramref name="surfaceHeight"/>)보다 높아지지 않는다.</summary>
         public int DrawHeight(int u, int v, int surfaceHeight)
         {

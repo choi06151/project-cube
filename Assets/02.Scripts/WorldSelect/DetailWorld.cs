@@ -76,7 +76,9 @@ namespace CUBE.WorldSelect
         private const int TorchWood = 62;
         private const int TorchFlame = 63;
         // 9군계 프로토타입 지면·그림자(군계당 3단 = 64~90, 설원·빙판 그림자 3단 = 91~93, 동굴 투명 지붕 = 94, 호수 수면·물가 = 95~97).
-        private const int BiomeSurfaceBase = 64;
+        // 구덩이 깊은 바닥(동굴 입구, 명도 3단).
+        private const int PitDeep = 64;
+        private const int BiomeSurfaceBase = PitDeep + 3;
         private const int SnowTreeShadow = BiomeSurfaceBase + (BiomeMap.BiomeCount * 3);
         private const int RoofGhost = SnowTreeShadow + 3;
         private const int WaterShallow = RoofGhost + 1;
@@ -149,6 +151,8 @@ namespace CUBE.WorldSelect
             new(0.36f, 0.52f, 0.36f), new(0.33f, 0.49f, 0.34f), new(0.39f, 0.55f, 0.38f),
             new(1.00f, 0.55f, 0.12f), new(0.96f, 0.50f, 0.10f), new(1.00f, 0.62f, 0.20f),
             new(0.45f, 0.30f, 0.16f), new(1.00f, 0.78f, 0.30f),
+            // 구덩이 깊은 바닥(명도 3단, 거의 검정): 마인크래프트 구멍처럼 "빛이 안 닿는 깊이"로 읽히게 한다. PROVISIONAL(확정 아님).
+            new(0.17f, 0.16f, 0.19f), new(0.14f, 0.13f, 0.16f), new(0.20f, 0.19f, 0.22f),
         };
 
         private static readonly Vector3Int[] Sides =
@@ -466,11 +470,19 @@ namespace CUBE.WorldSelect
             }
         }
 
-        /// <summary>지하에 있을 때 캐릭터에서 걸어 닿는 통로 지도. 상자 보임 판정에만 쓰고 그리기에는 쓰지 않는다.</summary>
+        /// <summary>
+        /// 지하에 있을 때 캐릭터에서 걸어 닿는 통로 지도. 상자 보임 판정과 그리기에 함께 쓴다:
+        /// 지도 범위 안은 이어진 통로 전체를 바닥까지 걷어내 개미집 단면처럼 처음부터 다 보인다
+        /// (디렉터 2026-12-16 "기본적으로 다 완성돼 있는 상태로" — 걸어야 드러나는 거품 방식에서 변경).
+        /// </summary>
         public CaveMap Cave
         {
             get => _cave;
-            set => _cave = value;
+            set
+            {
+                _caveChanged |= _cave != value;
+                _cave = value;
+            }
         }
 
         /// <summary>지하에서 지붕을 걷어내는 설정. null 이면 실제 지형을 그대로 그린다.</summary>
@@ -1038,7 +1050,18 @@ namespace CUBE.WorldSelect
         private int HeightShown(int u, int v)
         {
             int height = _surface.HeightAt(u, v);
-            return _cutaway == null || _collisionMode ? height : _cutaway.ClipAt(u, v, height);
+            if (_cutaway == null || _collisionMode)
+            {
+                return height;
+            }
+
+            int shown = _cutaway.ClipAt(u, v, height);
+            if (_cave != null && _cave.Covers(u, v))
+            {
+                shown = Math.Min(shown, _cave.DrawHeight(u, v, height));
+            }
+
+            return shown;
         }
 
         private int SignatureOf(Vector2Int key)
@@ -1175,8 +1198,9 @@ namespace CUBE.WorldSelect
             int everest = _surface.MaxHeight - _surface.Width - 1;
             bool snowy = above > everest * 55 / 100;
             int waterDepth = _surface.WaterDepthAt(u, v);
-            // 입구 구덩이 바닥은 어두운 동굴색으로 칠한다(디렉터 2026-12-15: 평지에서도 구덩이로 읽히게). PROVISIONAL(확정 아님).
-            bool sunkPit = waterDepth == 0 && _surface.IsSunkAt(u, v);
+            // 입구 구덩이: 벽 턱(2~3칸)은 동굴벽 회색, 바닥(4칸 이상)은 거의 검정으로 칠해 깊이가 읽히게 한다(디렉터 2026-12-15 재재지적). PROVISIONAL(확정 아님).
+            int sunkDepth = waterDepth == 0 ? _surface.SunkDepthAt(u, v) : 0;
+            bool sunkPit = sunkDepth >= 2;
             bool pondShore = waterDepth == 0 && columnBiome != BiomeKind.Lake && _surface.IsShoreAt(u, v);
             bool isShore = waterDepth == 0 && !pondShore && _surface.IsShoreAt(u, v);
             // 입구 둘레 주황 칠은 구덩이 바닥을 납작한 판처럼 보이게 해서 뺐다(디렉터 2026-12-15: 마인크래프트처럼 파인 구덩이). 입구 표시는 마커·구덩이 벽·횃불이 맡는다.
@@ -1250,10 +1274,10 @@ namespace CUBE.WorldSelect
                     // 걷어낸 열의 맨 위는 위가 실제로 고체면 단면(CutCap), 빈칸이면 통로 바닥이다.
                     int top = voxels.IsCut(u, h + 1, v) ? CutCap
                         : h == height - 1 && height >= _surface.GroundFloor && !clipped
-                            ? (!bandMixed && ZoneTopColor(bu, bv, waterDepth) is int zc && zc >= 0 ? zc
+                            ? (sunkPit ? (sunkDepth >= 4 ? PitDeep : CaveWall) + (height % 3) // 구덩이가 구역 색(눈가루·얼음 등)보다 우선: 설원·빙판에서 구덩이가 덮여 평지로 보였다(디렉터 2026-12-15).
+                                : !bandMixed && ZoneTopColor(bu, bv, waterDepth) is int zc && zc >= 0 ? zc
                                 : waterDepth > 0 ? (waterDepth <= 2 ? WaterShallow : WaterDeep)
                                 : isShore ? ShoreSand
-                                : sunkPit ? CaveWall + (height % 3)
                                 : surfaceColor + (height % 3))
                         : CaveFloor + (h % 3);
                     if (graytailColumn && h == height - 1 && !clipped)
@@ -1426,6 +1450,12 @@ namespace CUBE.WorldSelect
 
             // 소품은 기준 열보다 옆으로 PropScale 칸까지 퍼진다. 기준 열 높이만 쓰면 이웃이 낮은 곳(암반 가장자리·도랑·오르내림 비탈)에서 허공에 뜬다.
             if (!TryFootprintGround(u, v, height, out height))
+            {
+                return;
+            }
+
+            // 입구 구덩이 안에는 풀·꽃·소품을 심지 않는다: 바닥에 풀이 자라면 "어두운 풀밭"으로 읽혀 파인 걸 못 알아본다(디렉터 2026-12-15). PROVISIONAL(확정 아님).
+            if (_surface.IsSunkAt(u, v))
             {
                 return;
             }
