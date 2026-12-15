@@ -26,8 +26,11 @@ namespace CUBE.CombatView
         /// <summary>하트 줄이 차지하는 위·왼쪽 여백 포함 높이(px). 다른 HUD 글자는 이 아래에 둔다.</summary>
         public static float Height => TopMargin + CellHeight * Scale + 8f;
 
-        // 화면 높이 180px 당 1배(720p 에서 4배 = 하트 36x32px), 도트가 뭉개지지 않게 정수 배율만 쓴다.
-        private static int Scale => Mathf.Clamp(Mathf.RoundToInt(Screen.height / 180f), 4, 12);
+        // 화면 높이 120px 당 1배(720p 에서 6배 = 하트 54x48px), 도트가 뭉개지지 않게 정수 배율만 쓴다. 디렉터 요청 2026-12-16: 기존(180px 당 1배)의 1.5배.
+        private static int Scale => Mathf.Clamp(Mathf.RoundToInt(Screen.height / 120f), 6, 18);
+
+        /// <summary>하트 줄의 왼쪽 여백(px). 아래 상태 줄이 같은 왼쪽 끝에 맞춘다.</summary>
+        public static float Left => Margin;
 
         /// <summary>현재 체력과 최대 체력(하트 개수)으로 하트 줄을 그린다. 0.5 는 반 칸이다.</summary>
         public static void Draw(float current, int max)

@@ -6,7 +6,7 @@ namespace CUBE.CombatView
 {
     /// <summary>
     /// 하트 바로 아래 가로 줄: 플레이어에게 지금 걸린 버프·디버프 아이콘(디렉터 요청 2026-12-16).
-    /// 바탕 없이 아이콘만 그리고(그림자만 깐다), 버프(초록)·디버프(붉은색)는 아이콘 아래 작은 점으로 가른다. 겹이 2 이상이면 숫자를 적는다.
+    /// 바탕 없이 아이콘만 그리고(그림자만 깐다) 하트 왼쪽 끝에 맞춘다. 겹이 2 이상이면 숫자를 적는다. 버프·디버프는 칸 설명 제목으로 가른다.
     /// 설명은 마우스를 올리면 <see cref="HudTooltip"/> 으로 아래에 뜬다.
     /// OnGUI 안에서 <see cref="Draw"/> 를 부른다.
     /// </summary>
@@ -15,11 +15,7 @@ namespace CUBE.CombatView
         // PROVISIONAL(확정 아님): 칸 크기·간격·색은 시험값이다.
         private const float SlotSize = 26f;
         private const float Gap = 2f;
-        private const float Margin = 12f;
         private const float TopGap = 4f;
-
-        private static readonly Color BuffEdge = new(0.45f, 0.9f, 0.55f, 1f);
-        private static readonly Color DebuffEdge = new(0.95f, 0.38f, 0.33f, 1f);
 
         private static GUIStyle _letterStyle;
         private static GUIStyle _countStyle;
@@ -47,10 +43,12 @@ namespace CUBE.CombatView
             float size = SlotSize * scale;
             float gap = Gap * scale;
             float top = HeartHud.Height + (TopGap * scale);
+            // 아이콘은 칸 가운데에 정수 배율로 앉으므로, 보이는 왼쪽 끝이 하트와 맞도록 칸 안 여백만큼 당긴다.
+            float inset = (size - (Mathf.Max(1, Mathf.FloorToInt(size / HudGlyphs.TextureSize)) * HudGlyphs.TextureSize)) * 0.5f;
             for (int i = 0; i < entries.Count; i++)
             {
                 PlayerStatusEntry entry = entries[i];
-                var slot = new Rect((Margin * scale) + (i * (size + gap)), top, size, size);
+                var slot = new Rect(HeartHud.Left - inset + (i * (size + gap)), top, size, size);
                 DrawSlot(slot, entry, scale);
                 if (HudTooltip.IsUnderCursor(slot))
                 {
@@ -64,24 +62,11 @@ namespace CUBE.CombatView
         {
             _letterStyle.fontSize = Mathf.RoundToInt(13f * scale);
             HudGlyphs.Draw(slot, entry.Term, _letterStyle, dropShadow: true);
-            DrawKindDot(slot, entry.Kind, scale);
             if (entry.Count > 1)
             {
                 _countStyle.fontSize = Mathf.RoundToInt(10f * scale);
                 DrawCount(slot, entry.Count.ToString(), scale);
             }
-        }
-
-        private static void DrawKindDot(Rect slot, PlayerStatusKind kind, float scale)
-        {
-            float dot = Mathf.Max(2f, 2f * scale);
-            Color color = kind == PlayerStatusKind.Buff ? BuffEdge : DebuffEdge;
-            Color saved = GUI.color;
-            GUI.color = HudFade.Tint(Color.black);
-            GUI.DrawTexture(new Rect(Mathf.Round(slot.center.x - dot), Mathf.Round(slot.yMax - dot), dot * 2f, dot), Texture2D.whiteTexture);
-            GUI.color = HudFade.Tint(color);
-            GUI.DrawTexture(new Rect(Mathf.Round(slot.center.x - dot) + 1f, Mathf.Round(slot.yMax - dot) + 1f, (dot * 2f) - 2f, dot - 2f), Texture2D.whiteTexture);
-            GUI.color = saved;
         }
 
         private static void DrawCount(Rect slot, string text, float scale)
