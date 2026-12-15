@@ -54,7 +54,7 @@ namespace CUBE.CombatView
                 GUI.Label(new Rect(slot.xMax + (4f * scale), slot.y, 120f * scale, size), $"{synergy.Term} ×{synergy.Reactors.Count}", _labelStyle);
                 if (HudTooltip.IsUnderCursor(slot))
                 {
-                    HudTooltip.Offer($"{synergy.Term} 시너지", ChainText(synergy, nameOf));
+                    HudTooltip.Offer($"{synergy.Term} 시너지", ChainText(synergy, nameOf), slot);
                 }
             }
 
