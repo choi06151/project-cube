@@ -64,9 +64,12 @@ namespace CUBE.WorldSelect
         private int _streamRemaining = int.MaxValue;
 
         /// <summary>
-        /// 도착 지점 주변 지형이 다 만들어졌는가(범위 안 구획 전부 + 서 있는 곳 충돌). 구름 로딩이 이게 참이 된 뒤에 걷힌다.
+        /// 도착 지점 가까운 둘레 지형이 만들어졌는가(반경 <see cref="ArrivalCoreShare"/> 안 구획 전부 + 서 있는 곳 충돌). 구름 로딩이 이게 참이 된 뒤에 걷힌다.
         /// </summary>
-        public bool IsArrivalReady => _streamRemaining == 0 && _world != null && _world.HasUsableCollision(_u, _v, _covered);
+        public bool IsArrivalReady => _world != null && _world.CountUnbuiltChunks(_u, _v, StreamRadius(ArrivalViewHalfHeight) * ArrivalCoreShare) == 0 && _world.HasUsableCollision(_u, _v, _covered);
+
+        // PROVISIONAL(확정 아님): 구름이 걷히기 위해 다 만들어져야 하는 반경 비율. 바깥 고리는 구름이 걷히는 동안·탐험 중 이어 만든다(지면 높이 타일이 처음엔 타일당 약 0.2초라 전부 기다리면 수십 초).
+        private const float ArrivalCoreShare = 0.5f;
 
         // PROVISIONAL(확정 아님): 구역 캐시 예열 반경(칸)·간격·PrepareArrival 시간 중 쓰는 비율.
         private const int ZoneWarmRadius = 60;
@@ -117,6 +120,11 @@ namespace CUBE.WorldSelect
         // 캡슐 물리: 위치는 물리 월드 좌표(정규 좌표)이고 (u, v, 높이)는 거기서 되돌려 구한다.
         private readonly CapsuleMotor _motor = new();
         private float _stepLag;
+        // 화면 높이(Focus)가 지면 기준보다 떠 있는 높이(월드). 공중에서는 지면까지의 거리, 착지한 뒤에는 착지 순간의 차이에서 서서히 0 으로 간다.
+        // 착지 때 지면 기준이 한 번에 튀면 그 기준을 쓰는 카메라·입자·안개가 같이 출렁인다(사용자 제보 2026-12-15).
+        private float _groundLift;
+        private float _airRefFeet;
+        private bool _wasAirborne;
         private bool _jumpRequested;
         private bool _covered;
         private int _pendingFallDamage;
@@ -200,6 +208,9 @@ namespace CUBE.WorldSelect
         // 내부(큐브) 좌표의 캐릭터 발 위치.
         private Vector3 LocalFocus => _world.ToPosition(_u, _shownFeet, _v);
 
+        // 점프 높이를 뺀 지면 기준 초점. 카메라와 지형 표시가 점프 때 같이 오르내리면 화면 전체가 출렁이므로(사용자 제보 2026-12-15) 플레이어만 뜨게 한다.
+        private Vector3 GroundLocalFocus => LocalFocus - (CubeNormal * _groundLift);
+
         /// <summary>내부(큐브) 좌표 → 화면 좌표 회전. 면을 넘을 때 바뀐다(<see cref="ViewVersion"/>).</summary>
         public Quaternion ViewRotation => _view;
 
@@ -219,7 +230,7 @@ namespace CUBE.WorldSelect
         public Vector3 CameraFocus(Quaternion cameraRotation)
         {
             Vector3 screenUpOnGround = Vector3.ProjectOnPlane(cameraRotation * Vector3.up, SurfaceNormal).normalized;
-            return Focus + (screenUpOnGround * ViewHalfHeight * 0.1f);
+            return GroundFocus + (screenUpOnGround * ViewHalfHeight * 0.1f);
         }
 
         /// <summary>
@@ -450,14 +461,49 @@ namespace CUBE.WorldSelect
         /// <summary>현재 서 있는 월드 좌표의 고정 날씨.</summary>
         public WeatherKind StandingWeather => _weather != null ? _weather.AtWorldCell(StandingWorldGridCell) : WeatherKind.Clear;
 
+        /// <summary>서 있는 곳이 호수 물가 모래 띠(기슭)인가. 모래 발자국이 남는 자리다.</summary>
+        public bool StandingOnBeach => _surface.IsShoreAt(Mathf.FloorToInt(_u), Mathf.FloorToInt(_v));
+
         /// <summary>지금 발밑 열의 지표 구역(수레길·용암 홈·빙판 등).</summary>
-        public SurfaceZone StandingZone => _surface.ZoneAt(Mathf.FloorToInt(_u), Mathf.FloorToInt(_v));
+        public SurfaceZone StandingZone =>_surface.ZoneAt(Mathf.FloorToInt(_u), Mathf.FloorToInt(_v));
 
         /// <summary>지금 발밑이 초원 키 큰 풀 패치인가.</summary>
         public bool StandingTallGrass => _surface.IsTallGrassAt(Mathf.FloorToInt(_u), Mathf.FloorToInt(_v));
 
         /// <summary>면 한 변의 세밀한 열 수.</summary>
         public int FaceWidth => _surface.Width;
+
+        /// <summary>지금 면의 지형 그림(큰 지도·미니맵 바탕). <see cref="StepTerrainJobs"/>가 다 만들기 전에는 null.</summary>
+        public Texture2D TerrainMap => _world?.MapTexture;
+
+        /// <summary>미니맵용 평면색 도트 지형 그림. <see cref="StepTerrainJobs"/>가 다 만들기 전에는 null.</summary>
+        public Texture2D MiniMap => _world?.MiniTexture;
+
+        /// <summary>플레이어가 바라보는 화면 기준 방향(미니맵 화살표용).</summary>
+        public PlayerFacing Facing => _facing;
+
+        /// <summary>지금 면에 놓인 화면 규모 지형물 목록(지금까지 찾은 것).</summary>
+        public System.Collections.Generic.IReadOnlyList<GroundFeature> TerrainFeatures() => _world == null ? System.Array.Empty<GroundFeature>() : _world.PlacedFeatures();
+
+        /// <summary>지도용 지형 그림·지형물 훑기를 프레임당 budgetMs 만큼 이어 한다. 도착 직후 멈추지 않게 조금씩 한다.</summary>
+        public void StepTerrainJobs(float budgetMs)
+        {
+            if (_world == null)
+            {
+                return;
+            }
+
+            // 지금 서 있는 슬롯(면 3x3 중 한 칸)을 먼저 읽어 미니맵을 일찍 띄운다.
+            Vector2 fraction = FaceFraction;
+            int column = Mathf.Clamp(Mathf.FloorToInt(fraction.x * 3f), 0, 2);
+            int row = Mathf.Clamp(Mathf.FloorToInt(fraction.y * 3f), 0, 2);
+            if (!_world.StepMapTexture(budgetMs, column, row))
+            {
+                return;
+            }
+
+            _world.StepFeatureScan(budgetMs);
+        }
 
         /// <summary>지금 서 있는 곳 날씨에 맞춰 용암 홈 색을 바꾼다(비면 검은 껍질로 굳고 발광이 꺼진다).</summary>
         public void SyncWeatherVisuals()
@@ -568,7 +614,7 @@ namespace CUBE.WorldSelect
         public float AirHeight => _airHeight;
 
         /// <summary>발 바로 아래 바닥 위치(상세 월드). 공중에서도 그림자·조준 화살표가 바닥에 붙게 한다.</summary>
-        public Vector3 GroundFocus => Focus - (SurfaceNormal * _airHeight);
+        public Vector3 GroundFocus => Focus - (SurfaceNormal * _groundLift);
 
         /// <summary>
         /// 한 프레임 진행: 충돌 구획 준비 → 중력·점프(수직) → 물리 위치에서 면 좌표 되돌리기 → 굴·스트리밍.
@@ -583,7 +629,7 @@ namespace CUBE.WorldSelect
             }
 
             UpdateCave(deltaTime);
-            _world.UpdateUnderground(LocalFocus, deltaTime);
+            _world.UpdateUnderground(GroundLocalFocus, deltaTime);
             StreamNearbyFaces();
             UpdateCollisionStreaming(false);
             StepPhysics(deltaTime);
@@ -596,6 +642,11 @@ namespace CUBE.WorldSelect
             bool jump = _jumpRequested;
             _jumpRequested = false;
             _stepLag = Mathf.Abs(_stepLag) < 0.001f ? 0f : _stepLag * Mathf.Exp(-StepLagRate * deltaTime);
+            if (_motor.Grounded)
+            {
+                _groundLift = _groundLift < 0.001f ? 0f : _groundLift * Mathf.Exp(-StepLagRate * deltaTime);
+            }
+
             if (!_world.HasUsableCollision(_u, _v, _covered))
             {
                 return;
@@ -637,10 +688,23 @@ namespace CUBE.WorldSelect
             {
                 _feet = Mathf.RoundToInt(height);
                 _airHeight = 0f;
+                if (_wasAirborne)
+                {
+                    // 착지 순간: 직전 공중 지면 기준과 지금 화면 높이의 차이를 이어받아 기준이 튀지 않게 한다.
+                    _groundLift = Mathf.Max(0f, (_shownFeet - _airRefFeet) * DetailWorld.BlockSize);
+                    _wasAirborne = false;
+                }
             }
-            else if (_motor.TryGroundBelow(40f, out float distance, out _))
+            else
             {
-                _airHeight = distance;
+                if (_motor.TryGroundBelow(40f, out float distance, out _))
+                {
+                    _airHeight = distance;
+                }
+
+                _groundLift = _airHeight;
+                _airRefFeet = _shownFeet - (_airHeight / DetailWorld.BlockSize);
+                _wasAirborne = true;
             }
         }
 
@@ -697,6 +761,8 @@ namespace CUBE.WorldSelect
             _motor.Teleport(position, up);
             _safeCanonical = _motor.Position;
             _stepLag = 0f;
+            _groundLift = 0f;
+            _wasAirborne = false;
             _airHeight = 0f;
             SyncFromMotor();
             _shownFeet = _feet;
@@ -863,6 +929,14 @@ namespace CUBE.WorldSelect
         // 지붕 아래에 있으면 이어진 통로를 따라 머리 위 땅을 걷어낸다.
         private void UpdateCave(float deltaTime)
         {
+            // _feet 은 마지막 착지 높이라서, 점프 중에 한 칸 높은 열로 넘어가면 그 땅을 지붕으로 오인해
+            // 굴 절개·지하 조명이 켜졌다 꺼진다(사용자 제보 2026-12-15 "점프하면 숨겨진 굴곡이 나온다").
+            // 지붕 여부는 땅에 서 있을 때만 판정하고, 공중에서는 직전 상태를 유지한다.
+            if (!_motor.Grounded)
+            {
+                return;
+            }
+
             var here = new Int3(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v));
             _covered = _surface.IsCovered(here.X, here.Y, here.Z);
             if (_covered)

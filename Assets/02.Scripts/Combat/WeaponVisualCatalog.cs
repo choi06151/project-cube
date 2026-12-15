@@ -134,6 +134,28 @@ namespace CUBE.CombatView
             return staged;
         }
 
+        /// <summary>주무기 칸에 보이는 맨손 주먹 그림(<c>Resources/Weapons/W000</c>). 바닥 무기·회전 그림에는 쓰지 않는다. 파일이 없으면 null.</summary>
+        public static Sprite BareHandsIcon()
+        {
+            string id = Weapon.BareHands.Id;
+            if (IconCache.TryGetValue(id, out Sprite cached) && cached != null)
+            {
+                return cached;
+            }
+
+            Texture2D tex = Resources.Load<Texture2D>($"Weapons/{id}");
+            if (tex == null)
+            {
+                return null;
+            }
+
+            tex.filterMode = FilterMode.Point;
+            Sprite sprite = Sprite.Create(
+                tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), PixelsPerUnit * tex.width / IconWorldPixels);
+            IconCache[id] = sprite;
+            return sprite;
+        }
+
         private static Sprite PlainIconOf(Weapon weapon, Sprite branchFallback)
         {
             if (IconCache.TryGetValue(weapon.Id, out Sprite cached) && cached != null)

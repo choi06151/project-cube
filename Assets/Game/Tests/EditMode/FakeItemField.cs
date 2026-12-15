@@ -93,18 +93,18 @@ namespace CUBE.Tests
             Arts.EndSwing(weapon, Owner, facing, 1, canMiss: true);
         }
 
-        public void Throw(Weapon weapon, CombatVector direction, bool isLast = false)
+        public void Throw(Weapon weapon, CombatVector direction)
         {
             var shot = new PlayerProjectile(weapon, Owner, direction, 1);
-            Arts.Thrown(shot, isLast);
+            Arts.Thrown(shot);
             _shots.Add(shot);
         }
 
         /// <summary>날아가는 길에 다른 적이 걸리지 않게 바로 맞힌다.</summary>
-        public void ThrowAt(Weapon weapon, WeaponTarget target, bool isLast = false)
+        public void ThrowAt(Weapon weapon, WeaponTarget target)
         {
             var shot = new PlayerProjectile(weapon, Owner, target.Brain.Position - Owner, 1);
-            Arts.Thrown(shot, isLast);
+            Arts.Thrown(shot);
             shot.TryRegisterTargetHit(target.Id);
             HitByShot(shot, target);
             Arts.ShotEnded(shot);
@@ -166,10 +166,6 @@ namespace CUBE.Tests
             {
                 Arts.Killed(target, null, melee: false);
             }
-        }
-
-        public void Wear(Weapon weapon)
-        {
         }
 
         public void Launch(PlayerProjectile shot)

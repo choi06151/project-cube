@@ -105,6 +105,8 @@ Shader "CUBE/OverviewVoxel"
                 half3 fillDir = normalize(half3(-sun.direction.x, 0.35h, -sun.direction.z));
                 half fill = saturate(dot(normal, fillDir));
                 half3 lit = ambient + (sun.color * lambert * _SunStrength) + (_FillColor.rgb * fill);
+                // 2026-12-15 면 위계: 윗면은 한 단 밝게, 옆·아랫면은 한 단 어둡게 눌러 시선이 윗면과 발광 구역으로 모이게 한다. PROVISIONAL(확정 아님).
+                lit *= lerp(0.92h, 1.08h, saturate(normal.y));
                 half3 paletteColor = input.palette.rgb;
                 half isWater = fmod(input.palette.w + 0.25h, 2.0h) > 0.5h ? 1.0h : 0.0h;
                 half isEmissive = input.palette.w > 1.5h ? 1.0h : 0.0h;
@@ -115,7 +117,8 @@ Shader "CUBE/OverviewVoxel"
 
                 // 2026-12-13 큐브 전체 화면 4차: 용암은 천천히 숨 쉬듯 밝아졌다 어두워지고(자리마다 위상이 다름), 번짐도 같이 따라간다.
                 half breath = 1.0h + (pulse * 0.28h * sin((_Time.y * 1.7) + (input.positionOS.x * 9.0) + (input.positionOS.z * 7.0)));
-                half spill = input.color.a * (1.0h + (0.15h * sin((_Time.y * 1.7) + (input.positionOS.y * 8.0))));
+                // 알파 1 은 "구름이 덮는 소품" 표시(CoverMark 패스)이고 번짐이 아니다.
+                half spill = (input.color.a > 0.97h ? 0.0h : input.color.a) * (1.0h + (0.15h * sin((_Time.y * 1.7) + (input.positionOS.y * 8.0))));
                 half3 color = surface * (lit + (_GlowColor.rgb * spill * 1.6h)) + (_GlowColor.rgb * spill * 0.12h) + (emission * breath);
 
                 // 물: 하늘빛 반사(비스듬할수록), 태양 반사광, 반 블록 크기 도트가 반짝인다. PROVISIONAL(확정 아님): 세기·반짝임 빈도.
@@ -132,6 +135,55 @@ Shader "CUBE/OverviewVoxel"
                     color += sparkle * half3(0.85, 0.92, 1.0) * (0.35h + (0.65h * shadow));
                 }
                 return half4(color, 1);
+            }
+            ENDHLSL
+        }
+
+        // 구름이 덮는 소품(정점색 알파 1)의 화면 자리를 스텐실 1로 표시한다. 구름 셰이더가 그 자리에서는 깊이와 상관없이 구름을 그린다.
+        // Forward 가 깊이를 쓴 뒤에 돌도록 UniversalForwardOnly 태그를 쓴다.
+        Pass
+        {
+            Name "CoverMark"
+            Tags { "LightMode" = "UniversalForwardOnly" }
+            ZWrite Off
+            ZTest LEqual
+            ColorMask 0
+            Offset -1, -1
+            Stencil
+            {
+                Ref 1
+                Comp Always
+                Pass Replace
+            }
+
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+
+            struct MarkAttributes
+            {
+                float4 positionOS : POSITION;
+                half4 color : COLOR;
+            };
+
+            struct MarkVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                half mark : TEXCOORD0;
+            };
+
+            MarkVaryings vert(MarkAttributes input)
+            {
+                MarkVaryings output;
+                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.mark = input.color.a;
+                return output;
+            }
+
+            half4 frag(MarkVaryings input) : SV_Target
+            {
+                clip(input.mark - 0.97h);
+                return 0;
             }
             ENDHLSL
         }

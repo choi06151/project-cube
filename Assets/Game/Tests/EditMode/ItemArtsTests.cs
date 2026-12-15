@@ -431,14 +431,6 @@ namespace CUBE.Tests
                 world.Swing(Bare, East);
                 return world.HitsOn(other) > 0;
             },
-            ["G094"] = world =>
-            {
-                WeaponTarget enemy = world.Enemy(3f, 0f, health: 1);
-                world.PlayerHealth.TryDamage(2);
-                world.ThrowAt(Rock, enemy, isLast: true);
-                world.Run(1f);
-                return world.PlayerHealth.Current == 4;
-            },
             ["G095"] = world =>
             {
                 WeaponTarget first = world.Enemy(1f, 0f);
@@ -515,7 +507,7 @@ namespace CUBE.Tests
                 world.Enemy(2f, 1f, health: 6);
                 world.Arts.Equipped(Branch);
                 world.Swing(i % 2 == 0 ? Branch : Bare, i % 3 == 0 ? West : East);
-                world.Throw(Plate, East, isLast: true);
+                world.Throw(Plate, East);
                 world.Arts.Landed(Origin);
                 world.HurtBy(enemy, facing: East);
                 world.Arts.ShieldBroken(West, East);

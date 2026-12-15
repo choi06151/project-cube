@@ -10,14 +10,15 @@ namespace CUBE.CombatView
     public static class HeartHud
     {
         // PROVISIONAL(확정 아님): 배율·여백·간격은 시험값이다.
-        private const int CellWidth = 18;
-        private const int CellHeight = 16;
+        // 도트 하트 시트: 9x8 도트 3칸(가득/빈/반), 팔레트 HUD-Heart v1(tools/make-heart-sheet.ps1 이 만든다). 도트 하나 = 화면 정수 배율 칸.
+        private const int CellWidth = 9;
+        private const int CellHeight = 8;
         private const int FullColumn = 0;
         private const int EmptyColumn = 1;
-        private const int HalfColumn = 3;
+        private const int HalfColumn = 2;
         private const float Margin = 12f;
         private const float TopMargin = 12f; // 좌측 상단 글자를 지웠으므로 맨 위에 붙인다
-        private const int GapPixels = 2;
+        private const int GapPixels = 1;
 
         private static Texture2D _sheet;
         private static bool _missing;
@@ -25,8 +26,8 @@ namespace CUBE.CombatView
         /// <summary>하트 줄이 차지하는 위·왼쪽 여백 포함 높이(px). 다른 HUD 글자는 이 아래에 둔다.</summary>
         public static float Height => TopMargin + CellHeight * Scale + 8f;
 
-        // 화면 높이 360px 당 1배, 도트가 뭉개지지 않게 정수 배율만 쓴다.
-        private static int Scale => Mathf.Clamp(Mathf.RoundToInt(Screen.height / 360f), 2, 6);
+        // 화면 높이 180px 당 1배(720p 에서 4배 = 하트 36x32px), 도트가 뭉개지지 않게 정수 배율만 쓴다.
+        private static int Scale => Mathf.Clamp(Mathf.RoundToInt(Screen.height / 180f), 4, 12);
 
         /// <summary>현재 체력과 최대 체력(하트 개수)으로 하트 줄을 그린다. 0.5 는 반 칸이다.</summary>
         public static void Draw(float current, int max)
@@ -36,7 +37,8 @@ namespace CUBE.CombatView
                 return;
             }
 
-            Texture2D sheet = HudTone.Texture(_sheet);
+            // 디렉터 요청 2026-12-15: 하트가 글자보다 어두워 보여서 HUD 뮤트 톤(HudTone)을 거치지 않고 원래 색 그대로 그린다.
+            Texture2D sheet = _sheet;
             int scale = Scale;
             float width = CellWidth * scale;
             float height = CellHeight * scale;

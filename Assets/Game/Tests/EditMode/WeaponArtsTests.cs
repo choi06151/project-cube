@@ -749,23 +749,6 @@ namespace CUBE.Tests
             }
         }
 
-        [Test]
-        public void ShotWear_LosesOnePerShot_AndBreaksAtZero()
-        {
-            var slot = new WeaponSlot();
-            Weapon bow = LegacyWeapons.ById("W019");
-            Assert.AreEqual(WeaponConsumeKind.ShotWear, bow.ConsumeKind);
-            slot.TryPickUp(bow, 0f, out _);
-            for (int i = 0; i < bow.MaxDurability; i++)
-            {
-                Assert.AreEqual(bow, slot.Current);
-                Assert.IsTrue(slot.TryConsumeThrow(out Weapon fired, out _));
-                Assert.AreEqual(bow, fired);
-            }
-
-            Assert.IsFalse(slot.IsArmed);
-        }
-
         private static float RollDistance(float slope)
         {
             var field = new FakeField { Slope = slope };
@@ -898,10 +881,6 @@ namespace CUBE.Tests
             }
 
             public bool StrikeOthers(Weapon weapon, CombatVector origin, CombatVector facing, float range, int damage) => false;
-
-            public void Wear(Weapon weapon)
-            {
-            }
 
             public void Launch(PlayerProjectile shot)
             {

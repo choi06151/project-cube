@@ -26,6 +26,22 @@ namespace CUBE.Integrated
         private const float FootprintSeconds = 4f;
         private const float FootprintSpacing = 0.55f;
         private const float SplashInterval = 0.18f;
+        // 잔상(2026-12-15 디렉터 요청). PROVISIONAL(확정 아님): 크기·색·시간은 시험값이다.
+        private const float SandPrintSeconds = 7f;
+        private const float RippleSpacing = 0.5f;
+        private const float RippleSeconds = 1.1f;
+        private const float RippleSpeed = 0.75f;
+        private const float RippleAlpha = 0.38f;
+        private static readonly Color SnowPrintColor = new(0.55f, 0.62f, 0.75f, 0.7f);
+        private static readonly Vector3 SnowPrintSize = new(0.28f, 0.02f, 0.4f);
+        // 모래는 바닥과 색이 비슷해 안 보이던 문제(사용자 제보 2026-12-15)로 더 어둡고 크게, 뒤꿈치에 밝은 모래 둔덕을 더한다.
+        private static readonly Color SandPrintColor = new(0.36f, 0.24f, 0.13f, 0.40f);
+        private static readonly Vector3 SandHeelSize = new(0.15f, 0.015f, 0.13f);
+        private static readonly Vector3 SandBallSize = new(0.21f, 0.015f, 0.18f);
+        private const float SandDampAlpha = 0.75f;
+        private static readonly Color SandDustColor = new(0.86f, 0.74f, 0.52f, 0.8f);
+        private static readonly Color RippleColor = new(0.78f, 0.92f, 0.98f, 0.38f);
+        private float _stepSide = 1f;
         private const int SteamPuffs = 60;
         private const float SteamVoxel = 0.0625f;
 
@@ -66,6 +82,10 @@ namespace CUBE.Integrated
             public float Life;
             public float MaxLife;
             public bool Flat;
+            // 납작한 흔적이 퍼지는 속도(월드/초)와 크기 변화(로컬 스케일/초). 물결 고리용이다.
+            public Vector3 Drift;
+            public Vector3 ScaleRate;
+            public float PeakAlpha = 0.7f;
         }
 
         private readonly Dictionary<long, Site> _sites = new();
@@ -243,8 +263,16 @@ namespace CUBE.Integrated
         }
 
         /// <summary>발자국(설원 깊은 눈)과 물보라(호수 여울). 플레이어가 움직일 때만 남긴다.</summary>
-        public void TickPlayerFeedback(Vector3 playerPos, GroundEffect ground, float deltaTime)
+        public void TickPlayerFeedback(Vector3 playerPos, GroundEffect ground, float deltaTime, bool airborne = false)
         {
+            // 점프 중에는 발이 땅에 닿지 않으니 발자국·물결·물보라를 남기지 않는다(공중에 떠 보이던 문제).
+            if (airborne)
+            {
+                _lastFootPos = playerPos;
+                _hasLastFoot = true;
+                return;
+            }
+
             if (!_hasLastFoot)
             {
                 _lastFootPos = playerPos;
@@ -266,13 +294,27 @@ namespace CUBE.Integrated
                 return;
             }
 
-            if (ground.Footprints)
+            TrailKind trail = ground.Trail;
+            if (trail != TrailKind.None)
             {
                 _stepDistance += dist;
-                if (_stepDistance >= FootprintSpacing)
+                float spacing = trail == TrailKind.Water ? RippleSpacing : FootprintSpacing;
+                if (_stepDistance >= spacing)
                 {
                     _stepDistance = 0f;
-                    SpawnFootprint(playerPos, moved);
+                    _stepSide = -_stepSide;
+                    switch (trail)
+                    {
+                        case TrailKind.Snow:
+                            SpawnFootprint(playerPos, moved, SnowPrintColor, SnowPrintSize, FootprintSeconds);
+                            break;
+                        case TrailKind.Sand:
+                            SpawnSandPrint(playerPos, moved, ground.Wet);
+                            break;
+                        case TrailKind.Water:
+                            SpawnRipple(playerPos, moved, ground.Floating);
+                            break;
+                    }
                 }
             }
             else
@@ -452,15 +494,7 @@ namespace CUBE.Integrated
                 AddCrystal(root, "Spire4", new Vector3(-0.2f, 0f, -0.3f), new Vector3(0.28f, 0.6f, 0.28f), Quaternion.Euler(20f, 60f, 32f), new Color(0.58f, 0.82f, 0.9f), false);
             }
 
-            site.Veins = new Transform[VeinCells];
-            Vector3 dir = new(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
-            for (int i = 0; i < VeinCells; i++)
-            {
-                GameObject cell = AddPart(root, $"Vein{i}", (dir * (1.2f + (i * 0.7f))) + (Vector3.up * 0.04f),
-                    new Vector3(0.55f, 0.05f, 0.35f), new Color(0.25f, 0.2f, 0.4f), false);
-                cell.transform.localRotation = Quaternion.Euler(0f, -angle * Mathf.Rad2Deg, 0f);
-                site.Veins[i] = cell.transform;
-            }
+            // 기둥 옆으로 뻗던 맥 줄무늬 타일은 없앴다(디렉터 요청 2026-12-15). Veins 가 null 이면 점등 처리도 건너뛴다.
         }
 
         // 육각 프리즘 + 뾰족한 끝 한 개. size 는 (지름, 전체 높이, 지름)이다. 밑이 땅(local y = 0)에 닿는다.
@@ -692,17 +726,70 @@ namespace CUBE.Integrated
             }
         }
 
-        private void SpawnFootprint(Vector3 pos, Vector3 moved)
+        // 발자국: 걷는 방향으로 놓고 좌우 발이 번갈아 한쪽으로 살짝 벌어진다.
+        private void SpawnFootprint(Vector3 pos, Vector3 moved, Color color, Vector3 size, float seconds)
         {
+            Vector3 forward = moved.normalized;
+            Vector3 side = Vector3.Cross(_faceUp, forward);
             Spark s = TakeSpark();
             s.Flat = true;
-            s.Life = s.MaxLife = FootprintSeconds;
+            s.Life = s.MaxLife = seconds;
             s.Velocity = Vector3.zero;
-            s.Body.position = pos + (_faceUp * 0.04f);
-            s.Body.rotation = Quaternion.LookRotation(moved.normalized, _faceUp);
-            s.Body.localScale = new Vector3(0.28f, 0.02f, 0.4f);
-            SetColor(s.BodyRenderer, new Color(0.55f, 0.62f, 0.75f, 0.7f));
+            s.Drift = Vector3.zero;
+            s.ScaleRate = Vector3.zero;
+            s.PeakAlpha = color.a;
+            s.Body.position = pos + (_faceUp * 0.04f) + (side * (_stepSide * 0.09f));
+            s.Body.rotation = Quaternion.LookRotation(forward, _faceUp);
+            s.Body.localScale = size;
+            SetColor(s.BodyRenderer, color);
             s.Body.gameObject.SetActive(true);
+        }
+
+        // 모래 발자국: 뒤꿈치와 앞꿈치 두 조각으로 발 모양을 내고, 바닥색을 살짝 누르는 옅은 톤으로 얹는다(너무 진하고 네모나다는 사용자 제보 2026-12-15).
+        // 비에 젖어 굳은 모래(damp)는 더 옅고 짧게 남고 먼지도 없다.
+        private void SpawnSandPrint(Vector3 pos, Vector3 moved, bool damp)
+        {
+            Vector3 forward = moved.normalized;
+            Color color = SandPrintColor;
+            if (damp)
+            {
+                color.a *= SandDampAlpha;
+            }
+
+            float seconds = damp ? SandPrintSeconds * 0.6f : SandPrintSeconds;
+            SpawnFootprint(pos - (forward * 0.10f), moved, color, SandHeelSize, seconds);
+            SpawnFootprint(pos + (forward * 0.10f), moved, color, SandBallSize, seconds);
+            if (!damp)
+            {
+                SpawnBurst(pos + (_faceUp * 0.05f), SandDustColor, 2);
+            }
+        }
+
+        // 물결: 발 둘레에서 사각 고리가 퍼지며 옅어진다(막대 네 개). 깊은 물에서는 더 크게 퍼진다.
+        private void SpawnRipple(Vector3 pos, Vector3 moved, bool floating)
+        {
+            Vector3 forward = moved.normalized;
+            Vector3 side = Vector3.Cross(_faceUp, forward);
+            Quaternion rotation = Quaternion.LookRotation(forward, _faceUp);
+            float reach = floating ? 1.35f : 1f;
+            for (int i = 0; i < 4; i++)
+            {
+                bool alongForward = i < 2;
+                Vector3 dir = i % 2 == 0 ? 1f * (alongForward ? forward : side) : -1f * (alongForward ? forward : side);
+                Spark s = TakeSpark();
+                s.Flat = true;
+                s.Life = s.MaxLife = RippleSeconds * reach;
+                s.Velocity = Vector3.zero;
+                s.Drift = dir * RippleSpeed * reach;
+                s.PeakAlpha = RippleAlpha;
+                s.Body.position = pos + (_faceUp * 0.06f) + (dir * 0.22f);
+                s.Body.rotation = rotation;
+                // 앞뒤 막대는 옆으로(x) 길고, 좌우 막대는 앞뒤로(z) 길다.
+                s.Body.localScale = alongForward ? new Vector3(0.30f, 0.02f, 0.045f) : new Vector3(0.045f, 0.02f, 0.30f);
+                s.ScaleRate = (alongForward ? new Vector3(1f, 0f, 0f) : new Vector3(0f, 0f, 1f)) * RippleSpeed * 1.6f * reach;
+                SetColor(s.BodyRenderer, RippleColor);
+                s.Body.gameObject.SetActive(true);
+            }
         }
 
         private void SpawnBurst(Vector3 pos, Color color, int count)
@@ -762,9 +849,16 @@ namespace CUBE.Integrated
                     s.Velocity += Vector3.down * 7f * deltaTime;
                     s.Body.position += s.Velocity * deltaTime;
                 }
+                else if (s.Drift != Vector3.zero || s.ScaleRate != Vector3.zero)
+                {
+                    s.Body.position += s.Drift * deltaTime;
+                    s.Body.localScale += s.ScaleRate * deltaTime;
+                }
 
                 Color c = s.BodyRenderer.sharedMaterial.GetColor(ShaderIds.BaseColor);
-                c.a = Mathf.Clamp01(s.Life / s.MaxLife) * (s.Flat ? 0.7f : 0.9f);
+                float fade = Mathf.Clamp01(s.Life / s.MaxLife);
+                // 물결은 제곱으로 꺼져서 끝이 부드럽게 사라진다.
+                c.a = (s.ScaleRate != Vector3.zero ? fade * fade : fade) * (s.Flat ? s.PeakAlpha : 0.9f);
                 SetColor(s.BodyRenderer, c);
             }
         }

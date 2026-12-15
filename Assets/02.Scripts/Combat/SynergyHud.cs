@@ -1,3 +1,4 @@
+using CUBE.Shared;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -42,11 +43,11 @@ namespace CUBE.CombatView
             {
                 Synergy synergy = synergies[i];
                 var slot = new Rect(Left * scale, (Top * scale) + (i * (size + gap)), size, size);
-                GUI.color = EdgeColor;
+                GUI.color = HudFade.Tint(EdgeColor);
                 GUI.DrawTexture(new Rect(slot.x - scale, slot.y - scale, slot.width + (2f * scale), slot.height + (2f * scale)), Texture2D.whiteTexture);
-                GUI.color = SlotColor;
+                GUI.color = HudFade.Tint(SlotColor);
                 GUI.DrawTexture(slot, Texture2D.whiteTexture);
-                GUI.color = Color.white;
+                GUI.color = HudFade.Tint(Color.white);
                 _letterStyle.fontSize = Mathf.RoundToInt(14f * scale);
                 GUI.Label(slot, synergy.Term.Substring(0, 1), _letterStyle);
                 _labelStyle.fontSize = Mathf.RoundToInt(11f * scale);

@@ -15,9 +15,6 @@ namespace CUBE.Combat
         /// <summary>목록에 없는 대상(중간보스·코어)을 정면 <paramref name="range"/> 안에서 친다.</summary>
         bool StrikeOthers(Weapon weapon, CombatVector origin, CombatVector facing, float range, int damage);
 
-        /// <summary>맞혔으니 닳게 한다. 그 무기를 이미 내려놓았으면 무시한다.</summary>
-        void Wear(Weapon weapon);
-
         /// <summary>파편·충격파처럼 날아가는 것을 더 내보낸다.</summary>
         void Launch(PlayerProjectile shot);
 

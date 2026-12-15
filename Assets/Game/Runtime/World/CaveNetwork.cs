@@ -43,6 +43,8 @@ namespace CUBE.World
         private const int HalfWidth = 2;
         private const int TunnelHeight = 5;
         private const int RunPerRise = 2;
+        private const int MouthBowlRadius = 7;
+        private static readonly Int3[] BowlSteps = { new Int3(1, 0, 0), new Int3(-1, 0, 0), new Int3(0, 1, 0), new Int3(0, -1, 0), new Int3(0, 0, 1), new Int3(0, 0, -1) };
         private const int MinRise = 5;
         private const int MaxLegs = 8;
         private const int LegShift = (2 * HalfWidth) + 4;
@@ -838,6 +840,7 @@ namespace CUBE.World
             anchor = default;
             int rise = Math.Max(MinRise, _spacing / 2);
             AddRamp(cells, u0, v0, surface, dir0, run0);
+            AddMouthBowl(cells, face, u0, v0, surface, dir0, latMin);
 
             // 굴의 뼈대: 지그재그로 내려가는 경사와, 꺾이는 곳(착지)의 위치.
             var landings = new List<Landing>();
@@ -938,6 +941,54 @@ namespace CUBE.World
                     }
                 }
             }
+        }
+
+        // 입구 구덩이(디렉터 요청 2026-12-15, PROVISIONAL(확정 아님) 반지름 7칸): 경사 첫머리 7칸 앞을 중심으로 그릇 모양으로 판다.
+        // 바닥 깊이 = 지면 깊이 + (반지름 - 중심까지 거리)/2 이라 평지에서는 경사 축 위에서 경사 바닥(s/2)과 같고, 옆으로는 1:2 비탈이라 걸어 올라올 수 있다.
+        // 비탈에서는 위쪽이 이미 하늘이라 파이지 않으므로 열마다 실제 지면 깊이에서부터 판다. 경사 칸과 이어지지 않는 조각(막힌 주머니)은 버린다.
+        private void AddMouthBowl(List<Int3> cells, int face, int u0, int v0, int surface, int dir, int latMin)
+        {
+            int limit = _world - 1 - latMin;
+            int centerU = u0 + (dir * MouthBowlRadius);
+            var connected = new HashSet<Int3>(cells);
+            var pending = new List<Int3>();
+            var candidates = new HashSet<Int3>();
+            for (int du = -MouthBowlRadius; du <= MouthBowlRadius; du++)
+            {
+                for (int dv = -MouthBowlRadius; dv <= MouthBowlRadius; dv++)
+                {
+                    int u = centerU + du;
+                    int v = v0 + dv;
+                    if (u < latMin || u > limit || v < latMin || v > limit)
+                    {
+                        continue;
+                    }
+
+                    int rise = (int)((MouthBowlRadius - Math.Sqrt((du * du) + (dv * dv))) / RunPerRise);
+                    int top = Math.Max(surface, _reliefAt(Map(face, u, v, 0)));
+                    for (int d = top - 1; d <= top + rise; d++)
+                    {
+                        candidates.Add(new Int3(u, v, d));
+                    }
+                }
+            }
+
+            var frontier = new Queue<Int3>(cells);
+            while (frontier.Count > 0)
+            {
+                Int3 cell = frontier.Dequeue();
+                foreach (Int3 step in BowlSteps)
+                {
+                    var next = new Int3(cell.X + step.X, cell.Y + step.Y, cell.Z + step.Z);
+                    if (candidates.Contains(next) && connected.Add(next))
+                    {
+                        pending.Add(next);
+                        frontier.Enqueue(next);
+                    }
+                }
+            }
+
+            cells.AddRange(pending);
         }
 
         // 평평한 통로. alongU 면 u 방향(고정 v), 아니면 v 방향(고정 u)으로 from ~ to.

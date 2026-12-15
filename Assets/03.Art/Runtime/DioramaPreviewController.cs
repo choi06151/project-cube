@@ -60,11 +60,11 @@ namespace CUBE.Art
         // 배경 전용 풀스크린 픽셀화 + 원본 선명도 2D 캐릭터 분리 패스.
         private GraytailPixelPass _pixelPass;
         private HeroDepthOcclusion _heroOcclusion;
+        private DistantBackdropView _distant;
         private OverviewPostLook _overviewLook;
         private Shader _heroShader;
         private readonly EntityDotScaler _dotScaler = new();
 
-        private GUIStyle _pillStyle;
 
         // 시안 v3 가 입힌 군계(서 있는 슬롯의 군계). 군계가 바뀌면 재질·빌보드·빛·하늘을 그 군계 색으로 다시 입힌다.
         private BiomeKind _lookBiome = BiomeKind.Grass;
@@ -109,6 +109,7 @@ namespace CUBE.Art
             _dotScaler.Dispose();
             _v3Rig?.Dispose();
             _heroOcclusion?.Dispose();
+            _distant?.Dispose();
             _overviewLook?.Dispose();
             if (_gtPostMat != null)
             {
@@ -192,7 +193,7 @@ namespace CUBE.Art
                 {
                     // 햇빛은 서 있는 큐브 면의 "위"에서 비스듬히 온다. 모서리 가까이서는 이웃 면 기준 방향과 큐브 좌표에서 섞어,
                     // 면이 바뀌는 순간에도 지형에 대한 빛의 방위가 끊기지 않게 한다(SlotExplorer.SunDirection).
-                    Vector3 sunDirection = explorer.SunDirection(_timeOfDay.SunElevation, -30f, explorer.SlotWidth * 0.45f);
+                    Vector3 sunDirection = explorer.SunDirection(_timeOfDay.SunElevation, TimeOfDayLook.SunAzimuthAt(CurrentTimeOfDay()), explorer.SlotWidth * 0.45f);
                     _sun.transform.rotation = Quaternion.LookRotation(sunDirection);
                 }
 
@@ -200,9 +201,11 @@ namespace CUBE.Art
                 _dotScaler.Sync(_bigBlockApplied ? MeadowCandidateSpec.BigBlockScale : 0f);
                 TickMood(explorer);
                 _v3Rig?.Tick(Camera.main, explorer);
+                TickDistantBackdrop(explorer);
             }
             else if (_lastMode == WorldSelectMode.InSlot)
             {
+                _distant?.SetActive(false);
                 ApplyBigBlock(_worldView.ActiveExplorer, false);
                 _dotScaler.Sync(0f);
                 _v3Rig?.SetActive(false, Camera.main);
@@ -220,6 +223,22 @@ namespace CUBE.Art
             }
 
             _lastMode = mode;
+        }
+
+        // 패럴랙스 원경(산 능선·구름 띠). 하늘색·해 색·비 정도는 이미 맞춘 값을 읽는다.
+        private void TickDistantBackdrop(SlotExplorer explorer)
+        {
+            Camera cam = Camera.main;
+            if (cam == null)
+            {
+                return;
+            }
+
+            _distant ??= new DistantBackdropView(transform);
+            _distant.SetActive(true);
+            float wet = Mathf.Clamp01(Shader.GetGlobalFloat("_GtWetness"));
+            Color sun = _sun != null ? _sun.color : Color.white;
+            _distant.Tick(cam, explorer.GroundFocus,explorer.FaceUpVector, explorer.SlotWidth * 0.6f, cam.backgroundColor, _lookBiome, _neighborBiome, _neighborWeight, sun, wet);
         }
 
         // 큰 블록 시험을 켜거나 끈다. 켜면 주인공·적·드롭 도트, 카메라 반높이, 이동 속도를 BigBlockScale 만큼 줄여 블록이 커 보이게 한다.
@@ -249,29 +268,7 @@ namespace CUBE.Art
             _pixelPass?.LateTick();
         }
 
-        private void OnGUI()
-        {
-            if (_worldView == null || _worldView.Mode != WorldSelectMode.InSlot)
-            {
-                return;
-            }
-
-            if (_pillStyle == null)
-            {
-                _pillStyle = new GUIStyle(GUI.skin.box)
-                {
-                    fontSize = 13,
-                    alignment = TextAnchor.MiddleCenter,
-                    normal = { textColor = new Color(0.95f, 0.97f, 0.98f, 0.95f) },
-                };
-            }
-
-            string label = $"초원 시안 v3 · [F7] 구도 {ShotLabel(_shot)} · [F10] 탐험가 {(_characterIsCandidate ? "후보" : "기존")} · [Shift+F8] 풀·흙 재질 A/B · [F11] 큰 블록 {(_bigBlock ? "켬" : "끔")} · [F5] 후처리 {(_postBypass ? "끔" : "켬")} · [F12] 무드 조명 {(_mood ? "켬" : "끔")}";
-
-            const float Width = 560f;
-            const float Height = 28f;
-            GUI.Box(new Rect(Screen.width - Width - 14f, 14f, Width, Height), label, _pillStyle);
-        }
+        // 디렉터 요청 2026-12-15: 화면 위의 개발자용 단축키 안내 글자("초원 시안 v3 · [F7] 구도 …")는 지웠다. 단축키 동작은 그대로다.
 
         private void LoadAssets()
         {
@@ -507,6 +504,8 @@ namespace CUBE.Art
             _atmosphere.Tick(explorer, _lookBiome, cam != null ? cam.backgroundColor : skyColor, _gtPostMat, t, _neighborBiome, _neighborWeight);
             if (_sun != null && _sunSetByUs)
             {
+                // 하늘 그라데이션·태양 광선: 지금 해(방향은 조명이 오는 반대쪽)와 시간대의 해 색·세기·높이.
+                _atmosphere.SetSun(cam, -_sun.transform.forward, sunColor * _timeOfDay.SunTint, _timeOfDay.SunScale, _timeOfDay.SunElevation, _gtPostMat);
                 _sun.color = Color.Lerp(_sun.color, sunColor * _timeOfDay.SunTint, t);
                 _sun.intensity = Mathf.Lerp(_sun.intensity, sunIntensity * _timeOfDay.SunScale, t);
                 _sunSetColor = _sun.color;

@@ -1,3 +1,4 @@
+using CUBE.Shared;
 using UnityEngine;
 
 namespace CUBE.CombatView
@@ -179,7 +180,7 @@ namespace CUBE.CombatView
         private static void Fill(Rect rect, Color color)
         {
             Color previous = GUI.color;
-            GUI.color = color;
+            GUI.color = HudFade.Tint(color);
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = previous;
         }

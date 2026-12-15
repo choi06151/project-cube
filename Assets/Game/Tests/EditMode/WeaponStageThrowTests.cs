@@ -25,7 +25,7 @@ namespace CUBE.Tests
         private static WeaponSlot Holding(string id)
         {
             var slot = new WeaponSlot();
-            slot.TryPickUp(WeaponCatalog.ById(id), 0f, -1, out _, out _);
+            slot.TryPickUp(WeaponCatalog.ById(id), 0f, out _);
             return slot;
         }
 
@@ -38,14 +38,14 @@ namespace CUBE.Tests
         }
 
         [Test]
-        public void Stone_StaysInHandOnlyOnceEvolved()
+        public void Stone_StaysInHand_AtEveryStage()
         {
             WeaponSlot plain = Holding("W001");
             ThrowFrom(plain, WeaponStage.Base);
             WeaponSlot evolved = Holding("W001");
             ThrowFrom(evolved, WeaponStage.Evolved);
 
-            Assert.That(plain.IsArmed, Is.False);
+            Assert.That(plain.IsArmed, Is.True);
             Assert.That(evolved.IsArmed, Is.True);
             Assert.That(evolved.Current.Id, Is.EqualTo("W001"));
         }

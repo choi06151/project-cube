@@ -235,7 +235,9 @@ namespace CUBE.Tests.EditMode
             foreach (Int3 cell in Cells())
             {
                 total++;
-                filled += scatter.MeadowCoverAt(cell, blend) == MeadowCover.None ? 0 : 1;
+                // 꽃은 낮고 이동·전투를 막지 않아 전투 공간 여백에서 뺀다(디렉터 결정 2026-12-15).
+                MeadowCover cover = scatter.MeadowCoverAt(cell, blend);
+                filled += cover == MeadowCover.None || cover == MeadowCover.Flower ? 0 : 1;
             }
 
             return filled / (double)total;

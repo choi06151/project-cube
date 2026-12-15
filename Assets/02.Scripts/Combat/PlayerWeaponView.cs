@@ -114,24 +114,6 @@ namespace CUBE.CombatView
             }
         }
 
-        /// <summary>마지막으로 그린 손 위치에서 들고 있던 무기가 두 동강 나 튄다.</summary>
-        public void Break()
-        {
-            if (!_built || _shown == null)
-            {
-                return;
-            }
-
-            SplitPieces(WeaponVisualCatalog.IconOf(_shown));
-
-            _breakOrigin = _weapon.transform.position;
-            _pieceTime = 0f;
-            foreach (SpriteRenderer piece in _pieces)
-            {
-                piece.enabled = true;
-            }
-        }
-
         /// <summary>맞은 순간 무기와 손을 몸과 같은 색으로 물들인다. 알파가 0 이면 평소대로 그린다.</summary>
         public void SetFlash(Color color)
         {

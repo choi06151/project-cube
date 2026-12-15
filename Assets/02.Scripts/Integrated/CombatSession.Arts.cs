@@ -102,15 +102,6 @@ namespace CUBE.Integrated
             return true;
         }
 
-        void IWeaponField.Wear(Weapon weapon)
-        {
-            // 늦은 타격(메아리·지연)이 들어올 때 이미 다른 무기를 들었을 수 있다.
-            if (Weapon.Current == weapon)
-            {
-                WearWeapon();
-            }
-        }
-
         void IWeaponField.Launch(PlayerProjectile shot) => AddPlayerShot(shot);
 
         float IWeaponField.HeightAt(CombatVector point) => GroundAt(point);
@@ -173,14 +164,7 @@ namespace CUBE.Integrated
         private Weapon HeldWeapon()
         {
             Weapon current = Weapon.Current;
-            return !Weapon.IsArmed || Weapon.IsAwaitingReturn || _arts.IsPlanted(current) || IsFlying(current) ? null : current;
-        }
-
-        // 닻처럼 던져도 닳지 않는 무기가 아직 날아가는 중인가(한 자루뿐이라 또 던질 수 없다).
-        private bool IsFlying(Weapon weapon)
-        {
-            return weapon.AttackKind == WeaponAttackKind.Throw && weapon.ConsumeKind == WeaponConsumeKind.HitWear
-                && _playerShots.Exists(view => view.Projectile.Weapon == weapon && !view.Projectile.IsShard);
+            return !Weapon.IsArmed || Weapon.IsAwaitingReturn || _arts.IsPlanted(current) ? null : current;
         }
 
         private void ReflectShot(ProjectileView shot, Weapon weapon, CombatVector facing)

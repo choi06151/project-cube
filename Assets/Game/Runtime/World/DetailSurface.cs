@@ -272,6 +272,17 @@ namespace CUBE.World
             return _refine == 1 ? CoarseHeight(u, v) : FineHeightAt(u, v);
         }
 
+        /// <summary>
+        /// 열 (u, v) 의 면 기준면 위 위치(법선 방향 0). <see cref="WorldPosition"/> 과 달리 열의 지면 높이를 읽지 않는다.
+        /// 높이를 읽으면 지면 필터가 둘레 타일을 통째로 계산하므로, 먼 자리가 가까운지 볼 때만 쓴다.
+        /// </summary>
+        public SurfaceVector3 ColumnPosition(float u, float v)
+        {
+            float edgeU = Math.Min(Math.Max(u, 0f), Width);
+            float edgeV = Math.Min(Math.Max(v, 0f), Width);
+            return _roundedSurface.MapPoint(_faceNormal, edgeU, 0f, edgeV).Position;
+        }
+
         /// <summary>상세 지면의 면 좌표를 둥근 큐브 중심 원점의 블록 좌표로 바꾼다.</summary>
         public SurfaceVector3 WorldPosition(float u, float height, float v)
         {
@@ -306,6 +317,57 @@ namespace CUBE.World
         {
             Int3 world = _frame.ToWorldCell(new Int3(Clamp(u) / _refine, _coarseWidth - 1, Clamp(v) / _refine));
             return SlotCellMapper.WorldCellToSourceCell(_placement, world, _terrain.SlotSize);
+        }
+
+        /// <summary>
+        /// 열 (u, v) 이 동굴 입구 구덩이로 파였는가: 입구 둘레(구덩이 너비 안)이고, 둘레 18 열 밖 여덟 방향의 가장 높은 지면보다
+        /// 큐브 칸 한 칸 넘게 낮을 때(필터 전 높이 기준). 입구 구덩이 바닥을 어둡게 칠하는 데 쓴다.
+        /// 입구에서 멀면 비탈·골짜기를 구덩이로 오인하지 않게 항상 false 다.
+        /// </summary>
+        public bool IsSunkAt(int u, int v)
+        {
+            const int Reach = 15; // 입구 구덩이 반지름 7 의 중심이 입구에서 7칸 앞이라 가장 먼 열이 14칸. 여유 1칸.
+            const int Ring = 18;
+            if (MouthDistanceSquared(u, v) > Reach * Reach)
+            {
+                return false;
+            }
+
+            int here = RawHeightAt(Clamp(u), Clamp(v));
+            int rim = 0;
+            for (int i = 0; i < SunkProbe.Length; i += 2)
+            {
+                rim = Math.Max(rim, RawHeightAt(Clamp(u + (SunkProbe[i] * Ring)), Clamp(v + (SunkProbe[i + 1] * Ring))));
+            }
+
+            return here < rim - _refine;
+        }
+
+        private static readonly int[] SunkProbe = { 1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1 };
+
+        /// <summary>
+        /// 원본 지형 칸이 이 면의 맨 위 지면(필터 전 높이 기준)에 놓여 있으면 그 열을 돌려준다. 건물 자리처럼 지형물이 피해야 하는 곳을 찾을 때 쓴다.
+        /// 높이 필터를 거치지 않으므로 필터 안에서 불러도 순환하지 않는다.
+        /// </summary>
+        public bool TryTopColumnOfSource(Int3 sourceCell, out int u, out int v)
+        {
+            u = 0;
+            v = 0;
+            if (!_terrain.Contains(sourceCell))
+            {
+                return false;
+            }
+
+            Int3 world = SlotCellMapper.SourceCellToWorldCell(_placement, sourceCell, _terrain.SlotSize);
+            Int3 face = _frame.ToFaceCell(world);
+            u = (face.X * _refine) + (_refine / 2);
+            v = (face.Z * _refine) + (_refine / 2);
+            if (face.Y < 0 || (uint)u >= Width || (uint)v >= Width)
+            {
+                return false;
+            }
+
+            return Math.Abs((face.Y * _refine) - RawHeightAt(u, v)) <= _refine;
         }
 
         /// <summary>
@@ -455,8 +517,12 @@ namespace CUBE.World
                 return false;
             }
 
+            CoarseProbeCount++;
             return _terrain.IsSolidInWorld(_placement, _frame.ToWorldCell(new Int3(u, h, v)));
         }
+
+        /// <summary>열 높이를 구하려고 지형을 읽은 칸 수(진단·테스트용).</summary>
+        public long CoarseProbeCount { get; private set; }
 
         private int CoarseHeight(int u, int v)
         {
@@ -469,18 +535,50 @@ namespace CUBE.World
                 return cached - 1;
             }
 
-            int height = 0;
-            for (int h = _coarseMaxHeight - 1; h >= 0; h--)
+            int height = TopSolidAbove(cu, cv);
+            if (height == 0)
             {
-                if (CoarseSolid(cu, h, cv))
+                for (int h = _coarseWidth - 1; h >= 0; h--)
                 {
-                    height = h + 1;
-                    break;
+                    if (CoarseSolid(cu, h, cv))
+                    {
+                        height = h + 1;
+                        break;
+                    }
                 }
             }
 
             _heights[index] = height + 1;
             return height;
+        }
+
+        // 큐브 겉 위(h >= 월드 크기)의 가장 높은 고체 칸 + 1, 없으면 0.
+        // 그 구간은 열이 큐브 겉의 같은 점으로 투영되어 지면 깊이가 모두 같고 칸 깊이만 높이에 따라 줄어든다.
+        // 그래서 고체 여부가 아래쪽부터 이어진 구간(아래 = 고체, 위 = 공기)이라 이분 탐색으로 경계를 찾는다.
+        // 위에서 한 칸씩 훑는 것과 결과가 같다(DetailSurfaceColumnScanTests 가 전수 비교한다).
+        private int TopSolidAbove(int u, int v)
+        {
+            int low = _coarseWidth;
+            int high = _coarseMaxHeight - 1;
+            if (low > high || !CoarseSolid(u, low, v))
+            {
+                return 0;
+            }
+
+            while (low < high)
+            {
+                int mid = (low + high + 1) >> 1;
+                if (CoarseSolid(u, mid, v))
+                {
+                    low = mid;
+                }
+                else
+                {
+                    high = mid - 1;
+                }
+            }
+
+            return low + 1;
         }
 
         private int FineHeightAt(int u, int v)

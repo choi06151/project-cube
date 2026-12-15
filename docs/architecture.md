@@ -33,7 +33,7 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 | `TerrainField.Faces.cs`, `TerrainField.Zones.cs` | 군계 적용 지형. 큰 면 하나를 면 좌표의 노이즈로 한 풍경으로 만들고(슬롯 번호를 읽지 않음), 지표 구역도 같은 함수에서 읽는다 |
 | `CubePlacement`, `SlotPose`, `Orientation`, `SlotCellMapper` | 작은 큐브(셀) 27개 배치(코드의 기존 "슬롯 번호" 0~26), 층 회전·복원, 월드 칸 ↔ 원본 칸 |
 | `FaceSlots`, `FaceSlotPose`, `LayerMove`, `RunLayout` | **슬롯 = 노출 면 54개**(번호 0~53), 회전 뒤 위치·방향(`CubePlacement.GetFaceSlotPose`), 한 판의 군계 6종 배정 + 섞인 시작 배치(`RunLayout.ForSeed`) |
-| `StartLight` | 시드로 정하는 시작 빛 칸(보이는 면만) |
+| `StartMarker` | 시작 위치 표시: 처음엔 없고 마우스가 올라온 슬롯의 바깥면에 할당(월드 칸+면). 구 `StartLight`(시드 고정)는 코드만 남아 있고 화면은 쓰지 않는다 |
 | `GameRun` | 탐험 시작 뒤 시드 초기화 잠금 |
 | `FaceFrame`, `FaceWalker`, `DetailSurface` | 한 바깥면을 바닥으로 보는 좌표계, 걷기 판정, 확대 화면 지형(열 단위 지연 캐시) |
 | `BiomeKind`, `BiomeMap`, `WeatherKind`, `WeatherMap`, `RunPhase`, `CoreEntrancePlan`, `SignatureBuildingPlan`, `CaveRoomThemePlan` | 군계 배정(후보 9종 중 6종을 면 슬롯 54개에 배정, 슬롯 고유), 월드 고정 날씨 4종, 런 단계, 지하 코어 입구·시그니처 건물 9종·지하 던전 6종 테마 계획 |
@@ -43,7 +43,7 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 | `MeadowPlaces`, `MeadowBlend`, `MeadowPlace`, `MeadowCover`, `DetailScatter.Meadow` | 초원을 빈터·나무 그늘·턱 아래로 나누는 비중과 장소별 작은 식생. 나무 거리와 **보이는 지면 높이**(`DetailSurface.GroundElevationAt`)만 읽는다. 열 높이(`HeightAt`)는 화면의 턱 위치와 몇 칸 어긋나므로 쓰지 않는다 |
 | `Player/*` | 플레이어 동작 상태 계산 |
 | `Combat/Weapon*`, `PlayerProjectile`, `EnemyStatus`, `PlayerStats`, `ItemEffectEngine`, `MinibossBrain`, `CoreBossEncounter`, `BossHazardShape` | 주무기 도감 54종, 투척·도탄·관통·회수, 적 상태이상, 스탯 4종·누적 아이템 효과 10종, 9군계 중간보스, 최종 코어 보스 9군계 판 합성('여섯잎 심장') |
-| `Combat/WeaponRosterData`(생성), `WeaponRosterEntry`, `WeaponEvolution`, `WeaponStage`, `WeaponBookKind` | 주무기 개편 도감 54종의 이름·유형·계열·공격 문장·진화·각성(열쇠 3종). `WeaponRosterData.cs` 는 `tools/gen-weapon-roster.py` 가 도감 표에서 만든다(열쇠 이름이 아이템 도감과 다르면 멈춘다). 진화·각성 조건은 `WeaponEvolution.StageOf`. 처치 계열 시련(젖음·동결·화상·중독·날씨)은 `KillTrials` 가 맞기 직전 상태로 고른다(`KillTrialsTests`). 판정 수치(사거리·피해·내구도·효과 종류)는 `WeaponCatalog` 에 손으로 적는다 |
+| `Combat/WeaponRosterData`(생성), `WeaponRosterEntry`, `WeaponEvolution`, `WeaponStage`, `WeaponBookKind` | 주무기 개편 도감 54종의 이름·유형·계열·공격 문장·진화·각성(열쇠 3종). `WeaponRosterData.cs` 는 `tools/gen-weapon-roster.py` 가 도감 표에서 만든다(열쇠 이름이 아이템 도감과 다르면 멈춘다). 진화·각성 조건은 `WeaponEvolution.StageOf`. 처치 계열 시련(젖음·동결·화상·중독·날씨)은 `KillTrials` 가 맞기 직전 상태로 고른다(`KillTrialsTests`). 판정 수치(사거리·피해·효과 종류. 내구도는 폐기)는 `WeaponCatalog` 에 손으로 적는다 |
 | `WeaponArts`(`.Melee`, `.Shots`, `.Stages`·`.StageShots` 진화·각성 공격, `.Grass` 초원 5종, `.Forest` 숲 5종, `.Snow` 설원 5종·동결, `.Ice` 빙판 5종, `.Volcano` 화산 5종, `.Lake` 호수 5종, `.Desert` 사막 5종, `.Crystal` 수정 지대 5종·광선, `.Mushroom` 버섯 숲 5종·환각·내리꽂기), `EnemyInfighting`(환각 적의 표적), `AttackCharge`(좌클릭 차징), `WeaponZone`, `WeaponZoneKind`, `WeaponTarget`, `IWeaponField` | **주무기 고유 공격의 규칙 전부**: 휘두름·투척물·남는 구역(꽂은 깃발·미끼·실·표식). 엔진 없이 돌고 `WeaponArtsTests`·`WeaponStageArtsTests`·`WeaponStageThrowTests`·`WeaponGrassArtsTests`·`WeaponForestArtsTests`·`WeaponSnowArtsTests`·`WeaponIceArtsTests`·`WeaponVolcanoArtsTests`·`WeaponLakeArtsTests`·`WeaponDesertArtsTests`·`WeaponCrystalArtsTests`·`WeaponMushroomArtsTests`·`AttackChargeTests` 가 검사한다. 적·땅 높이·피해는 `IWeaponField` 로만 주고받는다 |
 | `FieldArts` | `WeaponArts` 와 `ItemArts` 의 공통 바탕: 남는 구역, 예약된 타격, 미끼, 범위 찾기, 벽까지 밀기 |
 | `ItemArts`(`.Melee`, `.Shots`, `.Body`), `IItemField`, `TargetState` | **누적 아이템의 전투 반응**: 휘두름·적중·헛침·투척·처치·피격·회복·착지에 반응해 땅이나 적에게 하는 일. 새 아이템은 여기에 효과를, `ItemArtsTests` 에 상황 하나를, `ItemEffectCatalog`·`ThreeBiomeCatalogData` 에 조건과 설명을 적는다. 전투 본체와는 `CombatSession.Items.cs` 가 잇는다. 늘 켜져 있는 값(관통 수·이동 속도·보호막 겹)은 `ItemEffectEngine` 에 둔다 |
@@ -52,6 +52,7 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 | `Loot/ItemGrade`, `ItemGradeCatalog`(누적 아이템 등급은 카탈로그 표), `WeaponGradeStatus`, `GradeOutlineMask` | 아이템·주무기 ID별 5등급(도감 표에서 옮김, 주무기는 번호 순서로 54종 모두), 등급선 1도트가 들어갈 칸 계산(바깥과 이어진 투명 칸만, 사방 1칸 여백) |
 | `Loot/WeaponSpawnWeights` | 주무기 등급별 출현 가중치(PROVISIONAL) |
 | `Inventory/CollectedItems`, `ItemStackLayout`, `ItemChainTerms`, `ItemChainGroups` | 모은 누적 아이템 목록, 옛 좌측 세로줄 배치(`ItemStackLayout`, 2026-12-12 하단 핫바로 바뀐 뒤 HUD 는 쓰지 않음), 도감 "효과 연계" 칸(작동하는 아이템만)(호버 설명의 "연계" 줄)과 이어지는 아이템을 묶는 규칙(`ItemChainGroups`, 2026-12-12 디렉터가 HUD 에서 묶지 않기로 해 지금은 테스트만 쓴다). 새 아이템이 작동하게 되면 `ItemChainTerms` 에도 연계를 적는다 |
+| `Audio/FootstepSurface`, `FootstepMaterial`, `FootstepCadence`, `FootstepVariant`, `AmbienceMix`, `AmbienceBase` | 소리 고르기 계산(2026-12-15): 군계·지표 구역 → 발소리 재질 10종, 걸은 거리 → 발 디딤 순간, 변형 클립(직전 것 제외), 시간대·날씨·동굴 → 바탕 환경음과 층 음량. 대응표·음량은 PROVISIONAL. 재생은 `Integrated/ExplorationAudio` |
 
 ## CUBE.WorldSelect (화면)
 `WorldSelectView`(MonoBehaviour)는 진행자이고 일은 아래 조각이 나눠 맡는다. 서로 직접 부르지 않고 `WorldSelectView` 를 통해 연결한다.
@@ -73,6 +74,8 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 | `DetailWorld.MeadowLedges` | 초원 턱 벽·디딤면에 잔디·흙·돌 구간(uv3, 계산은 Runtime `MeadowLedges`). 높이·충돌 불변 |
 | `DetailWorld.PropGrain`, `PropSurfaceMaterial` | 단색 상자(지형 소품·기믹·건물·동굴·보스 큐브)를 `VoxelDioramaGraytail` 의 소품 모드(`_PlainProp`)로 그린다. 바닥과 같은 도트 잔무늬(전역 `_GtPropGrain`)·면별 명암·기본 큐브 모서리선. `Integrated` 뷰의 불투명 상자는 이 팩토리로 재질을 만든다 |
 | `GroundRelief`, `GroundLitter`(Runtime/World) + `DetailWorld.Litter` | 탐험 화면 평지의 1블록 둔덕·움푹(읽는 높이 필터로 합성)과 블록 단위 작은 바닥 장식. 배치 규칙은 순수 계산(EditMode 테스트), 모양·색은 화면 쪽 |
+| `GroundFeatures`(Runtime/World) + `DetailWorld.Features` | 화면 규모 지형물(돌출 암반·바위 능선·분지·도랑)의 자리·높이 오프셋. 64칸 셀마다 군계 가중치로 계획하고 건물 자리·물·미끄럼 구역·고르지 않은 바닥을 피해 받아들이며, 모든 칸이 1블록 경사로 이어지도록 만든다(BFS 테스트). 읽는 높이 필터가 오르내림 뒤에 더한다. `DetailWorld.PlacedFeatures()` 가 지도 표시용 목록을 준다 |
+| `DetailWorld.Map`, `ExplorationMap` | 큰 지도(M)용 지형 그림(군계 색 + 물·용암·눈 + 높이 음영, 256² 화소, 면마다 한 번 생성)과 가 본 칸 안의 지형물 표시. 표시 전용 |
 | `DetailWorld.GroundLook`, `ContactShadow` | 바닥 색 얼룩(셰이더 `_Macro*`, 군계별 색)과 상자 밑 접지 그림자 판. 비에 젖은 바닥은 `WeatherView` 가 전역 `_GtWetness` 로 넘긴다 |
 | `MeadowBillboardField`(돌풍), 03.Art `LanternMoths`·`MeadowV3Rig`(그늘 조명 `_GtShadeLift`) | 시안 v3 환경 연출: 풀 무리 돌풍 흔들림, 켜진 랜턴 날벌레, 그늘 가독성 조명. 날씨 효과(`WeatherView`)와 별개 |
 | `DetailWorld.Landmarks` | 대표 환경 모델: 초원 나무 밑동·뿌리·수관 덩어리(시안 v3 나무 경로, `TreeFadeGroup` 그대로), 화산 현무암 기둥(`ObsidianPillar`). 충돌은 기존 줄기 상자 |
@@ -105,6 +108,7 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 |---|---|
 | `Integrated/CombatSession`(`.Arts`, `.Hud`, `.Log`) | **탐험과 작업장이 같이 쓰는 전투 본체**: 무기·투척·누적 아이템 효과·적 진행과 타격·피격·줍기·상자·전투 HUD·이벤트(`Logged`). 무기·아이템·적 동작을 고칠 때는 여기를 고친다 |
 | `Integrated/ICombatSurroundings` | 장소가 더하는 대상(중간보스·코어 심장)과 엄폐물. 탐험의 `IntegratedCombatController` 만 구현한다 |
+| `Integrated/ExplorationAudio` | 탐험 화면 소리: 바탕·군계 환경음 두 층(층마다 소스 두 개로 교차 페이드), 발소리·점프·착지음. `IntegratedCombatController.TickExplorationMode` 가 매 프레임 부른다. 클립은 `Assets/04.Audio/Resources/Audio/`(목록 `production/audio-manifest.md`). 장면에 `AudioListener` 가 없으면 카메라에 단다 |
 | `Workshop/CombatWorkshop` | 평지 작업장 진행자. 시작 조건·소환·재시작만 다루고 전투 규칙은 갖지 않는다 |
 | `Workshop/WorkshopPanel`, `WorkshopMarker`, `CatalogIdAttribute` | 접이식 패널(IMGUI) · Scene 뷰 지점 · Inspector 카탈로그 선택 |
 | `03.Art/Runtime/GraytailAtmosphereDriver`, WorldSelect `GraytailBiomeGrade` | 탐험 화면(시안 v3)의 거리 안개 전역 값(`_GtFog*`, `GraytailAtmosphere.hlsl`)과 화면 후처리의 군계별 색 보정. `DioramaPreviewController` 가 매 프레임 넣고, F5 로 후처리를 켜고 끈다 |

@@ -211,7 +211,6 @@ namespace CUBE.Combat
                     AddZone(WeaponZoneKind.Beam, weapon, spot, WireHalfWidth, 0.25f).End = origin;
                     bool cut = StrikeAll(weapon, Reachable(Along(origin, spot, WireHalfWidth), origin), damage, origin);
                     cut |= _field.StrikeOthers(weapon, origin, toSpot, (spot - origin).Length, damage);
-                    WearIf(cut, weapon);
                     LaunchShards(weapon, spot, toSpot, 2.6f, null, 0f, 120f, -120f);
                     break;
                 default:
@@ -225,7 +224,6 @@ namespace CUBE.Combat
                         around.ForEach(target => target.Brain.Status.ApplyWet(weapon.EffectStrength));
                     }
 
-                    WearIf(shocked, weapon);
                     break;
             }
 
@@ -264,7 +262,6 @@ namespace CUBE.Combat
                 landed |= _field.StrikeOthers(weapon, origin, facing, reach, damage);
             }
 
-            WearIf(landed, weapon);
             return hit;
         }
 
@@ -300,14 +297,6 @@ namespace CUBE.Combat
             }
 
             return landed;
-        }
-
-        private void WearIf(bool landed, Weapon weapon)
-        {
-            if (landed)
-            {
-                _field.Wear(weapon);
-            }
         }
 
         private static bool Contains(List<WeaponTarget> targets, WeaponTarget target) => targets.Exists(other => other.Id == target.Id);
@@ -390,7 +379,6 @@ namespace CUBE.Combat
                 }
             }
 
-            WearIf(landed, weapon);
         }
 
         private void BlastPastNearest(Weapon weapon, CombatVector origin, CombatVector facing, int damage)
@@ -418,7 +406,6 @@ namespace CUBE.Combat
                 Push(hooked, hold - hooked.Brain.Position);
             }
 
-            WearIf(landed, weapon);
         }
 
         private void RakeTwice(Weapon weapon, CombatVector origin, CombatVector facing, int damage)
@@ -466,14 +453,13 @@ namespace CUBE.Combat
                 LaunchShards(weapon, held.Brain.Position, facing, weapon.EffectRadius, new[] { held }, 0f);
             }
 
-            WearIf(landed, weapon);
         }
 
         private void DropHeartweight(Weapon weapon, CombatVector origin, CombatVector facing, int damage)
         {
             CombatVector spot = StopAtWall(origin, origin + (facing * weapon.Range));
             AddZone(WeaponZoneKind.EmberPool, weapon, spot, weapon.EffectRadius, PlantedSeconds);
-            WearIf(StrikeAll(weapon, Reachable(Around(spot, HeartweightDropRadius), origin), damage, origin), weapon);
+            StrikeAll(weapon, Reachable(Around(spot, HeartweightDropRadius), origin), damage, origin);
         }
 
         private void ThrustWater(Weapon weapon, CombatVector origin, CombatVector facing, int damage)

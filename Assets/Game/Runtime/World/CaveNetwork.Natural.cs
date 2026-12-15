@@ -150,6 +150,7 @@ namespace CUBE.World
 
                 var cells = new List<Int3>();
                 AddRamp(cells, u0, v0, surface, dir, run);
+                AddMouthBowl(cells, face, u0, v0, surface, dir, latMin);
                 if (!RampIsFree(face, cells, rampCells, firstLanding))
                 {
                     continue;

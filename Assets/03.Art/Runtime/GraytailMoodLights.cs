@@ -28,7 +28,12 @@ namespace CUBE.Art
 
         // 플레이어 머리 위 약한 빛: 어두운 무드에서도 발밑과 몸이 읽히게 한다.
         private static readonly Color HeroColor = new(1.00f, 0.86f, 0.68f);
-        private const float HeroIntensity = 0.9f;
+        // 디렉터 요청 2026-12-15: 플레이어를 따라다니는 스포트라이트 느낌이라 줄였다. HeroLightOn 을 false 로 두면 끈다.
+        // 0번 칸은 계속 플레이어 자리로 두므로(AddLight 가정) 끌 때도 세기만 0 으로 한다.
+        // 디렉터 요청 2026-12-15(재): 아주 약간만 켠다. 이전 세기 0.9 의 약 1/4.
+        public bool HeroLightOn { get; set; } = true;
+
+        private const float HeroIntensity = 0.22f;
         private const float HeroRange = 7.0f;
         private const float HeroLift = 2.2f;
 
@@ -142,13 +147,13 @@ namespace CUBE.Art
             RebuildCandidates();
 
             Vector3 up = explorer.SurfaceNormal;
-            Vector3 hero = explorer.Focus + (up * HeroLift);
+            Vector3 hero = explorer.GroundFocus + (up * HeroLift);
             int budget = Mathf.Max(0, ShaderLightCount - reserved);
             int count = 0;
             if (budget > 0)
             {
                 _positions[0] = new Vector4(hero.x, hero.y, hero.z, HeroRange);
-                Color heroColor = HeroColor * HeroIntensity;
+                Color heroColor = HeroColor * (HeroLightOn ? HeroIntensity : 0f);
                 _colors[0] = new Vector4(heroColor.r, heroColor.g, heroColor.b, 1f);
                 count = 1;
             }
@@ -156,7 +161,7 @@ namespace CUBE.Art
             for (int i = 0; i < _candidates.Count; i++)
             {
                 Candidate c = _candidates[i];
-                c.Distance = Vector3.Distance(c.Position, explorer.Focus);
+                c.Distance = Vector3.Distance(c.Position, explorer.GroundFocus);
                 _candidates[i] = c;
             }
 

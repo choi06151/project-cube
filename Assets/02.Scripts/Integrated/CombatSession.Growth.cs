@@ -61,7 +61,7 @@ namespace CUBE.Integrated
             Weapon current = Weapon.Current;
             WeaponStage stage = StageOfWeapon(current);
             int before = Mastery.LevelOf(current.Id, stage);
-            KillReward.Grant(Experience, Mastery, current.Id, stage);
+            KillReward.Grant(Experience, Mastery, current.Id, stage, KillReward.ExperienceFor(entry?.Spec));
             int after = Mastery.LevelOf(current.Id, stage);
             if (after > before)
             {
@@ -100,9 +100,9 @@ namespace CUBE.Integrated
         private string GrowthText(Weapon weapon)
         {
             WeaponStage stage = StageOfWeapon(weapon);
-            int kills = Mastery.KillsOf(weapon.Id, stage);
-            int level = WeaponMastery.LevelFor(kills);
-            string next = level + 1 < WeaponMastery.LevelCount ? $"{kills}/{WeaponMastery.KillsForLevel(level + 1)}" : $"{kills} (최고)";
+            float points = Mastery.PointsOf(weapon.Id, stage);
+            int level = WeaponMastery.LevelFor(points);
+            string next = level + 1 < WeaponMastery.LevelCount ? $"{(int)WeaponMastery.ProgressPercent(points)}%" : "최고";
             var text = new StringBuilder();
             text.Append($"\n경험치 {Experience.Amount} · 숙련 {WeaponMastery.Prefix(level)} {next}");
             IReadOnlyList<WeaponPart> parts = Parts.PartsOf(weapon.Id);

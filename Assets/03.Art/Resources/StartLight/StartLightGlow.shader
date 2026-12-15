@@ -12,6 +12,7 @@ Shader "CUBE/StartLightGlow"
         _MaskCenter ("Mask Cell Center (world)", Vector) = (0, 0, 0, 0)
         _MaskNormal ("Mask Face Normal (world)", Vector) = (0, 1, 0, 0)
         _MaskHalf ("Mask Half Width (0 = off)", Float) = 0
+        _Rim ("Bottom Fade (0 = off)", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -35,6 +36,7 @@ Shader "CUBE/StartLightGlow"
             float4 _MaskCenter;
             float4 _MaskNormal;
             float _MaskHalf;
+            float _Rim;
 
             struct appdata
             {
@@ -74,6 +76,8 @@ Shader "CUBE/StartLightGlow"
                 }
 
                 fixed4 c = tex2D(_MainTex, i.uv * _MainTex_ST.xy + _MainTex_ST.zw);
+                // 판 아래쪽(바닥 쪽)은 부드럽게 사라져, 빛이 바닥 전체가 아니라 테두리 선에서 솟는 느낌을 준다. (_Rim > 0 일 때만)
+                c *= lerp(1.0, smoothstep(0.0, 0.45, i.uv.y), _Rim);
                 // pixelfx 시트의 rgb 에는 sRGB 공간에서 alpha 가 곱해져 있다. 텍스처는 sRGB 변환 없이 읽고(임포트 설정),
                 // 원래 색을 되돌린 뒤 Linear 로 바꿔 곱해야 흰 빛이 회색이 되지 않는다.
                 float3 color = c.rgb / max(c.a, 0.004);

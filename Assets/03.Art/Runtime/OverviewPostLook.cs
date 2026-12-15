@@ -24,7 +24,7 @@ namespace CUBE.Art
 
             Bloom bloom = _profile.Add<Bloom>(true);
             bloom.threshold.value = 1.05f;
-            bloom.intensity.value = 0.7f;
+            bloom.intensity.value = 0.8f;
             bloom.scatter.value = 0.6f;
 
             ColorAdjustments color = _profile.Add<ColorAdjustments>(true);

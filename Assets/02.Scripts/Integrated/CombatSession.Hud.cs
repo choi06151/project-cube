@@ -10,14 +10,12 @@ namespace CUBE.Integrated
     /// <summary><see cref="CombatSession"/> 의 전투 HUD와 안내 문구. <c>Draw*</c> 는 OnGUI 안에서 부른다.</summary>
     internal sealed partial class CombatSession
     {
-        private const float BreakMessageSeconds = 1.2f;
         private const float BannerSeconds = 2.4f;
 
         private ChestActor _revealChest;
         private string _revealName = string.Empty;
         private string _bannerText = string.Empty;
         private float _bannerTimer;
-        private float _breakMessage;
 
         /// <summary>플레이어 머리 위에 잠시 안내를 띄운다.</summary>
         public void ShowBanner(string text)
@@ -38,12 +36,50 @@ namespace CUBE.Integrated
                 + $"체력 {PlayerHealth.Current}/{PlayerHealth.Max}{shield}\n"
                 + $"공격력 {StagedDamage(Weapon.Current) + stats.AttackPower}  이속 {stats.MoveSpeed:0.00}x  공속 {stats.AttackSpeed:0.00}x"
                 + GrowthText(Weapon.Current);
+            // 주무기 그림은 등급선을 입혀 그린다(등급이 없는 무기는 원본 그대로).
             EquipSlotHud.Draw(
-                Weapon.IsArmed ? WeaponVisualCatalog.IconOf(Weapon.Current, _sprites.Branch) : null,
-                Weapon.DurabilityFraction,
+                Weapon.IsArmed ? GradeOutlineSprites.ForWeapon(WeaponVisualCatalog.IconOf(Weapon.Current, _sprites.Branch), Weapon.Current.Id) : WeaponVisualCatalog.BareHandsIcon(),
                 StageTitle(Weapon.Current),
                 text);
+            DrawWeaponInfo();
             HudTooltip.DrawPending();
+        }
+
+        // 주무기 칸 위의 정보 패널(디렉터 요청 2026-12-15): 무기 이름·숙련·플레이어 레벨.
+        private void DrawWeaponInfo()
+        {
+            Weapon weapon = Weapon.Current;
+            int total = Experience.TotalEarned;
+            float levelProgress = PlayerLevel.Progress(total);
+            int level = PlayerLevel.LevelFor(total);
+            if (!Weapon.IsArmed)
+            {
+                WeaponInfoHud.Draw(null, null, 0, string.Empty, 0f, level, levelProgress, GradePalette.ColorOf(ItemGrade.Common), WeaponCatalog.DescriptionOf(Weapon.Current));
+                return;
+            }
+
+            WeaponStage stage = StageOfWeapon(weapon);
+            float points = Mastery.PointsOf(weapon.Id, stage);
+            int mastery = WeaponMastery.LevelFor(points);
+            bool top = mastery + 1 >= WeaponMastery.LevelCount;
+            float percent = WeaponMastery.ProgressPercent(points);
+            float progress = percent / 100f;
+            string text = top ? "최고" : $"{Mathf.FloorToInt(percent)}%";
+            string suffix = stage == WeaponStage.Evolved ? " (진화)" : stage == WeaponStage.Awakened ? " (각성)" : string.Empty;
+            ItemGrade grade = ItemGradeCatalog.TryGetWeaponGrade(weapon.Id, out ItemGrade found) ? found : ItemGrade.Common;
+            WeaponInfoHud.Draw($"{StageName(weapon, stage)}{suffix}", WeaponMastery.Prefix(mastery), mastery, text, progress, level, levelProgress, GradePalette.ColorOf(grade), EffectText(weapon, stage));
+        }
+
+        // 주무기 그림 오른쪽 효과 글: 기본 단계는 [유형] 설명, 진화·각성하면 그 단계의 설명으로 바뀐다.
+        private static string EffectText(Weapon weapon, WeaponStage stage)
+        {
+            if (stage == WeaponStage.Base)
+            {
+                return WeaponCatalog.DescriptionOf(weapon);
+            }
+
+            string text = WeaponEvolution.TextAt(weapon.Id, stage);
+            return string.IsNullOrEmpty(text) ? WeaponCatalog.DescriptionOf(weapon) : text;
         }
 
         // 진화·각성하면 이름이 바뀐다. 바뀐 공격은 아직 구현 전이라 배율만 오른다.
@@ -213,11 +249,6 @@ namespace CUBE.Integrated
             {
                 InteractPrompt.Draw(camera, Player.Position + (Vector3.up * 2.0f), _bannerText);
             }
-
-            if (_breakMessage > 0f)
-            {
-                GUI.Label(new Rect((Screen.width * 0.5f) - 70f, Screen.height * 0.68f, 220f, 30f), "무기가 부러졌습니다!");
-            }
         }
 
         /// <summary>군계 식별자의 한글 이름.</summary>
@@ -250,21 +281,14 @@ namespace CUBE.Integrated
             chest.BeginOpen(Resources.Load<Texture2D>($"Items/{item.Id}"), grade);
         }
 
-        private void ShowBroken()
-        {
-            _breakMessage = BreakMessageSeconds;
-        }
-
         private void TickMessages(float deltaTime)
         {
             _bannerTimer = Mathf.Max(0f, _bannerTimer - deltaTime);
-            _breakMessage = Mathf.Max(0f, _breakMessage - deltaTime);
         }
 
         private void ResetMessages()
         {
             _bannerTimer = 0f;
-            _breakMessage = 0f;
             _revealChest = null;
         }
     }

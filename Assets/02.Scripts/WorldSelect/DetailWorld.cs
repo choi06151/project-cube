@@ -499,6 +499,16 @@ namespace CUBE.WorldSelect
         }
 
         /// <summary>면 좌표(블록) → 월드 위치. 면의 가운데가 x·z 원점이다.</summary>
+        /// <summary>
+        /// <see cref="ToPosition"/> 과 같되 굴 단면 보정(그 열의 지면 높이 읽기)을 하지 않는다. 지면 높이를 읽으면 둘레 타일을 통째로 계산하므로
+        /// 먼 열의 대략 위치(가까운지 판단)만 필요할 때 쓴다. 높이 축 값은 믿지 말고 수평 위치만 쓴다.
+        /// </summary>
+        public Vector3 ToColumnPosition(float u, float h, float v)
+        {
+            SurfaceVector3 position = _surface.ColumnPosition(u, v);
+            return new Vector3(position.X * BlockSize, position.Y * BlockSize, position.Z * BlockSize);
+        }
+
         public Vector3 ToPosition(float u, float h, float v)
         {
             if (_cutaway != null && !_collisionMode)
@@ -551,6 +561,40 @@ namespace CUBE.WorldSelect
         /// <param name="budget">이번에 새로 만들 최대 구획 수.</param>
         /// <param name="maxMilliseconds">0 보다 크면 이 시간을 넘긴 뒤에는 구획을 더 만들지 않는다(최소 1개는 만든다). 남은 구획은 다음 호출이 이어서 만든다.</param>
         /// <returns>범위 안에 아직 만들지 못하고 남은 구획 수(0이면 다 만들었다).</returns>
+        /// <summary>
+        /// 중심 (u, v) 반경 안에서 아직 안 만들어졌거나 낡은 구획 수. 구름 로딩이 '가까운 둘레는 다 됐는가'만 볼 때 쓴다(만들지는 않는다).
+        /// </summary>
+        public int CountUnbuiltChunks(float u, float v, float radius)
+        {
+            int last = (_surface.Width - 1) / ChunkSize;
+            int minU = Mathf.Max(0, Mathf.FloorToInt((u - radius) / ChunkSize));
+            int maxU = Mathf.Min(last, Mathf.FloorToInt((u + radius) / ChunkSize));
+            int minV = Mathf.Max(0, Mathf.FloorToInt((v - radius) / ChunkSize));
+            int maxV = Mathf.Min(last, Mathf.FloorToInt((v + radius) / ChunkSize));
+            int count = 0;
+            for (int x = minU; x <= maxU; x++)
+            {
+                for (int z = minV; z <= maxV; z++)
+                {
+                    // 사각형 모서리까지 세면 반경보다 멀리 있는 구획이 로딩을 붙잡으므로 구획 가운데가 원 안인 것만 센다.
+                    float du = ((x + 0.5f) * ChunkSize) - u;
+                    float dv = ((z + 0.5f) * ChunkSize) - v;
+                    if ((du * du) + (dv * dv) > radius * radius)
+                    {
+                        continue;
+                    }
+
+                    var key = new Vector2Int(x, z);
+                    if (!_chunks.ContainsKey(key) || _signatures[key] == -1)
+                    {
+                        count++;
+                    }
+                }
+            }
+
+            return count;
+        }
+
         public int Stream(float u, float v, float radius, int budget, float maxMilliseconds = 0f)
         {
             int last = (_surface.Width - 1) / ChunkSize;
@@ -646,6 +690,7 @@ namespace CUBE.WorldSelect
 
         public void Dispose()
         {
+            ReleaseMapTexture();
             ClearAllBillboards();
             ClearCollision();
             SetUndergroundLighting(false);
@@ -849,6 +894,50 @@ namespace CUBE.WorldSelect
             }
         }
 
+        // 호수 여울: 연옥색 한 판에 물결 덩이(약 18%)와 한 단 짙은 깊이 얼룩(약 10%, 깊은 쪽일수록 더)을 흩어 수면이 살아 보이게 한다.
+        // PROVISIONAL(확정 아님): 비율·덩이 크기.
+        private int LakeShallowColor(int u, int v, int waterDepth)
+        {
+            unchecked
+            {
+                uint ripple = (uint)(((u / 4) * 73856093) ^ ((v / 3) * 19349663) ^ 0x1b873593);
+                ripple ^= ripple >> 15;
+                ripple *= 0x2c1b3c6du;
+                ripple ^= ripple >> 12;
+                if ((ripple & 0xFF) < 46)
+                {
+                    return PC(PropColor.WaterRipple);
+                }
+
+                uint stain = (uint)(((u / 11) * 83492791) ^ ((v / 11) * 2654435761u) ^ 0x7feb352d);
+                stain ^= stain >> 16;
+                stain *= 0x846ca68bu;
+                stain ^= stain >> 13;
+                return (stain & 0xFF) < (waterDepth >= 2 ? 40 : 18) ? PC(PropColor.WaterShelf) : WaterShallow;
+            }
+        }
+
+        // 용암 윗면: 가장자리 두 칸은 식은 껍질(검은 돌), 안쪽에도 껍질이 덩이로 떠서 단색 한 판으로 보이지 않게 한다.
+        // PROVISIONAL(확정 아님): 껍질 폭 2칸·덩이 비율 약 12%.
+        private int LavaTopColor(int u, int v)
+        {
+            const int Rim = 2;
+            if (_surface.ZoneAt(u + Rim, v) != SurfaceZone.LavaGroove || _surface.ZoneAt(u - Rim, v) != SurfaceZone.LavaGroove
+                || _surface.ZoneAt(u, v + Rim) != SurfaceZone.LavaGroove || _surface.ZoneAt(u, v - Rim) != SurfaceZone.LavaGroove)
+            {
+                return ZoneLavaCrust;
+            }
+
+            unchecked
+            {
+                uint h = (uint)(((u / 3) * 73856093) ^ ((v / 3) * 19349663) ^ 0x5bd1e995);
+                h ^= h >> 13;
+                h *= 0x85ebca6bu;
+                h ^= h >> 16;
+                return (h & 0xFF) < 31 ? ZoneLavaCrust : ZoneLava;
+            }
+        }
+
         // 구역에 따른 윗면 색 번호. 구역 색이 없으면 -1.
         private int ZoneTopColor(int u, int v, int waterDepth)
         {
@@ -860,7 +949,7 @@ namespace CUBE.WorldSelect
                 case SurfaceZone.SmoothIce: return ToneColor(u, v, zone, waterDepth, ZoneBase + 2);
                 case SurfaceZone.Crevasse: return ZoneBase + 3;
                 case SurfaceZone.FrostRim: return ZoneBase + 4;
-                case SurfaceZone.LavaGroove: return ZoneLava;
+                case SurfaceZone.LavaGroove: return LavaTopColor(u, v);
                 case SurfaceZone.DuneSlip: return ToneColor(u, v, zone, waterDepth, ZoneBase + 7);
                 case SurfaceZone.CrystalVein: return ZoneBase + 8;
                 case SurfaceZone.CapShelf: return ZoneBase + 9;
@@ -871,7 +960,10 @@ namespace CUBE.WorldSelect
                         return PC(waterDepth <= 1 ? PropColor.WaterRipple : PropColor.WaterShelf);
                     }
 
-                    return _surface.Terrain.IsCausewayStoneAt(_surface.SourceColumn(u, v)) ? ZoneBase + 10 : WaterShallow;
+                    // 호수 여울도 깊이 얼룩·물결 무늬를 받아 한 판의 단색으로 보이지 않게 한다.
+                    return _surface.Terrain.IsCausewayStoneAt(_surface.SourceColumn(u, v))
+                        ? ZoneBase + 10
+                        : LakeShallowColor(u, v, waterDepth);
                 case SurfaceZone.DeepWater: return waterDepth > 0 ? ToneColor(u, v, zone, waterDepth, WaterDeep) : -1;
                 default: return -1;
             }
@@ -988,9 +1080,8 @@ namespace CUBE.WorldSelect
             int waterDepth = _surface.WaterDepthAt(u, v);
             // 연못 물가는 모래톱이 아니라 젖은 풀땅이다(모래 기슭은 호수 면만).
             bool isShore = waterDepth == 0 && _surface.IsShoreAt(u, v) && (_biomes == null || SlotBiomeAt(source) == BiomeKind.Lake);
-            int surfaceColor = MouthColorAt(u, v) is int mouth
-                ? mouth
-                : snowy ? snow : rocky ? Rock : SurfaceColorFor(source, biome, InTreeShadow(u, v), bandMixed ? bandBiome : null);
+            // 입구 둘레 주황 칠은 구덩이 바닥을 납작한 판처럼 보이게 해서 뺐다(디렉터 2026-12-15: 마인크래프트처럼 파인 구덩이). 입구 표시는 마커·구덩이 벽·횃불이 맡는다.
+            int surfaceColor = snowy ? snow : rocky ? Rock : SurfaceColorFor(source, biome, InTreeShadow(u, v), bandMixed ? bandBiome : null);
 
             // 모서리 띠도 안쪽 열과 같은 질감 재질을 쓴다. 띠의 옆벽은 곡면을 메우는 판이라 윗면과 같은 재질로 칠해, 돌·흙 벽이 따로 보여 선이 생기는 것을 막는다.
             bool useComparison = _lookProfile != null
@@ -1084,11 +1175,12 @@ namespace CUBE.WorldSelect
             int everest = _surface.MaxHeight - _surface.Width - 1;
             bool snowy = above > everest * 55 / 100;
             int waterDepth = _surface.WaterDepthAt(u, v);
+            // 입구 구덩이 바닥은 어두운 동굴색으로 칠한다(디렉터 2026-12-15: 평지에서도 구덩이로 읽히게). PROVISIONAL(확정 아님).
+            bool sunkPit = waterDepth == 0 && _surface.IsSunkAt(u, v);
             bool pondShore = waterDepth == 0 && columnBiome != BiomeKind.Lake && _surface.IsShoreAt(u, v);
             bool isShore = waterDepth == 0 && !pondShore && _surface.IsShoreAt(u, v);
-            int surfaceColor = MouthColorAt(u, v) is int mouth
-                ? mouth
-                : snowy ? snow : rocky ? Rock : SurfaceColorFor(look, biome, InTreeShadow(u, v), bandMixed ? bandBiome : null);
+            // 입구 둘레 주황 칠은 구덩이 바닥을 납작한 판처럼 보이게 해서 뺐다(디렉터 2026-12-15: 마인크래프트처럼 파인 구덩이). 입구 표시는 마커·구덩이 벽·횃불이 맡는다.
+            int surfaceColor = snowy ? snow : rocky ? Rock : SurfaceColorFor(look, biome, InTreeShadow(u, v), bandMixed ? bandBiome : null);
 
             bool useComparison = _lookProfile != null
                 && _lookProfile.ContainsOnFace(_surface.FaceNormal, u, v)
@@ -1161,11 +1253,17 @@ namespace CUBE.WorldSelect
                             ? (!bandMixed && ZoneTopColor(bu, bv, waterDepth) is int zc && zc >= 0 ? zc
                                 : waterDepth > 0 ? (waterDepth <= 2 ? WaterShallow : WaterDeep)
                                 : isShore ? ShoreSand
+                                : sunkPit ? CaveWall + (height % 3)
                                 : surfaceColor + (height % 3))
                         : CaveFloor + (h % 3);
                     if (graytailColumn && h == height - 1 && !clipped)
                     {
                         builder.Info = TopFaceInfo(voxels, u, v, height, columnBasis);
+                        if (waterDepth > 0)
+                        {
+                            builder.Info += new Vector2(WaterInfoFraction(u, v, waterDepth), 0f);
+                        }
+
                         if (UsePlaces(u, v, source))
                         {
                             SetPlaceCorners(builder, u, v);
@@ -1326,6 +1424,12 @@ namespace CUBE.WorldSelect
                 return;
             }
 
+            // 소품은 기준 열보다 옆으로 PropScale 칸까지 퍼진다. 기준 열 높이만 쓰면 이웃이 낮은 곳(암반 가장자리·도랑·오르내림 비탈)에서 허공에 뜬다.
+            if (!TryFootprintGround(u, v, height, out height))
+            {
+                return;
+            }
+
             if (_collisionMode)
             {
                 // 충돌 메시에는 풀·꽃·덤불·소품 빌보드를 넣지 않는다. 막히는 바위(Boulder)만 상자로 넣는다.
@@ -1410,6 +1514,27 @@ namespace CUBE.WorldSelect
                     Box(0.5f, 0.2f, 0.5f, size, Wood);
                     break;
             }
+        }
+
+        // 소품이 덮는 칸(기준 열 ~ +PropScale)의 가장 낮은 지면 높이. 높이 차가 한 단(Refine)을 넘으면 비탈·벽 끝이라 놓지 않는다(false).
+        // 약간 기운 곳은 낮은 쪽에 맞춰 높은 쪽에 살짝 묻힌다. PROVISIONAL(확정 아님): 한 단 한도.
+        private bool TryFootprintGround(int u, int v, int height, out int ground)
+        {
+            int lowest = height;
+            int highest = height;
+            int far = PropScale - 1;
+            int mid = far / 2;
+            for (int i = 0; i < 5; i++)
+            {
+                int cu = u + (i == 1 || i == 3 ? far : i == 4 ? mid : 0);
+                int cv = v + (i == 2 || i == 3 ? far : i == 4 ? mid : 0);
+                int near = _surface.HeightAt(cu, cv);
+                lowest = Mathf.Min(lowest, near);
+                highest = Mathf.Max(highest, near);
+            }
+
+            ground = lowest;
+            return highest - lowest <= Refine;
         }
 
         // 연못 물이나 그 물가인가. 큰 바위·덤불이 물에 잠기거나 물가를 막지 않게 한다.

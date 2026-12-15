@@ -13,7 +13,7 @@ namespace CUBE.WorldSelect
     {
         // PROVISIONAL(확정 아님): 상자 겉에서 구름 바닥까지의 높이, 모서리 둥글기, 면당 분할 수.
         private const float Height = 0.05f;
-        private const float Roundness = 0.08f;
+        private const float Roundness = 0.28f;
         private const int Segments = 48;
 
         private readonly GameObject _shell;
@@ -30,6 +30,31 @@ namespace CUBE.WorldSelect
             _shell.transform.SetParent(parent, false);
             _shell.AddComponent<MeshFilter>().sharedMesh = _mesh;
             _shell.AddComponent<MeshRenderer>().sharedMaterial = _material;
+        }
+
+        /// <summary>슬롯 칸마다 날씨를 알려 구름이 날씨대로 보이게 한다(셰이더 번호: 칸 x + 3y + 9z).</summary>
+        public void SetWeather(WeatherMap weather)
+        {
+            if (weather == null)
+            {
+                return;
+            }
+
+            var values = new float[CubePlacement.SlotCount];
+            int length = CubePlacement.AxisLength;
+            for (int z = 0; z < length; z++)
+            {
+                for (int y = 0; y < length; y++)
+                {
+                    for (int x = 0; x < length; x++)
+                    {
+                        values[x + (length * y) + (length * length * z)] = (float)weather.AtWorldCell(new Int3(x, y, z));
+                    }
+                }
+            }
+
+            _material.SetFloatArray("_Weather", values);
+            _material.SetFloat("_Spacing", CubeRig.AssembledSpacing);
         }
 
         public void SetActive(bool active)

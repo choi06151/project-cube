@@ -46,7 +46,7 @@ namespace CUBE.WorldSelect
                         safeU = centerU + (i * step);
                         safeV = centerV + (j * step);
                         GroundEffect effect = GroundEffects.Evaluate(_surface.ZoneAt(safeU, safeV), WeatherKind.Clear);
-                        if (!effect.Blocked && effect.BurnPerSecond <= 0f)
+                        if (!effect.Blocked && !effect.Floating && effect.BurnPerSecond <= 0f)
                         {
                             return;
                         }

@@ -10,8 +10,6 @@ namespace CUBE.Combat
         private const float ItemLureRadius = 5f;
         private const float WhistleSeconds = 2.5f;
         private const float SeedSeconds = 12f;
-        private const float OrbSeconds = 10f;
-        private const float OrbRadius = 0.7f;
         private const float DummySeconds = 4f;
         private const float DummyDistance = 2f;
         private const float DummyWindowSeconds = 4f;
@@ -48,8 +46,6 @@ namespace CUBE.Combat
         private bool _isInDebt;
         private bool _bandageReady = true;
         private bool _warmerReady = true;
-        private Weapon _lastMeleeKill;
-        private float _lastMeleeKillAt = float.NegativeInfinity;
 
         /// <summary>G048 안감 방패: 등 쪽 보호막이 있는가.</summary>
         public bool HasBackShield { get; private set; }
@@ -85,19 +81,12 @@ namespace CUBE.Combat
                 _game.Announce("045", "체력이 낮을 때 처치", "보호막 1겹");
             }
 
-            if (weapon != null && IsLastShot(weapon))
-            {
-                DropOrb();
-            }
-
             if (!melee)
             {
                 return;
             }
 
             _plateReady = true;
-            _lastMeleeKill = weapon;
-            _lastMeleeKillAt = _time;
             if (Has("G061"))
             {
                 _dummySpot = spot;
@@ -111,15 +100,6 @@ namespace CUBE.Combat
                 {
                     _game.Announce("G095", "무기를 놓고 맨손으로 처치", "보호막 1겹");
                 }
-            }
-        }
-
-        /// <summary>무기가 부러졌다. 바로 그 타격으로 처치했으면 마지막 공격으로 처치한 것이다.</summary>
-        public void WeaponBroken(Weapon weapon)
-        {
-            if (_lastMeleeKill == weapon && _lastMeleeKillAt >= _time)
-            {
-                DropOrb();
             }
         }
 
@@ -314,7 +294,6 @@ namespace CUBE.Combat
         {
             HasBackShield = false;
             _landedAt = float.NegativeInfinity;
-            _lastMeleeKillAt = float.NegativeInfinity;
             _ladleFilled = false;
             _frosted = false;
             _stitchAmount = 0;
@@ -323,15 +302,6 @@ namespace CUBE.Combat
             _isInDebt = false;
             _bandageReady = true;
             _warmerReady = true;
-        }
-
-        private void DropOrb()
-        {
-            if (Has("G094"))
-            {
-                Leave(WeaponZoneKind.Orb, "G094", _owner, OrbRadius, OrbSeconds);
-                _game.Announce("G094", "무기의 마지막 공격으로 처치", "발밑에 회복 구슬");
-            }
         }
 
         private void AnswerAttacker(WeaponTarget attacker, CombatVector push, CombatVector facing)

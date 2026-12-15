@@ -113,7 +113,6 @@ namespace CUBE.Combat
                 }
             }
 
-            WearIf(landed, weapon);
             if (stage == WeaponStage.Base || hit.Count == 0)
             {
                 return;

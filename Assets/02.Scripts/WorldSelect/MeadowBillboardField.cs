@@ -153,7 +153,8 @@ namespace CUBE.WorldSelect
                 return;
             }
 
-            Vector3? chest = state.HeroChest ?? state.FadeTarget;
+            // 가슴 점은 실제 스프라이트 위치라 점프 높이가 들어 있다. 발(FadeTarget)은 지면 기준이므로 가슴도 같은 기준으로 내려 맞춘다.
+            Vector3? chest = state.HeroChest.HasValue ? state.HeroChest.Value - state.AirLift : state.FadeTarget;
             Vector3 toCamera = Vector3.back;
             if (chest.HasValue)
             {

@@ -68,6 +68,31 @@ namespace CUBE.Art
         /// <summary>환경광(그림자를 채우는 빛)에 곱하는 색. 밤에 어둡고 푸르다.</summary>
         public Color AmbientTint { get; }
 
+        // 열쇠 시각별 해 방위(도). 아침→낮→노을로 해가 한쪽에서 반대쪽으로 지나가 그림자 방향이 하루 동안 돈다. 밤은 달 방향 고정.
+        // PROVISIONAL(확정 아님): 시험값.
+        private static readonly float[] Azimuths = { -95f, -75f, -30f, 5f, 25f, 40f, -30f, -60f, -85f };
+
+        /// <summary>하루 시각(0~1)의 해 방위(도). 그림자가 하루 동안 한쪽에서 반대쪽으로 돈다.</summary>
+        public static float SunAzimuthAt(float timeOfDay)
+        {
+            float t = Mathf.Repeat(timeOfDay, 1f);
+            int last = Keys.Length - 1;
+            if (t >= Keys[last])
+            {
+                return Mathf.Lerp(Azimuths[last], Azimuths[0], (t - Keys[last]) / (1f - Keys[last]));
+            }
+
+            for (int i = 0; i < last; i++)
+            {
+                if (t < Keys[i + 1])
+                {
+                    return Mathf.Lerp(Azimuths[i], Azimuths[i + 1], (t - Keys[i]) / (Keys[i + 1] - Keys[i]));
+                }
+            }
+
+            return Azimuths[last];
+        }
+
         /// <summary>하루 시각(0~1)의 빛.</summary>
         public static TimeOfDayLook At(float timeOfDay)
         {

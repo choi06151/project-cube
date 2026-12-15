@@ -1,3 +1,4 @@
+using CUBE.Shared;
 using CUBE.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -13,6 +14,7 @@ namespace CUBE.WorldSelect
     public sealed class ExplorationMap
     {
         private const int RevealCell = 24;
+        private const float TerrainJobBudgetMs = 3f;
         private const float RevealRadiusBlocks = 56f;
         private const float ArriveMeters = 6f;
         private const float GuideRadius = 120f;
@@ -21,8 +23,12 @@ namespace CUBE.WorldSelect
         private static readonly Color Unrevealed = new(0.02f, 0.03f, 0.07f, 0.78f);
         private static readonly Color WaypointColor = new(0.35f, 1f, 0.55f, 1f);
 
+        private static readonly Color UnrevealedOpaque = new(0.02f, 0.03f, 0.07f, 1f);
+
         private readonly Texture2D[] _fog = new Texture2D[FaceSlots.FaceCount];
         private readonly int[] _fogVersion = new int[FaceSlots.FaceCount];
+        private readonly Texture2D[] _fogOpaque = new Texture2D[FaceSlots.FaceCount];
+        private readonly int[] _fogOpaqueVersion = new int[FaceSlots.FaceCount];
         private Color32[] _pixels;
         private Texture2D _arrow;
         private GUIStyle _text;
@@ -61,6 +67,12 @@ namespace CUBE.WorldSelect
                 Reveal = new ExplorationReveal(explorer.FaceWidth, RevealCell);
             }
 
+            if (explorer.IsArrivalReady)
+            {
+                // 미니맵이 뜨기 전에는 예산을 늘려 빨리 띄운다(PROVISIONAL, 확정 아님).
+                explorer.StepTerrainJobs(explorer.MiniMap == null ? TerrainJobBudgetMs * 2.5f : TerrainJobBudgetMs);
+            }
+
             Vector2 at = explorer.FaceFraction * explorer.FaceWidth;
             Reveal.Reveal(explorer.StandingFace, at.x, at.y, RevealRadiusBlocks);
 
@@ -92,31 +104,35 @@ namespace CUBE.WorldSelect
         }
 
         /// <summary>면의 밝히기 그림(칸 하나 = 화소 하나, 가로 = u, 세로 = v). 안 간 곳은 어두운 반투명, 간 곳은 투명.</summary>
-        public Texture2D FogTexture(int face)
+        /// <param name="face">면 번호.</param>
+        /// <param name="opaque">true 면 안 간 곳을 지형이 비치지 않게 완전히 덮는다(슬롯 미니맵용).</param>
+        public Texture2D FogTexture(int face, bool opaque = false)
         {
             if (Reveal == null || (uint)face >= FaceSlots.FaceCount)
             {
                 return null;
             }
 
+            Texture2D[] cache = opaque ? _fogOpaque : _fog;
+            int[] versions = opaque ? _fogOpaqueVersion : _fogVersion;
             int side = Reveal.CellsPerSide;
-            Texture2D texture = _fog[face];
+            Texture2D texture = cache[face];
             if (texture == null || texture.width != side)
             {
                 texture = new Texture2D(side, side, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-                _fog[face] = texture;
-                _fogVersion[face] = -1;
+                cache[face] = texture;
+                versions[face] = -1;
             }
 
-            if (_fogVersion[face] != Reveal.Version(face))
+            if (versions[face] != Reveal.Version(face))
             {
-                _fogVersion[face] = Reveal.Version(face);
+                versions[face] = Reveal.Version(face);
                 if (_pixels == null || _pixels.Length != side * side)
                 {
                     _pixels = new Color32[side * side];
                 }
 
-                Color32 dark = Unrevealed;
+                Color32 dark = opaque ? UnrevealedOpaque : Unrevealed;
                 Color32 clear = new(0, 0, 0, 0);
                 for (int u = 0; u < side; u++)
                 {
@@ -164,9 +180,9 @@ namespace CUBE.WorldSelect
             float size = Mathf.Min(Screen.width, Screen.height) * 0.84f / spread;
             var map = new Rect((Screen.width - size) * 0.5f, (Screen.height - size) * 0.5f, size, size);
             Vector2 pivot = map.center;
-            GUI.color = new Color(0f, 0f, 0f, 0.55f);
+            GUI.color = HudFade.Tint(new Color(0f, 0f, 0f, 0.55f));
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
 
             HandleClick(explorer, map, pivot, cameraYawDegrees);
 
@@ -174,23 +190,36 @@ namespace CUBE.WorldSelect
             GUIUtility.RotateAroundPivot(-cameraYawDegrees, pivot);
             int slots = CubePlacement.AxisLength;
             float slotSize = size / slots;
-            for (int su = 0; su < slots; su++)
+            int face = explorer.StandingFace;
+            GUI.color = HudFade.Tint(new Color(0.04f, 0.05f, 0.08f, 1f));
+            GUI.DrawTexture(map, Texture2D.whiteTexture);
+            GUI.color = HudFade.Tint(Color.white);
+            if ((uint)face < FaceSlots.FaceCount)
             {
-                for (int sv = 0; sv < slots; sv++)
+                // 지형 그림(군계 색 + 물·용암 + 높이 음영)은 Tick이 도착 뒤 조금씩 만든다. 아직이면 어두운 바탕만 보인다.
+                Texture2D terrain = explorer.TerrainMap;
+                if (terrain != null)
                 {
-                    int slotId = explorer.FaceSlotIdAtFace(su, sv);
-                    Color color = explorer.Biomes != null ? BiomePalette.MinimapColor(explorer.Biomes.OfFaceSlot(slotId), slotId) : Color.gray;
-                    GUI.color = color;
-                    GUI.DrawTexture(new Rect(map.x + (su * slotSize), map.yMax - ((sv + 1) * slotSize), slotSize - 2f, slotSize - 2f), Texture2D.whiteTexture);
+                    GUI.DrawTexture(map, terrain);
                 }
             }
 
-            GUI.color = Color.white;
+            // 슬롯 경계: 큰 덩어리(군계 슬롯)의 구분을 옅은 선으로 남긴다.
+            GUI.color = HudFade.Tint(new Color(0f, 0f, 0f, 0.35f));
+            for (int k = 1; k < slots; k++)
+            {
+                GUI.DrawTexture(new Rect(map.x + (k * slotSize) - 1f, map.y, 2f, size), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(map.x, map.y + (k * slotSize) - 1f, size, 2f), Texture2D.whiteTexture);
+            }
+
+            GUI.color = HudFade.Tint(Color.white);
             Texture2D fog = FogTexture(explorer.StandingFace);
             if (fog != null)
             {
                 GUI.DrawTexture(map, fog);
             }
+
+            DrawFeatureMarkers(explorer, map, face);
 
             foreach (MapMarker marker in explorer.Markers.Markers)
             {
@@ -203,7 +232,7 @@ namespace CUBE.WorldSelect
             {
                 Vector2 p = ToMap(map, wp);
                 Square(p, 16f, WaypointColor);
-                GUI.color = Color.black;
+                GUI.color = HudFade.Tint(Color.black);
                 GUI.DrawTexture(new Rect(p.x - 2f, p.y - 22f, 4f, 16f), Texture2D.whiteTexture);
             }
 
@@ -211,10 +240,79 @@ namespace CUBE.WorldSelect
             Square(me, 14f, Color.white);
             Square(me, 9f, new Color(1f, 0.2f, 0.2f));
             GUI.matrix = saved;
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
 
             GUI.Label(new Rect(0f, 8f, Screen.width, 30f), "<b>지도</b>  왼쪽 클릭: 목적지 찍기 · 오른쪽 클릭: 지우기 · M/Esc: 닫기", _big);
+            GUI.Label(new Rect(0f, Screen.height - 52f, Screen.width, 22f), "<color=#EBA85C>■</color> 돌출 암반   <color=#E0E0EB>■</color> 바위 능선   <color=#80BDFA>■</color> 분지   <color=#A87042>■</color> 도랑", _text);
             GUI.Label(new Rect(0f, Screen.height - 30f, Screen.width, 22f), $"밝힌 곳 {Reveal.RevealedFraction(explorer.StandingFace) * 100f:0.0}%", _text);
+        }
+
+        private readonly System.Collections.Generic.List<GroundFeature> _revealedScratch = new();
+
+        /// <summary>지금 면의 지형 그림(미니맵 윗면에 붙인다). 아직 만드는 중이면 null.</summary>
+        public Texture2D TerrainTexture(SlotExplorer explorer)
+        {
+            return (uint)explorer.StandingFace >= FaceSlots.FaceCount ? null : explorer.TerrainMap;
+        }
+
+        /// <summary>지금 면의 지형물 중 가 본 칸 안에 있는 것(재사용 목록). 지형 그림·목록은 면마다 처음 한 번만 만든다.</summary>
+        public System.Collections.Generic.List<GroundFeature> RevealedFeatures(SlotExplorer explorer)
+        {
+            _revealedScratch.Clear();
+            int face = explorer.StandingFace;
+            if ((uint)face >= FaceSlots.FaceCount || Reveal == null)
+            {
+                return _revealedScratch;
+            }
+
+            int cells = Reveal.CellsPerSide;
+            foreach (GroundFeature feature in explorer.TerrainFeatures())
+            {
+                int cu = Mathf.Clamp((int)(feature.CenterU / RevealCell), 0, cells - 1);
+                int cv = Mathf.Clamp((int)(feature.CenterV / RevealCell), 0, cells - 1);
+                if (Reveal.IsRevealed(face, cu, cv))
+                {
+                    _revealedScratch.Add(feature);
+                }
+            }
+
+            return _revealedScratch;
+        }
+
+        // 가 본 곳(밝힌 칸) 안에 있는 화면 규모 지형물만 찍는다. 안 가 본 곳의 지형물을 지도가 미리 알려 주지 않는다.
+        private void DrawFeatureMarkers(SlotExplorer explorer, Rect map, int face)
+        {
+            if ((uint)face >= FaceSlots.FaceCount || Reveal == null)
+            {
+                return;
+            }
+
+            float width = Mathf.Max(1, explorer.FaceWidth);
+            int cells = Reveal.CellsPerSide;
+            foreach (GroundFeature feature in explorer.TerrainFeatures())
+            {
+                int cu = Mathf.Clamp((int)(feature.CenterU / RevealCell), 0, cells - 1);
+                int cv = Mathf.Clamp((int)(feature.CenterV / RevealCell), 0, cells - 1);
+                if (!Reveal.IsRevealed(face, cu, cv))
+                {
+                    continue;
+                }
+
+                Vector2 p = ToMap(map, new Vector2(feature.CenterU, feature.CenterV) / width);
+                Square(p, 9f, FeatureColor(feature.Kind));
+            }
+        }
+
+        /// <summary>지형물 종류별 지도 표시 색. PROVISIONAL(확정 아님).</summary>
+        public static Color FeatureColor(GroundFeatureKind kind)
+        {
+            switch (kind)
+            {
+                case GroundFeatureKind.Outcrop: return new Color(0.92f, 0.66f, 0.36f);
+                case GroundFeatureKind.Ridge: return new Color(0.88f, 0.88f, 0.92f);
+                case GroundFeatureKind.Basin: return new Color(0.50f, 0.74f, 0.98f);
+                default: return new Color(0.66f, 0.44f, 0.26f);
+            }
         }
 
         /// <summary>필드의 목적지 안내: 화면 안이면 목적지 위에 표시, 밖이면 캐릭터 둘레에 방향 화살표와 거리.</summary>
@@ -273,12 +371,12 @@ namespace CUBE.WorldSelect
             Texture2D arrow = ArrowTexture();
             Matrix4x4 saved = GUI.matrix;
             GUIUtility.RotateAroundPivot(angle, at);
-            GUI.color = new Color(0f, 0f, 0f, 0.75f);
+            GUI.color = HudFade.Tint(new Color(0f, 0f, 0f, 0.75f));
             GUI.DrawTexture(new Rect(at.x - (arrowSize * 0.5f) - 3f, at.y - (arrowSize * 0.5f) - 3f, arrowSize + 6f, arrowSize + 6f), arrow);
-            GUI.color = WaypointColor;
+            GUI.color = HudFade.Tint(WaypointColor);
             GUI.DrawTexture(new Rect(at.x - (arrowSize * 0.5f), at.y - (arrowSize * 0.5f), arrowSize, arrowSize), arrow);
             GUI.matrix = saved;
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
 
             // 거리 글자는 화살표 바깥쪽에 둔다.
             _text.fontSize = Mathf.RoundToInt(13f * ui);
@@ -286,9 +384,9 @@ namespace CUBE.WorldSelect
             Vector2 size = _text.CalcSize(new GUIContent(text));
             Vector2 label = center + (dir * (radius + arrowSize + (size.x * 0.5f * Mathf.Abs(dir.x)) + (size.y * Mathf.Abs(dir.y))));
             var box = new Rect(label.x - (size.x * 0.5f) - 6f, label.y - (size.y * 0.5f) - 2f, size.x + 12f, size.y + 4f);
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.color = HudFade.Tint(new Color(0f, 0f, 0f, 0.6f));
             GUI.DrawTexture(box, Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
             GUI.Label(box, text, _text);
             _text.fontSize = 13;
         }
@@ -372,11 +470,11 @@ namespace CUBE.WorldSelect
 
         private static void Square(Vector2 center, float size, Color color)
         {
-            GUI.color = new Color(0f, 0f, 0f, 0.85f);
+            GUI.color = HudFade.Tint(new Color(0f, 0f, 0f, 0.85f));
             GUI.DrawTexture(new Rect(center.x - (size * 0.5f) - 1f, center.y - (size * 0.5f) - 1f, size + 2f, size + 2f), Texture2D.whiteTexture);
-            GUI.color = color;
+            GUI.color = HudFade.Tint(color);
             GUI.DrawTexture(new Rect(center.x - (size * 0.5f), center.y - (size * 0.5f), size, size), Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            GUI.color = HudFade.Tint(Color.white);
         }
 
         private void EnsureStyles()

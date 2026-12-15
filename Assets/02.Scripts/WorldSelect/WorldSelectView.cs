@@ -1,3 +1,4 @@
+using CUBE.Shared;
 using CUBE.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -49,10 +50,16 @@ namespace CUBE.WorldSelect
         // PROVISIONAL(확정 아님): 구름이 걷히며 플레이어를 향해 다가가는 시간(초). 디렉터 요청 2026-12-14: 팟 하지 않게 길고 부드럽게.
         private const float RevealSeconds = 2.6f;
         private float _loadElapsed;
+        // 구름 로딩은 진입마다 한 번만 한다. 걷힌 뒤 조금 움직이면 스트리밍 범위가 달라져 '준비 안 됨'이 되는데, 그때 구름·확대 연출이 다시 돌면 안 된다.
+        private bool _loadFinished;
         private float _revealElapsed;
         // PROVISIONAL(확정 아님): 확대 연출 중 프레임마다 도착 구획 만들기에 쓰는 최대 시간(ms).
         private const float ArrivalPrepareMilliseconds = 8f;
         private const float EnterDetailMilliseconds = 30f; // PROVISIONAL(확정 아님)
+        // PROVISIONAL(확정 아님): 구름 로딩 중 프레임마다 도착 구획 만들기에 쓰는 최대 시간(ms). 구름에 가려 있어 프레임이 느려져도 된다.
+        private const float LoadingPrepareMilliseconds = 14f;
+        // PROVISIONAL(확정 아님): 구름이 걷히는 동안 바깥 고리 구획 만들기에 쓰는 프레임당 최대 시간(ms).
+        private const float RevealPrepareMilliseconds = 6f;
 
         // PROVISIONAL(확정 아님): 슬롯 확대(인게임 진입) 시간.
         [SerializeField] private float _zoomSeconds = 0.9f;
@@ -68,6 +75,7 @@ namespace CUBE.WorldSelect
 
         private GameRun _run;
         private readonly WorldSelectHud _hud = new WorldSelectHud();
+        private readonly MouseTrail _trail = new(); // 디렉터 요청 2026-12-15: 마우스를 움직일 때 도트 반짝임
         private readonly MinimapView _minimap = new MinimapView();
         private readonly ExplorationMap _map = new ExplorationMap();
         private float _edgeCooldown;
@@ -92,6 +100,7 @@ namespace CUBE.WorldSelect
         private SeamVeilView _seamVeil;
         private CloudShellView _clouds;
         private SpaceBackdropView _space;
+        private SpaceVoxelProps _spaceProps;
         private LayerOutlineView _layerOutline;
         private CubeTerrainRenderer _terrainRenderer;
         private TerrainField _terrain;
@@ -102,7 +111,8 @@ namespace CUBE.WorldSelect
         private WeatherMap _weather;
         private SignatureBuildingPlan _buildings;
         private WeatherView _weatherView;
-        private StartLight _startLightData;
+        // 시작 위치 표시(디렉터 요청 2026-12-15): 처음에는 없고, 마우스가 올라온 슬롯의 바깥면에 할당된다. 구름의 뚫린 칸과 빛이 이것을 따른다.
+        private readonly StartMarker _marker = new();
 
         // OnGUI 는 한 프레임에 여러 번(Layout·Repaint·입력) 불린다. 안정도 판정·요약 문자열은 프레임마다 한 번만 만든다.
         private WorldSelectHudState _hudState;
@@ -129,6 +139,12 @@ namespace CUBE.WorldSelect
         /// <summary>현재 월드 선택/탐험 단계.</summary>
         public WorldSelectMode Mode => _mode;
 
+        /// <summary>
+        /// 상세 지면(슬롯 안) HUD 의 투명도(0~1). 로딩 구름이 덮은 동안 0, 구름이 걷히며 1 까지 올라간다. 슬롯 밖에서는 1.
+        /// 전투 HUD(<c>IntegratedCombatController</c>)도 이 값으로 그려 한꺼번에 스르륵 나타난다.
+        /// </summary>
+        public float DetailHudAlpha => _mode == WorldSelectMode.InSlot ? Mathf.SmoothStep(0f, 1f, 1f - Mathf.Clamp01(_flash)) : 1f;
+
         /// <summary>탐험 중 활성화된 슬롯 탐험자(개요 화면에서는 null).</summary>
         public SlotExplorer ActiveExplorer => _explorer;
 
@@ -142,6 +158,7 @@ namespace CUBE.WorldSelect
         // 슬롯 확대(인게임 진입).
         private WorldSelectMode _mode;
         private float _zoomElapsed;
+        private float _cubeHudAlpha = 1f; // 확대·축소 중 큐브 화면 패널의 투명도
         private int _focusSlotId = -1;
         private SlotExplorer _explorer;
         private float _arrival;
@@ -163,7 +180,7 @@ namespace CUBE.WorldSelect
         {
             _floatBase = transform.position;
             _run = new GameRun(Random.Range(1, int.MaxValue));
-            _startLightData = StartLight.ForSeed(_run.Seed);
+            _marker.Clear();
             // 지형 계산(약 1초)을 아래 화면 준비와 겹쳐 돌린다. 슬롯 메시 자료는 렌더러가 생긴 뒤 BuildTerrain 이 만든다.
             SeedBuild firstBuild = SeedBuild.Begin(_run.Seed, _startScrambled, SlotCells, null);
             _detailExtension = _detailExtensionBehaviour as ISlotDetailExtension;
@@ -176,7 +193,9 @@ namespace CUBE.WorldSelect
             _startLightView = new StartLightView(_rig.Slots, _terrainRenderer);
             _seamVeil = new SeamVeilView(_rig.Slots);
             _clouds = new CloudShellView(transform);
+            _clouds.SetWeather(_weather);
             _space = new SpaceBackdropView(transform);
+            _spaceProps = new SpaceVoxelProps(transform, camera);
             _layerOutline = new LayerOutlineView(camera, transform, _rig.Slots, _terrainRenderer);
             _weatherView = new WeatherView(transform);
             _weatherView.SetVisible(false);
@@ -194,6 +213,7 @@ namespace CUBE.WorldSelect
             BuildTerrain(firstBuild);
             ResetPlacement();
             FitCamera();
+            PixelCursor.Apply();
         }
 
         /// <summary>전투 시험 모듈을 이 월드 화면에 연결한다.</summary>
@@ -205,6 +225,7 @@ namespace CUBE.WorldSelect
 
         private void OnDestroy()
         {
+            PixelCursor.Restore();
             _detailExtension?.ExitSlot();
             _explorer?.Dispose();
             _terrainRenderer?.Dispose();
@@ -212,6 +233,7 @@ namespace CUBE.WorldSelect
             _seamVeil?.Dispose();
             _clouds?.Dispose();
             _space?.Dispose();
+            _spaceProps?.Dispose();
             _layerOutline?.Dispose();
             _weatherView?.Dispose();
         }
@@ -242,20 +264,35 @@ namespace CUBE.WorldSelect
         {
             UpdateFloat(Time.deltaTime);
             FitCamera();
+            _trail.Update(Mouse.current, Time.unscaledDeltaTime);
             // 셰이더와 오라는 월드 좌표를 읽으므로 큐브 루트가 부유로 움직인 만큼을 더한다.
-            Vector3 startCellWorld = transform.TransformPoint(_rig.PositionOf(_startLightData.Cell));
-            _startLightView.Show(_startLightData.Cell, startCellWorld);
-            if (_rig.Exploded)
+            if (_marker.HasValue && ShowMarkerGlow)
             {
-                _seamVeil.ClearStartCell();
+                Vector3 markerNormal = ToVector3(_marker.Normal);
+                Vector3 startCellWorld = transform.TransformPoint(_rig.PositionOf(_marker.Cell));
+                _startLightView.Show(_marker.Cell, startCellWorld, markerNormal);
+                if (_rig.Exploded)
+                {
+                    _seamVeil.ClearStartCell();
+                }
+                else
+                {
+                    _seamVeil.SetStartCell(startCellWorld, markerNormal);
+                }
+
+                _seamVeil.Tick();
+                // 디렉터 요청 2026-12-15: 시작 표시가 있는 지역에서도 날씨 구름은 사라지지 않는다(뚫린 칸을 쓰지 않는다).
+                _clouds.Show(NoMarkerCenter, Vector3.up, !_rig.Exploded);
             }
             else
             {
-                _seamVeil.SetStartCell(startCellWorld, StartLightView.FaceOf(_startLightData.Cell));
+                // 아직 표시가 없으면 구름이 큐브 전체를 덮고(뚫린 칸을 아주 먼 곳으로 치운다) 빛·테두리는 없다.
+                _startLightView.Clear();
+                _seamVeil.ClearStartCell();
+                _seamVeil.Tick();
+                _clouds.Show(NoMarkerCenter, Vector3.up, !_rig.Exploded);
             }
 
-            _seamVeil.Tick();
-            _clouds.Show(startCellWorld,StartLightView.FaceOf(_startLightData.Cell), !_rig.Exploded);
             if (_mode != WorldSelectMode.Overview)
             {
                 UpdateZoomMode(Keyboard.current);
@@ -282,6 +319,7 @@ namespace CUBE.WorldSelect
                 _drag.DragStartPixels = _dragStartPixels;
                 _drag.SlotsPerQuarterTurn = _dragSlotsPerQuarterTurn;
                 _drag.Handle(mouse);
+                UpdateHover(mouse);
             }
 
             _layerOutline.Refresh(_rig);
@@ -309,17 +347,59 @@ namespace CUBE.WorldSelect
                 _hudFrame = Time.frameCount;
             }
 
+            // 큐브 화면 패널은 확대가 시작되면 스르륵 사라지고, 되돌아오면 스르륵 나타난다(디렉터 요청 2026-12-15).
+            HudFade.Begin(_mode == WorldSelectMode.Overview ? 1f : _cubeHudAlpha);
             _hud.Draw(_hudState);
+            HudFade.End();
+
+            // 로딩 구름이 걷히는 동안 미니맵·지도 같은 상세 지면 HUD 도 같이 스르륵 나타난다.
+            HudFade.Begin(DetailHudAlpha);
             if (_mode == WorldSelectMode.InSlot && _explorer != null && _cameraRig != null && !ExternalArenaActive)
             {
                 _minimap.Draw(_explorer, _cameraRig.DetailYaw, _map);
                 _map.DrawGuide(_cameraRig.Camera, _explorer);
                 _map.DrawExpanded(_explorer, _cameraRig.DetailYaw);
+                if (_map.IsOpen)
+                {
+                    // 디렉터 요청 2026-12-15: 큐브 전체 모양은 M 큰 지도에서만 보여 준다(지도 왼쪽).
+                    float cubeSize = Mathf.Min(260f, Screen.width * 0.2f);
+                    _minimap.DrawCube(_explorer, _cameraRig.DetailYaw, _map, new Rect(40f, (Screen.height - cubeSize) * 0.5f, cubeSize, cubeSize));
+                }
             }
+
+            HudFade.End();
 
             // 구름은 미니맵·지도까지 가리도록 맨 마지막에 그린다.
             _hud.DrawFlash(_hudState);
+            _trail.Draw();
         }
+
+        // 마우스가 가리키는 바깥면에 시작 위치 표시를 옮긴다. 끌거나 돌아가는 동안, 안쪽 면을 가리킬 때는 그대로 둔다.
+        private void UpdateHover(Mouse mouse)
+        {
+            if (_drag.CurrentPhase != CubeDragController.Phase.None || _rig.IsAnimating || SeedBuildPending)
+            {
+                return;
+            }
+
+            if (!_drag.TryPick(mouse.position.ReadValue(), out int slotId, out Vector3 normal) || (uint)slotId >= CubePlacement.SlotCount)
+            {
+                return;
+            }
+
+            _marker.TryAssign(_rig.Placement.GetPose(slotId).Position, ToInt3(normal));
+        }
+
+        private static Vector3 ToVector3(Int3 v)
+        {
+            return new Vector3(v.X, v.Y, v.Z);
+        }
+
+        // 디렉터 요청 2026-12-15: 호버 슬롯의 노란 빛(오라·테두리 빛)은 끈다. 시작 위치 표시 값(진입 슬롯)과 좌측 패널은 그대로다. 다시 켜려면 true.
+        private const bool ShowMarkerGlow = true;
+
+        // 표시가 없을 때 구름의 뚫린 칸을 보낼 곳(화면 밖 아주 먼 곳).
+        private static readonly Vector3 NoMarkerCenter = new(10000f, 10000f, 10000f);
 
         private static Int3 ToInt3(Vector3 v)
         {
@@ -336,6 +416,12 @@ namespace CUBE.WorldSelect
             string coreSummary = string.Empty;
             WorldStability startStability = WorldStability.Unstable;
             int[] stabilityCounts = null;
+            bool hasSlotInfo = false;
+            string slotBiome = string.Empty;
+            string slotWeather = string.Empty;
+            bool cubePerfect = false;
+            BiomeKind slotBiomeKind = BiomeKind.Grass;
+            WeatherKind slotWeatherKind = WeatherKind.Clear;
             if (placement != null && _biomes != null)
             {
                 WorldStability[] all = StabilityJudge.JudgeAll(_biomes, placement);
@@ -345,15 +431,31 @@ namespace CUBE.WorldSelect
                     stabilityCounts[(int)s]++;
                 }
 
-                int lightFace = FaceSlots.FaceOfNormal(ToInt3(StartLightView.FaceOf(_startLightData.Cell)));
-                startStability = StabilityJudge.Judge(_biomes, placement, placement.FaceSlotIdAt(_startLightData.Cell, lightFace));
+                cubePerfect = StabilityJudge.IsPerfect(_biomes, placement);
+                if (_marker.HasValue)
+                {
+                    int markerFace = FaceSlots.FaceOfNormal(_marker.Normal);
+                    startStability = StabilityJudge.Judge(_biomes, placement, placement.FaceSlotIdAt(_marker.Cell, markerFace));
+                    if (_weather != null)
+                    {
+                        hasSlotInfo = true;
+                        slotBiomeKind = _biomes.AtWorldFace(placement, _marker.Cell, markerFace);
+                        slotBiome = BiomeMap.DisplayName(slotBiomeKind);
+                        slotWeatherKind = _weather.AtWorldCell(_marker.Cell);
+                        slotWeather = WeatherMap.DisplayName(slotWeatherKind);
+                    }
+                }
             }
 
-            if (placement != null && _biomes != null && _weather != null)
+            if (placement != null && _biomes != null && _weather != null && _marker.HasValue)
             {
-                // 시작 빛이 비추는 슬롯(노출 면)의 군계.
-                int startFace = FaceSlots.FaceOfNormal(ToInt3(StartLightView.FaceOf(_startLightData.Cell)));
-                startSummary = $"{BiomeMap.DisplayName(_biomes.AtWorldFace(placement, _startLightData.Cell, startFace))} · {WeatherMap.DisplayName(_weather.AtWorldCell(_startLightData.Cell))}";
+                // 시작 위치 표시가 비추는 슬롯(노출 면)의 군계.
+                int startFace = FaceSlots.FaceOfNormal(_marker.Normal);
+                startSummary = $"{BiomeMap.DisplayName(_biomes.AtWorldFace(placement, _marker.Cell, startFace))} · {WeatherMap.DisplayName(_weather.AtWorldCell(_marker.Cell))}";
+            }
+
+            if (placement != null && _biomes != null)
+            {
                 BiomeKind[] coreNeighbors = _biomes.CoreAdjacentBiomes(placement);
                 coreSummary = $"+X:{BiomeMap.DisplayName(coreNeighbors[0])} -X:{BiomeMap.DisplayName(coreNeighbors[1])} +Z:{BiomeMap.DisplayName(coreNeighbors[2])} -Z:{BiomeMap.DisplayName(coreNeighbors[3])} +Y:{BiomeMap.DisplayName(coreNeighbors[4])} -Y:{BiomeMap.DisplayName(coreNeighbors[5])}";
             }
@@ -367,15 +469,22 @@ namespace CUBE.WorldSelect
                 _selectedLayer,
                 _moveCount,
                 placement != null && placement.IsSameAs(CubePlacement.CreateInitial()),
-                _startLightData.Cell,
-                _startLightData.SlotIdUnder(placement),
+                _marker.Cell,
+                _marker.HasValue ? placement.SlotIdAt(_marker.Cell) : -1,
                 _run.CanResetSeed,
                 !_rig.IsAnimating && _drag.CurrentPhase == CubeDragController.Phase.None,
                 _flash,
                 startSummary,
                 coreSummary,
                 startStability,
-                stabilityCounts);
+                stabilityCounts,
+                hasSlotInfo,
+                slotBiome,
+                slotWeather,
+                _marker.HasValue,
+                cubePerfect,
+                slotBiomeKind,
+                slotWeatherKind);
         }
 
         private void FitCamera()
@@ -445,8 +554,28 @@ namespace CUBE.WorldSelect
             _mode = WorldSelectMode.ZoomingOut;
         }
 
+        // EnterDetail 이 끝난 프레임에서 상세 지면(과 날씨) 켜기를 한 프레임 미룬다(이유는 EnterDetail 주석).
+        private bool _revealPending;
+
+        private void LateUpdate()
+        {
+            _spaceProps?.Sync();
+            // 지면이 아직 꺼진 그 프레임에는 구름이 합성되지 않을 수 있으니 배경을 구름 색으로 맞춘다(DioramaPreviewController 가 하늘색으로 바꾼 뒤).
+            if (_revealPending && _cameraRig != null && _cameraRig.Camera != null)
+            {
+                _cameraRig.Camera.backgroundColor = WorldSelectHud.CloudBase;
+            }
+        }
+
         private void UpdateZoomMode(Keyboard keyboard)
         {
+            if (_revealPending && _mode == WorldSelectMode.InSlot && _explorer != null)
+            {
+                _revealPending = false;
+                _explorer.Visible = true;
+                _weatherView?.SetVisible(true);
+            }
+
             if (_mode == WorldSelectMode.InSlot)
             {
                 if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !ExternalArenaActive)
@@ -487,17 +616,22 @@ namespace CUBE.WorldSelect
                 _loadElapsed += Time.deltaTime;
                 // 끝나는 조건: 면 내용을 다 놓았고, 도착 지점 주변 지형이 다 만들어졌고, 최소 시간이 지났다.
                 // 지형이 덜 만들어진 채 구름이 걷히면 비치는 맵이 어색하므로 완성될 때까지 기다린다(상한 LoadMaxSeconds 로 영원히 막히지 않게 한다).
-                bool loading = _detailExtension != null
+                bool loading = !_loadFinished && _detailExtension != null
                     && _loadElapsed < LoadMaxSeconds
                     && (_detailExtension.IsEntering || !_explorer.IsArrivalReady || _loadElapsed < LoadHoldSeconds);
                 if (loading)
                 {
+                    // 구름이 화면을 덮은 동안은 프레임이 느려져도 보이지 않으니 도착 구획을 더 많이 만들어 로딩을 줄인다.
+                    _explorer.PrepareArrival(LoadingPrepareMilliseconds);
                     _arrival = 0f;
                     _flash = 1f;
                     _revealElapsed = 0f;
                 }
                 else if (_revealElapsed < RevealSeconds)
                 {
+                    _loadFinished = true;
+                    // 구름이 걷히는 동안 바깥 고리 구획을 이어 만든다(가까운 둘레만 기다리고 구름을 걷었기 때문).
+                    _explorer.PrepareArrival(RevealPrepareMilliseconds);
                     // 구름이 천천히 얇아지는 동안 카메라가 플레이어를 향해 다가간다(카메라가 다시 부드러운 곡선을 얹는다).
                     _revealElapsed += Time.deltaTime;
                     float reveal = Mathf.Clamp01(_revealElapsed / RevealSeconds);
@@ -534,6 +668,10 @@ namespace CUBE.WorldSelect
             float t = Mathf.Clamp01(_zoomElapsed / Mathf.Max(_zoomSeconds, 0.01f));
             float amount = _mode == WorldSelectMode.ZoomingIn ? t : 1f - t;
             _cameraRig.ShowZoom(amount * amount * (3f - (2f * amount)), _explorer, _rig.Spacing);
+            // 확대는 앞 절반 동안 패널이 사라지고, 축소는 뒤 절반 동안 다시 나타난다. PROVISIONAL(확정 아님): 구간.
+            _cubeHudAlpha = _mode == WorldSelectMode.ZoomingIn
+                ? 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.55f, t))
+                : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1f, t));
             _flash = _mode == WorldSelectMode.ZoomingIn
                 ? Mathf.Clamp01((t - 0.7f) / 0.3f)
                 : Mathf.MoveTowards(_flash, 0f, Time.deltaTime * 3f);
@@ -580,18 +718,21 @@ namespace CUBE.WorldSelect
         {
             _rig.SetVisible(false);
             _loadElapsed = 0f;
+            _loadFinished = false;
             _revealElapsed = 0f;
             // 확대 연출이 짧아 못 만든 구획이 남았으면 번쩍임에 가려질 이 순간에 가까운 것부터 제한 시간까지만 만든다.
             // 나머지는 탐험 중 스트리밍이 따라잡는다(한꺼번에 만들면 약 1초 멈춘다).
             _explorer.PrepareArrival(EnterDetailMilliseconds);
             _explorer.RequestCatchUp();
-            _explorer.Visible = true;
+            // 상세 지면은 다음 프레임에 켠다. 이 프레임은 DioramaPreviewController 가 후처리 패스(메인 카메라 → 렌더 텍스처 → 표시 카메라)를
+            // 처음 켜는 프레임이라 IMGUI 구름이 화면에 합성되지 않는다(2026-12-15 캡처로 확인). 지면을 켜 두면 구름 없이 평평한 지면이 한 프레임 보인다.
+            _revealPending = true;
             _cameraRig.ResetDetailYaw();
             _cameraRig.ShowDetail(0f, _explorer);
             _detailExtension?.EnterSlot(_explorer, Camera.main);
             _cameraRig.ApplyDetailLook();
             _space.SetActive(false);
-            _weatherView?.SetVisible(true);
+            _spaceProps?.SetActive(false);
             _arrival = 0f;
             _flash = 1f;
             _cameraRig.ShowDetail(_arrival, _explorer);
@@ -606,6 +747,7 @@ namespace CUBE.WorldSelect
             _rig.SetVisible(true);
             _cameraRig.RestoreOverviewLook();
             _space.SetActive(true);
+            _spaceProps?.SetActive(true);
             _flash = 1f;
             _cameraRig.ShowZoom(1f, _explorer, _rig.Spacing);
         }
@@ -693,6 +835,7 @@ namespace CUBE.WorldSelect
             _biomes = build.Layout.Biomes;
             _terrain = build.Terrain;
             _weather = build.Weather;
+            _clouds?.SetWeather(_weather);
             _buildings = build.Buildings;
             _cameraRig.Protrusion = (float)_terrain.EverestHeight / SlotCells;
         }
@@ -722,7 +865,7 @@ namespace CUBE.WorldSelect
                 }
 
                 _map.ResetRun();
-                _startLightData = StartLight.ForSeed(build.Seed);
+                _marker.Clear();
                 AdoptSeedBuild(build);
                 _pendingAdopted = true;
             }
@@ -745,9 +888,12 @@ namespace CUBE.WorldSelect
                 return;
             }
 
-            int startSlotId = _startLightData.SlotIdUnder(_rig.Placement);
-            Vector3 faceNormal = StartLightView.FaceOf(_startLightData.Cell);
-            EnterSlot(startSlotId, faceNormal);
+            if (!_marker.HasValue)
+            {
+                return; // 시작 위치를 아직 고르지 않았다(큐브 위에 마우스를 올려 고른다).
+            }
+
+            EnterSlot(_rig.Placement.SlotIdAt(_marker.Cell), ToVector3(_marker.Normal));
         }
 
         /// <summary>탐험/보스전/결과 화면 어디서든 새 게임을 시작해 큐브 월드 뷰로 복귀한다.</summary>
@@ -812,7 +958,7 @@ namespace CUBE.WorldSelect
             _pendingSeed = null;
             _pendingAdopted = false;
             _map.ResetRun();
-            _startLightData = StartLight.ForSeed(_run.Seed);
+            _marker.Clear();
             BuildTerrain();
             ResetPlacement();
         }

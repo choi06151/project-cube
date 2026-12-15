@@ -74,6 +74,9 @@ namespace CUBE.WorldSelect
             }
 
             BuildClump(builder, u, v, lowest, clump);
+
+            // 무리 한가운데 옅은 접촉 그림자. PROVISIONAL(확정 아님): 지름 1.6 소품 칸·진하기 0.32.
+            AddContactShadow(u, v, lowest, 0f, 0f, 1.6f * PropScale, 0.32f);
         }
 
         private void BuildClump(MeshBuilder builder, int u, int v, int ground, BiomeClump clump)

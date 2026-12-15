@@ -656,7 +656,7 @@ namespace CUBE.Workshop
                 return;
             }
 
-            _session.Pickups.DropWeapon(weapon, -1, PlaceOnFloor(position));
+            _session.Pickups.DropWeapon(weapon, PlaceOnFloor(position));
         }
 
         private void ClearGradeSamples()

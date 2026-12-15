@@ -28,12 +28,20 @@ namespace CUBE.Integrated
         private static readonly Color WindowGlow = new(1.0f, 0.84f, 0.50f);
         private static readonly Color Hay = new(0.88f, 0.76f, 0.38f);
 
-        private GameObject BuildStructure(SignatureBuildingSpot spot, Vector3 ground)
+        // PROVISIONAL(확정 아님): 충돌에 넣는 부품의 최소 높이·폭(월드)과, 땅에서 이 높이 위에서 시작하는 부품(지붕·높은 들보)은 뺀다.
+        private const float SolidMinHeight = 0.4f;
+        private const float SolidMinWidth = 0.25f;
+        private const float SolidMaxStart = 1.8f;
+
+        private readonly List<GameObject> _solidCandidates = new();
+
+        private GameObject BuildStructure(SignatureBuildingSpot spot, Vector3 ground, Quaternion view)
         {
             var root = new GameObject($"Signature_{spot.Biome}");
             root.transform.SetParent(_parent, false);
             root.transform.position = ground;
             Transform t = root.transform;
+            _solidCandidates.Clear();
             switch (spot.Biome)
             {
                 case BiomeKind.Grass: BuildWindmillVillage(t); break;
@@ -47,7 +55,61 @@ namespace CUBE.Integrated
                 case BiomeKind.Mushroom: BuildSporeDryer(t); break;
             }
 
+            AttachCollision(root, view);
             return root;
+        }
+
+        // 건물을 막히게 한다(디렉터 요청 2026-12-15). 캐릭터 물리는 확대 공간의 회전을 뺀 정규 좌표에서 움직이므로, 충돌체는 건물과 같은 자리를
+        // 그 좌표로 옮긴 별도 오브젝트에 둔다. 돌아가는 날개·기울어진 부품·얇은 장식·높은 부품은 뺀다.
+        private void AttachCollision(GameObject root, Quaternion view)
+        {
+            var holder = new GameObject("SignatureCollision") { layer = DetailWorld.CollisionLayer };
+            holder.transform.SetParent(root.transform, false);
+            Quaternion inverseView = Quaternion.Inverse(view);
+            // 부모(건물)를 따라 지워지게 자식으로 두되, 위치·회전은 정규 좌표로 직접 정한다.
+            holder.transform.SetPositionAndRotation(inverseView * root.transform.position, inverseView * root.transform.rotation);
+            int count = 0;
+            foreach (GameObject cube in _solidCandidates)
+            {
+                if (cube == null || IsUnderBlades(cube.transform))
+                {
+                    continue;
+                }
+
+                Vector3 size = cube.transform.lossyScale;
+                Vector3 center = root.transform.InverseTransformPoint(cube.transform.position);
+                if (size.y < SolidMinHeight || Mathf.Min(size.x, size.z) < SolidMinWidth
+                    || center.y - (size.y * 0.5f) > SolidMaxStart
+                    || Quaternion.Angle(cube.transform.rotation, root.transform.rotation) > 1f)
+                {
+                    continue;
+                }
+
+                BoxCollider box = holder.AddComponent<BoxCollider>();
+                box.center = center;
+                box.size = size;
+                count++;
+            }
+
+            if (count == 0)
+            {
+                Object.Destroy(holder);
+            }
+
+            _solidCandidates.Clear();
+        }
+
+        private static bool IsUnderBlades(Transform part)
+        {
+            for (Transform current = part; current != null; current = current.parent)
+            {
+                if (current.name == "WindmillBlades")
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // 초원: 풍차 마을. 가늘어지는 탑, 계단식 지붕, 살대 있는 날개 넷, 맞배지붕 오두막 둘, 울타리와 건초.
@@ -378,12 +440,8 @@ namespace CUBE.Integrated
 
         private GameObject Box(Transform parent, Vector3 localPos, Vector3 scale, Color color, float gloss = 0f, bool ground = false)
         {
-            GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.Destroy(cube.GetComponent<Collider>());
-            cube.transform.SetParent(parent, false);
-            cube.transform.localPosition = localPos;
-            cube.transform.localScale = scale;
-            cube.GetComponent<Renderer>().sharedMaterial = MaterialFor(color, gloss);
+            GameObject cube = NewCube(parent, localPos, scale, MaterialFor(color, gloss));
+            _solidCandidates.Add(cube);
             if (ground)
             {
                 // 땅에 닿는 부품만 접지 그림자를 단다(공중 부품까지 달면 그림자가 겹쳐 지저분하다).
@@ -401,19 +459,36 @@ namespace CUBE.Integrated
         // 창·용암처럼 스스로 빛나는 부품(조명·그늘과 무관하게 밝다).
         private static void Glow(Transform parent, Vector3 localPos, Vector3 scale, Color color)
         {
-            GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.Destroy(cube.GetComponent<Collider>());
-            cube.transform.SetParent(parent, false);
-            cube.transform.localPosition = localPos;
-            cube.transform.localScale = scale;
-            if (!GlowMaterials.TryGetValue(color, out Material material) || material == null)
+            Material material;
+            if (!GlowMaterials.TryGetValue(color, out material) || material == null)
             {
                 material = new Material(PipelineShaders.Unlit);
                 material.SetColor(ShaderIds.BaseColor, color);
                 GlowMaterials[color] = material;
             }
 
-            cube.GetComponent<Renderer>().sharedMaterial = material;
+            NewCube(parent, localPos, scale, material);
+        }
+
+        private static Mesh _cubeMesh;
+
+        // CreatePrimitive 는 충돌체까지 만들었다가 지워 부품 수십 개를 놓는 건물 하나가 100ms 를 넘겼다. 렌더러만 있는 상자를 공유 메시로 만든다.
+        private static GameObject NewCube(Transform parent, Vector3 localPos, Vector3 scale, Material material)
+        {
+            if (_cubeMesh == null)
+            {
+                GameObject probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                _cubeMesh = probe.GetComponent<MeshFilter>().sharedMesh;
+                Object.Destroy(probe);
+            }
+
+            var cube = new GameObject("Cube");
+            cube.transform.SetParent(parent, false);
+            cube.transform.localPosition = localPos;
+            cube.transform.localScale = scale;
+            cube.AddComponent<MeshFilter>().sharedMesh = _cubeMesh;
+            cube.AddComponent<MeshRenderer>().sharedMaterial = material;
+            return cube;
         }
 
         private static Material MaterialFor(Color color, float gloss)

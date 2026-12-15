@@ -133,7 +133,6 @@ namespace CUBE.Combat
 
             bool landed = StrikeAll(weapon, Reachable(Along(origin, end, SlideHalfWidth), origin), damage, origin);
             landed |= _field.StrikeOthers(weapon, origin, facing, length, damage);
-            WearIf(landed, weapon);
         }
 
         // 던진 순간: 얼음 고리는 튀고 나서 돌아오고 진화하면 곁 고리가 함께 난다. 빙룡창은 숨결이 갈라지고, 각성하면 용이 화면을 휘감는다.

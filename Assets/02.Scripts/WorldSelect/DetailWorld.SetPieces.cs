@@ -18,6 +18,11 @@ namespace CUBE.WorldSelect
         // 모든 구조물 치수에 곱한다. 캐릭터 옆에서 장소 표시로 읽히도록 소품보다 훨씬 크게 둔다. PROVISIONAL(확정 아님).
         private const float SetPieceScale = 1.6f;
 
+        // PROVISIONAL(확정 아님): 충돌에 넣는 세트피스 상자의 최소 높이·폭(소품 단위). 이보다 작은 장식은 통과한다.
+        // 통나무집 잔해·말뚝처럼 낮고 가는 부품으로 이뤄진 구조물도 막혀야 해서 작게 잡는다(0.3/0.25 는 이 셋을 통째로 비웠다).
+        private const float CollisionMinHeight = 0.1f;
+        private const float CollisionMinWidth = 0.1f;
+
         // (u, v) 가 이 구조물 자리라면 종류와 바닥 높이를 돌려준다. 보이는 구획과 충돌 구획이 같은 규칙을 쓴다.
         private bool TryPlanSetPiece(int u, int v, out BiomeSetPiece piece, out int ground)
         {
@@ -91,6 +96,10 @@ namespace CUBE.WorldSelect
             }
 
             BuildSetPiece(builder, u, v, ground, piece);
+
+            // 밑동 접촉 그림자. PROVISIONAL(확정 아님): 몸통 폭의 1.25배·진하기 0.55.
+            float half = Mathf.Max(BiomeSetPieces.SolidHalfExtent(piece), 0.7f);
+            AddContactShadow(u, v, ground, 0f, 0f, half * 2f * 1.25f * PropScale * SetPieceScale, 0.55f);
         }
 
         // 막히는 구조물 하나를 충돌 상자로 넣는다. 눈에 보이는 몸통과 같은 자리·같은 회전이다.
@@ -101,12 +110,8 @@ namespace CUBE.WorldSelect
                 return;
             }
 
-            float half = BiomeSetPieces.SolidHalfExtent(piece);
-            builder.AddBox(
-                ToPosition(u, ground + (0.6f * PropScale * SetPieceScale), v),
-                new Vector3(half * 2f, 1.2f, half * 2f) * (PropScale * SetPieceScale),
-                Stone,
-                BasisAt(u, v));
+            // 눈에 보이는 구조물과 같은 상자들을 그대로 충돌로 쓴다(디렉터 요청 2026-12-15: 큰데도 통과되는 구조물). 예전에는 한가운데 상자 하나였다.
+            BuildSetPiece(builder, u, v, ground, piece);
         }
 
         private void BuildSetPiece(MeshBuilder builder, int u, int v, int ground, BiomeSetPiece piece)
@@ -117,6 +122,12 @@ namespace CUBE.WorldSelect
             // du·dv 는 자리에서의 거리(소품 단위), up 은 땅에서 상자 중심까지의 높이. 네 방향 중 하나로 돌려 같은 구조물도 다르게 보이게 한다.
             void B(float du, float up, float dv, float sx, float sy, float sz, PropColor color)
             {
+                // 충돌 모드에서는 지나가다 걸리는 작은 장식(불씨·끈·얇은 판)은 뺀다. 단위는 소품 단위.
+                if (_collisionMode && (sy < CollisionMinHeight || Mathf.Max(sx, sz) < CollisionMinWidth))
+                {
+                    return;
+                }
+
                 float ru = turn == 0 ? du : turn == 1 ? -dv : turn == 2 ? -du : dv;
                 float rv = turn == 0 ? dv : turn == 1 ? du : turn == 2 ? -dv : -du;
                 bool swap = (turn & 1) != 0;

@@ -24,7 +24,7 @@ namespace CUBE.WorldSelect
 
         // PROVISIONAL(확정 아님): 격자 빛의 세기(1 = 시트 그대로).
         // 2026-12-13 큐브 전체 화면 3차: 0.55 → 0.25(틈 빛이 지형 위 테이프처럼 보여 낮춤).
-        private const float Strength = 0.25f;
+        private const float Strength = 0.45f; // 2026-12-15 디렉터 요청: 0.25 → 0.45(더 또렷하게)
 
         // 매 프레임 불리는 설정이라 속성 이름을 미리 번호로 바꿔 둔다.
         private static readonly int MaskCenterId = Shader.PropertyToID("_MaskCenter");

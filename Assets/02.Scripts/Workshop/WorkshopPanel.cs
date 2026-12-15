@@ -181,9 +181,8 @@ namespace CUBE.Workshop
             CombatSession session = _workshop.Session;
             Weapon weapon = session.Weapon.Current;
             PlayerStats stats = session.Effects.CurrentStats;
-            string durability = weapon.MaxDurability > 0 ? $" · 내구도 {session.Weapon.Durability}/{weapon.MaxDurability}" : string.Empty;
             string shield = session.ShieldText.Length > 0 ? $" · {session.ShieldText}" : string.Empty;
-            string text = $"<b>무기</b>  {weapon.Id} {weapon.DisplayName}{durability}\n"
+            string text = $"<b>무기</b>  {weapon.Id} {weapon.DisplayName}\n"
                 + $"<b>스탯</b>  체력 {session.PlayerHealth.Current}/{session.PlayerHealth.Max}{shield} · 공격력 {weapon.Damage + stats.AttackPower}"
                 + $" · 이동 {stats.MoveSpeed:0.00}배 · 공속 {stats.AttackSpeed:0.00}배\n"
                 + $"<b>누적 {session.Items.Count}종</b>  {ItemNames(session)}\n"

@@ -25,25 +25,51 @@ namespace CUBE.Integrated
 
         public string NearbyBuildingName { get; private set; } = string.Empty;
 
+        private int _enterCursor;
+
         public void EnterFace(SlotExplorer explorer, Transform parent, SignatureBuildingPlan plan)
+        {
+            BeginEnter(parent);
+            StepEnter(explorer, plan, 0f);
+        }
+
+        /// <summary>면 진입 첫 단계. 건물은 <see cref="StepEnter"/> 가 시간 한도 안에서 하나씩 세운다.</summary>
+        public void BeginEnter(Transform parent)
         {
             ClearFace();
             _parent = parent;
+            _enterCursor = 0;
+        }
+
+        /// <summary>건물을 시간 한도(ms) 안에서 이어 세운다. 한도가 0 이하면 끝까지 한다.</summary>
+        /// <returns>모두 끝났으면 true.</returns>
+        public bool StepEnter(SlotExplorer explorer, SignatureBuildingPlan plan, float maxMilliseconds)
+        {
             if (explorer == null || plan == null)
             {
-                return;
+                return true;
             }
 
-            for (int i = 0; i < plan.Buildings.Count; i++)
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            long limit = (long)(maxMilliseconds * System.Diagnostics.Stopwatch.Frequency / 1000f);
+            while (_enterCursor < plan.Buildings.Count)
             {
-                SignatureBuildingSpot spot = plan.Buildings[i];
+                SignatureBuildingSpot spot = plan.Buildings[_enterCursor];
+                _enterCursor++;
                 if (explorer.TryLocate(spot.SourceCell, out int u, out int feet, out int v, out bool onTop) && onTop)
                 {
                     Vector3 ground = explorer.GroundPoint(u, feet, v);
-                    GameObject root = BuildStructure(spot, ground);
+                    GameObject root = BuildStructure(spot, ground, explorer.ViewRotation);
                     _nodes.Add(new BuildingNode { Spot = spot, Ground = ground, Root = root });
                 }
+
+                if (limit > 0 && System.Diagnostics.Stopwatch.GetTimestamp() - start >= limit)
+                {
+                    break;
+                }
             }
+
+            return _enterCursor >= plan.Buildings.Count;
         }
 
         public void Tick(Vector3 playerPos, float deltaTime)

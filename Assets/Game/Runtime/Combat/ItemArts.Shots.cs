@@ -30,12 +30,10 @@ namespace CUBE.Combat
         private bool _dewReady;
 
         /// <summary>무기를 던졌다. 준비해 둔 효과가 이 투척물에 실린다.</summary>
-        /// <param name="isLast">이 투척으로 무기를 다 썼는가.</param>
-        public void Thrown(PlayerProjectile shot, bool isLast)
+        public void Thrown(PlayerProjectile shot)
         {
             var mark = new ShotMark
             {
-                IsLast = isLast,
                 LeavesSand = _still >= StillBeforeThrowSeconds && Has("016"),
                 DropsShards = _featherReady && Has("G006"),
                 Wets = _dewReady && !_isRaining && Has("067"),
@@ -165,20 +163,6 @@ namespace CUBE.Combat
             _dewReady = false;
         }
 
-        // 마지막 무기로 처치했는지는 처치 처리에서 본다.
-        private bool IsLastShot(Weapon weapon)
-        {
-            foreach (KeyValuePair<PlayerProjectile, ShotMark> pair in _marks)
-            {
-                if (pair.Key.Weapon == weapon && pair.Value.IsLast && pair.Key.HitCount > 0)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
         // 072 물총새 깃촉
         private void SprayBehind(WeaponTarget target, CombatVector impact, CombatVector direction)
         {
@@ -240,7 +224,6 @@ namespace CUBE.Combat
         /// <summary>던지는 순간 이 투척물에 실린 준비.</summary>
         private sealed class ShotMark
         {
-            public bool IsLast { get; set; }
 
             public bool LeavesSand { get; set; }
 

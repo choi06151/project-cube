@@ -139,16 +139,16 @@ namespace CUBE.Art
         public const float CloudShadeShare = 0.10f;
 
         /// <summary>구름 그림자 한 칸 크기의 역수(월드 1당). 0.055 → 지름 약 18 월드의 덩어리.</summary>
-        public const float CloudScale = 0.08f;
+        public const float CloudScale = 0.06f;
 
         /// <summary>구름이 흐르는 속도(노이즈 좌표/초).</summary>
         public const float CloudSpeed = 0.012f;
 
-        /// <summary>구름 문턱: 아래는 그늘, 위는 햇빛(사이는 부드럽게).</summary>
-        public const float CloudLow = 0.44f;
+        /// <summary>구름 문턱: 아래는 그늘, 위는 햇빛(사이는 부드럽게). PROVISIONAL(확정 아님): 2026-12-14 그늘이 화면을 덮는 비율을 줄이려 낮춤.</summary>
+        public const float CloudLow = 0.38f;
 
         /// <summary>구름 문턱 위쪽.</summary>
-        public const float CloudHigh = 0.54f;
+        public const float CloudHigh = 0.50f;
 
         /// <summary>두툼한 절벽 단 높이(블록, 1블록 = 0.5 월드). 3 = 1.5 월드(캐릭터 키 정도).</summary>
         public const int TerraceStepBlocks = 3;

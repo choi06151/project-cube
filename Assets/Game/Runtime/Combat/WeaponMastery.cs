@@ -25,7 +25,7 @@ namespace CUBE.Combat
         public static int KillsForLevel(int level) => KillThresholds[Math.Clamp(level, 0, LevelCount - 1)];
 
         /// <summary>누적 처치 수의 단계(0부터).</summary>
-        public static int LevelFor(int kills)
+        public static int LevelFor(float kills)
         {
             int level = 0;
             for (int i = 1; i < KillThresholds.Length; i++)
@@ -37,6 +37,19 @@ namespace CUBE.Combat
             }
 
             return level;
+        }
+
+        /// <summary>지금 단계에서 다음 단계까지 찬 비율(0~100, %). 최고 단계는 100.</summary>
+        public static float ProgressPercent(float points)
+        {
+            int level = LevelFor(points);
+            if (level + 1 >= LevelCount)
+            {
+                return 100f;
+            }
+
+            int from = KillThresholds[level];
+            return Math.Clamp((points - from) / (KillThresholds[level + 1] - from), 0f, 1f) * 100f;
         }
 
         /// <summary>단계 접두어.</summary>

@@ -101,7 +101,6 @@ namespace CUBE.Combat
             }
 
             landed |= _field.StrikeOthers(weapon, origin, facing, weapon.Range, damage);
-            WearIf(landed, weapon);
         }
 
         // 적이 등을 보이고 있는가(적이 바라보는 쪽에 내가 없다).

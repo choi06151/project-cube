@@ -7,7 +7,7 @@ namespace CUBE.WorldSelect
     public sealed partial class SlotExplorer
     {
         /// <summary>
-        /// 지면 방향(u, v) 으로 <paramref name="distance"/> 나아간 열이 도보로 들어갈 수 없는 구역(깊은 물·빙판 물틈)인가.
+        /// 지면 방향(u, v) 으로 <paramref name="distance"/> 나아간 열이 도보로 들어갈 수 없는 구역(빙판 물틈)인가. 깊은 물은 들어가면 뜨므로 막지 않는다.
         /// 이미 그런 구역 안에 있으면 빠져나오는 걸음은 막지 않는다.
         /// </summary>
         public bool IsGroundBlockedAhead(Vector2 groundDirection, float distance)
@@ -155,10 +155,32 @@ namespace CUBE.WorldSelect
             return (uint)fineU < _surface.Width && (uint)fineV < _surface.Width && face.Y >= 0;
         }
 
+        /// <summary>
+        /// <see cref="TryLocateColumn(Int3, out int, out int)"/> 에 원본 칸의 면 위 발 높이(원본 칸 기준, 지면 높이를 읽지 않은 값)도 같이 돌려준다.
+        /// </summary>
+        public bool TryLocateColumn(Int3 sourceCell, out int fineU, out int fineV, out int feet)
+        {
+            feet = 0;
+            if (!TryLocateColumn(sourceCell, out fineU, out fineV))
+            {
+                return false;
+            }
+
+            Int3 world = SlotCellMapper.SourceCellToWorldCell(_placement, sourceCell, _terrain.SlotSize);
+            feet = _faceFrame.ToFaceCell(world).Y * DetailWorld.Refine;
+            return true;
+        }
+
         /// <summary>지금 면에서 통로로 이어진 열 (u, v) 의 바닥 높이(굴 밖이면 null).</summary>
         public int? CaveFloorAt(int fineU, int fineV)
         {
             return _world.Cave?.FloorAt(fineU, fineV);
+        }
+
+        /// <summary>면 위 세밀한 열의 대략 위치(지면 높이를 읽지 않는다. 수평 위치만 믿는다). 멀리 있는 자리가 가까운지 볼 때 쓴다.</summary>
+        public Vector3 ColumnPoint(int fineU, int fineV)
+        {
+            return _view * _world.ToColumnPosition(fineU + 0.5f, 0f, fineV + 0.5f);
         }
 
         /// <summary>면 위 세밀한 열 (u, v) 의 발 높이를 상세 월드 좌표로 바꾼다.</summary>
@@ -243,8 +265,9 @@ namespace CUBE.WorldSelect
                 return false;
             }
 
-            // 깊은 물·빙판 물틈 한가운데는 도보로 설 수 없는 곳이라 전투 시작 지점으로 쓰지 않는다.
-            if (GroundEffects.Evaluate(_surface.ZoneAt(centerU, centerV), WeatherKind.Clear).Blocked)
+            // 깊은 물(둥둥 뜸)·빙판 물틈 한가운데는 전투 시작 지점으로 쓰지 않는다.
+            GroundEffect spot = GroundEffects.Evaluate(_surface.ZoneAt(centerU, centerV), WeatherKind.Clear);
+            if (spot.Blocked || spot.Floating)
             {
                 return false;
             }

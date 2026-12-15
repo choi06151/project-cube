@@ -56,9 +56,12 @@ Shader "CUBE/StartGroundGlow"
                 clip(0.499 - edge);
                 clip(along - (0.5 - _Depth));
 
-                // 가운데는 고르게, 가장자리로 갈수록 옅어진다.
-                float fade = 1.0 - smoothstep(0.3, 0.5, edge);
-                return fixed4(_Color.rgb, _Strength * lerp(0.35, 1.0, fade));
+                // 디렉터 요청 2026-12-15: 바닥 전체가 아니라 테두리(칸 가장자리)에서만 빛이 오르도록, 가운데는 비우고 테두리 띠만 남긴다.
+                // PROVISIONAL(확정 아님): 띠 폭(0.3~0.5)·세기.
+                float rim = smoothstep(0.32, 0.49, edge);
+                // 칸 옆벽은 아래로 갈수록 옅어져 테두리 선에서 솟는 느낌이 난다.
+                float rise = smoothstep(0.15, 0.5, along);
+                return fixed4(_Color.rgb, _Strength * 4.5 * rim * rise);
             }
             ENDCG
         }

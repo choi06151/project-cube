@@ -22,6 +22,9 @@ namespace CUBE.WorldSelect
         // 빛 칸 중심에서 이 거리 안의 슬롯만 다시 그린다. 회전 중에 지나가는 슬롯까지 들어온다.
         private const float DrawRadius = 1.3f;
 
+        // CloudShell 은 Transparent+10(3010). 그 뒤에 그린다.
+        private const int AboveCloudQueue = 3020;
+
         private readonly Material _material;
         private readonly Transform[] _slots;
         private readonly Mesh[] _meshes = new Mesh[CubePlacement.SlotCount];
@@ -36,7 +39,7 @@ namespace CUBE.WorldSelect
         private const float AuraBottom = 0.5f - SeamVeilView.Depth;
         private const float AuraTop = 0.5f + SeamVeilView.Rise;
         // PROVISIONAL(확정 아님): 노란 색조는 흰 빛(격자 0.55)보다 어둡게 읽혀서 시작 자리가 눈에 띄도록 높게 둔다.
-        private const float AuraIntensity = 1.7f;
+        private const float AuraIntensity = 2.6f; // 2026-12-15 디렉터 요청: 1.7 → 2.6
         private const int SheetColumns = 4;
         private const int SheetRows = 6;
         private const int SheetFrames = 24;
@@ -46,6 +49,7 @@ namespace CUBE.WorldSelect
         private readonly Mesh _auraMesh;
         private readonly GameObject _aura;
         private Int3 _auraCell;
+        private Vector3 _auraNormal;
         private bool _auraBuilt;
 
         public StartLightView(Transform[] slots, CubeTerrainRenderer terrain)
@@ -57,6 +61,9 @@ namespace CUBE.WorldSelect
             };
             _auraMaterial.SetColor("_Tint", AuraColor);
             _auraMaterial.SetFloat("_Intensity", AuraIntensity);
+            _auraMaterial.SetFloat("_Rim", 1f); // 오로라는 바닥 쪽이 옅어져 테두리 선에서 솟는다.
+            // 날씨 구름(CloudShell, Transparent+10)보다 나중에 그려 구름이 덮인 지역에서도 시작 위치 오라가 보이게 한다.
+            _auraMaterial.renderQueue = AboveCloudQueue;
             _auraMesh = new Mesh { name = "StartAura" };
             _aura = new GameObject("StartAura");
             _aura.AddComponent<MeshFilter>().sharedMesh = _auraMesh;
@@ -65,6 +72,7 @@ namespace CUBE.WorldSelect
             _slots = slots;
             _material = new Material(Resources.Load<Shader>("StartLight/StartGroundGlow"));
             _material.SetColor("_Color", GlowColor);
+            _material.renderQueue = AboveCloudQueue;
             for (int id = 0; id < CubePlacement.SlotCount; id++)
             {
                 var child = new GameObject("StartGroundGlow");
@@ -89,24 +97,35 @@ namespace CUBE.WorldSelect
             }
         }
 
+        /// <summary>시작 위치 표시가 아직 없을 때: 빛과 오로라를 모두 끈다(마우스가 슬롯에 올라오면 <see cref="Show"/> 가 다시 켠다).</summary>
+        public void Clear()
+        {
+            _aura.SetActive(false);
+            foreach (MeshRenderer renderer in _renderers)
+            {
+                renderer.enabled = false;
+            }
+        }
+
         /// <summary>빛 칸의 위치를 셰이더에 알리고 밝기를 갱신한다.</summary>
         /// <param name="cell">빛이 있는 월드 칸.</param>
         /// <param name="cellCenter">그 칸 중심의 화면 월드 좌표.</param>
-        public void Show(Int3 cell, Vector3 cellCenter)
+        /// <param name="normal">빛나는 면의 방향(마우스가 올라온 면).</param>
+        public void Show(Int3 cell, Vector3 cellCenter, Vector3 normal)
         {
             if (!_active)
             {
                 return;
             }
 
-            Vector3 normal = FaceOf(cell);
+            _aura.SetActive(true);
             _material.SetVector("_Center", cellCenter);
             _material.SetVector("_Normal", normal);
 
             // 오로라는 월드에 고정: 칸 중심에 놓는다(메시가 이미 월드 축·면 방향에 맞춰져 있다). 칸이 바뀌면(새 게임) 메시를 다시 만든다.
-            if (!_auraBuilt || _auraCell.X != cell.X || _auraCell.Y != cell.Y || _auraCell.Z != cell.Z)
+            if (!_auraBuilt || _auraCell.X != cell.X || _auraCell.Y != cell.Y || _auraCell.Z != cell.Z || _auraNormal != normal)
             {
-                BuildAuraMesh(cell);
+                BuildAuraMesh(cell, normal);
                 _auraBuilt = true;
             }
 
@@ -150,10 +169,9 @@ namespace CUBE.WorldSelect
 
         // 격자(SeamVeilView.BuildSlot)와 같은 규칙으로 칸 테두리에 판을 세운다: 이웃 칸이 있는 변에만, 큐브 모서리 쪽 끝은 같은 길이로 줄여서.
         // 월드 축에 맞춘 좌표(칸 중심이 원점)라 오브젝트는 회전하지 않는다.
-        private void BuildAuraMesh(Int3 cell)
+        private void BuildAuraMesh(Int3 cell, Vector3 normal)
         {
             var position = new[] { cell.X, cell.Y, cell.Z };
-            Vector3 normal = FaceOf(cell);
             int a = normal.x != 0f ? 0 : (normal.y != 0f ? 1 : 2);
             float faceSign = normal[a] > 0f ? 1f : -1f;
             int last = CubePlacement.AxisLength - 1;
@@ -198,6 +216,7 @@ namespace CUBE.WorldSelect
             _auraMesh.SetTriangles(triangles, 0);
             _auraMesh.RecalculateBounds();
             _auraCell = cell;
+            _auraNormal = normal;
         }
 
         public void Dispose()

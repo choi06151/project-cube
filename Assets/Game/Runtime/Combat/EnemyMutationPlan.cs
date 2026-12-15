@@ -21,6 +21,14 @@ namespace CUBE.Combat
         /// <summary>지금 나올 수 있는 변이.</summary>
         public static IReadOnlyList<EnemyMutation> Available => Working;
 
+        /// <summary>안정도별 변이 몬스터 출현 확률(%). HUD 표시용이며 <see cref="Roll"/> 과 같은 값에서 나온다.</summary>
+        public static int MutationPercent(WorldStability stability)
+        {
+            return stability == WorldStability.Unstable ? (int)(UnstablePerThousand / 10)
+                : stability == WorldStability.PartiallyStable ? (int)(PartialPerThousand / 10)
+                : 0;
+        }
+
         public static EnemyMutationSet Roll(int seed, int enemyHash, WorldStability stability)
         {
             uint chance = stability == WorldStability.Unstable ? UnstablePerThousand

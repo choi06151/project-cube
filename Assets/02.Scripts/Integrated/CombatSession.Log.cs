@@ -140,11 +140,6 @@ namespace CUBE.Integrated
                 return;
             }
 
-            if (thrown.ConsumeKind == WeaponConsumeKind.SingleThrow)
-            {
-                Log(CombatEventKind.Gear, $"{thrown.DisplayName} 던짐 · 소모되어 맨손");
-            }
-
             if (isWindStorm && Effects.UsesWindCurve())
             {
                 LogItem("020", "바람 폭풍에서 투척", "투척물이 바람을 타고 휨");
@@ -156,14 +151,6 @@ namespace CUBE.Integrated
             if (Logged != null)
             {
                 Log(CombatEventKind.Hit, $"{weapon.DisplayName} → 적 탄을 {(WeaponArts.Reflects(weapon, StageOfWeapon(weapon)) ? "되돌림" : "쳐냄")}");
-            }
-        }
-
-        private void LogBroken(Weapon worn)
-        {
-            if (Logged != null)
-            {
-                Log(CombatEventKind.Gear, $"{worn.DisplayName} 내구도 0 · 부러져 맨손");
             }
         }
 
@@ -191,11 +178,8 @@ namespace CUBE.Integrated
                 return;
             }
 
-            string durability = Weapon.Current.MaxDurability > 0
-                ? $" (내구도 {Weapon.Durability}/{Weapon.Current.MaxDurability})"
-                : string.Empty;
             string swap = dropped != null ? $" · {dropped.DisplayName} 내려놓음" : string.Empty;
-            Log(CombatEventKind.Gear, $"{Weapon.Current.DisplayName} {how}{durability}{swap} · 누적 아이템 {Items.Count}종 보유");
+            Log(CombatEventKind.Gear, $"{Weapon.Current.DisplayName} {how}{swap} · 누적 아이템 {Items.Count}종 보유");
         }
 
         private void LogAcquired(string source, ChestOpenResult result)

@@ -30,6 +30,15 @@ namespace CUBE.WorldSelect
             return !(index >= StratumBase && (index - StratumBase) == ((int)BiomeKind.Volcano * BiomePalette.StratumCount) + 4);
         }
 
+        // 수면 윗면에 쓰이는 재질인가(기본 얕은/깊은 물 + 수심 무늬 3종). 물결 연출을 받는다.
+        private static bool IsWaterSurfaceMaterial(int index)
+        {
+            return index == WaterShallow || index == WaterDeep
+                || index == PropBase + (int)PropColor.WaterShelf
+                || index == PropBase + (int)PropColor.WaterAbyss
+                || index == PropBase + (int)PropColor.WaterRipple;
+        }
+
         // 수정 군계의 결정 색(디렉터 요청: 결정 광택 유지).
         private static bool IsCrystalProp(int index)
         {
@@ -72,9 +81,14 @@ namespace CUBE.WorldSelect
                 _grainLow = new Material[CompGrass];
                 for (int i = 0; i < CompGrass; i++)
                 {
-                    if (IsGrainable(i))
+                    if (IsGrainable(i) || IsWaterSurfaceMaterial(i))
                     {
                         _grainLow[i] = PropSurfaceMaterial.Create(_litLow[i].GetColor(ShaderIds.BaseColor), 0f, IsCrystalProp(i) ? PropSurfaceMaterial.CrystalGloss : 0f);
+                        if (IsWaterSurfaceMaterial(i))
+                        {
+                            // 수면 윗면만 물결·반짝임·물가 거품을 그린다(셰이더가 이 값과 정점 표식을 함께 본다).
+                            _grainLow[i].SetFloat("_WaterMat", 1f);
+                        }
                     }
                 }
             }
