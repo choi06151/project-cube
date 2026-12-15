@@ -71,7 +71,7 @@ namespace CUBE.CombatView
         /// <summary>
         /// <paramref name="room"/> 가운데에 아이콘을 정수 배율로 그린다. 도안이 없으면 용어 첫 글자로 대신한다.
         /// </summary>
-        public static void Draw(Rect room, string term, GUIStyle fallbackStyle)
+        public static void Draw(Rect room, string term, GUIStyle fallbackStyle, bool dropShadow = false)
         {
             Texture2D texture = TextureOf(term);
             Color saved = GUI.color;
@@ -90,6 +90,13 @@ namespace CUBE.CombatView
             int factor = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(room.width, room.height) / TextureSize));
             float size = TextureSize * factor;
             var rect = new Rect(Mathf.Round(room.center.x - (size * 0.5f)), Mathf.Round(room.center.y - (size * 0.5f)), size, size);
+            if (dropShadow)
+            {
+                // 바탕 없이도 밝은 바닥 위에서 읽히도록 도트 한 칸만큼 아래로 어두운 실루엣을 깐다.
+                GUI.color = HudFade.Tint(new Color(0f, 0f, 0f, 0.5f));
+                GUI.DrawTexture(new Rect(rect.x, rect.y + factor, size, size), texture, ScaleMode.StretchToFill);
+            }
+
             GUI.color = HudFade.Tint(Color.white);
             GUI.DrawTexture(rect, texture, ScaleMode.StretchToFill);
             GUI.color = saved;

@@ -6,18 +6,18 @@ namespace CUBE.CombatView
 {
     /// <summary>
     /// 하트 바로 아래 가로 줄: 플레이어에게 지금 걸린 버프·디버프 아이콘(디렉터 요청 2026-12-16).
-    /// 칸 테두리 색이 버프(초록)·디버프(붉은색)를 가르고, 겹이 2 이상이면 숫자를 적는다. 설명은 마우스를 올리면 <see cref="HudTooltip"/> 으로 아래에 뜬다.
+    /// 바탕 없이 아이콘만 그리고(그림자만 깐다), 버프(초록)·디버프(붉은색)는 아이콘 아래 작은 점으로 가른다. 겹이 2 이상이면 숫자를 적는다.
+    /// 설명은 마우스를 올리면 <see cref="HudTooltip"/> 으로 아래에 뜬다.
     /// OnGUI 안에서 <see cref="Draw"/> 를 부른다.
     /// </summary>
     public static class PlayerStatusHud
     {
         // PROVISIONAL(확정 아님): 칸 크기·간격·색은 시험값이다.
-        private const float SlotSize = 24f;
-        private const float Gap = 4f;
+        private const float SlotSize = 26f;
+        private const float Gap = 2f;
         private const float Margin = 12f;
         private const float TopGap = 4f;
 
-        private static readonly Color SlotColor = new(0.05f, 0.06f, 0.1f, 0.72f);
         private static readonly Color BuffEdge = new(0.45f, 0.9f, 0.55f, 1f);
         private static readonly Color DebuffEdge = new(0.95f, 0.38f, 0.33f, 1f);
 
@@ -62,25 +62,26 @@ namespace CUBE.CombatView
 
         private static void DrawSlot(Rect slot, PlayerStatusEntry entry, float scale)
         {
-            Color edge = entry.Kind == PlayerStatusKind.Buff ? BuffEdge : DebuffEdge;
-            float line = Mathf.Max(1f, scale);
-            Color saved = GUI.color;
-            GUI.color = HudFade.Tint(SlotColor);
-            GUI.DrawTexture(slot, Texture2D.whiteTexture);
-            GUI.color = HudFade.Tint(edge);
-            GUI.DrawTexture(new Rect(slot.x, slot.y, slot.width, line), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(slot.x, slot.yMax - line, slot.width, line), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(slot.x, slot.y, line, slot.height), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(slot.xMax - line, slot.y, line, slot.height), Texture2D.whiteTexture);
-            GUI.color = saved;
-
             _letterStyle.fontSize = Mathf.RoundToInt(13f * scale);
-            HudGlyphs.Draw(slot, entry.Term, _letterStyle);
+            HudGlyphs.Draw(slot, entry.Term, _letterStyle, dropShadow: true);
+            DrawKindDot(slot, entry.Kind, scale);
             if (entry.Count > 1)
             {
                 _countStyle.fontSize = Mathf.RoundToInt(10f * scale);
                 DrawCount(slot, entry.Count.ToString(), scale);
             }
+        }
+
+        private static void DrawKindDot(Rect slot, PlayerStatusKind kind, float scale)
+        {
+            float dot = Mathf.Max(2f, 2f * scale);
+            Color color = kind == PlayerStatusKind.Buff ? BuffEdge : DebuffEdge;
+            Color saved = GUI.color;
+            GUI.color = HudFade.Tint(Color.black);
+            GUI.DrawTexture(new Rect(Mathf.Round(slot.center.x - dot), Mathf.Round(slot.yMax - dot), dot * 2f, dot), Texture2D.whiteTexture);
+            GUI.color = HudFade.Tint(color);
+            GUI.DrawTexture(new Rect(Mathf.Round(slot.center.x - dot) + 1f, Mathf.Round(slot.yMax - dot) + 1f, (dot * 2f) - 2f, dot - 2f), Texture2D.whiteTexture);
+            GUI.color = saved;
         }
 
         private static void DrawCount(Rect slot, string text, float scale)
