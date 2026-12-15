@@ -320,6 +320,32 @@ namespace CUBE.World
         }
 
         /// <summary>
+        /// 열 (u, v) 이 동굴 입구 구덩이로 파였는가: 입구 둘레(구덩이 너비 안)이고, 둘레 18 열 밖 여덟 방향의 가장 높은 지면보다
+        /// 큐브 칸 한 칸 넘게 낮을 때(필터 전 높이 기준). 입구 구덩이 바닥을 어둡게 칠하는 데 쓴다.
+        /// 입구에서 멀면 비탈·골짜기를 구덩이로 오인하지 않게 항상 false 다.
+        /// </summary>
+        public bool IsSunkAt(int u, int v)
+        {
+            const int Reach = 15; // 입구 구덩이 반지름 7 의 중심이 입구에서 7칸 앞이라 가장 먼 열이 14칸. 여유 1칸.
+            const int Ring = 18;
+            if (MouthDistanceSquared(u, v) > Reach * Reach)
+            {
+                return false;
+            }
+
+            int here = RawHeightAt(Clamp(u), Clamp(v));
+            int rim = 0;
+            for (int i = 0; i < SunkProbe.Length; i += 2)
+            {
+                rim = Math.Max(rim, RawHeightAt(Clamp(u + (SunkProbe[i] * Ring)), Clamp(v + (SunkProbe[i + 1] * Ring))));
+            }
+
+            return here < rim - _refine;
+        }
+
+        private static readonly int[] SunkProbe = { 1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1 };
+
+        /// <summary>
         /// 원본 지형 칸이 이 면의 맨 위 지면(필터 전 높이 기준)에 놓여 있으면 그 열을 돌려준다. 건물 자리처럼 지형물이 피해야 하는 곳을 찾을 때 쓴다.
         /// 높이 필터를 거치지 않으므로 필터 안에서 불러도 순환하지 않는다.
         /// </summary>

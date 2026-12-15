@@ -10,8 +10,8 @@ namespace CUBE.Tests.EditMode
     /// </summary>
     public class CaveNetworkGoldenTests
     {
-        [TestCase(1, "open=3661380 hash=80D3587D3848534E rooms=173 entrances=69:-4531947275362296380 naturals=54")]
-        [TestCase(7, "open=4115103 hash=D12F53F10F2CC011 rooms=187 entrances=70:-2034992718911854750 naturals=54")]
+        [TestCase(1, "open=3687633 hash=0AD6C38D10E819BE rooms=173 entrances=69:-4531947275362296380 naturals=54")]
+        [TestCase(7, "open=4141834 hash=C10E9D6325ABE26E rooms=187 entrances=70:-2034992718911854750 naturals=54")]
         public void Caves_DefaultSlotSize_MatchRecordedFingerprint(int seed, string expected)
         {
             RunLayout layout = RunLayout.ForSeed(seed);

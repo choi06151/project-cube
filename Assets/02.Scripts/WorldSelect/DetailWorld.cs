@@ -1080,9 +1080,8 @@ namespace CUBE.WorldSelect
             int waterDepth = _surface.WaterDepthAt(u, v);
             // 연못 물가는 모래톱이 아니라 젖은 풀땅이다(모래 기슭은 호수 면만).
             bool isShore = waterDepth == 0 && _surface.IsShoreAt(u, v) && (_biomes == null || SlotBiomeAt(source) == BiomeKind.Lake);
-            int surfaceColor = MouthColorAt(u, v) is int mouth
-                ? mouth
-                : snowy ? snow : rocky ? Rock : SurfaceColorFor(source, biome, InTreeShadow(u, v), bandMixed ? bandBiome : null);
+            // 입구 둘레 주황 칠은 구덩이 바닥을 납작한 판처럼 보이게 해서 뺐다(디렉터 2026-12-15: 마인크래프트처럼 파인 구덩이). 입구 표시는 마커·구덩이 벽·횃불이 맡는다.
+            int surfaceColor = snowy ? snow : rocky ? Rock : SurfaceColorFor(source, biome, InTreeShadow(u, v), bandMixed ? bandBiome : null);
 
             // 모서리 띠도 안쪽 열과 같은 질감 재질을 쓴다. 띠의 옆벽은 곡면을 메우는 판이라 윗면과 같은 재질로 칠해, 돌·흙 벽이 따로 보여 선이 생기는 것을 막는다.
             bool useComparison = _lookProfile != null
@@ -1176,11 +1175,12 @@ namespace CUBE.WorldSelect
             int everest = _surface.MaxHeight - _surface.Width - 1;
             bool snowy = above > everest * 55 / 100;
             int waterDepth = _surface.WaterDepthAt(u, v);
+            // 입구 구덩이 바닥은 어두운 동굴색으로 칠한다(디렉터 2026-12-15: 평지에서도 구덩이로 읽히게). PROVISIONAL(확정 아님).
+            bool sunkPit = waterDepth == 0 && _surface.IsSunkAt(u, v);
             bool pondShore = waterDepth == 0 && columnBiome != BiomeKind.Lake && _surface.IsShoreAt(u, v);
             bool isShore = waterDepth == 0 && !pondShore && _surface.IsShoreAt(u, v);
-            int surfaceColor = MouthColorAt(u, v) is int mouth
-                ? mouth
-                : snowy ? snow : rocky ? Rock : SurfaceColorFor(look, biome, InTreeShadow(u, v), bandMixed ? bandBiome : null);
+            // 입구 둘레 주황 칠은 구덩이 바닥을 납작한 판처럼 보이게 해서 뺐다(디렉터 2026-12-15: 마인크래프트처럼 파인 구덩이). 입구 표시는 마커·구덩이 벽·횃불이 맡는다.
+            int surfaceColor = snowy ? snow : rocky ? Rock : SurfaceColorFor(look, biome, InTreeShadow(u, v), bandMixed ? bandBiome : null);
 
             bool useComparison = _lookProfile != null
                 && _lookProfile.ContainsOnFace(_surface.FaceNormal, u, v)
@@ -1253,6 +1253,7 @@ namespace CUBE.WorldSelect
                             ? (!bandMixed && ZoneTopColor(bu, bv, waterDepth) is int zc && zc >= 0 ? zc
                                 : waterDepth > 0 ? (waterDepth <= 2 ? WaterShallow : WaterDeep)
                                 : isShore ? ShoreSand
+                                : sunkPit ? CaveWall + (height % 3)
                                 : surfaceColor + (height % 3))
                         : CaveFloor + (h % 3);
                     if (graytailColumn && h == height - 1 && !clipped)
