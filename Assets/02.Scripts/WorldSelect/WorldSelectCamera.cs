@@ -242,8 +242,7 @@ namespace CUBE.WorldSelect
             Quaternion rotation = _detailRotationValid ? _detailRotation : explorer.DetailCameraRotation(DetailYaw);
             _camera.farClipPlane = DetailCameraDistance * 3f;
             float eased = arrival * arrival * (3f - (2f * arrival));
-            float caveZoom = explorer is SlotExplorer cave ? cave.CaveZoomFactor : 1f;
-            float halfHeight = Mathf.Lerp(SlotExplorer.ArrivalViewHalfHeight, explorer.ViewHalfHeight * caveZoom, eased);
+            float halfHeight = Mathf.Lerp(SlotExplorer.ArrivalViewHalfHeight, explorer.ViewHalfHeight, eased);
 
             // 원근 카메라: 초점에서 보이는 반높이가 halfHeight 가 되는 거리에 둔다(직교일 때와 같은 구도, 멀수록 작아져 입체감).
             _camera.orthographic = false;

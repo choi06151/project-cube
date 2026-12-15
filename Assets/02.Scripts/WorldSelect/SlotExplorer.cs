@@ -49,10 +49,6 @@ namespace CUBE.WorldSelect
         // 지붕을 걷어낸 모양을 다시 만드는 이동 거리(블록). PROVISIONAL(확정 아님).
         private const float CutawayStep = 3f;
         private const float DefaultCutawayYaw = 45f;
-        // PROVISIONAL(확정 아님): 굴 안 카메라 — 피치 가산(도), 화면 반높이 배율, 전환 시간(초).
-        private const float CaveCameraPitchBoost = 10f;
-        private const float CaveCameraZoomScale = 0.8f;
-        private const float CaveCameraBlendSeconds = 0.5f;
         // PROVISIONAL(확정 아님): 도착 때 한 번에 만드는 구획 수.
         private const int ArrivalChunkBudget = 120;
 
@@ -131,7 +127,6 @@ namespace CUBE.WorldSelect
         private bool _wasAirborne;
         private bool _jumpRequested;
         private bool _covered;
-        private float _caveBlend;
         private int _pendingFallDamage;
         private Vector3 _safeCanonical;
         private float _airHeight;
@@ -283,17 +278,8 @@ namespace CUBE.WorldSelect
                 forward = Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), up).normalized;
             }
 
-            return _view * Quaternion.LookRotation(forward, up) * Quaternion.Euler(EffectivePitch, yaw, 0f);
+            return _view * Quaternion.LookRotation(forward, up) * Quaternion.Euler(PitchDegrees, yaw, 0f);
         }
-
-        // 굴 안(지붕 아래·입구 구덩이)에서는 카메라를 더 세워 벽에 가려지는 면적을 줄이고 조금 당겨 플레이어 둘레에 시선을 모은다.
-        // 들어가고 나올 때 CaveCameraBlendSeconds 동안 부드럽게 전환한다. 규칙·이동 계산에는 쓰이지 않는다.
-        private float EffectivePitch => PitchDegrees + (CaveCameraPitchBoost * CaveBlendEased);
-
-        private float CaveBlendEased => _caveBlend * _caveBlend * (3f - (2f * _caveBlend));
-
-        /// <summary>화면 반높이에 곱하는 굴 안 줌 배율(밖 1 → 굴 안 <see cref="CaveCameraZoomScale"/>).</summary>
-        public float CaveZoomFactor => Mathf.Lerp(1f, CaveCameraZoomScale, CaveBlendEased);
 
         /// <summary>큐브 화면에서 진입 지점의 위치(큐브 중심 원점, 슬롯 한 변 1).</summary>
         public Vector3 CubeFocus
@@ -643,7 +629,6 @@ namespace CUBE.WorldSelect
             }
 
             UpdateCave(deltaTime);
-            _caveBlend = Mathf.MoveTowards(_caveBlend, _covered ? 1f : 0f, deltaTime / CaveCameraBlendSeconds);
             _world.UpdateUnderground(GroundLocalFocus, deltaTime);
             StreamNearbyFaces();
             UpdateCollisionStreaming(false);
@@ -972,7 +957,7 @@ namespace CUBE.WorldSelect
                     _world.Cave = new CaveMap(_walker, InCaveSpace, here, CaveMapRadius);
                 }
 
-                var cutaway = new CaveCutaway(_u, _v, _feet, CameraYawDegrees(), PitchDegrees + CaveCameraPitchBoost, DetailWorld.Refine);
+                var cutaway = new CaveCutaway(_u, _v, _feet, CameraYawDegrees(), DetailPitch, DetailWorld.Refine);
                 if (cutaway.DiffersFrom(_cutaway, CutawayStep))
                 {
                     _cutaway = cutaway;

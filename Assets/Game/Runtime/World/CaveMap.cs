@@ -16,6 +16,10 @@ namespace CUBE.World
         /// <summary>카메라 쪽(−u, −v) 앞벽의 높이. 낮아야 통로 바닥이 보인다.</summary>
         public const int FrontWall = 1;
 
+        // PROVISIONAL(확정 아님): 통로 둘레 암반이 바깥으로 한 열마다 올라가는 높이(블록). 1 = 45° 비탈이라 카메라 시선이 가려지지 않는다.
+        /// <summary>통로에서 멀어질 때 열 하나당 오르는 암반 높이.</summary>
+        public const int FunnelRise = 1;
+
         private static readonly Int3[] Steps =
         {
             new Int3(1, 0, 0), new Int3(-1, 0, 0), new Int3(0, 0, 1), new Int3(0, 0, -1),
@@ -108,9 +112,12 @@ namespace CUBE.World
         }
 
         // 통로에 붙은 열부터 바깥으로 퍼지며, 가까운 통로 바닥 + 뒷벽 높이를 암반 높이로 삼는다.
+        // 통로에서 멀어질수록 암반이 한 열에 FunnelRise 블록씩 올라 비탈(깔때기)이 된다. 평평하게 깎으면 지도 범위 전체(반경 48칸)가
+        // 통로 바닥 높이로 내려앉아 땅이 비어 보인다(디렉터 2026-12-16). 먼 땅은 실제 높이를 유지한다.
         private void SpreadRock()
         {
             var level = new int?[_floors.Length];
+            var steps = new int[_floors.Length];
             var queue = new Queue<int>();
             for (int i = 0; i < _floors.Length; i++)
             {
@@ -136,7 +143,8 @@ namespace CUBE.World
                     if ((uint)nx < _side && (uint)nz < _side && !level[next].HasValue)
                     {
                         level[next] = level[index];
-                        _rock[next] = level[index].Value + BackWall;
+                        steps[next] = steps[index] + 1;
+                        _rock[next] = level[index].Value + BackWall + ((steps[next] - 1) * FunnelRise);
                         queue.Enqueue(next);
                     }
                 }

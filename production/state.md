@@ -179,6 +179,13 @@
 
 각 항목의 진행 상태·대기 사항·다음 명령은 기록 당시 기준이다. 기능을 재개할 때는 같은 기능의 후속 결정까지 확인한다.
 
+### 동굴 둘레 땅 비는 현상 + 카메라 되돌림 (2026-12-16, 디렉터 요청)
+- 카메라: 동굴 진입 시 피치·줌이 바뀌는 연출은 거슬린다는 디렉터 피드백으로 **되돌림**(SlotExplorer·WorldSelectCamera를 원래 구도로). 랜턴 조명은 유지.
+- 원인: `CaveMap.SpreadRock`이 지도 범위 전체를 통로 바닥+BackWall로 눌러 둘레 땅이 비어 보임. 수정: 통로에 붙은 열만 바닥+BackWall, 바깥으로 열마다 `FunnelRise`(=1, PROVISIONAL 확정 아님)씩 올라 먼 땅은 실제 높이 유지.
+- 계산(TDD): `GroundFarFromTheTunnel_KeepsItsRealHeight_...` FAIL `production/evidence/20261216-004945-logic-capfunnel-fail` → PASS `20261216-005153-logic-capfunnel-green`(logic-dotnet 1428/1428).
+- 시각: `production/evidence/20261216-cave-ground/01-cave-floor.png` 열어 확인 — 둘레 땅 연속, 구멍 없음, 카메라 원래 구도. (시드 12345 슬롯 7 군락 입구 착지점 한 곳만 확인.)
+- `verify.ps1 -Batch`: exit 0, total=1428 passed=1428 failed=0, 증거 `production/evidence/20261216-005617-project`. 콘솔 오류 0. Notion 미반영(이번 세션 미시도). 커밋 로컬만, 푸시 안 함.
+
 ### 밟기 잔상 — 눈·모래·물 (2026-12-15, 디렉터 요청)
 - 규칙(계산, TDD): `TrailKind`(None/Snow/Sand/Water) + `GroundEffect.Trail`. 깊은 눈=Snow(기존 발자국 유지), 마른 사구(DuneWindward·DuneSlip)=Sand(비 오면 굳어서 None, 맨 사암 None), 얕은·깊은 물=Water, 기슭·빙판 None. 테스트 `GroundTrailTests` 3건, 필수 목록에 추가.
 - FAIL→PASS 증거: `production/evidence/20261215-124302-logic-trail-fail`(3건 FAIL) → `20261215-124438-logic-trail-green`(total=1356 passed=1356). 로직 dotnet 검증이며 `verify.ps1 -Batch` 대체 아님.
