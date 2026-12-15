@@ -12,6 +12,7 @@ namespace CUBE.Integrated
     {
         private const float BannerSeconds = 2.4f;
 
+        private readonly List<PlayerStatusEntry> _statusEntries = new();
         private ChestActor _revealChest;
         private string _revealName = string.Empty;
         private string _bannerText = string.Empty;
@@ -29,6 +30,7 @@ namespace CUBE.Integrated
         {
             HeartHud.Draw(PlayerHealth.Current, PlayerHealth.Max);
             ItemStackHud.Draw(Items);
+            PlayerStatusHud.Draw(CollectPlayerStatuses());
             SynergyHud.Draw(CurrentSynergies(), EquipName);
             PlayerStats stats = Effects.CurrentStats;
             string shield = ShieldText.Length > 0 ? $"  {ShieldText}" : string.Empty;
@@ -43,6 +45,50 @@ namespace CUBE.Integrated
                 text);
             DrawWeaponInfo();
             HudTooltip.DrawPending();
+        }
+
+        // 하트 아래 상태 줄(디렉터 요청 2026-12-16): 지금 플레이어에게 실제로 걸린 효과만 모은다(노면 효과·보호막).
+        private IReadOnlyList<PlayerStatusEntry> CollectPlayerStatuses()
+        {
+            _statusEntries.Clear();
+            if (PlayerHealth.IsDead)
+            {
+                return _statusEntries;
+            }
+
+            GroundEffect ground = Player.GroundEffect;
+            int shield = Effects.ShieldLayers;
+            if (shield > 0)
+            {
+                _statusEntries.Add(new PlayerStatusEntry("보호막", PlayerStatusKind.Buff, "다음 피해를 한 번 막아 준다.", shield));
+            }
+
+            if (_reactions.HasBackShield)
+            {
+                _statusEntries.Add(new PlayerStatusEntry("보호막", PlayerStatusKind.Buff, "등 뒤에서 오는 피해를 한 번 막아 준다."));
+            }
+
+            if (ground.BurnPerSecond > 0f)
+            {
+                _statusEntries.Add(new PlayerStatusEntry("화상", PlayerStatusKind.Debuff, "달아오른 바닥 때문에 서 있는 동안 계속 다친다."));
+            }
+
+            if (_isWet || ground.Wet)
+            {
+                _statusEntries.Add(new PlayerStatusEntry("젖음", PlayerStatusKind.Debuff, "물에 젖었다. 마르면 풀린다."));
+            }
+
+            if (ground.SpeedMultiplier < 0.999f)
+            {
+                _statusEntries.Add(new PlayerStatusEntry("둔화", PlayerStatusKind.Debuff, $"발밑 때문에 이동 속도가 {ground.SpeedMultiplier:0.00}배로 느려진다."));
+            }
+
+            if (ground.Slippery)
+            {
+                _statusEntries.Add(new PlayerStatusEntry("미끄러짐", PlayerStatusKind.Debuff, "빙판 위라 멈추거나 방향을 바꾸기 어렵다."));
+            }
+
+            return _statusEntries;
         }
 
         // 주무기 칸 위의 정보 패널(디렉터 요청 2026-12-15): 무기 이름·숙련·플레이어 레벨.
