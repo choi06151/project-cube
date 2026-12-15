@@ -25,6 +25,7 @@ namespace CUBE.CombatView
         private static string _title;
         private static string _body;
         private static Rect _anchor;
+        private static TooltipSide _side;
         private static GUIStyle _titleStyle;
         private static GUIStyle _bodyStyle;
 
@@ -35,11 +36,12 @@ namespace CUBE.CombatView
         }
 
         /// <summary>이번 프레임의 설명으로 맡긴다. 나중에 맡긴 것이 이긴다(겹친 아이콘은 위에 그린 쪽).</summary>
-        public static void Offer(string title, string body, Rect anchor)
+        public static void Offer(string title, string body, Rect anchor, TooltipSide side = TooltipSide.Above)
         {
             _title = title;
             _body = body;
             _anchor = anchor;
+            _side = side;
         }
 
         /// <summary>맡겨진 설명이 있으면 칸 위에 그리고 비운다.</summary>
@@ -73,14 +75,35 @@ namespace CUBE.CombatView
             float height = padY * 2f + titleHeight + gap + bodyHeight;
 
             // 커서를 따라다니지 않고 아이콘 칸 바로 위에 고정한다(디렉터 요청 2026-12-16). 왼쪽 끝을 칸에 맞추고 화면 안으로 밀어 넣는다.
-            float x = Mathf.Clamp(_anchor.x, 0f, Mathf.Max(0f, Screen.width - width));
-            float y = _anchor.y - AnchorGap * scale - height;
-            bool below = false;
-            if (y < 0f)
+            TooltipSide side = _side;
+            float x;
+            float y;
+            if (side == TooltipSide.Right && _anchor.xMax + AnchorGap * scale + width <= Screen.width)
             {
-                // 위에 자리가 없으면 칸 아래로 내린다.
-                y = _anchor.yMax + AnchorGap * scale;
-                below = true;
+                // 왼쪽 열 칸: 칸 오른쪽에 붙이고 칸 가운데 높이에 맞춘다.
+                x = _anchor.xMax + AnchorGap * scale;
+                y = _anchor.center.y - height * 0.5f;
+            }
+            else
+            {
+                if (side == TooltipSide.Right)
+                {
+                    side = TooltipSide.Below;
+                }
+
+                x = Mathf.Clamp(_anchor.x, 0f, Mathf.Max(0f, Screen.width - width));
+                y = side == TooltipSide.Below ? _anchor.yMax + AnchorGap * scale : _anchor.y - AnchorGap * scale - height;
+                if (side == TooltipSide.Above && y < 0f)
+                {
+                    // 위에 자리가 없으면 칸 아래로 내린다.
+                    y = _anchor.yMax + AnchorGap * scale;
+                    side = TooltipSide.Below;
+                }
+                else if (side == TooltipSide.Below && y + height > Screen.height)
+                {
+                    y = _anchor.y - AnchorGap * scale - height;
+                    side = TooltipSide.Above;
+                }
             }
 
             y = Mathf.Clamp(y, 0f, Mathf.Max(0f, Screen.height - height));
@@ -89,7 +112,7 @@ namespace CUBE.CombatView
             DrawFadingPanel(box);
             Fill(new Rect(box.x, box.y, accent, box.height), AccentColor);
             DrawFadingLine(new Rect(box.x + accent, box.y, box.width - accent, Mathf.Max(1f, scale)), AccentColor, 0.9f);
-            DrawConnector(box, below, scale);
+            DrawConnector(box, side, scale);
 
             float textX = box.x + accent + padX;
             float textTop = box.y + padY;
@@ -137,15 +160,24 @@ namespace CUBE.CombatView
         }
 
         /// <summary>패널에서 아이콘 칸 쪽으로 내려가는 짧은 선과 끝점(어느 칸의 설명인지 이어 보이게).</summary>
-        private static void DrawConnector(Rect box, bool below, float scale)
+        private static void DrawConnector(Rect box, TooltipSide side, float scale)
         {
-            float lineX = Mathf.Clamp(_anchor.center.x, box.x + 6f * scale, box.xMax - 6f * scale);
             float thickness = Mathf.Max(1f, scale);
+            float dot = 3f * scale;
+            if (side == TooltipSide.Right)
+            {
+                float lineY = Mathf.Clamp(_anchor.center.y, box.y + 6f * scale, box.yMax - 6f * scale);
+                Fill(new Rect(_anchor.xMax, lineY - thickness * 0.5f, box.x - _anchor.xMax, thickness), new Color(AccentColor.r, AccentColor.g, AccentColor.b, 0.75f));
+                Fill(new Rect(_anchor.xMax, lineY - dot * 0.5f, dot, dot), AccentColor);
+                return;
+            }
+
+            bool below = side == TooltipSide.Below;
+            float lineX = Mathf.Clamp(_anchor.center.x, box.x + 6f * scale, box.xMax - 6f * scale);
             float from = below ? _anchor.yMax : box.yMax;
             float to = below ? box.y : _anchor.y;
             float top = Mathf.Min(from, to);
             Fill(new Rect(lineX - thickness * 0.5f, top, thickness, Mathf.Abs(to - from)), new Color(AccentColor.r, AccentColor.g, AccentColor.b, 0.75f));
-            float dot = 3f * scale;
             float dotY = below ? _anchor.yMax : _anchor.y - dot;
             Fill(new Rect(lineX - dot * 0.5f, dotY, dot, dot), AccentColor);
         }
