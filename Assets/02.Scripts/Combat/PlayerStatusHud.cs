@@ -12,23 +12,19 @@ namespace CUBE.CombatView
     /// </summary>
     public static class PlayerStatusHud
     {
-        // PROVISIONAL(확정 아님): 칸 크기·간격·색은 시험값이다.
-        private const float SlotSize = 26f;
-        private const float Gap = 2f;
-        private const float TopGap = 4f;
+        // PROVISIONAL(확정 아님): 아이콘 도트 배율(하트 도트 배율의 이 비율)·간격은 시험값이다.
+        private const float IconPerHeartPixel = 0.45f;
+        private const int GapDots = 2;
+        private const int TopGapDots = 2;
 
         private static GUIStyle _letterStyle;
         private static GUIStyle _countStyle;
 
         /// <summary>이 줄이 끝나는 화면 y(px). 상태가 없어도 자리를 비워 두어 아래 HUD 가 흔들리지 않는다.</summary>
-        public static float Bottom
-        {
-            get
-            {
-                float scale = Scale();
-                return HeartHud.Height + (TopGap * scale) + (SlotSize * scale);
-            }
-        }
+        public static float Bottom => HeartHud.Height + (TopGapDots * Factor) + (HudGlyphs.TextureSize * Factor);
+
+        // 아이콘 한 도트의 화면 크기(px). 하트보다 작게, 같은 도트 격자에 맞춘다.
+        private static int Factor => Mathf.Max(2, Mathf.FloorToInt(HeartHud.PixelScale * IconPerHeartPixel));
 
         /// <summary>상태 목록을 하트 아래에 가로로 그린다.</summary>
         public static void Draw(IReadOnlyList<PlayerStatusEntry> entries)
@@ -39,17 +35,16 @@ namespace CUBE.CombatView
             }
 
             EnsureStyles();
-            float scale = Scale();
-            float size = SlotSize * scale;
-            float gap = Gap * scale;
-            float top = HeartHud.Height + (TopGap * scale);
-            // 아이콘은 칸 가운데에 정수 배율로 앉으므로, 보이는 왼쪽 끝이 하트와 맞도록 칸 안 여백만큼 당긴다.
-            float inset = (size - (Mathf.Max(1, Mathf.FloorToInt(size / HudGlyphs.TextureSize)) * HudGlyphs.TextureSize)) * 0.5f;
+            int factor = Factor;
+            float size = HudGlyphs.TextureSize * factor;
+            float gap = GapDots * factor;
+            float top = HeartHud.Height + (TopGapDots * factor);
             for (int i = 0; i < entries.Count; i++)
             {
                 PlayerStatusEntry entry = entries[i];
-                var slot = new Rect(HeartHud.Left - inset + (i * (size + gap)), top, size, size);
-                DrawSlot(slot, entry, scale);
+                // 칸이 아이콘 크기와 같아 보이는 왼쪽 끝이 하트의 왼쪽 끝과 정확히 맞는다.
+                var slot = new Rect(HeartHud.Left + (i * (size + gap)), top, size, size);
+                DrawSlot(slot, entry, factor);
                 if (HudTooltip.IsUnderCursor(slot))
                 {
                     string kind = entry.Kind == PlayerStatusKind.Buff ? "버프" : "디버프";
@@ -58,31 +53,28 @@ namespace CUBE.CombatView
             }
         }
 
-        private static void DrawSlot(Rect slot, PlayerStatusEntry entry, float scale)
+        private static void DrawSlot(Rect slot, PlayerStatusEntry entry, int factor)
         {
-            _letterStyle.fontSize = Mathf.RoundToInt(13f * scale);
+            _letterStyle.fontSize = factor * 4;
             HudGlyphs.Draw(slot, entry.Term, _letterStyle, dropShadow: true);
             if (entry.Count > 1)
             {
-                _countStyle.fontSize = Mathf.RoundToInt(10f * scale);
-                DrawCount(slot, entry.Count.ToString(), scale);
+                _countStyle.fontSize = Mathf.RoundToInt(factor * 4.5f);
+                DrawCount(slot, entry.Count.ToString(), factor);
             }
         }
 
-        private static void DrawCount(Rect slot, string text, float scale)
+        private static void DrawCount(Rect slot, string text, int factor)
         {
-            var rect = new Rect(slot.x, slot.y, slot.width - (2f * scale), slot.height - scale);
+            // 숫자는 아이콘 오른쪽 아래 모서리에 살짝 걸친다.
+            float shift = Mathf.Max(1f, factor * 0.5f);
+            var rect = new Rect(slot.x + shift, slot.y + shift, slot.width, slot.height);
             Color saved = GUI.color;
             GUI.color = HudFade.Tint(Color.black);
-            GUI.Label(new Rect(rect.x + scale, rect.y + scale, rect.width, rect.height), text, _countStyle);
+            GUI.Label(new Rect(rect.x + (factor * 0.5f), rect.y + (factor * 0.5f), rect.width, rect.height), text, _countStyle);
             GUI.color = HudFade.Tint(Color.white);
             GUI.Label(rect, text, _countStyle);
             GUI.color = saved;
-        }
-
-        private static float Scale()
-        {
-            return Mathf.Clamp(Mathf.Round(Screen.height / 720f), 1f, 3f);
         }
 
         private static void EnsureStyles()
