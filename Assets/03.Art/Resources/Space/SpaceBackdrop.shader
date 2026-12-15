@@ -12,8 +12,8 @@ Shader "CUBE/SpaceBackdrop"
         _Mid ("Horizon Glow", Color) = (0.038, 0.050, 0.130, 1)
         _NebulaA ("Nebula A", Color) = (0.30, 0.20, 0.56, 1)
         _NebulaB ("Nebula B", Color) = (0.12, 0.46, 0.60, 1)
-        _NebulaStrength ("Nebula Strength", Range(0, 1)) = 0.17
-        _StarDensity ("Star Density", Range(0, 1)) = 0.55
+        _NebulaStrength ("Nebula Strength", Range(0, 1)) = 0.13
+        _StarDensity ("Star Density", Range(0, 1)) = 0.42
         _Twinkle ("Twinkle Speed", Float) = 1.4
         _Drift ("Nebula Drift", Float) = 0.004
         _HaloColor ("Cube Halo", Color) = (0.20, 0.34, 0.66, 1)
@@ -175,17 +175,19 @@ Shader "CUBE/SpaceBackdrop"
                 float3 tint = lerp(float3(0.70, 0.84, 1.0), float3(1.0, 0.92, 0.76), hash11(floor(dotPos / 36.0) + 2.0));
                 color += float3(0.50, 0.60, 0.90) * far * 0.50;
                 color += float3(0.82, 0.90, 1.0) * mid * 0.75;
-                color += tint * near * 1.15;
+                color += tint * near * 0.90;
 
                 // 큐브 둘레 대기광: 계단 띠 대신 디더로 매끈하게 이어지는 은은한 푸른 빛. 큐브가 우주에 떠 있는 행성처럼 보이게 한다.
                 float haloDistance = length(p) / max(_HaloRadius, 0.01);
                 float halo = saturate(1.0 - ((haloDistance - 0.85) / 0.95));
-                halo = ditherQuantize(pow(halo, 2.4), 12.0, dotPos);
-                color += _HaloColor.rgb * halo * 0.40;
+                halo = ditherQuantize(pow(halo, 2.1), 12.0, dotPos);
+                // 2026-12-15 큐브 실루엣 분리: 후광을 한 단 키우고 약 8초 주기로 ±7% 숨 쉬게 한다. PROVISIONAL(확정 아님).
+                float breathe = 1.0 + (0.07 * sin(_Time.y * 0.8));
+                color += _HaloColor.rgb * halo * 0.48 * breathe;
 
                 // 가장자리를 눌러 큐브가 화면 가운데서 돋보이게 한다.
                 float2 centered = i.uv - 0.5;
-                float vignette = 1.0 - (smoothstep(0.60, 1.05, length(centered * float2(1.0, 1.15))) * 0.50);
+                float vignette = 1.0 - (smoothstep(0.60, 1.05, length(centered * float2(1.0, 1.15))) * 0.62);
                 color *= vignette;
                 return fixed4(saturate(color), 1.0);
             }

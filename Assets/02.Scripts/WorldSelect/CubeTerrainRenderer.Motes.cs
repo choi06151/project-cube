@@ -47,7 +47,8 @@ namespace CUBE.WorldSelect
             {
                 case BiomeKind.Volcano:
                     kind = 0;
-                    chance = 0.06f;
+                    // 2026-12-15 용암 면 노란 점이 잡음처럼 보여 0.06 → 0.02. PROVISIONAL(확정 아님).
+                    chance = 0.02f;
                     return true;
                 case BiomeKind.Mushroom:
                     kind = 1;

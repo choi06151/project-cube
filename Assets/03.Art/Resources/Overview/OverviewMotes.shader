@@ -57,7 +57,7 @@ Shader "CUBE/OverviewMotes"
                     side = sin(wave * 2.1) * 0.008 * t;
                     sideB = cos(wave * 1.7) * 0.008 * t;
                     alpha = (1.0 - t) * smoothstep(0.0, 0.08, t) * (0.7 + (0.3 * sin(_Time.y * 22.0 + phase * 40.0)));
-                    color = half3(1.0, 0.42, 0.1) * 1.5;
+                    color = half3(1.0, 0.38, 0.08) * 1.1;
                 }
                 else if (kind == 1)
                 {

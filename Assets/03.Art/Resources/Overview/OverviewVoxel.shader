@@ -105,6 +105,8 @@ Shader "CUBE/OverviewVoxel"
                 half3 fillDir = normalize(half3(-sun.direction.x, 0.35h, -sun.direction.z));
                 half fill = saturate(dot(normal, fillDir));
                 half3 lit = ambient + (sun.color * lambert * _SunStrength) + (_FillColor.rgb * fill);
+                // 2026-12-15 면 위계: 윗면은 한 단 밝게, 옆·아랫면은 한 단 어둡게 눌러 시선이 윗면과 발광 구역으로 모이게 한다. PROVISIONAL(확정 아님).
+                lit *= lerp(0.92h, 1.08h, saturate(normal.y));
                 half3 paletteColor = input.palette.rgb;
                 half isWater = fmod(input.palette.w + 0.25h, 2.0h) > 0.5h ? 1.0h : 0.0h;
                 half isEmissive = input.palette.w > 1.5h ? 1.0h : 0.0h;
