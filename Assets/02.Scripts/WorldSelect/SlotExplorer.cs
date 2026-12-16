@@ -44,8 +44,10 @@ namespace CUBE.WorldSelect
         // 굴 입구 가장자리에서 지붕이 번갈아 걸릴 때 화면이 깜빡이지 않게, 하늘 아래로 나와 이 시간이 지나야 다시 덮는다.
         private const float UncoverHoldSeconds = 0.4f;
         // PROVISIONAL(확정 아님): 지하 지도가 따라가는 가로 거리와, 다시 만드는 이동 거리(블록).
-        private const int CaveMapRadius = 48 * DetailWorld.Refine;
-        private const int CaveMapStep = 3 * DetailWorld.Refine;
+        // PROVISIONAL(확정 아님): 굴 지도 한 번 만드는 데 에디터에서 반경 96칸 약 49ms, 64칸 약 21ms, 48칸 약 16ms(2026-12-16 측정).
+        // 자주·크게 만들면 걸을 때 끊기므로 반경 64칸, 24칸 이동마다 다시 만든다(플레이어 둘레 40칸 이상이 항상 지도 안).
+        private const int CaveMapRadius = 32 * DetailWorld.Refine;
+        private const int CaveMapStep = 12 * DetailWorld.Refine;
         private const int NearCaveReach = 12; // PROVISIONAL(확정 아님): 입구에서 이 칸(굵은 칸) 안이면 굴을 미리 연다.
         // PROVISIONAL(확정 아님): 도착 때 한 번에 만드는 구획 수.
         private const int ArrivalChunkBudget = 120;
@@ -1009,9 +1011,10 @@ namespace CUBE.WorldSelect
             _nearCaveProbe = here;
             int bestDepth = 0;
             Int3 start = here;
-            for (int du = -Reach; du <= Reach; du++)
+            // 판 깊이는 굵은 칸(Refine 열) 단위라 Refine 칸씩 건너뛰어 본다(전부 보면 한 번에 약 2400열을 읽어 20ms 넘게 걸렸다).
+            for (int du = -Reach; du <= Reach; du += DetailWorld.Refine)
             {
-                for (int dv = -Reach; dv <= Reach; dv++)
+                for (int dv = -Reach; dv <= Reach; dv += DetailWorld.Refine)
                 {
                     int depth = _surface.SunkDepthAt(here.X + du, here.Z + dv);
                     if (depth > bestDepth && _walker.TryStand(here.X + du + 0.5f, here.Z + dv + 0.5f, _surface.HeightAt(here.X + du, here.Z + dv), out int feet))

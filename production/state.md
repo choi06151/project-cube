@@ -189,6 +189,17 @@
 
 - **2026-12-16 구덩이 입구 색 맞춤** (디렉터 요청): `DetailWorld.cs` 윗면 색에서 구덩이 턱(깊이 2~3칸)이 동굴벽 회색으로 칠해지던 것을 빼 주변 지면 색(구역·군계 색)을 따르게 했다. 바닥(4칸 이상)만 `PitDeep`으로 어둡게(PROVISIONAL, 확정 아님). 시각 작업: 캡처 `production/evidence/20261216-cave-ground/09-pit-color.png`를 열어 확인(설원에서 턱이 주변 눈 색으로 이어지고 바닥만 어두움). `check-view-compile` PASS. 로직·배치 테스트는 뷰 색만 바뀌어 다시 돌리지 않음(미검증). Notion 미반영.
 
+### 프레임 드랍 재점검 + 최적화 (2026-12-16, 디렉터 요청, 시각 작업)
+- 측정: 시드 12345 슬롯 7, 지표→구덩이 걷기 300프레임(Unity 프로파일러, 에디터). 증거 `production/evidence/20261216-perf/`
+  (`surface-to-pit.data` 수정 전, `surface-to-pit-after.data`·`-after2.data` 수정 후). 중앙값 10ms는 걷기 스크립트(MCP eval 반사 호출) 오버헤드가 섞인 값이라
+  정상 프레임 기준은 걷지 않을 때 약 3.8ms, GPU 약 1ms.
+- 원인: 스파이크 35~50ms 는 전부 `WorldSelectView.Update` 안(굴 지도 `CaveMap` 생성 + 입구 근처 구덩이 탐색), GC 0.5~0.8MB. 굴 지도 1회 생성 = 에디터 반경 96칸 48.6ms.
+- 수정: ① HUD 파생값 캐시(`WorldSelectView.GetHudDerived`) ② `CaveMap` 바닥 `int[]`+센티널, 바위 지도 지연 생성 ③ 입구 탐색 `Refine` 칸 간격 ④ 반경 96→64, 재생성 간격 6→24칸(1회 생성 약 20.6ms).
+  `CaveMapRadius`/`CaveMapStep` 은 `PROVISIONAL(확정 아님)`.
+- 검증: `verify-logic.ps1` PASS 1428/1428(`20261216-122532-logic-perf-cavemap-radius`), `check-view-compile.ps1` PASS. `verify.ps1 -Batch` 는 **미실행**.
+- 미검증/남은 것: 반경 64 적용 뒤 걷기 프로파일 재측정(굴 첫 진입 시 약 20ms 1회 끊김은 남음, 시간 분할 생성이 다음 후보). 반경 축소로 먼 상자·밤 필드 바닥 조회가 지도 밖(null)이 되는지 플레이 확인 필요.
+  평시 GC 약 30KB/프레임(`WorldSelectView.Update`, `IntegratedCombatController.OnGUI` 등)은 미착수. 전투·슬롯 입퇴장·지표 군계 프로파일 미측정. `CombatSession.Hud.cs:59` NRE 는 기존 문제로 미수정.
+
 ### 구덩이 블록 크기를 지상에 맞춤 (2026-12-16, 디렉터 요청, 시각+계산)
 - 원인: 구덩이 벽이 큐브 한 열에 두 칸씩 떨어져 파낸 큐브 칸이 그대로 보여 지상 블록의 두 배로 보임. 수정: 벽을 한 열에 한 칸씩(`CaveNetwork` 반지름 7→8, 기울기 2→1; 바닥 깊이 4·바닥 열 35 이상 유지, PROVISIONAL).
 - 기록값 갱신(모양이 바뀌어 의도된 변화): `CaveNetworkGoldenTests` 두 값, `SignatureBuildingGoldenTests` seed 7 호수 x 9→10. 반지름 9는 seed 777 평지 비율 테스트가 깨져 8로 정함(`20261216-093023-logic-pitslope` FAIL → 8 적용 `20261216-093449-logic-pitslope8-golden` 1428/1428).

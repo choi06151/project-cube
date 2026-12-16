@@ -406,43 +406,86 @@ namespace CUBE.WorldSelect
             return new Int3(Mathf.RoundToInt(v.x), Mathf.RoundToInt(v.y), Mathf.RoundToInt(v.z));
         }
 
-        private WorldSelectHudState CreateHudState()
+        // 큐브 전체를 훑는 안정성 판정·요약 문자열은 큐브 배치·시작 표시가 바뀔 때만 다시 계산한다(매 프레임 계산하면 배열·문자열이 계속 쌓여 GC 가 끊김을 만들었다).
+        private sealed class HudDerived
         {
-            string explorerLine = _explorer == null
-                ? string.Empty
-                : $"Standing on slot <b>{_explorer.StandingSlotId}</b> at {_explorer.PositionInSlot} of {_explorer.SlotWidth} blocks";
+            public object Placement;
+            public object Biomes;
+            public object Weather;
+            public int Seed;
+            public int MoveCount;
+            public bool MarkerHasValue;
+            public Int3 MarkerCell;
+            public Int3 MarkerNormal;
+            public bool Valid;
+            public string StartSummary = string.Empty;
+            public string CoreSummary = string.Empty;
+            public WorldStability StartStability = WorldStability.Unstable;
+            public int[] StabilityCounts;
+            public bool HasSlotInfo;
+            public string SlotBiome = string.Empty;
+            public string SlotWeather = string.Empty;
+            public bool CubePerfect;
+            public BiomeKind SlotBiomeKind = BiomeKind.Grass;
+            public WeatherKind SlotWeatherKind = WeatherKind.Clear;
+        }
+
+        private readonly HudDerived _hudDerived = new();
+
+        private HudDerived GetHudDerived()
+        {
             CubePlacement placement = _rig.Placement;
-            string startSummary = string.Empty;
-            string coreSummary = string.Empty;
-            WorldStability startStability = WorldStability.Unstable;
-            int[] stabilityCounts = null;
-            bool hasSlotInfo = false;
-            string slotBiome = string.Empty;
-            string slotWeather = string.Empty;
-            bool cubePerfect = false;
-            BiomeKind slotBiomeKind = BiomeKind.Grass;
-            WeatherKind slotWeatherKind = WeatherKind.Clear;
+            HudDerived d = _hudDerived;
+            Int3 markerCell = _marker.HasValue ? _marker.Cell : default;
+            Int3 markerNormal = _marker.HasValue ? _marker.Normal : default;
+            if (d.Valid
+                && ReferenceEquals(d.Placement, placement) && ReferenceEquals(d.Biomes, _biomes) && ReferenceEquals(d.Weather, _weather)
+                && d.Seed == _run.Seed && d.MoveCount == _moveCount
+                && d.MarkerHasValue == _marker.HasValue && d.MarkerCell.Equals(markerCell) && d.MarkerNormal.Equals(markerNormal))
+            {
+                return d;
+            }
+
+            d.Valid = true;
+            d.Placement = placement;
+            d.Biomes = _biomes;
+            d.Weather = _weather;
+            d.Seed = _run.Seed;
+            d.MoveCount = _moveCount;
+            d.MarkerHasValue = _marker.HasValue;
+            d.MarkerCell = markerCell;
+            d.MarkerNormal = markerNormal;
+            d.StartSummary = string.Empty;
+            d.CoreSummary = string.Empty;
+            d.StartStability = WorldStability.Unstable;
+            d.StabilityCounts = null;
+            d.HasSlotInfo = false;
+            d.SlotBiome = string.Empty;
+            d.SlotWeather = string.Empty;
+            d.CubePerfect = false;
+            d.SlotBiomeKind = BiomeKind.Grass;
+            d.SlotWeatherKind = WeatherKind.Clear;
             if (placement != null && _biomes != null)
             {
                 WorldStability[] all = StabilityJudge.JudgeAll(_biomes, placement);
-                stabilityCounts = new int[4];
+                d.StabilityCounts = new int[4];
                 foreach (WorldStability s in all)
                 {
-                    stabilityCounts[(int)s]++;
+                    d.StabilityCounts[(int)s]++;
                 }
 
-                cubePerfect = StabilityJudge.IsPerfect(_biomes, placement);
+                d.CubePerfect = StabilityJudge.IsPerfect(_biomes, placement);
                 if (_marker.HasValue)
                 {
                     int markerFace = FaceSlots.FaceOfNormal(_marker.Normal);
-                    startStability = StabilityJudge.Judge(_biomes, placement, placement.FaceSlotIdAt(_marker.Cell, markerFace));
+                    d.StartStability = StabilityJudge.Judge(_biomes, placement, placement.FaceSlotIdAt(_marker.Cell, markerFace));
                     if (_weather != null)
                     {
-                        hasSlotInfo = true;
-                        slotBiomeKind = _biomes.AtWorldFace(placement, _marker.Cell, markerFace);
-                        slotBiome = BiomeMap.DisplayName(slotBiomeKind);
-                        slotWeatherKind = _weather.AtWorldCell(_marker.Cell);
-                        slotWeather = WeatherMap.DisplayName(slotWeatherKind);
+                        d.HasSlotInfo = true;
+                        d.SlotBiomeKind = _biomes.AtWorldFace(placement, _marker.Cell, markerFace);
+                        d.SlotBiome = BiomeMap.DisplayName(d.SlotBiomeKind);
+                        d.SlotWeatherKind = _weather.AtWorldCell(_marker.Cell);
+                        d.SlotWeather = WeatherMap.DisplayName(d.SlotWeatherKind);
                     }
                 }
             }
@@ -451,15 +494,25 @@ namespace CUBE.WorldSelect
             {
                 // 시작 위치 표시가 비추는 슬롯(노출 면)의 군계.
                 int startFace = FaceSlots.FaceOfNormal(_marker.Normal);
-                startSummary = $"{BiomeMap.DisplayName(_biomes.AtWorldFace(placement, _marker.Cell, startFace))} · {WeatherMap.DisplayName(_weather.AtWorldCell(_marker.Cell))}";
+                d.StartSummary = $"{BiomeMap.DisplayName(_biomes.AtWorldFace(placement, _marker.Cell, startFace))} · {WeatherMap.DisplayName(_weather.AtWorldCell(_marker.Cell))}";
             }
 
             if (placement != null && _biomes != null)
             {
                 BiomeKind[] coreNeighbors = _biomes.CoreAdjacentBiomes(placement);
-                coreSummary = $"+X:{BiomeMap.DisplayName(coreNeighbors[0])} -X:{BiomeMap.DisplayName(coreNeighbors[1])} +Z:{BiomeMap.DisplayName(coreNeighbors[2])} -Z:{BiomeMap.DisplayName(coreNeighbors[3])} +Y:{BiomeMap.DisplayName(coreNeighbors[4])} -Y:{BiomeMap.DisplayName(coreNeighbors[5])}";
+                d.CoreSummary = $"+X:{BiomeMap.DisplayName(coreNeighbors[0])} -X:{BiomeMap.DisplayName(coreNeighbors[1])} +Z:{BiomeMap.DisplayName(coreNeighbors[2])} -Z:{BiomeMap.DisplayName(coreNeighbors[3])} +Y:{BiomeMap.DisplayName(coreNeighbors[4])} -Y:{BiomeMap.DisplayName(coreNeighbors[5])}";
             }
 
+            return d;
+        }
+
+        private WorldSelectHudState CreateHudState()
+        {
+            string explorerLine = _explorer == null
+                ? string.Empty
+                : $"Standing on slot <b>{_explorer.StandingSlotId}</b> at {_explorer.PositionInSlot} of {_explorer.SlotWidth} blocks";
+            CubePlacement placement = _rig.Placement;
+            HudDerived d = GetHudDerived();
             return new WorldSelectHudState(
                 _mode,
                 _run.Seed,
@@ -474,17 +527,17 @@ namespace CUBE.WorldSelect
                 _run.CanResetSeed,
                 !_rig.IsAnimating && _drag.CurrentPhase == CubeDragController.Phase.None,
                 _flash,
-                startSummary,
-                coreSummary,
-                startStability,
-                stabilityCounts,
-                hasSlotInfo,
-                slotBiome,
-                slotWeather,
+                d.StartSummary,
+                d.CoreSummary,
+                d.StartStability,
+                d.StabilityCounts,
+                d.HasSlotInfo,
+                d.SlotBiome,
+                d.SlotWeather,
                 _marker.HasValue,
-                cubePerfect,
-                slotBiomeKind,
-                slotWeatherKind);
+                d.CubePerfect,
+                d.SlotBiomeKind,
+                d.SlotWeatherKind);
         }
 
         private void FitCamera()

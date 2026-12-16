@@ -28,8 +28,11 @@ namespace CUBE.World
         private readonly Int3 _origin;
         private readonly int _radius;
         private readonly int _side;
-        private readonly int?[] _floors;
-        private readonly int[] _rock;
+        // 통로 바닥 높이(없으면 NoFloor). int? 배열은 칸당 8바이트라 반경이 넓으면 한 번에 수백 KB 가 쌓여 GC 끊김이 됐다.
+        private const int NoFloor = int.MinValue;
+        private readonly int[] _floors;
+        // 암반 높이는 그릴 때만 필요해 처음 부를 때 계산한다(굴 안에서는 셰이더가 비우므로 화면에는 쓰지 않는다).
+        private int[] _rock;
 
         /// <param name="walker">걷기 규칙. 통로의 이어짐은 이것으로만 판단한다.</param>
         /// <param name="isCovered">(u, 발 높이, v) 위에 지붕이 있는가. 하늘 아래로 나간 칸에서는 더 뻗지 않는다.</param>
@@ -50,16 +53,15 @@ namespace CUBE.World
             _origin = start;
             _radius = radius;
             _side = (radius * 2) + 1;
-            _floors = new int?[_side * _side];
-            _rock = new int[_side * _side];
+            _floors = new int[_side * _side];
+            Array.Fill(_floors, NoFloor);
             Follow(walker, isCovered);
-            SpreadRock();
         }
 
         /// <summary>열 (u, v) 의 통로 바닥 높이. 이어진 통로가 아니면 null.</summary>
         public int? FloorAt(int u, int v)
         {
-            return TryIndex(u, v, out int index) ? _floors[index] : null;
+            return TryIndex(u, v, out int index) && _floors[index] != NoFloor ? _floors[index] : null;
         }
 
         /// <summary>열 (u, v) 가 이 지도의 범위(캐릭터 중심 정사각형) 안인가. 밖이면 <see cref="DrawHeight"/> 를 쓰지 않는다.</summary>
@@ -76,7 +78,12 @@ namespace CUBE.World
                 return Math.Min(surfaceHeight, _origin.Y + BackWall);
             }
 
-            return Math.Min(surfaceHeight, _floors[index] ?? _rock[index]);
+            if (_rock == null)
+            {
+                SpreadRock();
+            }
+
+            return Math.Min(surfaceHeight, _floors[index] != NoFloor ? _floors[index] : _rock[index]);
         }
 
         private void Follow(FaceWalker walker, Func<int, int, int, bool> isCovered)
@@ -101,7 +108,7 @@ namespace CUBE.World
                 {
                     Int3 next = current + step;
                     if (TryIndex(next.X, next.Z, out int index)
-                        && !_floors[index].HasValue
+                        && _floors[index] == NoFloor
                         && walker.TryStand(next.X + 0.5f, next.Z + 0.5f, current.Y, out int feet))
                     {
                         _floors[index] = feet;
@@ -116,12 +123,13 @@ namespace CUBE.World
         // 통로 바닥 높이로 내려앉아 땅이 비어 보인다(디렉터 2026-12-16). 먼 땅은 실제 높이를 유지한다.
         private void SpreadRock()
         {
+            _rock = new int[_floors.Length];
             var level = new int?[_floors.Length];
             var steps = new int[_floors.Length];
             var queue = new Queue<int>();
             for (int i = 0; i < _floors.Length; i++)
             {
-                if (_floors[i].HasValue)
+                if (_floors[i] != NoFloor)
                 {
                     level[i] = _floors[i];
                     queue.Enqueue(i);
@@ -154,7 +162,7 @@ namespace CUBE.World
             {
                 for (int z = 0; z < _side; z++)
                 {
-                    if (!_floors[(x * _side) + z].HasValue && TryFloorBehind(x, z, out int floor))
+                    if (_floors[(x * _side) + z] == NoFloor && TryFloorBehind(x, z, out int floor))
                     {
                         _rock[(x * _side) + z] = floor + FrontWall;
                     }
@@ -172,9 +180,9 @@ namespace CUBE.World
                 {
                     int nx = x + dx;
                     int nz = z + dz;
-                    if ((dx != 0 || dz != 0) && nx < _side && nz < _side && _floors[(nx * _side) + nz].HasValue)
+                    if ((dx != 0 || dz != 0) && nx < _side && nz < _side && _floors[(nx * _side) + nz] != NoFloor)
                     {
-                        floor = Math.Min(floor, _floors[(nx * _side) + nz].Value);
+                        floor = Math.Min(floor, _floors[(nx * _side) + nz]);
                     }
                 }
             }
