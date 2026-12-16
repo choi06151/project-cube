@@ -131,11 +131,12 @@ namespace CUBE.WorldSelect
             SetWetness(Mathf.MoveTowards(_wetness, wetTarget, wetRate));
             // 물 튀김은 비가 그치면 바로 멎는다(젖은 바닥은 천천히 마른다).
             SetRainFall(Mathf.MoveTowards(_rainFall, wetTarget, deltaTime * 2f));
-            _rain.Tick(center, basis, weather == WeatherKind.Rain && !underRoof);
-            // 비·폭풍 속에서는 떠다니는 입자를 숨긴다(빗줄기·바람 줄과 겹치지 않게).
-            _motes.SetLook(AmbientParticleLook.ForBiome(explorer.StandingBiome));
-            _motes.Tick(center, basis, weather == WeatherKind.Clear);
-            explorer.BillboardFocus.GustScale = weather == WeatherKind.WindStorm ? 2.2f : weather == WeatherKind.Clear ? 1f : 1.4f;
+            _rain.Tick(center, basis, weather == WeatherKind.Rain && !underRoof && !explorer.InCave);
+            // 동굴 안에서는 지상 눈송이·꽃가루 대신 은은한 지하 부유 먼지를 띄우고, 지상에서는 맑은 날에만 군계 입자를 띄운다.
+            bool inCave = explorer.InCave;
+            _motes.SetLook(inCave ? AmbientParticleLook.CaveDust : AmbientParticleLook.ForBiome(explorer.StandingBiome));
+            _motes.Tick(center, basis, inCave || (weather == WeatherKind.Clear && !underRoof));
+            explorer.BillboardFocus.GustScale = inCave ? 0.2f : weather == WeatherKind.WindStorm ? 2.2f : weather == WeatherKind.Clear ? 1f : 1.4f;
 
             if (weather == WeatherKind.WindStorm && !underRoof)
             {

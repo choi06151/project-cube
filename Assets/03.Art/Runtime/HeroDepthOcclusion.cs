@@ -1,35 +1,45 @@
 ﻿using System.Collections.Generic;
 using CUBE.WorldSelect;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace CUBE.Art
 {
     /// <summary>
     /// 픽셀 패스에서 플레이어 도트 캐릭터를 오버레이 카메라가 아니라 메인 패스(깊이 버퍼 포함)에 그리게 하고,
-    /// 동굴 안에서는 지형 셰이더가 플레이어 주변을 원형 Bayer 도트 망점으로 비우도록 전역 값을 넣고,
+    /// 동굴 안에서는 지형 셰이더가 플레이어 + 마우스 조준 방향 주변을 넓은 캡슐형 Bayer 도트 망점으로 비우도록 전역 값을 넣고,
     /// 지상에서는 가려진 캐릭터 부분을 반투명하게 덧그린다(<c>_GtHeroXRay</c>).
     /// 후처리는 캐릭터 픽셀(알파 0 표식)을 건너뛰므로 원본 도트 선명도는 유지된다.
     /// PROVISIONAL(확정 아님): 아래 상수는 모두 시험값이다.
     /// </summary>
     public sealed class HeroDepthOcclusion
     {
-        // 완전히 열리는 타원의 가로 반폭(캐릭터 키 배수). 세로는 셰이더가 정한다(발 아래 약간, 머리 위 한 뼘). PROVISIONAL(확정 아님).
-        private const float InnerRadius = 0.85f;
+        // 벽·기둥 가림에서 완전히 열리는 타원의 가로 반폭(캐릭터 키 배수). 옆벽에 불필요한 망점 구멍이 나지 않도록 몸 둘레만 깔끔하게 연다. PROVISIONAL(확정 아님).
+        private const float InnerRadius = 0.78f;
 
-        // 망점이 끝나 원래 지형과 이어지는 바깥 경계(열린 타원 = 1 대비 배율). 좁을수록 경계가 또렷하다. PROVISIONAL(확정 아님).
-        private const float OuterRadius = 1.2f;
+        // 벽·기둥 망점이 끝나는 바깥 경계(열린 타원 = 1 대비 배율). 좁을수록 망점 띠가 깨끗하다. PROVISIONAL(확정 아님).
+        private const float OuterRadius = 1.14f;
+
+        // 반투명 지붕(GraytailRoofGhost)에서 완전히 열리는 넓은 시야 캡슐 반폭(캐릭터 키 배수)과 바깥 반투명 전환 배율.
+        // 화면 중앙의 이어진 통로·전투 공간은 맑게 비우고 화면 바깥 둘레에만 반투명 산 지붕 윤곽이 걸리게 한다. PROVISIONAL(확정 아님).
+        private const float CaveRoofInnerRadius = 5.10f;
+        private const float CaveRoofOuterScale = 1.65f;
+
+        // 동굴에서 마우스 커서 쪽으로 반투명 지붕 시야 캡슐을 늘리는 최대 거리(캐릭터 키 배수)와 따라가는 속도. PROVISIONAL(확정 아님).
+        private const float CaveAimLeadHeights = 3.10f;
+        private const float CaveAimSmoothRate = 10f;
 
         // 플레이어보다 이만큼(캐릭터 키 배수) 이상 카메라에 가까워야 "가리는 앞 물체"로 본다. 바닥 오작동 방지 여유. PROVISIONAL(확정 아님).
-        private const float DepthBias = 0.22f;
+        private const float DepthBias = 0.25f;
 
         // 발 높이에서 이 안쪽(캐릭터 키 배수)의 윗면은 바닥으로 보고 뚫지 않는다. PROVISIONAL(확정 아님).
-        private const float FloorTolerance = 0.28f;
+        private const float FloorTolerance = 0.32f;
 
         // 망점 한 칸의 월드 크기: 지형 도트 격자(월드 1당 16칸)와 맞춘다. PROVISIONAL(확정 아님).
         private const float DotWorld = 1f / 16f;
 
-        // 옆면(단 벽)이 발 높이에서 이만큼(캐릭터 키 배수) 위부터 뚫린다. 낮은 단 벽을 뚫으면 껍데기 뒤 빈 공간(배경색)이 보여서, 키 절반쯤 되는 낮은 단은 보호한다. PROVISIONAL(확정 아님).
-        private const float WallTolerance = 0.6f;
+        // 옆면(단 벽)이 발 높이에서 이만큼(캐릭터 키 배수) 위부터 뚫린다. 낮은 단·계단 벽을 뚫어 검은 속이 비치는 것을 막는다. PROVISIONAL(확정 아님).
+        private const float WallTolerance = 0.92f;
 
         // 지상에서 앞 물체에 가려진 캐릭터 부분을 비추는 농도(0 = 끔). 앞 물체가 이만큼 투명해 보인다. PROVISIONAL(확정 아님).
         private const float XRayAlpha = 0.6f;
@@ -39,6 +49,7 @@ namespace CUBE.Art
         private static readonly int UpId = Shader.PropertyToID("_GtOccUp");
         private static readonly int ParamsId = Shader.PropertyToID("_GtOccParams");
         private static readonly int DotId = Shader.PropertyToID("_GtOccDot");
+        private static readonly int AimId = Shader.PropertyToID("_GtOccAim");
 
         private readonly Transform _worldRoot;
         private readonly Material _heroMaterial;
@@ -48,6 +59,7 @@ namespace CUBE.Art
         private SpriteRenderer _xray;
         private float _nextScan;
         private BillboardFocus _focus;
+        private Vector2 _smoothedAimOffset;
 
         /// <param name="worldRoot">플레이어 스프라이트를 찾을 월드 뷰 루트.</param>
         /// <param name="heroShader">플레이어 스프라이트 셰이더(알파 0 표식 + 깊이 기록).</param>
@@ -72,7 +84,8 @@ namespace CUBE.Art
         /// (디렉터 결정 2026-12-13: 원형은 동굴 안에서만, 지상은 반투명).
         /// </param>
         /// <param name="focus">플레이어 몸통 위치를 알려 줄 빌보드 상태(탐험 화면의 <see cref="SlotExplorer.BillboardFocus"/>).</param>
-        public void Tick(Camera camera, Vector3 faceUp, bool cutoutOn, bool inCave, BillboardFocus focus)
+        /// <param name="wideCaveView">실제 동굴 탐험처럼 넓은 반투명 지붕 시야와 마우스 조준 확장을 켤지(작업장 아레나는 false).</param>
+        public void Tick(Camera camera, Vector3 faceUp, bool cutoutOn, bool inCave, BillboardFocus focus, bool wideCaveView = false)
         {
             if (_focus != focus && _focus != null)
             {
@@ -90,8 +103,10 @@ namespace CUBE.Art
             if (!cutoutOn || hero == null || hero.sprite == null || camera == null)
             {
                 Shader.SetGlobalVector(DotId, new Vector4(DotWorld, 0f, 0f, 0f));
+                Shader.SetGlobalVector(AimId, Vector4.zero);
                 Shader.SetGlobalFloat(XRayId, 0f);
                 SyncXRay(hero, false);
+                _smoothedAimOffset = Vector2.zero;
                 if (_focus != null)
                 {
                     _focus.HeroChest = null;
@@ -114,10 +129,27 @@ namespace CUBE.Art
                 _focus.HeroHeight = height;
             }
 
+            bool wide = inCave && wideCaveView;
+            Vector2 targetAim = Vector2.zero;
+            if (wide && Mouse.current != null)
+            {
+                Vector3 heroScreen = camera.WorldToScreenPoint(chest);
+                Vector3 headScreen = camera.WorldToScreenPoint(chest + (up * (height * 0.5f)));
+                Vector3 feetScreen = camera.WorldToScreenPoint(chest - (up * (height * 0.5f)));
+                float heroHeightPx = Mathf.Max(8f, Vector2.Distance(headScreen, feetScreen));
+                Vector2 mousePos = Mouse.current.position.ReadValue();
+                Vector2 rawLead = (mousePos - new Vector2(heroScreen.x, heroScreen.y)) / heroHeightPx;
+                targetAim = Vector2.ClampMagnitude(rawLead * 0.55f, CaveAimLeadHeights);
+            }
+
+            float aimBlend = 1f - Mathf.Exp(-CaveAimSmoothRate * Time.unscaledDeltaTime);
+            _smoothedAimOffset = Vector2.Lerp(_smoothedAimOffset, targetAim, aimBlend);
+
             Shader.SetGlobalVector(HeroId, new Vector4(chest.x, chest.y, chest.z, height * 0.5f));
             Shader.SetGlobalVector(UpId, new Vector4(up.x, up.y, up.z, Vector3.Dot(t.position, up)));
             Shader.SetGlobalVector(ParamsId, new Vector4(InnerRadius, OuterRadius, DepthBias * height, FloorTolerance * height));
             Shader.SetGlobalVector(DotId, new Vector4(DotWorld, inCave ? 1f : 0f, WallTolerance * height, 0f));
+            Shader.SetGlobalVector(AimId, new Vector4(_smoothedAimOffset.x, _smoothedAimOffset.y, CaveRoofInnerRadius, CaveRoofOuterScale));
         }
 
         /// <summary>원래 재질로 되돌리고 컷아웃을 끈다.</summary>
@@ -140,7 +172,9 @@ namespace CUBE.Art
             }
 
             Shader.SetGlobalVector(DotId, new Vector4(DotWorld, 0f, 0f, 0f));
+            Shader.SetGlobalVector(AimId, Vector4.zero);
             Shader.SetGlobalFloat(XRayId, 0f);
+            _smoothedAimOffset = Vector2.zero;
             SyncXRay(null, false);
         }
 

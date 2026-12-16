@@ -49,6 +49,8 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
         _WaterLife ("Water Life", Range(0, 1)) = 1
         // 1 = 수면 재질(소품 모드여도 물결을 그린다). DetailWorld 가 물 재질에만 켠다.
         _WaterMat ("Water Surface Material", Float) = 0
+        // 1 = 동굴 절단면 캡(걷어낸 천장·벽 단면을 어두운 심층 암석으로 마감).
+        _CutCap ("Cutaway Cap Mode", Float) = 0
         [HideInInspector] _SrcBlend ("Src Blend", Float) = 1
         [HideInInspector] _DstBlend ("Dst Blend", Float) = 0
         [HideInInspector] _ZWrite ("ZWrite", Float) = 1
@@ -126,6 +128,7 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 half4 _GlossSky;
                 half _WaterLife;
                 half _WaterMat;
+                half _CutCap;
                 // 이 재질이 입히는 큐브 면의 위쪽·오른쪽·앞쪽(월드 방향). 0 이면 +Y 면(위 = y, 평면 = x,z)으로 본다.
                 float4 _GtFaceUp;
                 float4 _GtFaceR;
@@ -331,7 +334,35 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                     faceF = _GtFaceF.xyz;
                 }
 
-                GtOcclusionCutout(input.positionWS, N, _OccCut);
+                float3 viewDirWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                bool isBackFace = !plain && _WaterMat < 0.5 && _FadeAlpha > 0.99 && dot(N, viewDirWS) < -0.02;
+                bool isCutawayRock = _CutCap > 0.5 || isBackFace;
+
+                // 지형 껍데기 안쪽 뒷면(isBackFace)은 플레이어보다 뒤에 있을 때 컷아웃하지 않고 어두운 암석 단면으로 채워, 앞벽을 뚫었을 때 빈 하늘이 비치지 않게 한다.
+                if (!isBackFace || (-TransformWorldToView(input.positionWS).z <= -TransformWorldToView(_GtOccHeroWS.xyz).z - _GtOccParams.z))
+                {
+                    GtOcclusionCutout(input.positionWS, isBackFace ? -N : N, _OccCut);
+                }
+
+                if (isCutawayRock)
+                {
+                    float stepSize = _VoxelStep > 0.05 ? _VoxelStep : 0.5;
+                    float2 cutPlane = float2(dot(input.positionWS, faceR), dot(input.positionWS, faceF));
+                    float2 cutCell = floor(cutPlane / stepSize);
+                    float2 cutInCell = frac(cutPlane / stepSize);
+                    float2 cutTexel = floor(cutPlane * 16.0);
+                    float grain = 0.88 + GtHash21(cutTexel * 0.73 + 3.7) * 0.24;
+                    float strata = 0.92 + GtHash21(float2(cutCell.x * 0.31, floor(dot(input.positionWS, faceUp) / stepSize) * 0.83)) * 0.16;
+                    float edge = min(min(cutInCell.x, 1.0 - cutInCell.x), min(cutInCell.y, 1.0 - cutInCell.y));
+                    float border = 1.0 - smoothstep(0.0, 0.08, edge);
+
+                    half3 rockBase = _GtCutRockColor.a > 0.01 ? _GtCutRockColor.rgb : half3(0.034, 0.040, 0.046);
+                    half3 cutColor = rockBase * grain * strata * (1.0 - border * 0.28);
+                    float3 cutWarm = GtWarmLights(input.positionWS, faceUp) * 0.22;
+                    cutColor += rockBase * cutWarm;
+                    cutColor = GtApplyFog(cutColor, input.positionWS);
+                    return half4(cutColor, _FadeAlpha);
+                }
 
                 bool isTop = dot(N, faceUp) > 0.5;
                 if (plain)
@@ -453,11 +484,14 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 float halfLambert = ndl * 0.5 + 0.5;
                 float diffuseBand = smoothstep(0.30, 0.72, halfLambert);
                 float shadowFactor = lerp(0.35 + (0.15 * _GtShadeLift), 1.0, mainLight.shadowAttenuation);
-                float cloud = GtCloudMask(pos);
-                float sunShare = lerp(_GtCloudShade, 1.0, cloud);
+                float outdoor = 1.0 - saturate(_GtCave);
+                float cloud = lerp(1.0, GtCloudMask(pos), outdoor);
+                float sunShare = lerp(lerp(_GtCloudShade, 1.0, cloud), 0.18, saturate(_GtCave));
                 float lit = saturate(diffuseBand * shadowFactor * sunShare);
                 half3 lightColor = lerp(GtLiftShade(_ShadowTint.rgb), _HighlightTint.rgb * mainLight.color.rgb, lit);
                 lightColor *= GtMoodDim(lit);
+                // 동굴 깊은 그늘에서도 후처리 대비 때문에 순수 검정(0,0,0) 구멍으로 뭉개지지 않고 돌 단차가 읽히도록 서늘한 지하 반사광 바닥을 남긴다.
+                lightColor += half3(0.055, 0.068, 0.095) * saturate(_GtCave);
 
                 half shade = 1.0;
                 if (hasInfo)
@@ -549,8 +583,8 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                     heightTint *= lerp(half3(1, 1, 1), half3(1.14, 1.09, 0.90), high * _ReliefStrength);
                 }
 
-                // 젖은 바닥: 색이 짙어지고(물을 머금은 흙), 바닥 얼룩의 짙은 무늬 속은 웅덩이가 되어 하늘빛을 비춘다. 발광·결정은 제외.
-                float wet = saturate(_GtWetness) * (1.0 - saturate(_Gloss * 2.0));
+                // 젖은 바닥: 동굴 지붕 아래에서는 비 웅덩이·하늘 반사가 생기지 않도록 outdoor 비중을 곱한다. 발광·결정은 제외.
+                float wet = saturate(_GtWetness) * outdoor * (1.0 - saturate(_Gloss * 2.0));
                 half puddle = 0.0;
                 half puddleRim = 0.0;
                 half puddleCore = 0.0;
@@ -644,9 +678,10 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                         color = lerp(color, half3(1.0, 1.0, 1.0), glint * 0.6);
                     }
                 }
-                // 빗방울 튀김: 비가 내리는 동안 윗면 곳곳에 도트 한 칸 → 십자 → 넓은 십자로 퍼지는 물 튀김이 잠깐 생긴다.
+                // 빗방울 튀김: 비가 내리는 동안 지상 윗면 곳곳에 도트 한 칸 → 십자 → 넓은 십자로 퍼지는 물 튀김이 잠깐 생긴다(동굴 안은 제외).
                 // PROVISIONAL(확정 아님): 칸 크기·빈도·밝기는 시험값이다.
-                if (isTop && _GtRainFall > 0.01)
+                float rainFall = _GtRainFall * outdoor;
+                if (isTop && rainFall > 0.01)
                 {
                     const float splashCell = 0.75;
                     const float px = 1.0 / 16.0;
@@ -654,7 +689,7 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                     float tt = _Time.y * 1.7 + GtHash21(cell * 1.31) * 7.0;
                     float slot = floor(tt);
                     float age = frac(tt);
-                    float on = step(1.0 - 0.30 * _GtRainFall, GtHash21(cell + slot * 0.37));
+                    float on = step(1.0 - 0.30 * rainFall, GtHash21(cell + slot * 0.37));
                     if (on > 0.5 && age < 0.42)
                     {
                         float2 jitter = float2(GtHash21(cell + slot), GtHash21(cell * 1.7 + slot));
@@ -665,7 +700,7 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                         float hit = frame < 0.5 ? step(manhattan, 0.5)
                             : frame < 1.5 ? step(abs(manhattan - 1.0), 0.1)
                             : step(abs(max(d.x, d.y) - 2.0), 0.1) * step(min(d.x, d.y), 0.1);
-                        color = lerp(color, half3(0.86, 0.91, 0.97), hit * 0.65 * saturate(_GtRainFall));
+                        color = lerp(color, half3(0.86, 0.91, 0.97), hit * 0.65 * saturate(rainFall));
                     }
                 }
                 // 국소 광원: 그늘 쪽 면에 따뜻한 주황빛이 번진다(색온도 대비).
@@ -735,6 +770,13 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                         float foam = step(0.50 - 0.28 * surge, n);
                         color = lerp(color, half3(0.97, 0.99, 1.0) * (0.80 + 0.20 * lit), foam * 0.92 * _WaterLife);
                     }
+                }
+
+                // 동굴 내부 진입 시: 굴 바깥 둘레에 남은 지상 표면 지형(!plain)을 심층 암석 톤으로 차분히 눌러 지하 통로에 시선이 모이게 한다(Octopath II / Core Keeper 프레이밍).
+                if (!plain && _WaterMat < 0.5 && _GtCave > 0.001)
+                {
+                    half3 outerRock = _GtCutRockColor.a > 0.01 ? _GtCutRockColor.rgb * 1.45 : half3(0.05, 0.06, 0.07);
+                    color = lerp(color, lerp(color * 0.26, outerRock, 0.55), saturate(_GtCave * 0.92));
                 }
 
                 color = GtApplyFog(color, input.positionWS);

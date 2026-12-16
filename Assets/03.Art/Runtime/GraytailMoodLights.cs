@@ -30,12 +30,18 @@ namespace CUBE.Art
         private static readonly Color HeroColor = new(1.00f, 0.86f, 0.68f);
         // 디렉터 요청 2026-12-15: 플레이어를 따라다니는 스포트라이트 느낌이라 줄였다. HeroLightOn 을 false 로 두면 끈다.
         // 0번 칸은 계속 플레이어 자리로 두므로(AddLight 가정) 끌 때도 세기만 0 으로 한다.
-        // 디렉터 요청 2026-12-15(재): 아주 약간만 켠다. 이전 세기 0.9 의 약 1/4.
+        // 디렉터 요청 2026-12-15(재): 지상에서는 아주 약간만 켜고, 동굴 안에서는 발밑 회피 바닥이 읽히도록 부드럽게 키운다. PROVISIONAL(확정 아님).
         public bool HeroLightOn { get; set; } = true;
 
+        /// <summary>동굴 진입 전환 정도(0 = 지상, 1 = 동굴 안). 발밑 개인 등불과 지하 통로 발광 단서를 조절한다.</summary>
+        public float CaveAmount { get; set; }
+
         private const float HeroIntensity = 0.22f;
+        private const float CaveHeroIntensity = 0.92f;
         private const float HeroRange = 7.0f;
+        private const float CaveHeroRange = 11.5f;
         private const float HeroLift = 2.2f;
+        private const float CaveLiftAboveFloor = 1.35f;
 
         // 광원이 나타나고 사라질 때 서서히 켜고 끄는 시간. 면을 넘거나 다시 훑을 때 광원이 팟 하고 바뀌는 것을 막는다. PROVISIONAL(확정 아님).
         private const float FadeSeconds = 0.7f;
@@ -49,6 +55,7 @@ namespace CUBE.Art
         private readonly Vector4[] _colors = new Vector4[ShaderLightCount];
         private float _nextScan;
         private SlotExplorer _scanned;
+        private bool _scannedInCave;
 
         private sealed class Tracked
         {
@@ -130,7 +137,7 @@ namespace CUBE.Art
 
             _viewVersion = explorer.ViewVersion;
             _viewRotation = explorer.ViewRotation;
-            if (explorer != _scanned || Time.unscaledTime >= _nextScan)
+            if (explorer != _scanned || explorer.InCave != _scannedInCave || Time.unscaledTime >= _nextScan)
             {
                 if (explorer != _scanned)
                 {
@@ -138,6 +145,7 @@ namespace CUBE.Art
                 }
 
                 _scanned = explorer;
+                _scannedInCave = explorer.InCave;
                 _nextScan = Time.unscaledTime + RescanSeconds;
                 Scan(explorer);
                 MergeScan();
@@ -152,8 +160,11 @@ namespace CUBE.Art
             int count = 0;
             if (budget > 0)
             {
-                _positions[0] = new Vector4(hero.x, hero.y, hero.z, HeroRange);
-                Color heroColor = HeroColor * (HeroLightOn ? HeroIntensity : 0f);
+                float cave = Mathf.Clamp01(CaveAmount);
+                float heroRange = Mathf.Lerp(HeroRange, CaveHeroRange, cave);
+                float heroIntensity = Mathf.Lerp(HeroIntensity, CaveHeroIntensity, cave);
+                _positions[0] = new Vector4(hero.x, hero.y, hero.z, heroRange);
+                Color heroColor = HeroColor * (HeroLightOn ? heroIntensity : 0f);
                 _colors[0] = new Vector4(heroColor.r, heroColor.g, heroColor.b, 1f);
                 count = 1;
             }
@@ -244,12 +255,138 @@ namespace CUBE.Art
             int cellU1 = FloorDiv(cu + ScanRadius, CellColumns);
             int cellV0 = FloorDiv(cv - ScanRadius, CellColumns);
             int cellV1 = FloorDiv(cv + ScanRadius, CellColumns);
+            bool inCave = explorer.InCave;
             for (int gu = cellU0; gu <= cellU1; gu++)
             {
                 for (int gv = cellV0; gv <= cellV1; gv++)
                 {
-                    TryCell(explorer, width, gu, gv);
+                    if (inCave)
+                    {
+                        TryCaveCell(explorer, width, gu, gv);
+                    }
+                    else
+                    {
+                        TryCell(explorer, width, gu, gv);
+                    }
                 }
+            }
+        }
+
+        // 동굴 내부 격자 칸: 실제 이어진 통로 바닥 높이(CaveFloorAt)에 군계별 발광 광물·이끼·포자 단서 광원을 드문드문 놓는다(Octopath II / Core Keeper 방식).
+        // PROVISIONAL(확정 아님): 출현 빈도(약 1/3 칸)·색·반경.
+        private void TryCaveCell(SlotExplorer explorer, int width, int gu, int gv)
+        {
+            int roll = Hash(gu, gv);
+            if (roll % 3 != 0)
+            {
+                return;
+            }
+
+            int floorCount = 0;
+            int sumU = 0;
+            int sumV = 0;
+            int pickedU = 0;
+            int pickedV = 0;
+            int pickedFloor = 0;
+            int targetPick = (roll >> 4) % 7;
+            for (int u = gu * CellColumns; u < (gu + 1) * CellColumns; u += SampleStep)
+            {
+                for (int v = gv * CellColumns; v < (gv + 1) * CellColumns; v += SampleStep)
+                {
+                    if ((uint)u >= (uint)width || (uint)v >= (uint)width)
+                    {
+                        continue;
+                    }
+
+                    int? floor = explorer.CaveFloorAt(u, v);
+                    if (!floor.HasValue)
+                    {
+                        continue;
+                    }
+
+                    if (floorCount == 0 || (floorCount % 7) == targetPick)
+                    {
+                        pickedU = u;
+                        pickedV = v;
+                        pickedFloor = floor.Value;
+                    }
+
+                    floorCount++;
+                    sumU += u;
+                    sumV += v;
+                }
+            }
+
+            if (floorCount < 3)
+            {
+                return;
+            }
+
+            int au = Mathf.RoundToInt((float)sumU / floorCount);
+            int av = Mathf.RoundToInt((float)sumV / floorCount);
+            int? centerFloor = explorer.CaveFloorAt(au, av);
+            if (centerFloor.HasValue)
+            {
+                pickedU = au;
+                pickedV = av;
+                pickedFloor = centerFloor.Value;
+            }
+
+            Vector3 ground = explorer.GroundPoint(pickedU, pickedFloor, pickedV);
+            Vector3 up = explorer.GroundNormalAt(pickedU, pickedV);
+            CaveGlowOf(explorer.StandingBiome, explorer.ZoneAtColumn(pickedU, pickedV), roll, out Color color, out float range);
+            long key = CellKey(explorer, gu, gv) ^ (1L << 50);
+            _candidates.Add(new Candidate { Key = key, Position = ground + (up * CaveLiftAboveFloor), Color = color, Range = range });
+        }
+
+        private static void CaveGlowOf(BiomeKind biome, SurfaceZone zone, int roll, out Color color, out float range)
+        {
+            float pulse = Mathf.Lerp(0.88f, 1.15f, (roll & 0xFF) / 255f);
+            if (zone == SurfaceZone.LavaGroove || biome == BiomeKind.Volcano)
+            {
+                color = new Color(1.00f, 0.44f, 0.16f) * (1.85f * pulse);
+                range = 6.8f;
+                return;
+            }
+
+            if (zone == SurfaceZone.CrystalVein || biome == BiomeKind.Crystal)
+            {
+                color = ((roll & 1) == 0 ? new Color(0.56f, 0.52f, 1.00f) : new Color(0.36f, 0.84f, 0.96f)) * (1.75f * pulse);
+                range = 6.6f;
+                return;
+            }
+
+            if (zone == SurfaceZone.MyceliumFloor || biome == BiomeKind.Mushroom)
+            {
+                color = ((roll & 1) == 0 ? new Color(0.28f, 0.92f, 0.78f) : new Color(0.82f, 0.44f, 0.92f)) * (1.65f * pulse);
+                range = 6.2f;
+                return;
+            }
+
+            switch (biome)
+            {
+                case BiomeKind.Ice:
+                case BiomeKind.Snow:
+                    color = new Color(0.46f, 0.78f, 1.00f) * (1.45f * pulse);
+                    range = 6.0f;
+                    break;
+                case BiomeKind.Lake:
+                    color = new Color(0.38f, 0.84f, 0.86f) * (1.45f * pulse);
+                    range = 6.0f;
+                    break;
+                case BiomeKind.Desert:
+                    color = new Color(1.00f, 0.72f, 0.36f) * (1.55f * pulse);
+                    range = 6.2f;
+                    break;
+                case BiomeKind.Forest:
+                    color = new Color(0.64f, 0.92f, 0.56f) * (1.40f * pulse);
+                    range = 5.8f;
+                    break;
+                default:
+                    // 초원 뿌리 동굴·개미굴: 은은한 호박빛 뿌리 반딧불/발광 이끼.
+                    color = new Color(0.96f, 0.82f, 0.48f) * (1.45f * pulse);
+                    range = 6.0f;
+                    break;
             }
         }
 

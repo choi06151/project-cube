@@ -30,6 +30,7 @@ namespace CUBE.Art
 
         private Texture2D _explorerSheetV3;
         private Shader _gtShader;
+        private Shader _roofGhostShader;
         private Shader _gtPostShader;
         private Material _gtPostMat;
         // 거리 안개·군계 색 보정(시안 v3). F5 로 화면 후처리를 켜고 끈다(비교용).
@@ -42,8 +43,18 @@ namespace CUBE.Art
         private TimeOfDayLook _timeOfDay = TimeOfDayLook.At(0.25f);
         private IntegratedCombatController _timeSource;
         private readonly List<Vector3> _litCampfires = new();
+        private readonly List<Vector3> _caveTorches = new();
+        private readonly List<Vector3> _faceEntrances = new();
+        private SlotExplorer _entranceExplorer;
+        private int _entranceViewVersion = -1;
         private float _moodAmount;
+        private float _caveBlend;
         private const float MoodBlendRate = 4f;
+        // 지상 ↔ 동굴 조명 전환 속도와 지하 태양광·주변광 목표치. PROVISIONAL(확정 아님).
+        private const float CaveBlendRate = 3.2f;
+        private const float CaveSunScale = 0.20f;
+        private static readonly Color CaveAmbientColor = new(0.16f, 0.18f, 0.25f);
+        private static readonly Color CaveSunCoolTint = new(0.76f, 0.84f, 0.98f);
         private readonly GraytailMoodLights _moodLights = new();
         private static readonly int PostBypassId = Shader.PropertyToID("_Bypass");
         private MeadowV3Rig _v3Rig;
@@ -167,6 +178,10 @@ namespace CUBE.Art
                     ApplyCharacter();
                 }
 
+                float prevCave = _caveBlend;
+                _caveBlend = Mathf.MoveTowards(_caveBlend, explorer.InCave ? 1f : 0f, CaveBlendRate * Time.unscaledDeltaTime);
+                bool caveTransitioning = !Mathf.Approximately(prevCave, _caveBlend);
+
                 if (_appliedExplorer != explorer || _lastMode != WorldSelectMode.InSlot)
                 {
                     ApplyToExplorer(explorer);
@@ -174,19 +189,20 @@ namespace CUBE.Art
                 }
                 else
                 {
-                    BlendAtmosphere(explorer);
+                    BlendAtmosphere(explorer, caveTransitioning);
                 }
 
                 if (_pixelPass.IsActive)
                 {
-                    // 플레이어는 메인 패스(깊이 포함)에 그려 앞 물체에 가려지고, 시안 v3 에서는 지형이 플레이어 주변을 도트 망점으로 비운다.
+                    // 플레이어는 메인 패스(깊이 포함)에 그려 앞 물체에 가려지고, 동굴 안에서는 플레이어+조준 캡슐 주변을 넓게 비운다.
                     _heroOcclusion ??= new HeroDepthOcclusion(_worldView.transform, _heroShader);
                     _heroOcclusion.Tick(
                         Camera.main,
                         explorer.FaceUpVector,
                         true,
                         explorer.InCave,
-                        explorer.BillboardFocus);
+                        explorer.BillboardFocus,
+                        explorer.InCave);
                 }
 
                 if (_sun != null && _sunSetByUs)
@@ -214,6 +230,9 @@ namespace CUBE.Art
                 _atmosphere.Disable();
                 _moodLights.Clear();
                 _moodAmount = 0f;
+                _caveBlend = 0f;
+                _entranceExplorer = null;
+                _faceEntrances.Clear();
                 RestoreLighting();
                 _characterIsCandidate = false;
                 if (_worldView.ActiveExplorer != null)
@@ -225,7 +244,7 @@ namespace CUBE.Art
             _lastMode = mode;
         }
 
-        // 패럴랙스 원경(산 능선·구름 띠). 하늘색·해 색·비 정도는 이미 맞춘 값을 읽는다.
+        // 패럴랙스 원경(산 능선·구름 띠). 하늘색·해 색·비 정도는 이미 맞춘 값을 읽는다. 동굴 깊숙이 들어가면 지상 산 능선을 숨긴다.
         private void TickDistantBackdrop(SlotExplorer explorer)
         {
             Camera cam = Camera.main;
@@ -235,10 +254,16 @@ namespace CUBE.Art
             }
 
             _distant ??= new DistantBackdropView(transform);
+            if (_caveBlend > 0.65f)
+            {
+                _distant.SetActive(false);
+                return;
+            }
+
             _distant.SetActive(true);
             float wet = Mathf.Clamp01(Shader.GetGlobalFloat("_GtWetness"));
             Color sun = _sun != null ? _sun.color : Color.white;
-            _distant.Tick(cam, explorer.GroundFocus,explorer.FaceUpVector, explorer.SlotWidth * 0.6f, cam.backgroundColor, _lookBiome, _neighborBiome, _neighborWeight, sun, wet);
+            _distant.Tick(cam, explorer.GroundFocus, explorer.FaceUpVector, explorer.SlotWidth * 0.6f, cam.backgroundColor, _lookBiome, _neighborBiome, _neighborWeight, sun, wet);
         }
 
         // 큰 블록 시험을 켜거나 끈다. 켜면 주인공·적·드롭 도트, 카메라 반높이, 이동 속도를 BigBlockScale 만큼 줄여 블록이 커 보이게 한다.
@@ -273,6 +298,7 @@ namespace CUBE.Art
         private void LoadAssets()
         {
             _gtShader = Resources.Load<Shader>("Graytail/VoxelDioramaGraytail");
+            _roofGhostShader = Resources.Load<Shader>("Graytail/GraytailRoofGhost");
             _gtPostShader = Resources.Load<Shader>("Graytail/GraytailScreenPost");
             _heroShader = Resources.Load<Shader>("Graytail/GraytailHeroSprite");
         }
@@ -371,6 +397,7 @@ namespace CUBE.Art
             o.LeafTexture = standing.Leaf;
             o.BiomeLooks = biomeLooks;
             o.CustomShader = _gtShader;
+            o.RoofGhostShader = _roofGhostShader;
             o.Graytail = true;
             o.LookBiome = biome;
             o.MeadowPlaces = true;
@@ -462,8 +489,8 @@ namespace CUBE.Art
             }
         }
 
-        // 서 있는 군계가 바뀌어도 지형은 다시 만들지 않는다(열마다 군계 재질을 이미 쓴다). 하늘·해만 서서히 새 군계 색으로 옮긴다.
-        private void BlendAtmosphere(SlotExplorer explorer)
+        // 서 있는 군계가 바뀌어도 지형은 다시 만들지 않는다(열마다 군계 재질을 이미 쓴다). 하늘·해·동굴 암부만 서서히 새 상태로 옮긴다.
+        private void BlendAtmosphere(SlotExplorer explorer, bool caveTransitioning = false)
         {
             BiomeKind biome = explorer.StandingBiome;
             if (biome != _lookBiome)
@@ -487,27 +514,39 @@ namespace CUBE.Art
             Color skyColor = Color.Lerp(look.Sky, other.Sky, _neighborWeight);
             Color sunColor = Color.Lerp(look.Sun, other.Sun, _neighborWeight);
             float sunIntensity = Mathf.Lerp(look.SunIntensity, other.SunIntensity, _neighborWeight);
-            float t = 1f - Mathf.Exp(-AtmosphereBlendRate * Time.unscaledDeltaTime);
+            float rate = caveTransitioning ? Mathf.Max(AtmosphereBlendRate, CaveBlendRate) : AtmosphereBlendRate;
+            float t = 1f - Mathf.Exp(-rate * Time.unscaledDeltaTime);
+
+            Color outdoorSky = skyColor * _timeOfDay.SkyTint;
+            Color caveVoid = Color.Lerp(GraytailAtmosphereDriver.CaveVoidColor(_lookBiome), GraytailAtmosphereDriver.CaveVoidColor(_neighborBiome), _neighborWeight);
+            Color targetBackground = Color.Lerp(outdoorSky, caveVoid, _caveBlend);
+
             Camera cam = Camera.main;
             if (cam != null)
             {
-                cam.backgroundColor = Color.Lerp(cam.backgroundColor, skyColor * _timeOfDay.SkyTint, t);
+                cam.backgroundColor = Color.Lerp(cam.backgroundColor, targetBackground, t);
             }
 
             if (_sunSaved)
             {
-                RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, _savedAmbient * _timeOfDay.AmbientTint, t);
+                Color outdoorAmbient = _savedAmbient * _timeOfDay.AmbientTint;
+                Color targetAmbient = Color.Lerp(outdoorAmbient, CaveAmbientColor, _caveBlend);
+                RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, targetAmbient, t);
             }
 
+            _atmosphere.CaveAmount = _caveBlend;
             _atmosphere.ExposureScale = _timeOfDay.Exposure;
             _atmosphere.SaturationScale = _timeOfDay.Saturation;
-            _atmosphere.Tick(explorer, _lookBiome, cam != null ? cam.backgroundColor : skyColor, _gtPostMat, t, _neighborBiome, _neighborWeight);
+            _atmosphere.Tick(explorer, _lookBiome, outdoorSky, _gtPostMat, t, _neighborBiome, _neighborWeight);
             if (_sun != null && _sunSetByUs)
             {
+                Color outdoorSun = sunColor * _timeOfDay.SunTint;
+                Color targetSunColor = Color.Lerp(outdoorSun, outdoorSun * CaveSunCoolTint, _caveBlend * 0.6f);
+                float targetSunScale = _timeOfDay.SunScale * Mathf.Lerp(1f, CaveSunScale, _caveBlend);
                 // 하늘 그라데이션·태양 광선: 지금 해(방향은 조명이 오는 반대쪽)와 시간대의 해 색·세기·높이.
-                _atmosphere.SetSun(cam, -_sun.transform.forward, sunColor * _timeOfDay.SunTint, _timeOfDay.SunScale, _timeOfDay.SunElevation, _gtPostMat);
-                _sun.color = Color.Lerp(_sun.color, sunColor * _timeOfDay.SunTint, t);
-                _sun.intensity = Mathf.Lerp(_sun.intensity, sunIntensity * _timeOfDay.SunScale, t);
+                _atmosphere.SetSun(cam, -_sun.transform.forward, targetSunColor, targetSunScale, _timeOfDay.SunElevation, _gtPostMat);
+                _sun.color = Color.Lerp(_sun.color, targetSunColor, t);
+                _sun.intensity = Mathf.Lerp(_sun.intensity, sunIntensity * targetSunScale, t);
                 _sunSetColor = _sun.color;
                 _sunSetIntensity = _sun.intensity;
             }
@@ -529,7 +568,7 @@ namespace CUBE.Art
             _mood = enabled;
         }
 
-        // 무드 세기를 목표로 옮기고, 켜져 있으면 둘레 발광 구역 광원을 골라 v3 연출(랜턴 뒤 칸)에 넘긴다.
+        // 무드 세기를 목표로 옮기고, 켜져 있거나 동굴 안이면 발광 구역·벽 횃불·입구 채광 광원을 골라 v3 연출에 넘긴다.
         private void TickMood(SlotExplorer explorer)
         {
             bool want = _mood;
@@ -537,11 +576,19 @@ namespace CUBE.Art
             _moodAmount = Mathf.MoveTowards(_moodAmount, target, MoodBlendRate * Time.unscaledDeltaTime);
             _atmosphere.Mood = _moodAmount;
             _atmosphere.BaseVignette = MeadowCandidateSpec.V3Vignette;
-            if (_moodAmount > 0f)
+            _moodLights.CaveAmount = _caveBlend;
+
+            float activeLights = Mathf.Max(_moodAmount * _timeOfDay.LocalLight, _caveBlend);
+            if (activeLights > 0.001f)
             {
                 _moodLights.Tick(explorer, 0);
                 AddCampfireLights(explorer);
-                ScaleMoodLights(_moodAmount * _timeOfDay.LocalLight);
+                if (_caveBlend > 0.01f)
+                {
+                    AddCaveLights(explorer);
+                }
+
+                ScaleMoodLights(activeLights);
             }
             else
             {
@@ -550,7 +597,78 @@ namespace CUBE.Art
 
             if (_v3Rig != null)
             {
-                _v3Rig.MoodLights = _moodAmount > 0f ? _moodLights : null;
+                _v3Rig.CaveAmount = _caveBlend;
+                _v3Rig.MoodLights = activeLights > 0.001f ? _moodLights : null;
+            }
+        }
+
+        // 동굴 벽 횃불(따뜻한 주황 점광원)과 가까운 동굴 입구의 바깥 채광(Tunic / Octopath 어귀 번짐)을 시안 셰이더 국소 광원으로 더한다.
+        // PROVISIONAL(확정 아님): 탐색 반경·색·세기.
+        private void AddCaveLights(SlotExplorer explorer)
+        {
+            Vector3 focus = explorer.GroundFocus;
+            Vector3 up = explorer.SurfaceNormal;
+
+            // 1) 동굴 입구 어귀 바깥 채광: 가까운 입구 한 곳에서 지상 하늘·햇빛이 어귀 바닥으로 부드럽게 스며든다.
+            EnsureFaceEntrances(explorer);
+            float bestDistSq = 20f * 20f;
+            int bestIndex = -1;
+            for (int i = 0; i < _faceEntrances.Count; i++)
+            {
+                Vector3 planar = Vector3.ProjectOnPlane(_faceEntrances[i] - focus, up);
+                float dSq = planar.sqrMagnitude;
+                if (dSq < bestDistSq)
+                {
+                    bestDistSq = dSq;
+                    bestIndex = i;
+                }
+            }
+
+            if (bestIndex >= 0)
+            {
+                GraytailBiomeLook look = GraytailBiomeLook.For(_lookBiome);
+                Color daylight = Color.Lerp(look.Sky * _timeOfDay.SkyTint, look.Sun * _timeOfDay.SunTint, 0.48f);
+                float spillStrength = Mathf.Lerp(0.65f, 2.25f, _timeOfDay.SunScale) * _caveBlend;
+                Vector3 mouthPlanar = focus + Vector3.ProjectOnPlane(_faceEntrances[bestIndex] - focus, up);
+                _moodLights.AddLight(mouthPlanar + (up * 2.1f), daylight * spillStrength, 14.5f);
+            }
+
+            // 2) 동굴 벽 횃불: DetailWorld 가 벽에 꽂은 횃불 중 가까운 최대 4개에 실제 시안 셰이더 따뜻한 빛을 건다.
+            explorer.CollectNearbyTorches(24f, 4, _caveTorches);
+            for (int i = 0; i < _caveTorches.Count; i++)
+            {
+                Vector3 torch = _caveTorches[i];
+                float phase = (torch.x * 1.7f) + (torch.z * 2.3f);
+                float flicker = 0.91f + (0.09f * Mathf.Sin((Time.time * 9.5f) + phase));
+                _moodLights.AddLight(torch, new Color(1.00f, 0.62f, 0.26f) * (2.25f * flicker * _caveBlend), 8.2f);
+            }
+        }
+
+        private void EnsureFaceEntrances(SlotExplorer explorer)
+        {
+            if (_entranceExplorer == explorer && _entranceViewVersion == explorer.ViewVersion)
+            {
+                return;
+            }
+
+            _entranceExplorer = explorer;
+            _entranceViewVersion = explorer.ViewVersion;
+            _faceEntrances.Clear();
+            TerrainField terrain = explorer.Terrain;
+            if (terrain == null)
+            {
+                return;
+            }
+
+            IReadOnlyList<Int3> entrances = terrain.CaveEntrances;
+            int surfaceFloor = terrain.WorldSize - terrain.MaxRelief - 4;
+            for (int i = 0; i < entrances.Count; i++)
+            {
+                if (explorer.TryLocateColumn(entrances[i], out int u, out int v, out int feet)
+                    && (feet / DetailWorld.Refine) >= surfaceFloor)
+                {
+                    _faceEntrances.Add(explorer.ColumnPoint(u, v));
+                }
             }
         }
 
