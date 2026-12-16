@@ -23,6 +23,9 @@ namespace CUBE.CombatView
         /// <summary>이 줄이 끝나는 화면 y(px). 상태가 없어도 자리를 비워 두어 아래 HUD 가 흔들리지 않는다.</summary>
         public static float Bottom => HeartHud.Height + (TopGapDots * Factor) + (HudGlyphs.TextureSize * Factor);
 
+        /// <summary>아이콘 한 도트의 화면 크기(px). 같은 줄의 다른 아이콘 열(군계 시너지)이 같은 크기를 쓴다.</summary>
+        public static int PixelFactor => Factor;
+
         // 아이콘 한 도트의 화면 크기(px). 하트보다 작게, 같은 도트 격자에 맞춘다.
         private static int Factor => Mathf.Max(2, Mathf.FloorToInt(HeartHud.PixelScale * IconPerHeartPixel));
 

@@ -411,7 +411,9 @@ namespace CUBE.Integrated
         {
             FollowCameraYaw(camera);
             _motion.Tick(Enabled ? input : default, deltaTime);
-            var delta = new Vector2(_motion.DeltaX, _motion.DeltaY) * (MoveSpeedMultiplier * distanceScale);
+            // 작업장은 평평한 방이라 지형이 없다. 패널에서 고른 노면(SetGroundContext)을 그대로 적용해 상태 줄·이동 배율을 시험한다.
+            _groundEffect = GroundEffects.Evaluate(_groundZone, _groundWeather);
+            var delta = new Vector2(_motion.DeltaX, _motion.DeltaY) * (MoveSpeedMultiplier * distanceScale * _groundEffect.SpeedMultiplier);
             if (delta.sqrMagnitude > 0.00001f)
             {
                 Vector3 right = ViewBasis.Right(camera);

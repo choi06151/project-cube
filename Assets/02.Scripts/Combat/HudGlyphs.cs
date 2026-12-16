@@ -52,6 +52,35 @@ namespace CUBE.CombatView
             ["방전"] = new Glyph(
                 new Color(1f, 0.92f, 0.4f),
                 "....###..", "...###...", "..###....", ".#######.", "....###..", "...###...", "..##.....", ".##......", ".#......."),
+
+        // 군계 시너지 열 아이콘(디렉터 결정 2026-12-16). 키는 "biome-" + 군계 id. PROVISIONAL(확정 아님): 모양과 색.
+        ["biome-grass"] = new Glyph(
+            new Color(0.66f, 0.92f, 0.34f),
+            "#...#...#", "##..#..##", "#w#.#.#w#", ".#######.", ".#######.", "x#######x", "xxxxxxxxx", "xxxxxxxxx", "........."),
+        ["biome-forest"] = new Glyph(
+            new Color(0.30f, 0.78f, 0.46f),
+            "....#....", "...###...", "..#####..", ".###w###.", "..#####..", ".#######.", "#########", "....x....", "....x...."),
+        ["biome-snow"] = new Glyph(
+            new Color(0.86f, 0.94f, 1f),
+            "..###....", ".#####.#.", "#######..", "#w#####..", "#########", ".........", "#...#...#", "..#...#..", "#...#...#"),
+        ["biome-ice"] = new Glyph(
+            new Color(0.5f, 0.86f, 1f),
+            "....#....", "...#w#...", "..#www#..", "..#www#..", ".#######.", ".#######.", "..#####..", "...###...", "....#...."),
+        ["biome-volcano"] = new Glyph(
+            new Color(1f, 0.5f, 0.25f),
+            "..#...#..", ".#.#.#.#.", "....w....", "...###...", "..#www#..", "..#####..", ".#######.", "#########", "xxxxxxxxx"),
+        ["biome-lake"] = new Glyph(
+            new Color(0.36f, 0.62f, 1f),
+            ".........", "..##..##.", ".#..##..#", "#........", ".........", "..##..##.", ".#..##..#", "#........", "........."),
+        ["biome-desert"] = new Glyph(
+            new Color(0.96f, 0.8f, 0.5f),
+            "....#....", "#...#..#.", "#..w#..#.", "#..##..#.", "##.##.##.", ".#####.#.", "...##....", "...##....", "#########"),
+        ["biome-crystal"] = new Glyph(
+            new Color(0.72f, 0.52f, 1f),
+            "...#.#...", "...#w#...", "..##w##..", ".###w###.", ".#######.", "#########", ".#######.", "..#####..", "...###..."),
+        ["biome-mushroom"] = new Glyph(
+            new Color(1f, 0.52f, 0.68f),
+            "..#####..", ".#w###w#.", "#########", "#w#####w#", "#########", "...www...", "...www...", "...www...", "...www..."),
         };
 
         private static readonly Dictionary<string, Texture2D> Textures = new();
@@ -71,7 +100,7 @@ namespace CUBE.CombatView
         /// <summary>
         /// <paramref name="room"/> 가운데에 아이콘을 정수 배율로 그린다. 도안이 없으면 용어 첫 글자로 대신한다.
         /// </summary>
-        public static void Draw(Rect room, string term, GUIStyle fallbackStyle, bool dropShadow = false)
+        public static void Draw(Rect room, string term, GUIStyle fallbackStyle, bool dropShadow = false, float alpha = 1f)
         {
             Texture2D texture = TextureOf(term);
             Color saved = GUI.color;
@@ -93,11 +122,11 @@ namespace CUBE.CombatView
             if (dropShadow)
             {
                 // 바탕 없이도 밝은 바닥 위에서 읽히도록 도트 한 칸만큼 아래로 어두운 실루엣을 깐다.
-                GUI.color = HudFade.Tint(new Color(0f, 0f, 0f, 0.5f));
+                GUI.color = HudFade.Tint(new Color(0f, 0f, 0f, 0.5f * alpha));
                 GUI.DrawTexture(new Rect(rect.x, rect.y + factor, size, size), texture, ScaleMode.StretchToFill);
             }
 
-            GUI.color = HudFade.Tint(Color.white);
+            GUI.color = HudFade.Tint(new Color(1f, 1f, 1f, alpha));
             GUI.DrawTexture(rect, texture, ScaleMode.StretchToFill);
             GUI.color = saved;
         }

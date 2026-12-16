@@ -23,7 +23,7 @@ namespace CUBE.Workshop
         private const float EventsHeight = 250f;
         private const string SearchName = "WorkshopSearch";
 
-        private static readonly string[] TabNames = { "무기", "누적 아이템", "적", "발동 조건" };
+        private static readonly string[] TabNames = { "무기", "누적 아이템", "적", "발동 조건", "상태·진화" };
         private static readonly Color HitColor = new(1f, 0.86f, 0.55f);
         private static readonly Color ItemColor = new(0.55f, 0.95f, 0.72f);
         private static readonly Color PlayerColor = new(1f, 0.58f, 0.55f);
@@ -34,8 +34,8 @@ namespace CUBE.Workshop
         private readonly List<Weapon> _weapons = new();
         private readonly List<ItemDefinition> _items = new();
         private readonly List<EnemyKind> _enemies = new();
-        private readonly string[] _queries = { string.Empty, string.Empty, string.Empty, string.Empty };
-        private readonly Vector2[] _scrolls = new Vector2[4];
+        private readonly string[] _queries = { string.Empty, string.Empty, string.Empty, string.Empty, string.Empty };
+        private readonly Vector2[] _scrolls = new Vector2[5];
 
         private GUIStyle _box;
         private GUIStyle _title;
@@ -55,6 +55,7 @@ namespace CUBE.Workshop
         private int _enemyCount = 1;
         private int _mutationIndex;
         private int _spawnPoint;
+        private int _synergyBiome;
 
         public WorkshopPanel(CombatWorkshop workshop)
         {
@@ -168,8 +169,11 @@ namespace CUBE.Workshop
                 case 2:
                     DrawEnemies(content);
                     break;
-                default:
+                case 3:
                     DrawConditions(content);
+                    break;
+                default:
+                    DrawStatusTest(content);
                     break;
             }
 
@@ -339,6 +343,90 @@ namespace CUBE.Workshop
                 new Rect(rect.x, rect.yMax - BossHeight + 4f, rect.width, BossHeight - 4f),
                 $"보스(전용 아레나 필요 · 여기서 소환하지 않음)\n중간보스 {Enum.GetValues(typeof(MinibossKind)).Length}종은 탐험의 제단, 최종 보스 '여섯잎 심장'은 탐험의 코어 입구(F8)에서 확인",
                 _small);
+        }
+
+        // 진화·발동 아이템·버프·디버프를 한 화면에서 확인한다(디렉터 요청 2026-12-16).
+        private void DrawStatusTest(Rect rect)
+        {
+            float half = (rect.width - 4f) / 2f;
+            float y = rect.y;
+            GUI.Label(new Rect(rect.x, y, rect.width, 24f), "진화·각성 (조건 동그라미는 무기 그림 오른쪽 아래, 자세한 글은 무기 그림에 마우스)", _small);
+            y += 26f;
+            if (GUI.Button(new Rect(rect.x, y, half, 32f), "진화 재료 모두 받기", _button))
+            {
+                _workshop.GiveEvolutionMaterials();
+            }
+
+            if (GUI.Button(new Rect(rect.x + half + 4f, y, half, 32f), "각성 재료 모두 받기", _button))
+            {
+                _workshop.GiveAwakeningMaterials();
+            }
+
+            y += 36f;
+            GUI.Label(new Rect(rect.x, y, rect.width, 40f), "각성은 재료를 갖춘 뒤 G 키. 대가 재료(체력·아이템)는 직접 정한다.", _small);
+            y += 44f;
+
+            GUI.Label(new Rect(rect.x, y, rect.width, 24f), "군계 시너지 열 (왼쪽, 하트 아래): 같은 군계 아이템 2·4·6종에서 단계", _small);
+            y += 26f;
+            string synergyName = BiomeMap.DisplayName((BiomeKind)_synergyBiome);
+            if (GUI.Button(new Rect(rect.x, y, half, 32f), $"군계: {synergyName} ▸", _button))
+            {
+                _synergyBiome = (_synergyBiome + 1) % BiomeMap.BiomeCount;
+            }
+
+            if (GUI.Button(new Rect(rect.x + half + 4f, y, (half - 4f) / 2f, 32f), "+1", _button))
+            {
+                _workshop.GiveBiomeItems(BiomeMap.IdOf((BiomeKind)_synergyBiome), 1);
+            }
+
+            if (GUI.Button(new Rect(rect.x + half + 8f + ((half - 4f) / 2f), y, (half - 4f) / 2f, 32f), "+2", _button))
+            {
+                _workshop.GiveBiomeItems(BiomeMap.IdOf((BiomeKind)_synergyBiome), 2);
+            }
+
+            y += 40f;
+            GUI.Label(new Rect(rect.x, y, rect.width, 24f), "효과 표 아이템 (옛 발동 열 시험용, 지금 HUD 에는 안 보임)", _small);
+            y += 26f;
+            if (GUI.Button(new Rect(rect.x, y, half, 32f), "효과 표 아이템 받기", _button))
+            {
+                _workshop.GiveActivityItems();
+            }
+
+            if (GUI.Button(new Rect(rect.x + half + 4f, y, half, 32f), "전부 발동 표시", _button))
+            {
+                _workshop.FireAllActivity();
+            }
+
+            y += 36f;
+            GUI.Label(new Rect(rect.x, y, rect.width, 40f), "도감 아이템은 효과 표 id 와 달라 이 열이 비므로 표의 옛 id 를 직접 준다.", _small);
+            y += 44f;
+
+            GUI.Label(new Rect(rect.x, y, rect.width, 24f), "버프·디버프 (플레이어 상태 줄, 하트 아래)", _small);
+            y += 26f;
+            if (GUI.Button(new Rect(rect.x, y, half, 32f), "보호막 1겹 (버프)", _button))
+            {
+                _workshop.GiveShield();
+            }
+
+            if (GUI.Button(new Rect(rect.x + half + 4f, y, half, 32f), _workshop.Rain ? "비: 켜짐 (젖음)" : "비: 꺼짐 (젖음)", _button))
+            {
+                _workshop.SetRain(!_workshop.Rain);
+            }
+
+            y += 36f;
+            SurfaceZone[] zones = { SurfaceZone.Plain, SurfaceZone.LavaGroove, SurfaceZone.DeepSnow, SurfaceZone.SmoothIce };
+            foreach (SurfaceZone zone in zones)
+            {
+                string mark = _workshop.GroundZone == zone ? "● " : string.Empty;
+                if (GUI.Button(new Rect(rect.x, y, rect.width, 30f), $"{mark}바닥: {CombatWorkshop.GroundName(zone)}", _button))
+                {
+                    _workshop.SetGround(zone);
+                }
+
+                y += 34f;
+            }
+
+            GUI.Label(new Rect(rect.x, y, rect.width, 40f), "화상 피해·빙판 관성은 작업장에서 일어나지 않고 상태 줄과 이동 배율만 시험한다.", _small);
         }
 
         private void DrawConditions(Rect rect)

@@ -375,11 +375,11 @@ namespace CUBE.WorldSelect
             style.onFocused.textColor = color;
         }
 
-        internal static void PixelLabel(Rect rect, string text, GUIStyle style, float u)
+        internal static void PixelLabel(Rect rect, string text, GUIStyle style, float u, Color? outline = null)
         {
             GUI.color = HudFade.Tint(Color.white);
             Color keep = style.normal.textColor;
-            SetAllStateColors(style, OutlineColor);
+            SetAllStateColors(style, outline ?? OutlineColor);
             string plain = RichTag.Replace(text, string.Empty); // 색 태그가 외곽선 색을 덮지 않게 한다.
             foreach (Vector2 d in OutlineDirections)
             {
