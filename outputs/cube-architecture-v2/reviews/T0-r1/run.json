@@ -1,0 +1,46 @@
+﻿{
+    "runId":  "20261216-200454-T0-r1",
+    "stage":  "T0",
+    "round":  1,
+    "head":  "c65e333328b096427555d2872148359fa97ebb63",
+    "branch":  "choi06151/클린-아키텍쳐-리펙토링",
+    "worktree":  "C:/Users/choi0/orca/workspaces/project-cube/클린-아키텍쳐-리펙토링",
+    "seed":  1900592945,
+    "slot":  6,
+    "faceUp":  [
+                   0,
+                   1.00000012,
+                   1.1920929E-07
+               ],
+    "foot":  {
+                 "u":  731.5,
+                 "v":  1762.5,
+                 "feet":  2326
+             },
+    "gridReference":  2376,
+    "entranceMouthRef":  "u=732.634644 v=1762.51733 feet=2326 (mouth-always-open 기록, 하늘 열린 구덩이: 단면 자동 OFF)",
+    "baselineSpotNote":  "같은 열 옆 칸(731,2326,1762)이 지붕 아래라 단면 ON 이 유지된다. 단면 OFF 는 world.Cutaway=null 로 강제(explorer._cutaway 유지)",
+    "camera":  {
+                   "pos":  [
+                               -242.423935,
+                               561.9622,
+                               273.0762
+                           ],
+                   "rot":  [
+                               0.239117607,
+                               0.369643837,
+                               -0.09904577,
+                               0.8923991
+                           ],
+                   "ortho":  false,
+                   "fov":  30,
+                   "screen":  [
+                                  1920,
+                                  1080
+                              ],
+                   "viewHalfHeight":  6.4
+               },
+    "steps":  "setup(teleport) → natural ON → A: OFF(forced) → B: ON(restored) → C: OFF(forced); 각 단계 6초 대기 후 캡처",
+    "unity":  "6000.3.22f1 Editor, PlayMode, IntegratedCombatScene, DX12",
+    "captureSource":  "capture_game_view source=camera 1280x720"
+}
