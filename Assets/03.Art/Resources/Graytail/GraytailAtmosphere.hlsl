@@ -218,6 +218,8 @@ float4 _GtOccUp;
 float4 _GtOccParams;
 // x = 망점 한 칸의 월드 크기(도트 격자와 맞춘다), y = 켜짐(1) / 꺼짐(0), z = 옆면(벽)을 뚫기 시작하는 발 위 높이(월드)
 float4 _GtOccDot;
+// x = 열린 원 바깥 "반투명 띠"에서 남기는 픽셀 비율(0~1, 망점으로 반투명처럼 보인다), y = 반투명 띠가 끝나는 바깥 경계(열린 타원 = 1 대비 배율, 0 이면 반투명 띠 없음)
+float4 _GtOccGhost;
 
 float2 GtScreenPixel(float3 positionWS)
 {
@@ -265,6 +267,12 @@ void GtOcclusionCutout(float3 positionWS, float3 normalWS, float cutEnabled)
     float radius = length(float2(side / _GtOccParams.x, vertical));
     // 경계 망점 띠는 좁게: 넓으면 열린 곳이 점무늬로 흐려 보인다.
     float t = smoothstep(1.0, _GtOccParams.y, radius);
+    // 열린 원 밖에서도 플레이어를 가리는 앞 지형은 반투명 망점으로 비춘다: 원 안은 0(안 보임) → 띠는 ghost 비율 → 바깥 경계 너머는 1(그대로).
+    if (_GtOccGhost.y > _GtOccParams.y)
+    {
+        t = lerp(t * _GtOccGhost.x, 1.0, smoothstep(_GtOccGhost.y, _GtOccGhost.y * 1.3, radius));
+    }
+
     if (t >= 0.999)
     {
         return;

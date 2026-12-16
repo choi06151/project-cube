@@ -16,6 +16,9 @@ namespace CUBE.WorldSelect
         // PROVISIONAL(확정 아님): 배치·색 수치는 모두 시험용이다(초기 파스텔 팔레트에서 출발).
         private const int ChunkSize = 16;
 
+        /// <summary>구획 한 변의 열 수(<see cref="CaveCutaway"/> 가 가까운 구획을 가를 때 쓴다).</summary>
+        public const int ChunkColumns = ChunkSize;
+
         /// <summary>상세 지면의 해상도 배율. 블록 한 변이 큐브 칸의 1/Refine 이다(디렉터 요청 2026-12-09: 블록을 더 작게, 화면 스케일은 유지).</summary>
         public const int Refine = SlotScale.DetailRefine;
 
@@ -1056,21 +1059,11 @@ namespace CUBE.WorldSelect
 
         private int HeightShown(int u, int v)
         {
-            int height = _surface.HeightAt(u, v);
-            if (_cutaway == null || _collisionMode)
-            {
-                return height;
-            }
-
-            int shown = _cutaway.ClipAt(u, v, height);
-            if (_cave != null && _cave.Covers(u, v))
-            {
-                shown = Math.Min(shown, _cave.DrawHeight(u, v, height));
-            }
-
-            return shown;
+            // 굴 안에서도 지붕·벽을 메시에서 걷어내지 않는다(걸을 때마다 다시 만들어 끊겼다). 비우기는 셰이더가 한다(디렉터 2026-12-16).
+            return _surface.HeightAt(u, v);
         }
 
+        // 구획 메시를 다시 만들어야 하는지 가르는 값. 굴 안이면 "플레이어 가까운 구획인가"만 본다(걸어서 구획 경계를 넘을 때만 바뀐다).
         private int SignatureOf(Vector2Int key)
         {
             if (_cutaway == null)
@@ -1078,16 +1071,13 @@ namespace CUBE.WorldSelect
                 return 0;
             }
 
-            int signature = 17;
-            for (int u = (key.x * ChunkSize) - 1; u <= (key.x + 1) * ChunkSize; u++)
-            {
-                for (int v = (key.y * ChunkSize) - 1; v <= (key.y + 1) * ChunkSize; v++)
-                {
-                    signature = unchecked((signature * 31) + HeightShown(u, v));
-                }
-            }
+            return _cutaway.IsNearChunk(key.x, key.y, ChunkSize) ? 2 : 1;
+        }
 
-            return signature & 0x7fffffff;
+        // 구획 (chunkU, chunkV) 의 굴 속 복셀을 실제로 읽어 그려야 하는가.
+        private bool ReadsCaveVoxels(int chunkU, int chunkV)
+        {
+            return _cutaway != null && !_collisionMode && _cutaway.IsNearChunk(chunkU, chunkV, ChunkSize);
         }
 
         // 둥근 모서리 띠의 열: 복셀 열 높이는 투영 때문에 수백 블록씩 달라 그대로 쌓으면 기둥·구멍이 생긴다.

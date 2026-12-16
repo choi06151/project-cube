@@ -34,6 +34,11 @@ namespace CUBE.Art
         // 지상에서 앞 물체에 가려진 캐릭터 부분을 비추는 농도(0 = 끔). 앞 물체가 이만큼 투명해 보인다. PROVISIONAL(확정 아님).
         private const float XRayAlpha = 0.6f;
 
+        // 열린 원 바깥 반투명 띠: 앞 지형 픽셀을 이 비율만 남기고(망점) 바깥 경계는 열린 타원 대비 이 배율이다. 지형은 메시를 걷지 않고 셰이더로만 비운다(디렉터 2026-12-16). PROVISIONAL(확정 아님).
+        private const float GhostKeep = 0.38f;
+        private const float GhostOuterRadius = 2.6f;
+
+        private static readonly int GhostId = Shader.PropertyToID("_GtOccGhost");
         private static readonly int XRayId = Shader.PropertyToID("_GtHeroXRay");
         private static readonly int HeroId = Shader.PropertyToID("_GtOccHeroWS");
         private static readonly int UpId = Shader.PropertyToID("_GtOccUp");
@@ -90,6 +95,7 @@ namespace CUBE.Art
             if (!cutoutOn || hero == null || hero.sprite == null || camera == null)
             {
                 Shader.SetGlobalVector(DotId, new Vector4(DotWorld, 0f, 0f, 0f));
+                Shader.SetGlobalVector(GhostId, Vector4.zero);
                 Shader.SetGlobalFloat(XRayId, 0f);
                 SyncXRay(hero, false);
                 if (_focus != null)
@@ -118,6 +124,7 @@ namespace CUBE.Art
             Shader.SetGlobalVector(UpId, new Vector4(up.x, up.y, up.z, Vector3.Dot(t.position, up)));
             Shader.SetGlobalVector(ParamsId, new Vector4(InnerRadius, OuterRadius, DepthBias * height, FloorTolerance * height));
             Shader.SetGlobalVector(DotId, new Vector4(DotWorld, inCave ? 1f : 0f, WallTolerance * height, 0f));
+            Shader.SetGlobalVector(GhostId, new Vector4(GhostKeep, GhostOuterRadius, 0f, 0f));
         }
 
         /// <summary>원래 재질로 되돌리고 컷아웃을 끈다.</summary>
@@ -140,6 +147,7 @@ namespace CUBE.Art
             }
 
             Shader.SetGlobalVector(DotId, new Vector4(DotWorld, 0f, 0f, 0f));
+            Shader.SetGlobalVector(GhostId, Vector4.zero);
             Shader.SetGlobalFloat(XRayId, 0f);
             SyncXRay(null, false);
         }

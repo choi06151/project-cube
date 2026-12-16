@@ -47,9 +47,6 @@ namespace CUBE.WorldSelect
         private const int CaveMapRadius = 48 * DetailWorld.Refine;
         private const int CaveMapStep = 3 * DetailWorld.Refine;
         private const int NearCaveReach = 12; // PROVISIONAL(확정 아님): 입구에서 이 칸(굵은 칸) 안이면 굴을 미리 연다.
-        // 지붕을 걷어낸 모양을 다시 만드는 이동 거리(블록). PROVISIONAL(확정 아님).
-        private const float CutawayStep = 3f;
-        private const float DefaultCutawayYaw = 45f;
         // PROVISIONAL(확정 아님): 도착 때 한 번에 만드는 구획 수.
         private const int ArrivalChunkBudget = 120;
 
@@ -967,8 +964,8 @@ namespace CUBE.WorldSelect
                     return;
                 }
 
-                var cutaway = new CaveCutaway(_u, _v, _feet, CameraYawDegrees(), DetailPitch, DetailWorld.Refine);
-                if (cutaway.DiffersFrom(_cutaway, CutawayStep))
+                var cutaway = new CaveCutaway(_u, _v, _feet);
+                if (cutaway.DiffersFrom(_cutaway, DetailWorld.ChunkColumns))
                 {
                     _cutaway = cutaway;
                     _world.Cutaway = cutaway;
@@ -1032,28 +1029,6 @@ namespace CUBE.WorldSelect
 
             _world.Cave = new CaveMap(_walker, InCaveSpace, start, CaveMapRadius);
             return true;
-        }
-
-        // 카메라가 보는 방향을 면 좌표 (u, v) 기준 방위각으로 구한다(45 = +u,+v 쪽).
-        private float CameraYawDegrees()
-        {
-            Camera camera = Camera.main;
-            if (camera == null)
-            {
-                return DefaultCutawayYaw;
-            }
-
-            Vector3 up = CubeNormal;
-            Vector3 forward = Vector3.ProjectOnPlane(Quaternion.Inverse(_view) * _parent.InverseTransformDirection(camera.transform.forward), up);
-            if (forward.sqrMagnitude < 0.0001f)
-            {
-                return DefaultCutawayYaw;
-            }
-
-            Vector3 right = Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), up).normalized;
-            Vector3 front = Vector3.ProjectOnPlane(ToVector(_faceFrame.Forward), up).normalized;
-            forward.Normalize();
-            return Mathf.Atan2(Vector3.Dot(forward, right), Vector3.Dot(forward, front)) * Mathf.Rad2Deg;
         }
 
         private void ReadInput(float deltaTime, Keyboard keyboard)

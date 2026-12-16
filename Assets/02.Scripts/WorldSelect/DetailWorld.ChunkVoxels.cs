@@ -39,6 +39,7 @@ namespace CUBE.WorldSelect
                 _surface = world._surface;
                 _firstU = firstU - 1;
                 _firstV = firstV - 1;
+                bool nearCave = world.ReadsCaveVoxels(firstU / ChunkSize, firstV / ChunkSize);
                 int lowest = int.MaxValue;
                 int highest = 0;
                 bool anyDense = false;
@@ -54,7 +55,7 @@ namespace CUBE.WorldSelect
                         _top[column] = clip;
                         _lowestOpen[column] = int.MaxValue;
                         _dense[column] = clip > 0
-                            && (denseAll || clip < real || _surface.MouthDistanceSquared(_firstU + u, _firstV + v) <= MouthPitRadius * MouthPitRadius);
+                            && (denseAll || nearCave || clip < real || _surface.MouthDistanceSquared(_firstU + u, _firstV + v) <= MouthPitRadius * MouthPitRadius);
                         anyDense |= _dense[column];
                         highest = Mathf.Max(highest, clip);
                         if (clip > 0)
