@@ -1207,7 +1207,6 @@ namespace CUBE.WorldSelect
             int waterDepth = _surface.WaterDepthAt(u, v);
             // 입구 구덩이: 벽 턱(2~3칸)은 동굴벽 회색, 바닥(4칸 이상)은 거의 검정으로 칠해 깊이가 읽히게 한다(디렉터 2026-12-15 재재지적). PROVISIONAL(확정 아님).
             int sunkDepth = waterDepth == 0 ? _surface.SunkDepthAt(u, v) : 0;
-            bool sunkPit = sunkDepth >= 2;
             bool pondShore = waterDepth == 0 && columnBiome != BiomeKind.Lake && _surface.IsShoreAt(u, v);
             bool isShore = waterDepth == 0 && !pondShore && _surface.IsShoreAt(u, v);
             // 입구 둘레 주황 칠은 구덩이 바닥을 납작한 판처럼 보이게 해서 뺐다(디렉터 2026-12-15: 마인크래프트처럼 파인 구덩이). 입구 표시는 마커·구덩이 벽·횃불이 맡는다.
@@ -1281,7 +1280,7 @@ namespace CUBE.WorldSelect
                     // 걷어낸 열의 맨 위는 위가 실제로 고체면 단면(CutCap), 빈칸이면 통로 바닥이다.
                     int top = voxels.IsCut(u, h + 1, v) ? CutCap
                         : h == height - 1 && height >= _surface.GroundFloor && !clipped
-                            ? (sunkPit ? (sunkDepth >= 4 ? PitDeep : CaveWall) + (height % 3) // 구덩이가 구역 색(눈가루·얼음 등)보다 우선: 설원·빙판에서 구덩이가 덮여 평지로 보였다(디렉터 2026-12-15).
+                            ? (sunkDepth >= 4 ? PitDeep + (height % 3) // 바닥만 어둡게: 깊이는 바닥색과 벽 단차가 말해 준다. 입구 쪽 턱(2~3칸)은 주변 지면 색을 따른다(디렉터 2026-12-16). PROVISIONAL(확정 아님).
                                 : !bandMixed && ZoneTopColor(bu, bv, waterDepth) is int zc && zc >= 0 ? zc
                                 : waterDepth > 0 ? (waterDepth <= 2 ? WaterShallow : WaterDeep)
                                 : isShore ? ShoreSand
