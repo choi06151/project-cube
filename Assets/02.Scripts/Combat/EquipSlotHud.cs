@@ -29,7 +29,8 @@ namespace CUBE.CombatView
                 DrawIcon(area, icon, scale);
             }
 
-            if (HudTooltip.IsUnderCursor(area))
+            // 마우스를 올리면 다음 단계 조건을 자세히 보여 준다(디렉터 요청 2026-12-16).
+            if (!string.IsNullOrEmpty(statsText) && HudTooltip.IsUnderCursor(area))
             {
                 HudTooltip.Offer(string.IsNullOrEmpty(weaponLabel) ? "맨손" : weaponLabel, statsText, area);
             }

@@ -3,6 +3,7 @@ using CUBE.Art;
 using CUBE.Combat;
 using CUBE.CombatView;
 using CUBE.Integrated;
+using CUBE.Inventory;
 using CUBE.Loot;
 using CUBE.World;
 using CUBE.WorldSelect;
@@ -288,9 +289,11 @@ namespace CUBE.Workshop
             WindStorm = false;
             Rain = false;
             _wetRemaining = 0f;
+            _groundZone = SurfaceZone.Plain;
             ClearGradeSamples();
             _session.ResetRun();
             _session.Player.Reset(StartPosition);
+            _session.Player.SetGroundContext(_groundZone, WeatherKind.Clear);
             _session.Enemies.EnterFlatArena(transform);
             _session.Pickups.EnterFace(null, transform, null, _branchSprite, StartPosition, placeStarters: false);
             _session.Chests.EnterFlatArena(transform, _chestSheet);
@@ -483,6 +486,158 @@ namespace CUBE.Workshop
             _session.RestoreHealth();
             _session.DamageDirect(_session.PlayerHealth.Max - health, "작업장 설정");
         }
+
+        private SurfaceZone _groundZone = SurfaceZone.Plain;
+
+        /// <summary>작업장 바닥에 깔아 둔 노면(화상·둔화·미끄러짐 상태 시험).</summary>
+        public SurfaceZone GroundZone => _groundZone;
+
+        /// <summary>바닥 노면을 정한다. 플레이어 상태 줄과 이동 배율이 그 노면대로 바뀐다.</summary>
+        public void SetGround(SurfaceZone zone)
+        {
+            _groundZone = zone;
+            _session.Player.SetGroundContext(zone, WeatherKind.Clear);
+            _session.Log(CombatEventKind.Workshop, $"바닥 노면: {GroundName(zone)}");
+        }
+
+        /// <summary>시험용 노면의 이름과 거기서 보이는 상태.</summary>
+        public static string GroundName(SurfaceZone zone)
+        {
+            return zone switch
+            {
+                SurfaceZone.LavaGroove => "용암 홈 (화상)",
+                SurfaceZone.DeepSnow => "두꺼운 신설 (둔화)",
+                SurfaceZone.SmoothIce => "매끈한 얼음 (미끄러짐)",
+                SurfaceZone.ShallowWater => "얕은 물 (젖음)",
+                _ => "보통 바닥",
+            };
+        }
+
+        /// <summary>지금 든 무기의 진화 재료(열쇠 + 계열 아이템)를 한꺼번에 얻는다.</summary>
+        public void GiveEvolutionMaterials()
+        {
+            string id = _session.Weapon.Current.Id;
+            IReadOnlyList<string> keys = WeaponEvolution.KeysOf(id);
+            if (keys.Count == 0)
+            {
+                _session.Log(CombatEventKind.Workshop, "이 무기는 진화 조건이 없음");
+                return;
+            }
+
+            GiveIfMissing(keys[0]);
+            GiveFamilyItems(id, WeaponEvolution.FamilyItemsNeeded);
+            _session.Log(CombatEventKind.Workshop, $"{id} 진화 재료 지급");
+        }
+
+        /// <summary>진화형 무기의 각성 재료(열쇠·계열·행동·운)를 갖춘다. 대가 재료는 직접 골라야 하므로 주지 않는다. 진화 전이면 진화 재료부터 준다.</summary>
+        public void GiveAwakeningMaterials()
+        {
+            string id = _session.Weapon.Current.Id;
+            if (WeaponEvolution.StageOf(id, _session.Items, _session.Progress.Of(id)) == WeaponStage.Base)
+            {
+                GiveEvolutionMaterials();
+            }
+
+            WeaponProgress progress = _session.Progress.Of(id);
+            foreach (AwakeningRequirement requirement in WeaponAwakening.RecipeOf(id))
+            {
+                switch (requirement.Kind)
+                {
+                    case AwakeningRequirementKind.Key:
+                        GiveIfMissing(requirement.ItemId);
+                        break;
+                    case AwakeningRequirementKind.Family:
+                        GiveFamilyItems(id, requirement.Count);
+                        break;
+                    case AwakeningRequirementKind.Deed:
+                        WeaponAwakening.Record(id, progress, requirement.Deed, requirement.Count);
+                        break;
+                    case AwakeningRequirementKind.Luck:
+                        WeaponAwakening.Record(id, progress, requirement.Deed, requirement.Count, () => 0.0);
+                        break;
+                }
+            }
+
+            _session.Log(CombatEventKind.Workshop, $"{id} 각성 재료 지급 (대가 재료 제외)");
+        }
+
+        private void GiveIfMissing(string itemId)
+        {
+            if (!_session.Items.Contains(itemId))
+            {
+                AcquireItem(itemId);
+            }
+        }
+
+        // 도감에서 이 무기 계열로 세어지는 아이템을 필요한 수만큼 찾아 얻는다.
+        private void GiveFamilyItems(string weaponId, int needed)
+        {
+            var probe = new CollectedItems();
+            foreach (ItemDefinition item in ThreeBiomeCatalogData.Catalog.All)
+            {
+                if (WeaponEvolution.FamilyItemCount(weaponId, _session.Items) >= needed)
+                {
+                    return;
+                }
+
+                probe.Clear();
+                probe.Add(item.Id);
+                if (WeaponEvolution.FamilyItemCount(weaponId, probe) > 0 && !_session.Items.Contains(item.Id))
+                {
+                    AcquireItem(item.Id);
+                }
+            }
+        }
+
+        /// <summary>그 군계 전용 아이템을 아직 없는 것부터 <paramref name="count"/> 개 얻는다(군계 시너지 열 확인용).</summary>
+        public void GiveBiomeItems(string biomeId, int count)
+        {
+            int given = 0;
+            foreach (ItemDefinition item in ThreeBiomeCatalogData.Catalog.All)
+            {
+                if (given >= count)
+                {
+                    break;
+                }
+
+                if (item.BiomeId == biomeId && !_session.Items.Contains(item.Id) && AcquireItem(item.Id))
+                {
+                    given++;
+                }
+            }
+
+            _session.Log(CombatEventKind.Workshop, $"{CombatSession.BiomeDisplayName(biomeId)} 아이템 {given}개 지급");
+        }
+
+        /// <summary>효과 표가 있는 누적 아이템 몇 개를 주고 발동 칸을 모두 한 번 켠다(발동 아이템 열 확인용).</summary>
+        public void GiveActivityItems()
+        {
+            int given = 0;
+            foreach (string id in ItemChainTerms.Ids)
+            {
+                if (given >= ActivityDemoCount)
+                {
+                    break;
+                }
+
+                _session.Items.Add(id);
+                _session.Activity.Mark(id, Time.timeSinceLevelLoad);
+                given++;
+            }
+
+            _session.Log(CombatEventKind.Workshop, $"효과 표 아이템 {given}개 지급·발동 표시");
+        }
+
+        /// <summary>가진 아이템의 발동 칸을 모두 다시 켠다.</summary>
+        public void FireAllActivity()
+        {
+            for (int i = 0; i < _session.Items.Count; i++)
+            {
+                _session.Activity.Mark(_session.Items[i].Id, Time.timeSinceLevelLoad);
+            }
+        }
+
+        private const int ActivityDemoCount = 12;
 
         /// <summary>보호막이 없으면 한 겹 준다.</summary>
         public void GiveShield()

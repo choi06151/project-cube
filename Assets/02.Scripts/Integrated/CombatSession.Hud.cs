@@ -13,10 +13,6 @@ namespace CUBE.Integrated
         private const float BannerSeconds = 2.4f;
 
         private readonly List<PlayerStatusEntry> _statusEntries = new();
-        private const float StatusTextRefreshSeconds = 0.25f; // PROVISIONAL(확정 아님)
-        private string _statusText;
-        private int _statusTextKey;
-        private float _statusTextAt;
         private ChestActor _revealChest;
         private string _revealName = string.Empty;
         private string _bannerText = string.Empty;
@@ -35,45 +31,26 @@ namespace CUBE.Integrated
             HeartHud.Draw(PlayerHealth.Current, PlayerHealth.Max);
             ItemStackHud.Draw(Items);
             PlayerStatusHud.Draw(CollectPlayerStatuses());
-            ItemActivityHud.Draw(Items, Activity, Time.timeSinceLevelLoad);
-            string text = StatusText();
+            BiomeSynergyHud.Draw(Items); // 군계 시너지 열(디렉터 결정 2026-12-16, 발동 아이템 열을 대신한다)
+            // 무기 그림 호버: 다음 단계에 필요한 조건을 자세히 보여 준다(디렉터 요청 2026-12-16).
+            RefreshConditions(Weapon.Current, StageOfWeapon(Weapon.Current));
             // 주무기 그림은 등급선을 입혀 그린다(등급이 없는 무기는 원본 그대로).
             EquipSlotHud.Draw(
                 Weapon.IsArmed ? GradeOutlineSprites.ForWeapon(WeaponVisualCatalog.IconOf(Weapon.Current, _sprites.Branch), Weapon.Current.Id) : WeaponVisualCatalog.BareHandsIcon(),
                 StageTitle(Weapon.Current),
-                text);
+                ConditionTooltip());
             DrawWeaponInfo();
+            int total = Experience.TotalEarned;
+            PlayerStats shown = Effects.CurrentStats;
+            PlayerStatHud.Draw(PlayerLevel.LevelFor(total), PlayerLevel.Progress(total), StagedDamage(Weapon.Current) + shown.AttackPower, shown.MoveSpeed, shown.AttackSpeed);
             HudTooltip.DrawPending();
-        }
-
-        // 장착 칸 설명 글. OnGUI 는 한 프레임에 여러 번 불려 매번 문자열 수십 개를 새로 만들었다(프레임당 약 5KB).
-        // 무기·체력이 바뀌면 바로, 아니면 StatusTextRefreshSeconds 마다만 다시 만든다(경험치·진행도는 이 정도 늦어도 보이지 않는다).
-        private string StatusText()
-        {
-            float now = Time.unscaledTime;
-            int key = unchecked((Weapon.Current.Id.GetHashCode() * 31 + PlayerHealth.Current) * 31 + PlayerHealth.Max);
-            if (_statusText != null && key == _statusTextKey && now - _statusTextAt < StatusTextRefreshSeconds)
-            {
-                return _statusText;
-            }
-
-            PlayerStats stats = Effects.CurrentStats;
-            string shield = ShieldText.Length > 0 ? $"  {ShieldText}" : string.Empty;
-            _statusText = $"{WeaponCatalog.DescriptionOf(Weapon.Current)}{EvolutionText(Weapon.Current)}\n\n"
-                + $"체력 {PlayerHealth.Current}/{PlayerHealth.Max}{shield}\n"
-                + $"공격력 {StagedDamage(Weapon.Current) + stats.AttackPower}  이속 {stats.MoveSpeed:0.00}x  공속 {stats.AttackSpeed:0.00}x"
-                + GrowthText(Weapon.Current);
-            _statusTextKey = key;
-            _statusTextAt = now;
-            return _statusText;
         }
 
         // 하트 아래 상태 줄(디렉터 요청 2026-12-16): 지금 플레이어에게 실제로 걸린 효과만 모은다(노면 효과·보호막).
         private IReadOnlyList<PlayerStatusEntry> CollectPlayerStatuses()
         {
             _statusEntries.Clear();
-            // 세션이 끝나면 Player 가 null 이 된다. 그 프레임에 HUD 가 한 번 더 그려져 NRE 가 콘솔을 채웠다.
-            if (Player == null || PlayerHealth.IsDead)
+            if (PlayerHealth.IsDead)
             {
                 return _statusEntries;
             }
@@ -113,19 +90,11 @@ namespace CUBE.Integrated
             return _statusEntries;
         }
 
-        // 주무기 칸 위의 정보 패널(디렉터 요청 2026-12-15): 무기 이름·숙련·플레이어 레벨.
+        // 주무기 칸 위의 정보 패널(디렉터 요청 2026-12-15): 무기 이름·숙련. 레벨·스탯은 오른쪽 아래 PlayerStatHud.
         private void DrawWeaponInfo()
         {
             Weapon weapon = Weapon.Current;
-            int total = Experience.TotalEarned;
-            float levelProgress = PlayerLevel.Progress(total);
-            int level = PlayerLevel.LevelFor(total);
-            if (!Weapon.IsArmed)
-            {
-                WeaponInfoHud.Draw(null, null, 0, string.Empty, 0f, level, levelProgress, GradePalette.ColorOf(ItemGrade.Common), WeaponCatalog.DescriptionOf(Weapon.Current));
-                return;
-            }
-
+            // 맨손도 숙련이 쌓인다(디렉터 요청 2026-12-16): 처치 보상이 W000 에도 이미 쌓이고 있어 숙련 줄만 보이게 했다.
             WeaponStage stage = StageOfWeapon(weapon);
             float points = Mastery.PointsOf(weapon.Id, stage);
             int mastery = WeaponMastery.LevelFor(points);
@@ -133,24 +102,50 @@ namespace CUBE.Integrated
             float percent = WeaponMastery.ProgressPercent(points);
             float progress = percent / 100f;
             string text = top ? "최고" : $"{Mathf.FloorToInt(percent)}%";
-            string suffix = stage == WeaponStage.Evolved ? " (진화)" : stage == WeaponStage.Awakened ? " (각성)" : string.Empty;
             ItemGrade grade = ItemGradeCatalog.TryGetWeaponGrade(weapon.Id, out ItemGrade found) ? found : ItemGrade.Common;
-            WeaponInfoHud.Draw($"{StageName(weapon, stage)}{suffix}", WeaponMastery.Prefix(mastery), mastery, text, progress, level, levelProgress, GradePalette.ColorOf(grade), EffectText(weapon, stage), ConditionText(weapon, stage));
+            // 진화·각성하면 이름 자체가 바뀌므로 "(진화)" 꼬리표는 붙이지 않고, 이름 옆 단계 표시(마름모 두 칸)로 알린다.
+            WeaponInfoHud.Draw(StageName(weapon, stage), WeaponMastery.Prefix(mastery), mastery, text, progress, GradePalette.ColorOf(grade), EffectText(weapon, stage), _conditionDots, (int)stage);
         }
 
-        // 주무기 이름 아래 조건(디렉터 요청 2026-12-16): 지금 노릴 진화 또는 각성 조건을 항목별로 풀어 쓰고 강화 경험치를 붙인다.
-        // 아이템을 모으는 조건은 아이템 이름을 나열한다. 채운 조건은 초록으로 칠한다.
-        private string ConditionText(Weapon weapon, WeaponStage stage)
+        // 주무기 조건(디렉터 요청 2026-12-16): 바로 다음 단계(진화 또는 각성)에 필요한 조건만 모은다. 강화는 시설에서 하는 별도 갈래라 넣지 않는다.
+        // 화면에는 무기 그림 오른쪽 아래 동그라미(조건 하나당 하나, 갖추면 초록)로 보이고, 자세한 글은 무기 그림에 마우스를 올리면 뜬다.
+        private readonly List<ConditionEntry> _conditions = new(5);
+        private readonly List<bool> _conditionDots = new(5);
+
+        private readonly struct ConditionEntry
         {
-            var lines = new List<string>(5);
+            public ConditionEntry(string text, bool met, bool dot)
+            {
+                Text = text;
+                Met = met;
+                Dot = dot;
+            }
+
+            public string Text { get; }
+
+            public bool Met { get; }
+
+            /// <summary>동그라미로 세는 조건인가(대가 줄·안내 줄은 글에만 나온다).</summary>
+            public bool Dot { get; }
+        }
+
+        private void RefreshConditions(Weapon weapon, WeaponStage stage)
+        {
+            _conditions.Clear();
+            _conditionDots.Clear();
+            if (!Weapon.IsArmed)
+            {
+                return;
+            }
+
             if (stage == WeaponStage.Base)
             {
                 IReadOnlyList<string> keys = WeaponEvolution.KeysOf(weapon.Id);
                 if (keys.Count > 0)
                 {
                     bool hasKey = Items.Contains(keys[0]);
-                    lines.Add(Done($"진화 · 열쇠 {ThreeBiomeCatalogData.NameOf(keys[0])}{(hasKey ? " (보유)" : string.Empty)}", hasKey));
-                    lines.Add(FamilyLine("진화", weapon.Id, WeaponEvolution.FamilyItemsNeeded));
+                    _conditions.Add(new ConditionEntry($"진화 · 열쇠 {ThreeBiomeCatalogData.NameOf(keys[0])}", hasKey, true));
+                    _conditions.Add(new ConditionEntry(FamilyLine("진화", weapon.Id, WeaponEvolution.FamilyItemsNeeded), WeaponEvolution.FamilyItemCount(weapon.Id, Items) >= WeaponEvolution.FamilyItemsNeeded, true));
                 }
             }
             else if (stage == WeaponStage.Evolved)
@@ -160,27 +155,53 @@ namespace CUBE.Integrated
                 {
                     bool price = requirement.Kind == AwakeningRequirementKind.PriceHealth || requirement.Kind == AwakeningRequirementKind.PriceItem;
                     string text = requirement.Kind == AwakeningRequirementKind.Family
-                        ? FamilyLine("각성", weapon.Id, requirement.Count, colored: false)
+                        ? FamilyLine("각성", weapon.Id, requirement.Count)
                         : $"각성 · {RequirementText(weapon.Id, requirement, progress)}";
-                    lines.Add(price ? text : Done(text, WeaponAwakening.IsRequirementMet(weapon.Id, requirement, Items, progress)));
+                    _conditions.Add(new ConditionEntry(text, !price && WeaponAwakening.IsRequirementMet(weapon.Id, requirement, Items, progress), !price));
                 }
 
                 if (WeaponAwakening.CanAwaken(weapon.Id, Items, progress, PlayerHealth.Max))
                 {
-                    lines.Add(Done("각성 가능 · G 키", true));
+                    _conditions.Add(new ConditionEntry("각성 가능 · G 키", true, false));
                 }
             }
             else
             {
-                lines.Add(Done("각성 달성", true));
+                _conditions.Add(new ConditionEntry("각성 달성", true, false));
             }
 
-            lines.Add(Done($"강화 · 경험치 {Experience.Amount}/{WeaponEnhancements.Cost}", Experience.Amount >= WeaponEnhancements.Cost));
-            return string.Join("\n", lines);
+            foreach (ConditionEntry entry in _conditions)
+            {
+                if (entry.Dot)
+                {
+                    _conditionDots.Add(entry.Met);
+                }
+            }
+        }
+
+        // 마우스를 올렸을 때 보이는 조건 글. 툴팁은 색을 못 쓰므로 갖춘 줄 끝에 (달성)을 붙인다.
+        private string ConditionTooltip()
+        {
+            var text = new System.Text.StringBuilder();
+            foreach (ConditionEntry entry in _conditions)
+            {
+                if (text.Length > 0)
+                {
+                    text.Append('\n');
+                }
+
+                text.Append(entry.Text);
+                if (entry.Met && entry.Dot)
+                {
+                    text.Append(" (달성)");
+                }
+            }
+
+            return text.ToString();
         }
 
         // "진화 · 탄도 아이템 2/3 (조약돌 주머니, 바람개비)": 세어진 아이템 이름을 필요한 수까지 나열한다.
-        private string FamilyLine(string label, string weaponId, int needed, bool colored = true)
+        private string FamilyLine(string label, string weaponId, int needed)
         {
             int have = WeaponEvolution.FamilyItemCount(weaponId, Items);
             IReadOnlyList<string> ids = WeaponEvolution.FamilyItemIds(weaponId, Items);
@@ -191,11 +212,9 @@ namespace CUBE.Integrated
             }
 
             string list = names.Count > 0 ? $" ({string.Join(", ", names)}{(ids.Count > needed ? " 외" : string.Empty)})" : string.Empty;
-            string text = $"{label} · {FamilyName(WeaponEvolution.FamilyOf(weaponId))} 아이템 {Mathf.Min(have, needed)}/{needed}{list}";
-            return colored ? Done(text, have >= needed) : text;
+            return $"{label} · {FamilyName(WeaponEvolution.FamilyOf(weaponId))} 아이템 {Mathf.Min(have, needed)}/{needed}{list}";
         }
 
-        private static string Done(string text, bool done) => done ? $"<color=#8CE69E>{text}</color>" : text;
 
         // 주무기 그림 오른쪽 효과 글: 기본 단계는 [유형] 설명, 진화·각성하면 그 단계의 설명으로 바뀐다.
         private static string EffectText(Weapon weapon, WeaponStage stage)
@@ -215,13 +234,7 @@ namespace CUBE.Integrated
             // 손에 든 무기는 CurrentStage 로 확인해 처음 진화·각성한 순간 알림을 띄운다.
             WeaponStage stage = weapon == Weapon.Current ? CurrentStage() : WeaponEvolution.StageOf(weapon.Id, Items, Progress.Of(weapon.Id));
             // 숙련 단계는 이름 앞 접두어로 보인다(PRD 2026-12-14). 진화하면 첫 단계부터 다시 시작한다.
-            string name = WeaponMastery.PrefixedName(StageName(weapon, stage), Mastery.LevelOf(weapon.Id, stage));
-            return stage switch
-            {
-                WeaponStage.Evolved => $"{name} (진화)",
-                WeaponStage.Awakened => $"{name} (각성)",
-                _ => name,
-            };
+            return WeaponMastery.PrefixedName(StageName(weapon, stage), Mastery.LevelOf(weapon.Id, stage));
         }
 
         private string EvolutionText(Weapon weapon)

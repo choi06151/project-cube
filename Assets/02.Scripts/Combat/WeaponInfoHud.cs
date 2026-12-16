@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CUBE.Shared;
 using CUBE.WorldSelect;
 using UnityEngine;
@@ -19,22 +20,18 @@ namespace CUBE.CombatView
             new(0.40f, 0.78f, 1.00f),
             new(1.00f, 0.85f, 0.35f),
         };
-        private static readonly Color LevelColor = new(0.62f, 0.88f, 1.00f);
         private static readonly Color BarBack = new(0f, 0f, 0f, 0.55f);
 
         private static GUIStyle _style;
 
-        // 조건 문구가 차지한 높이(GUI 좌표). 줄 수가 달라지므로 그릴 때 재서 두고, Top() 이 다음 프레임부터 쓴다.
-        private static float _conditionHeight;
-
-        /// <summary>그림 칸 아래 부분(숙련 + 레벨)의 높이(GUI 좌표). 맨손이어도 같은 높이를 써서 그림 칸이 움직이지 않게 한다.</summary>
+        /// <summary>그림 칸 아래 부분(숙련)의 높이(GUI 좌표). 맨손이어도 같은 높이를 써서 그림 칸이 움직이지 않게 한다.</summary>
         public static float PanelHeight()
         {
             float u = Mathf.Max(1f, Mathf.Round(Screen.height / 540f));
             int small = Mathf.RoundToInt(11f * u);
             float lineH = small + (4f * u);
             float barH = 3f * u;
-            return (2f * u) + lineH + barH + (2f * u) + lineH + barH;
+            return (2f * u) + lineH + barH + (2f * u);
         }
 
         /// <summary>패널 폭(GUI 좌표). 누적 아이템 줄은 이 오른쪽에서 시작한다.</summary>
@@ -46,13 +43,12 @@ namespace CUBE.CombatView
             return EquipSlotHud.Area().y - TopHeight(Mathf.Max(1f, Mathf.Round(Screen.height / 540f)));
         }
 
-        // 그림 칸 위 부분(선 + 이름 + 조건 문구)의 높이. 조건 문구는 줄바꿈된 만큼 늘어난다.
+        // 그림 칸 위 부분(선 + 이름)의 높이.
         private static float TopHeight(float u)
         {
             int small = Mathf.RoundToInt(11f * u);
             float bigH = (small * 2) + (4f * u);
-            float lineH = small + (4f * u);
-            return (2f * u) + (3f * u) + bigH + Mathf.Max(lineH, _conditionHeight) + (2f * u);
+            return (2f * u) + (3f * u) + bigH + (2f * u);
         }
 
         /// <summary>
@@ -60,7 +56,7 @@ namespace CUBE.CombatView
         /// <paramref name="masteryText"/> 는 "12/30" 같은 처치 진행(최고 단계는 "최고"), <paramref name="masteryProgress"/> 는 다음 단계까지 0~1.
         /// 맨손이면 <paramref name="masteryName"/> 을 null 로 둔다(숙련 줄 없음). <paramref name="lineColor"/> 는 등급색 구분선.
         /// </summary>
-        public static void Draw(string weaponName, string masteryName, int masteryLevel, string masteryText, float masteryProgress, int playerLevel, float levelProgress, Color lineColor, string effectText, string conditionText = null)
+        public static void Draw(string weaponName, string masteryName, int masteryLevel, string masteryText, float masteryProgress, Color lineColor, string effectText, IReadOnlyList<bool> conditionDots = null, int stageLevel = 0)
         {
             if (Event.current.type != EventType.Repaint)
             {
@@ -84,13 +80,7 @@ namespace CUBE.CombatView
             Rect slot = EquipSlotHud.Area();
             float x = slot.x;
 
-            // 조건 문구는 여러 줄이고 폭을 넘으면 줄바꿈하므로 먼저 높이를 잰다.
-            _style.fontSize = small;
-            _style.wordWrap = true;
-            _conditionHeight = string.IsNullOrEmpty(conditionText) ? lineH : Mathf.Max(lineH, _style.CalcHeight(new GUIContent(conditionText), width));
-            _style.wordWrap = false;
-
-            // 그림 칸 위: 등급색 선 → 이름 → 조건. 그림 칸 아래: 숙련 → 레벨.
+            // 그림 칸 위: 등급색 선 → 이름. 그림 칸 아래: 숙련 → 레벨.
             float y = slot.y - TopHeight(u);
 
             WorldSelectHud.DrawDivider(x, y, width, lineColor, u);
@@ -98,17 +88,13 @@ namespace CUBE.CombatView
 
             _style.fontSize = small * 2;
             _style.normal.textColor = lineColor;
-            WorldSelectHud.PixelLabel(new Rect(x, y, width, bigH), string.IsNullOrEmpty(weaponName) ? "맨손" : weaponName, _style, u);
+            string shownName = string.IsNullOrEmpty(weaponName) ? "맨손" : weaponName;
+            // 진화·각성하면 글자 외곽선 색이 바뀐다(디렉터 요청 2026-12-16). 기본 단계는 기존 검은 외곽선.
+            Color? stageOutline = stageLevel == 1 ? EvolvedOutline : stageLevel >= 2 ? AwakenedOutline : null;
+            WorldSelectHud.PixelLabel(new Rect(x, y, width, bigH), shownName, _style, u, stageOutline);
 
-            // 진화·각성·강화 조건: 이름 바로 아래. 갖춘 조건은 색으로 구분한다(문구에 rich text 로 담겨 온다).
             _style.fontSize = small;
-            if (!string.IsNullOrEmpty(conditionText))
-            {
-                _style.normal.textColor = WorldSelectHud.DimText;
-                _style.wordWrap = true;
-                WorldSelectHud.PixelLabel(new Rect(x, y + bigH, width, _conditionHeight), conditionText, _style, u);
-                _style.wordWrap = false;
-            }
+            DrawConditionDots(slot, conditionDots, u);
 
             // 무기 효과: 그림 오른쪽, 그림 아래쪽에 맞춰(숙련 줄 바로 위) 자동 줄바꿈해 적는다.
             if (!string.IsNullOrEmpty(effectText))
@@ -124,6 +110,7 @@ namespace CUBE.CombatView
 
             y = slot.yMax + (2f * u);
             _style.normal.textColor = WorldSelectHud.DimText;
+
             if (hasMastery)
             {
                 Color masteryColor = MasteryColors[Mathf.Clamp(masteryLevel, 0, MasteryColors.Length - 1)];
@@ -138,14 +125,68 @@ namespace CUBE.CombatView
                 y += lineH + barH + (2f * u);
             }
 
-            string levelHex = ColorUtility.ToHtmlStringRGB(LevelColor);
-            WorldSelectHud.PixelLabel(new Rect(x, y, width, lineH), $"레벨  <color=#{levelHex}>Lv.{playerLevel}</color>", _style, u);
-            y += lineH;
-            Bar(new Rect(x, y, width, barH), levelProgress, LevelColor);
             GUI.color = HudFade.Tint(Color.white);
         }
 
-        private static void Bar(Rect rect, float fraction, Color color)
+        // 단계별 이름 외곽선 색. 등급색(회·파랑·보라·빨강·금)과 겹치지 않게 청록(진화)·진분홍(각성)으로 골랐다. PROVISIONAL(확정 아님).
+        private static readonly Color EvolvedOutline = new(0.05f, 0.80f, 0.70f, 1f);
+        private static readonly Color AwakenedOutline = new(0.95f, 0.15f, 0.65f, 1f);
+
+        // 다음 단계 조건 동그라미(디렉터 요청 2026-12-16): 무기 그림 오른쪽 아래에 조건 하나당 하나, 갖추면 회색에서 초록으로 채운다.
+        // PROVISIONAL(확정 아님): 크기·간격·색.
+        private static readonly Color DotEmpty = new(0.55f, 0.57f, 0.60f, 0.85f);
+        private static readonly Color DotDone = new(0.36f, 0.88f, 0.50f, 1f);
+        private static Texture2D _dotTexture;
+
+        private static void DrawConditionDots(Rect slot, IReadOnlyList<bool> dots, float u)
+        {
+            if (dots == null || dots.Count == 0)
+            {
+                return;
+            }
+
+            EnsureDotTexture();
+            float diameter = 14f * u;
+            float gap = 3f * u;
+            float inset = 2f * u;
+            float y = slot.yMax - inset - diameter;
+            float x = slot.xMax - inset - diameter;
+            for (int i = dots.Count - 1; i >= 0; i--)
+            {
+                var rect = new Rect(x, y, diameter, diameter);
+                GUI.color = HudFade.Tint(dots[i] ? DotDone : DotEmpty);
+                GUI.DrawTexture(rect, _dotTexture);
+                x -= diameter + gap;
+            }
+
+            GUI.color = HudFade.Tint(Color.white);
+        }
+
+        // 11x11 도트 원: 안쪽은 흰색(그릴 때 색을 곱한다), 바깥 한 겹은 어두운 외곽선.
+        private static void EnsureDotTexture()
+        {
+            if (_dotTexture != null)
+            {
+                return;
+            }
+
+            const int size = 11;
+            _dotTexture = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            float center = (size - 1) * 0.5f;
+            for (int py = 0; py < size; py++)
+            {
+                for (int px = 0; px < size; px++)
+                {
+                    float distance = Mathf.Sqrt(((px - center) * (px - center)) + ((py - center) * (py - center)));
+                    Color color = distance <= 3.6f ? Color.white : distance <= 5.1f ? new Color(0.08f, 0.07f, 0.12f, 0.9f) : Color.clear;
+                    _dotTexture.SetPixel(px, py, color);
+                }
+            }
+
+            _dotTexture.Apply();
+        }
+
+        internal static void Bar(Rect rect, float fraction, Color color)
         {
             GUI.color = HudFade.Tint(BarBack);
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
