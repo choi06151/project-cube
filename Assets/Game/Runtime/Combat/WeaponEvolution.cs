@@ -130,6 +130,28 @@ namespace CUBE.Combat
             return count;
         }
 
+        /// <summary><see cref="FamilyItemCount"/> 에 세어지는 아이템 id(열쇠 제외, 겹친 것은 한 번만, 얻은 순서). 조건 표시에서 이름을 나열한다.</summary>
+        public static IReadOnlyList<string> FamilyItemIds(string weaponId, CollectedItems items)
+        {
+            var ids = new List<string>();
+            WeaponRosterEntry entry = Find(weaponId);
+            if (entry == null || items == null)
+            {
+                return ids;
+            }
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                string id = items[i].Id;
+                if (!IsKey(entry, id) && HasFamily(id, entry.Family))
+                {
+                    ids.Add(id);
+                }
+            }
+
+            return ids;
+        }
+
         private static bool IsKey(WeaponRosterEntry entry, string itemId)
         {
             foreach (string key in entry.Keys)

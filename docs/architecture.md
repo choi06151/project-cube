@@ -136,7 +136,7 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 | `Runtime/Inventory/SynergyChains`, `Synergy`, `Combat/WeaponSynergyTerms` | 시너지 HUD 근거: 장비가 일으킨 효과에 다른 아이템이 반응하는 조합(`ItemChainTerms` 의 낱말) |
 | `Integrated/ExplorationNightField` | 탐험 화면 쪽: 시계 진행, 지형에서 생성 후보 읽기, 모닥불·강화 시설 배치와 표시, 밤 어둠 덮개 |
 | `Integrated/SignatureBuildingView.Models` | 시그니처 건물 9종 복셀 모형(기초·벽·지붕·창·소품). 재질은 색마다 한 번만 만든다 |
-| `Integrated/CombatSession.Growth`, `CombatView/SynergyHud` | 처치 보상·숙련·강화를 전투 본체에 잇고, 왼쪽 세로 시너지 칸을 그린다 |
+| `Integrated/CombatSession.Growth`, `CombatView/ItemActivityHud` | 처치 보상·숙련·강화를 전투 본체에 잇고, 왼쪽 세로 발동 아이템 칸을 그린다(`Runtime/Inventory/ItemActivity` 가 발동 시각·밝기, `CombatSession.LogItem` 이 기록). `SynergyHud`·`SynergyChains` 는 더 이상 HUD 에 쓰이지 않는다(2026-12-16) |
 - 이 기능들의 좌표는 기존 전투와 같이 월드 x·z 를 지면으로 본다. 확대 화면은 `SlotExplorer` 의 확대 공간 루트가 서 있는 면을 +Y 로 돌려 모든 면에서 이 가정이 맞는다(`production/state.md` 100.).
 
 ## 슬롯 용어 (2026-12-11)

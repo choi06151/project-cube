@@ -259,6 +259,87 @@ namespace CUBE.Tests
         // ── 도우미 ──
 
         // 진화 열쇠 + 무기 계열 아이템 3개(어느 무기의 열쇠도 아닌 것).
+        // ── 조건 표시(주무기 정보 상단 한 줄, 디렉터 요청 2026-12-16): 대가를 뺀 재료가 몇 개 갖춰졌나 ──
+
+        [Test]
+        public void ProgressOf_CountsMetRequirements()
+        {
+            // 양치기 지팡이: 숙련 끌기 40 + 사슴뿔 부적(숲-08).
+            var items = Evolved("W010");
+            var progress = new WeaponProgress();
+            WeaponEvolution.StageOf("W010", items, progress);
+            Assert.AreEqual((0, 2), WeaponAwakening.ProgressOf("W010", items, progress));
+
+            items.Add("forest-08");
+            Assert.AreEqual((1, 2), WeaponAwakening.ProgressOf("W010", items, progress));
+
+            WeaponAwakening.Record("W010", progress, WeaponDeed.Pull, 39);
+            Assert.AreEqual((1, 2), WeaponAwakening.ProgressOf("W010", items, progress));
+
+            WeaponAwakening.Record("W010", progress, WeaponDeed.Pull);
+            Assert.AreEqual((2, 2), WeaponAwakening.ProgressOf("W010", items, progress));
+        }
+
+        [Test]
+        public void ProgressOf_DoesNotCountThePrice()
+        {
+            // 헌 망치: 운 상자 연속 3 + 대가 체력 1. 대가는 각성 순간에 치르므로 재료 수에 넣지 않는다.
+            var items = Evolved("W005");
+            var progress = new WeaponProgress();
+            Assert.AreEqual((0, 1), WeaponAwakening.ProgressOf("W005", items, progress));
+        }
+
+        [Test]
+        public void ProgressOf_UnknownWeaponOrNull_IsEmpty()
+        {
+            Assert.AreEqual((0, 0), WeaponAwakening.ProgressOf("nope", new CollectedItems(), new WeaponProgress()));
+            Assert.AreEqual((0, 0), WeaponAwakening.ProgressOf("W010", null, new WeaponProgress()));
+            Assert.AreEqual((0, 0), WeaponAwakening.ProgressOf("W010", new CollectedItems(), null));
+        }
+
+        // ── 조건 표시: 진화·각성에 세어진 계열 아이템의 이름을 나열하려고 id 목록을 낸다 ──
+
+        [Test]
+        public void FamilyItemIds_ListsTheCountedItems_AndNotTheKey()
+        {
+            var items = Evolved("W010");
+            IReadOnlyList<string> ids = WeaponEvolution.FamilyItemIds("W010", items);
+            Assert.AreEqual(WeaponEvolution.FamilyItemCount("W010", items), ids.Count);
+            CollectionAssert.DoesNotContain(ids, WeaponEvolution.KeysOf("W010")[0]);
+            foreach (string id in ids)
+            {
+                Assert.IsTrue(items.Contains(id), id);
+            }
+        }
+
+        [Test]
+        public void FamilyItemIds_UnknownWeaponOrNull_IsEmpty()
+        {
+            Assert.IsEmpty(WeaponEvolution.FamilyItemIds("nope", new CollectedItems()));
+            Assert.IsEmpty(WeaponEvolution.FamilyItemIds("W010", null));
+        }
+
+        [Test]
+        public void IsRequirementMet_FollowsEachKind()
+        {
+            // 양치기 지팡이: 끌기 40 + 사슴뿔 부적(숲-08).
+            var items = Evolved("W010");
+            var progress = new WeaponProgress();
+            WeaponEvolution.StageOf("W010", items, progress);
+            IReadOnlyList<AwakeningRequirement> recipe = WeaponAwakening.RecipeOf("W010");
+            foreach (AwakeningRequirement requirement in recipe)
+            {
+                Assert.IsFalse(WeaponAwakening.IsRequirementMet("W010", requirement, items, progress), requirement.Kind.ToString());
+            }
+
+            items.Add("forest-08");
+            WeaponAwakening.Record("W010", progress, WeaponDeed.Pull, 40);
+            foreach (AwakeningRequirement requirement in recipe)
+            {
+                Assert.IsTrue(WeaponAwakening.IsRequirementMet("W010", requirement, items, progress), requirement.Kind.ToString());
+            }
+        }
+
         private static CollectedItems Evolved(string weaponId)
         {
             var items = new CollectedItems();

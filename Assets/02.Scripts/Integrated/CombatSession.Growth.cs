@@ -16,9 +16,8 @@ namespace CUBE.Integrated
         private const float FleeSpeed = 7f;
 
         private System.Random _enhanceRandom = new();
-        private readonly List<string> _synergyIds = new();
-        private IReadOnlyList<Synergy> _synergies = new Synergy[0];
-        private int _synergyKey = int.MinValue;
+        /// <summary>아이템이 마지막으로 발동한 때(왼쪽 발동 아이템 열, 디렉터 결정 2026-12-16).</summary>
+        public ItemActivity Activity { get; } = new();
 
         /// <summary>처치로 모은 경험치(강화 재화).</summary>
         public ExperiencePurse Experience { get; } = new();
@@ -52,6 +51,7 @@ namespace CUBE.Integrated
             Experience.Clear();
             Mastery.Clear();
             Parts.Clear();
+            Activity.Clear();
             _enhanceRandom = new System.Random(seed);
         }
 
@@ -116,37 +116,6 @@ namespace CUBE.Integrated
             }
 
             return text.ToString();
-        }
-
-        // 시너지 HUD 근거. 장비 조합이 바뀐 프레임에만 다시 계산한다.
-        private IReadOnlyList<Synergy> CurrentSynergies()
-        {
-            Weapon current = Weapon.Current;
-            int key = current.Id.GetHashCode();
-            for (int i = 0; i < Items.Count; i++)
-            {
-                key = unchecked((key * 31) + Items[i].Id.GetHashCode());
-            }
-
-            if (key == _synergyKey)
-            {
-                return _synergies;
-            }
-
-            _synergyKey = key;
-            _synergyIds.Clear();
-            for (int i = 0; i < Items.Count; i++)
-            {
-                _synergyIds.Add(Items[i].Id);
-            }
-
-            _synergies = SynergyChains.Build(current.Id, WeaponSynergyTerms.Of(current.EffectKind), _synergyIds);
-            return _synergies;
-        }
-
-        private string EquipName(string id)
-        {
-            return id == Weapon.Current.Id ? $"[주무기] {Weapon.Current.DisplayName}" : ThreeBiomeCatalogData.NameOf(id);
         }
 
         private static string StatText(ItemStat stat, float amount)
