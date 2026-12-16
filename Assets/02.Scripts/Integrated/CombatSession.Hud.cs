@@ -35,7 +35,6 @@ namespace CUBE.Integrated
             HeartHud.Draw(PlayerHealth.Current, PlayerHealth.Max);
             ItemStackHud.Draw(Items);
             PlayerStatusHud.Draw(CollectPlayerStatuses());
-            SynergyHud.Draw(CurrentSynergies(), EquipName);
             ItemActivityHud.Draw(Items, Activity, Time.timeSinceLevelLoad);
             string text = StatusText();
             // 주무기 그림은 등급선을 입혀 그린다(등급이 없는 무기는 원본 그대로).
