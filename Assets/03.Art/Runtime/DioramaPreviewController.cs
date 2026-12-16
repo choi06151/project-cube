@@ -185,7 +185,7 @@ namespace CUBE.Art
                         Camera.main,
                         explorer.FaceUpVector,
                         true,
-                        explorer.InCave,
+                        explorer.CaveSeeThrough,
                         explorer.BillboardFocus);
                 }
 

@@ -3102,3 +3102,8 @@ OverviewCellsPerSlot 33, BuildingCells 1, 그림자 잔량 0.12, `_FillColor`, L
   어두운 구덩이 바닥(디렉터 선택 2026-12-15, 계산 부분 TDD): `DetailSurface.IsSunkAt`(새: 입구 15칸 안이고 둘레 18열 밖 여덟 방향 최고 지면보다 한 칸 넘게 낮은 열, 필터 전 높이) + `DetailWorld` 윗면 색이 구덩이 열이면 `CaveWall`(어두운 회색). 자연 지면 깊이(`ReliefAt`) 기준은 언덕에서 크게 틀려 버렸다(분포 확인). FAIL `20261215-190031-logic-sunk-fail` → PASS `20261215-190547-logic-sunk-pass2`(1422/1422). PROVISIONAL(확정 아님): 도달 15, 둘레 18, 색.
   캡처: `72-dark0.png`(사막, 어두운 파란 회색 구덩이가 뚜렷), `74-dark8.png`(사막, 어두운 계단식 비탈), `73-dark4.png` 는 카메라 방향상 구덩이가 안 잡힘.
   미검증: 구덩이 안 걷기·낙하 피해 느낌, 여러 군계·방향에서의 모양, `verify.ps1 -Batch`. (캡처 방법: 마우스를 큐브에 올리고 `WorldSelectView.ConfirmPlacement()` → `_explorer.TrySetPosition(mouth.Ground)`. 직접 `_u/_v`·`Teleport` 는 매 프레임 덮어써진다.)
+
+### 구덩이 안에서 굴 입구 벽이 보이는 문제 (2026-12-16, 디렉터 "가까이 가면 벽이 사라져", 시각 작업)
+- 원인: 셰이더 투시(원형 비움+반투명 띠)의 굴 모드가 `SlotExplorer.InCave`(= `_cutaway != null`)에만 켜졌다. 구덩이 안(지붕 없음)은 `_cutaway=null`이라 꺼져 있어, 지붕 밑에 들어서야 벽이 사라졌다. 리팩토링(굴 지도·구획 분할)과 무관(데이터상 통로는 연속·보행 가능, 굴 지도 완성 상태 확인).
+- 수정: `SlotExplorer.CaveSeeThrough`(`_covered || _cutaway != null`) 신설, `DioramaPreviewController` 가 `HeroDepthOcclusion.Tick` 에 이것을 넘긴다. 소리·밤 필드는 `InCave` 그대로. 메시는 걷지 않는다.
+- 검증: `check-view-compile` PASS. **미검증**: 화면(에디터 재생 루프가 멈춰 캡처 불가) — 디렉터가 구덩이 안에서 확인 필요. 

@@ -519,6 +519,12 @@ namespace CUBE.WorldSelect
         /// <summary>동굴 단면 보기(지하) 중인가. 지상에서는 false.</summary>
         public bool InCave => _cutaway != null;
 
+        /// <summary>
+        /// 셰이더 투시(원형 비움 + 반투명 띠)를 굴 방식으로 쓸 때: 구덩이 안(하늘 열림)도 포함한다.
+        /// 구덩이에서 굴 입구 쪽 벽이 지붕 밑에 들어서야 사라지던 문제(디렉터 2026-12-16 "가까이 가면 벽이 사라져")를 막는다. 메시는 걷지 않는다.
+        /// </summary>
+        public bool CaveSeeThrough => _covered || _cutaway != null;
+
         /// <summary>현재 발 위에 고체 지붕(동굴)이 있는가.</summary>
         public bool IsUnderRoof => _surface.IsCovered(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v));
 
