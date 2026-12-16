@@ -231,6 +231,8 @@ float4 _GtOccParams;
 float4 _GtOccDot;
 // x = 열린 원 바깥 "반투명 띠"에서 남기는 픽셀 비율(0~1, 망점으로 반투명처럼 보인다), y = 반투명 띠가 끝나는 바깥 경계(열린 타원 = 1 대비 배율, 0 이면 반투명 띠 없음)
 float4 _GtOccGhost;
+// 구현 브랜치 병합 잔여: GraytailRoofGhost 전용. 이를 채우던 C#(HeroDepthOcclusion 조준 오프셋)은 병합 때 지형구현 쪽을 따라 제거해 값은 항상 0이다(미사용).
+float4 _GtOccAim;
 
 float2 GtScreenPixel(float3 positionWS)
 {

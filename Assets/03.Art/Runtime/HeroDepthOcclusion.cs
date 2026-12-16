@@ -26,8 +26,6 @@ namespace CUBE.Art
         private const float CaveRoofOuterScale = 1.65f;
 
         // 동굴에서 마우스 커서 쪽으로 반투명 지붕 시야 캡슐을 늘리는 최대 거리(캐릭터 키 배수)와 따라가는 속도. PROVISIONAL(확정 아님).
-        private const float CaveAimLeadHeights = 3.10f;
-        private const float CaveAimSmoothRate = 10f;
 
         // 플레이어보다 이만큼(캐릭터 키 배수) 이상 카메라에 가까워야 "가리는 앞 물체"로 본다. 바닥 오작동 방지 여유. PROVISIONAL(확정 아님).
         private const float DepthBias = 0.25f;
@@ -61,7 +59,6 @@ namespace CUBE.Art
         private static readonly int UpId = Shader.PropertyToID("_GtOccUp");
         private static readonly int ParamsId = Shader.PropertyToID("_GtOccParams");
         private static readonly int DotId = Shader.PropertyToID("_GtOccDot");
-        private static readonly int AimId = Shader.PropertyToID("_GtOccAim");
 
         private readonly Transform _worldRoot;
         private readonly Material _heroMaterial;
@@ -71,7 +68,6 @@ namespace CUBE.Art
         private SpriteRenderer _xray;
         private float _nextScan;
         private BillboardFocus _focus;
-        private Vector2 _smoothedAimOffset;
 
         /// <param name="worldRoot">플레이어 스프라이트를 찾을 월드 뷰 루트.</param>
         /// <param name="heroShader">플레이어 스프라이트 셰이더(알파 0 표식 + 깊이 기록).</param>
@@ -117,7 +113,6 @@ namespace CUBE.Art
                 Shader.SetGlobalVector(GhostId, Vector4.zero);
                 Shader.SetGlobalFloat(XRayId, 0f);
                 SyncXRay(hero, false);
-                _smoothedAimOffset = Vector2.zero;
                 if (_focus != null)
                 {
                     _focus.HeroChest = null;
@@ -139,22 +134,6 @@ namespace CUBE.Art
                 _focus.HeroChest = chest;
                 _focus.HeroHeight = height;
             }
-
-            bool wide = inCave && wideCaveView;
-            Vector2 targetAim = Vector2.zero;
-            if (wide && Mouse.current != null)
-            {
-                Vector3 heroScreen = camera.WorldToScreenPoint(chest);
-                Vector3 headScreen = camera.WorldToScreenPoint(chest + (up * (height * 0.5f)));
-                Vector3 feetScreen = camera.WorldToScreenPoint(chest - (up * (height * 0.5f)));
-                float heroHeightPx = Mathf.Max(8f, Vector2.Distance(headScreen, feetScreen));
-                Vector2 mousePos = Mouse.current.position.ReadValue();
-                Vector2 rawLead = (mousePos - new Vector2(heroScreen.x, heroScreen.y)) / heroHeightPx;
-                targetAim = Vector2.ClampMagnitude(rawLead * 0.55f, CaveAimLeadHeights);
-            }
-
-            float aimBlend = 1f - Mathf.Exp(-CaveAimSmoothRate * Time.unscaledDeltaTime);
-            _smoothedAimOffset = Vector2.Lerp(_smoothedAimOffset, targetAim, aimBlend);
 
             Shader.SetGlobalVector(HeroId, new Vector4(chest.x, chest.y, chest.z, height * 0.5f));
             Shader.SetGlobalVector(UpId, new Vector4(up.x, up.y, up.z, Vector3.Dot(t.position, up)));
@@ -187,7 +166,6 @@ namespace CUBE.Art
             Shader.SetGlobalVector(DotId, new Vector4(DotWorld, 0f, 0f, 0f));
             Shader.SetGlobalVector(GhostId, Vector4.zero);
             Shader.SetGlobalFloat(XRayId, 0f);
-            _smoothedAimOffset = Vector2.zero;
             SyncXRay(null, false);
         }
 
