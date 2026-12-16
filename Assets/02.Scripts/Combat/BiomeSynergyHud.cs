@@ -20,7 +20,8 @@ namespace CUBE.CombatView
     public static class BiomeSynergyHud
     {
         // PROVISIONAL(확정 아님): 간격·글자 크기·꺼진 아이콘 투명도는 시험값이다. 아이콘 도안은 HudGlyphs 의 "biome-군계" 도안(원화 없음).
-        private const float IconScale = 1.2f; // 디렉터 요청 2026-12-16: 상태 줄 아이콘보다 1.2배 크게. PROVISIONAL(확정 아님)
+        // 디렉터 요청 2026-12-16: 상태 줄 아이콘보다 1.2배, 이어서 전체를 1.3배 더(= 1.56배). 글자·줄 간격은 아이콘 높이에 비례. PROVISIONAL(확정 아님)
+        private const float IconScale = 1.2f * 1.3f;
         private const float TopGap = 10f;
         private const float BottomGap = 12f;
         private const int RowGapDots = 2;
@@ -100,7 +101,7 @@ namespace CUBE.CombatView
             _infoStyle.normal.textColor = WorldSelectHud.DimText;
             float textX = iconRect.xMax + (TextGapDots * factor);
             float textWidth = Mathf.Max(90f, iconRect.height * 3.2f);
-            WorldSelectHud.PixelLabel(new Rect(textX, iconRect.y, textWidth, line), $"{BiomeMap.DisplayName(kind)} 시너지", _nameStyle, outline);
+            WorldSelectHud.PixelLabel(new Rect(textX, iconRect.y, textWidth, line), BiomeMap.DisplayName(kind), _nameStyle, outline);
             string progress = entry.Next > 0 ? $"{entry.Count}/{entry.Next}" : $"{entry.Count} 최고";
             Rect infoRect = new(textX, iconRect.y + line, textWidth, line);
             WorldSelectHud.PixelLabel(infoRect, progress, _infoStyle, outline);

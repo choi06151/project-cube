@@ -69,14 +69,14 @@ namespace CUBE.CombatView
             float rowsHeight = lineH * 3f;
             float rowY = slot.yMax - rowsHeight;
             DrawStat(x, ref rowY, width, lineH, u, "공격력", attackPower.ToString(), AttackColor);
-            DrawStat(x, ref rowY, width, lineH, u, "이동 속도", $"{moveSpeed:0.00}x", MoveColor);
-            DrawStat(x, ref rowY, width, lineH, u, "공격 속도", $"{attackSpeed:0.00}x", SpeedColor);
+            DrawStat(x, ref rowY, width, lineH, u, "이동 속도", $"{moveSpeed:0.00}", MoveColor);
+            DrawStat(x, ref rowY, width, lineH, u, "공격 속도", $"{attackSpeed:0.00}", SpeedColor);
 
             // 맨 아래: 경험치 줄 + 막대(주무기의 숙련 줄·막대 자리).
             y = slot.yMax + (2f * u);
-            string percentHex = ColorUtility.ToHtmlStringRGB(LevelColor);
-            _value.normal.textColor = WorldSelectHud.DimText;
-            WorldSelectHud.PixelLabel(new Rect(x, y, width, lineH), $"경험치  <color=#{percentHex}>{Mathf.RoundToInt(Mathf.Clamp01(levelProgress) * 100f)}%</color>", _value, u);
+            _label.fontSize = small;
+            _label.normal.textColor = WorldSelectHud.DimText;
+            WorldSelectHud.PixelLabel(new Rect(x, y, width, lineH), "경험치", _label, u); // 막대 왼쪽 끝에 맞춘다. 퍼센트 글자는 뺐다(디렉터 요청 2026-12-16).
             y += lineH;
             WeaponInfoHud.Bar(new Rect(x, y, width, barH), levelProgress, LevelColor);
             GUI.color = HudFade.Tint(Color.white);
@@ -84,9 +84,13 @@ namespace CUBE.CombatView
 
         private static void DrawStat(float x, ref float y, float width, float lineH, float u, string name, string value, Color color)
         {
-            string hex = ColorUtility.ToHtmlStringRGB(color);
-            _value.normal.textColor = WorldSelectHud.DimText;
-            WorldSelectHud.PixelLabel(new Rect(x, y, width, lineH), $"{name}  <color=#{hex}>{value}</color>", _value, u);
+            // 이름은 왼쪽 줄, 수치는 오른쪽 줄에 맞춰 두 열이 가지런하게 선다.
+            var rect = new Rect(x, y, width, lineH);
+            _label.fontSize = _value.fontSize;
+            _label.normal.textColor = WorldSelectHud.DimText;
+            WorldSelectHud.PixelLabel(rect, name, _label, u);
+            _value.normal.textColor = color;
+            WorldSelectHud.PixelLabel(rect, value, _value, u);
             y += lineH;
         }
 
