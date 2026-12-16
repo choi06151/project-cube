@@ -51,7 +51,8 @@ namespace CUBE.Integrated
         private IReadOnlyList<PlayerStatusEntry> CollectPlayerStatuses()
         {
             _statusEntries.Clear();
-            if (PlayerHealth.IsDead)
+            // 세션이 끝나면 Player 가 null 이 된다. 그 프레임에 HUD 가 한 번 더 그려져 NRE 가 콘솔을 채웠다.
+            if (Player == null || PlayerHealth.IsDead)
             {
                 return _statusEntries;
             }

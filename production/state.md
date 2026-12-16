@@ -198,7 +198,7 @@
   `CaveMapRadius`/`CaveMapStep` 은 `PROVISIONAL(확정 아님)`.
 - 검증: `verify-logic.ps1` PASS 1428/1428(`20261216-122532-logic-perf-cavemap-radius`), `check-view-compile.ps1` PASS. `verify.ps1 -Batch` 는 **미실행**.
 - 미검증/남은 것: 반경 64 적용 뒤 걷기 프로파일 재측정(굴 첫 진입 시 약 20ms 1회 끊김은 남음, 시간 분할 생성이 다음 후보). 반경 축소로 먼 상자·밤 필드 바닥 조회가 지도 밖(null)이 되는지 플레이 확인 필요.
-  평시 GC 약 30KB/프레임(`WorldSelectView.Update`, `IntegratedCombatController.OnGUI` 등)은 미착수. 전투·슬롯 입퇴장·지표 군계 프로파일 미측정. `CombatSession.Hud.cs:59` NRE 는 기존 문제로 미수정.
+  평시 GC 약 30KB/프레임(`WorldSelectView.Update`, `IntegratedCombatController.OnGUI` 등)은 미착수. 전투·슬롯 입퇴장·지표 군계 프로파일 미측정. `CombatSession.Hud.cs:59` NRE 는 `Player == null` 가드로 수정(세션 종료 프레임에 HUD 가 한 번 더 그려지던 경우. 컴파일 검사 PASS, 플레이 재현 확인은 미실시).
 
 ### 구덩이 블록 크기를 지상에 맞춤 (2026-12-16, 디렉터 요청, 시각+계산)
 - 원인: 구덩이 벽이 큐브 한 열에 두 칸씩 떨어져 파낸 큐브 칸이 그대로 보여 지상 블록의 두 배로 보임. 수정: 벽을 한 열에 한 칸씩(`CaveNetwork` 반지름 7→8, 기울기 2→1; 바닥 깊이 4·바닥 열 35 이상 유지, PROVISIONAL).
