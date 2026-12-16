@@ -183,6 +183,11 @@
 
 각 항목의 진행 상태·대기 사항·다음 명령은 기록 당시 기준이다. 기능을 재개할 때는 같은 기능의 후속 결정까지 확인한다.
 
+### 구덩이 블록 크기를 지상에 맞춤 (2026-12-16, 디렉터 요청, 시각+계산)
+- 원인: 구덩이 벽이 큐브 한 열에 두 칸씩 떨어져 파낸 큐브 칸이 그대로 보여 지상 블록의 두 배로 보임. 수정: 벽을 한 열에 한 칸씩(`CaveNetwork` 반지름 7→8, 기울기 2→1; 바닥 깊이 4·바닥 열 35 이상 유지, PROVISIONAL).
+- 기록값 갱신(모양이 바뀌어 의도된 변화): `CaveNetworkGoldenTests` 두 값, `SignatureBuildingGoldenTests` seed 7 호수 x 9→10. 반지름 9는 seed 777 평지 비율 테스트가 깨져 8로 정함(`20261216-093023-logic-pitslope` FAIL → 8 적용 `20261216-093449-logic-pitslope8-golden` 1428/1428).
+- `verify.ps1 -Batch` 1428/1428(`20261216-093833-project`). 캡처 `20261216-cave-ground/08-pit-slope1.png` 확인: 구덩이 단 크기가 지상 타일과 비슷해짐(벽 색은 모래색이라 여전히 구분됨).
+
 ### 입구 밖에서도 굴이 열려 보이게 + 땅 꽉 채움 (2026-12-16, 디렉터 제보 캡처 2장, 시각 작업)
 - 변경: `CaveMap.FunnelRise` 1→4(PROVISIONAL, 통로 둘레 거의 수직 벽, 먼 땅은 실제 높이). `SlotExplorer.TryShowNearbyCave`: 지붕 밖이라도 입구 12칸 안이면 구덩이 바닥에서 굴 지도를 만들어 미리 연다(절개는 안 씀, `NearCaveReach` PROVISIONAL).
 - 확인: `production/evidence/20261216-cave-ground/06-outside-approach.png`, `07-rim.png` 열어 확인(땅 꽉 참, 구덩이 벽 수직). `verify-logic` 1428/1428(`20261216-091842-logic-capwall`), `verify.ps1 -Batch` 1428/1428(`20261216-092227-project`), view-compile PASS.

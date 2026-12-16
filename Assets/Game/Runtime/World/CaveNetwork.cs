@@ -43,7 +43,9 @@ namespace CUBE.World
         private const int HalfWidth = 2;
         private const int TunnelHeight = 5;
         private const int RunPerRise = 2;
-        private const int MouthBowlRadius = 7;
+        // 벽은 큐브 칸 한 열에 한 칸씩만 떨어뜨린다(디렉터 2026-12-16 "파인 블럭이 지상 블럭보다 크다"). 두 칸씩 떨어지면 파낸 큐브 칸 그대로 보여 지상 블럭의 두 배로 보이고,
+        // 한 칸씩이면 지상 비탈처럼 윗칸이 세밀 격자로 다듬어진다. 바닥 깊이(4칸)·바닥 반경 4칸(35열 이상)을 지키며 반지름을 8로 넓힌다.
+        private const int MouthBowlRadius = 8;
         private const int MouthPitDepth = 4; // PROVISIONAL(확정 아님): 입구 구덩이 바닥 깊이(지면 아래 칸).
         private const int MouthCenterOffset = 2; // PROVISIONAL(확정 아님): 구덩이 중심을 입구에서 경사 방향으로 이만큼만 앞에 둔다. 7칸 앞이면 입구 표식 옆이 평지로 보인다(2026-12-15).
         private static readonly Int3[] BowlSteps = { new Int3(1, 0, 0), new Int3(-1, 0, 0), new Int3(0, 1, 0), new Int3(0, -1, 0), new Int3(0, 0, 1), new Int3(0, 0, -1) };
@@ -967,7 +969,7 @@ namespace CUBE.World
                         continue;
                     }
 
-                    int rise = Math.Min(MouthPitDepth, (int)((MouthBowlRadius - Math.Sqrt((du * du) + (dv * dv))) * 2.0));
+                    int rise = Math.Min(MouthPitDepth, (int)(MouthBowlRadius - Math.Sqrt((du * du) + (dv * dv))));
                     if (rise < 0)
                     {
                         continue;
