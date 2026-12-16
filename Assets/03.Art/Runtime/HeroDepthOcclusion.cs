@@ -38,6 +38,10 @@ namespace CUBE.Art
         private const float GhostKeep = 0.38f;
         private const float GhostOuterRadius = 2.6f;
 
+        // 입구 구덩이 안(하늘 열림)에서는 굴 입구를 가리는 앞 벽·턱까지 비치도록 띠를 넓힌다(디렉터 2026-12-16 "동굴을 막고 있는 벽이 있는 기분"). PROVISIONAL(확정 아님).
+        private const float PitGhostKeep = 0.3f;
+        private const float PitGhostOuterRadius = 4.5f;
+
         private static readonly int GhostId = Shader.PropertyToID("_GtOccGhost");
         private static readonly int XRayId = Shader.PropertyToID("_GtHeroXRay");
         private static readonly int HeroId = Shader.PropertyToID("_GtOccHeroWS");
@@ -77,7 +81,7 @@ namespace CUBE.Art
         /// (디렉터 결정 2026-12-13: 원형은 동굴 안에서만, 지상은 반투명).
         /// </param>
         /// <param name="focus">플레이어 몸통 위치를 알려 줄 빌보드 상태(탐험 화면의 <see cref="SlotExplorer.BillboardFocus"/>).</param>
-        public void Tick(Camera camera, Vector3 faceUp, bool cutoutOn, bool inCave, BillboardFocus focus)
+        public void Tick(Camera camera, Vector3 faceUp, bool cutoutOn, bool inCave, BillboardFocus focus, bool inPit = false)
         {
             if (_focus != focus && _focus != null)
             {
@@ -124,7 +128,9 @@ namespace CUBE.Art
             Shader.SetGlobalVector(UpId, new Vector4(up.x, up.y, up.z, Vector3.Dot(t.position, up)));
             Shader.SetGlobalVector(ParamsId, new Vector4(InnerRadius, OuterRadius, DepthBias * height, FloorTolerance * height));
             Shader.SetGlobalVector(DotId, new Vector4(DotWorld, inCave ? 1f : 0f, WallTolerance * height, 0f));
-            Shader.SetGlobalVector(GhostId, new Vector4(GhostKeep, GhostOuterRadius, 0f, 0f));
+            Shader.SetGlobalVector(GhostId, inPit
+                ? new Vector4(PitGhostKeep, PitGhostOuterRadius, 0f, 0f)
+                : new Vector4(GhostKeep, GhostOuterRadius, 0f, 0f));
         }
 
         /// <summary>원래 재질로 되돌리고 컷아웃을 끈다.</summary>

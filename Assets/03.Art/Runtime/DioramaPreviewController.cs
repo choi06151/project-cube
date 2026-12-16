@@ -186,7 +186,8 @@ namespace CUBE.Art
                         explorer.FaceUpVector,
                         true,
                         explorer.CaveSeeThrough,
-                        explorer.BillboardFocus);
+                        explorer.BillboardFocus,
+                        explorer.CaveSeeThrough && !explorer.InCave);
                 }
 
                 if (_sun != null && _sunSetByUs)

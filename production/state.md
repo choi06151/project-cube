@@ -3107,3 +3107,4 @@ OverviewCellsPerSlot 33, BuildingCells 1, 그림자 잔량 0.12, `_FillColor`, L
 - 원인: 셰이더 투시(원형 비움+반투명 띠)의 굴 모드가 `SlotExplorer.InCave`(= `_cutaway != null`)에만 켜졌다. 구덩이 안(지붕 없음)은 `_cutaway=null`이라 꺼져 있어, 지붕 밑에 들어서야 벽이 사라졌다. 리팩토링(굴 지도·구획 분할)과 무관(데이터상 통로는 연속·보행 가능, 굴 지도 완성 상태 확인).
 - 수정: `SlotExplorer.CaveSeeThrough`(`_covered || _cutaway != null`) 신설, `DioramaPreviewController` 가 `HeroDepthOcclusion.Tick` 에 이것을 넘긴다. 소리·밤 필드는 `InCave` 그대로. 메시는 걷지 않는다.
 - 검증: `check-view-compile` PASS. **미검증**: 화면(에디터 재생 루프가 멈춰 캡처 불가) — 디렉터가 구덩이 안에서 확인 필요. 
+- 후속(같은 날): 구덩이 안 투시 띠 확대 `PitGhostKeep 0.3`/`PitGhostOuterRadius 4.5`(PROVISIONAL, `HeroDepthOcclusion.Tick(inPit)`). 캡처 `production/evidence/20261216-perf/cave-pit-now.png`(전) → `cave-pit-wide.png`(후, 열어 확인: 구덩이 앞 벽 투시 넓어짐). **미해결**: 입구 앞 낮은 턱(지형 계단) 제거는 지형 생성(`CaveNetwork.AddMouthBowl` 주변 평탄화) 변경이라 미착수 — 디렉터 결정 대기. 구멍 뒤로 빈 배경(청회색)이 비쳐 보이는 것은 기존 셰이더 동작.
