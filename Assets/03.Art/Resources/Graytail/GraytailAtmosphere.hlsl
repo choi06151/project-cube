@@ -44,6 +44,12 @@ float _GtLightCount;
 // 무드 조명(F12, Graytail 비교 시안): 0 = 기존, 1 = 주변을 어둡게 누르고 국소 광원·모서리 하이라이트를 키운다.
 // PROVISIONAL(확정 아님): 아래 계수는 모두 시험값이다.
 float _GtMood;
+// 동굴 진입 전환 정도(0 = 지상, 1 = 동굴 내부). 지상 구름 그림자·빗방울을 줄이고 지하 암부·점광원 대비와 절단면 색을 켠다. PROVISIONAL(확정 아님).
+float _GtCave;
+// 동굴 절단면·뒷면 채움용 군계 심층 암석 색(rgb)과 절단 테두리 강도(a). PROVISIONAL(확정 아님).
+float4 _GtCutRockColor;
+// 동굴 반투명 지붕 실루엣 색(rgb)과 최대 불투명도(a). PROVISIONAL(확정 아님).
+float4 _GtRoofTint;
 // 무드 조명 밝기 배율: x = 그늘(lit 0), y = 햇빛(lit 1). 군계마다 다르다(숲은 수관 그늘이 넓어 조금 밝게). GraytailAtmosphereDriver 가 넣는다.
 float4 _GtMoodDim;
 // 무드 바닥 잔무늬 군계 색(곱): A = 밝은 잎·결, B = 짙은 얼룩, C = 강조 도트(낙엽·불씨·포자 등). GraytailAtmosphereDriver 가 군계마다 넣는다.
@@ -51,16 +57,18 @@ float4 _GtDetailA;
 float4 _GtDetailB;
 float4 _GtDetailC;
 
-// 무드 조명의 햇빛·그늘 밝기 배율. lit(0 = 그늘, 1 = 햇빛)에 따라 그늘을 더 깊게 누른다.
+// 무드 조명의 햇빛·그늘 밝기 배율. lit(0 = 그늘, 1 = 햇빛)에 따라 그늘을 더 깊게 누른다. 동굴 안에서는 무드 토글과 무관하게 지하 명암비를 유지한다.
 half GtMoodDim(float lit)
 {
-    return lerp(1.0, lerp(_GtMoodDim.x, _GtMoodDim.y, saturate(lit)), saturate(_GtMood));
+    float mood = max(saturate(_GtMood), saturate(_GtCave) * 0.85);
+    return lerp(1.0, lerp(_GtMoodDim.x, _GtMoodDim.y, saturate(lit)), mood);
 }
 
-// 무드 조명에서 국소 광원 세기 배율.
+// 무드 조명·동굴 내부에서 국소 광원 세기 배율.
 half GtMoodLightBoost()
 {
-    return lerp(1.0, 1.9, saturate(_GtMood));
+    float mood = max(saturate(_GtMood), saturate(_GtCave));
+    return lerp(1.0, lerp(1.9, 2.25, saturate(_GtCave)), mood);
 }
 
 float GtHash21(float2 p)
@@ -132,14 +140,16 @@ float3 GtWarmLights(float3 positionWS, float3 normalWS)
         float3 toLight = _GtLightPos12[i].xyz - positionWS;
         float dist = max(0.001, length(toLight));
         float falloff = saturate(1.0 - dist / max(0.01, _GtLightPos12[i].w));
-        // 무드 조명은 빛 웅덩이가 넓고 부드럽게 보이도록 제곱 감쇠를 조금 푼다.
-        falloff = lerp(falloff * falloff, pow(falloff, 1.4), saturate(_GtMood));
+        // 무드 조명·동굴 내부는 빛 웅덩이가 넓고 부드럽게 보이도록 제곱 감쇠를 조금 푼다.
+        float softPool = max(saturate(_GtMood), saturate(_GtCave));
+        falloff = lerp(falloff * falloff, pow(falloff, 1.35), softPool);
         float facing = saturate(dot(normalWS, toLight / dist) * 0.55 + 0.45);
         sum += _GtLightCol12[i].rgb * falloff * facing * GtLightShadow(_GtLightPos12[i].xyz, positionWS);
     }
 
-    // 무드 조명: 광원이 겹치거나 밝은 상자 바로 곁에서 하얗게 날아가지 않도록 세기를 부드럽게 누른다(낮은 세기는 거의 그대로).
-    return lerp(sum, sum / (1.0 + sum * 0.45), saturate(_GtMood));
+    // 무드 조명·동굴: 광원이 겹치거나 밝은 상자 바로 곁에서 하얗게 날아가지 않도록 세기를 부드럽게 누른다(낮은 세기는 거의 그대로).
+    float compress = max(saturate(_GtMood), saturate(_GtCave));
+    return lerp(sum, sum / (1.0 + sum * 0.42), compress);
 }
 
 float GtBayer4(float2 pixel)
@@ -177,14 +187,15 @@ float4 _GtSunColorWS;
 half3 GtSkyFogColor(float3 positionWS)
 {
     half3 sky = _GtFogColor.rgb;
+    float outdoor = 1.0 - saturate(_GtCave);
     float height = dot(positionWS - _GtFogAnchor.xyz, _GtFogUp.xyz);
-    sky *= lerp(half3(1, 1, 1), half3(0.86, 0.94, 1.10), saturate(height / 8.0));
-    if (_GtSunDirWS.w > 0.001)
+    sky *= lerp(half3(1, 1, 1), half3(0.86, 0.94, 1.10), saturate(height / 8.0) * outdoor);
+    if (_GtSunDirWS.w > 0.001 && outdoor > 0.001)
     {
         float3 view = normalize(positionWS - _WorldSpaceCameraPos.xyz);
         float toSun = saturate(dot(view, _GtSunDirWS.xyz));
         float glow = pow(toSun, 3.0) * 0.55 + pow(toSun, 12.0) * 0.55;
-        sky += _GtSunColorWS.rgb * glow * _GtSunDirWS.w;
+        sky += _GtSunColorWS.rgb * glow * (_GtSunDirWS.w * outdoor);
     }
 
     return sky;
@@ -227,8 +238,32 @@ float2 GtScreenPixel(float3 positionWS)
     return screen.xy / screen.w * _ScreenParams.xy;
 }
 
-// 카메라와 플레이어 사이에 있는 지형·절벽·동굴 픽셀만 플레이어 주변 원형으로 도트 망점으로 비운다.
-// 발밑 바닥(윗면, 발 높이 근처)과 플레이어보다 먼 픽셀은 건드리지 않는다. cutEnabled 가 0 이면(나무 등) 건너뛴다.
+// 반투명 지붕(GraytailRoofGhost) 전용 넓은 시야 캡슐: 플레이어 화면 중심에서 마우스 조준 오프셋(_GtOccAim.xy)까지 넓게 열어 전투·방 단서 시야를 확보한다.
+float GtCaveRoofRadius(float2 pixel, out float2 heroPixel, out float heroHeightPx)
+{
+    float3 up = _GtOccUp.xyz;
+    heroPixel = GtScreenPixel(_GtOccHeroWS.xyz);
+    float2 headPixel = GtScreenPixel(_GtOccHeroWS.xyz + up * _GtOccHeroWS.w);
+    float2 feetPixel = GtScreenPixel(_GtOccHeroWS.xyz - up * _GtOccHeroWS.w);
+    heroHeightPx = max(1.0, length(headPixel - feetPixel));
+    float2 screenUp = (headPixel - feetPixel) / heroHeightPx;
+    float2 screenRight = float2(screenUp.y, -screenUp.x);
+    float2 rel = (pixel - heroPixel) / heroHeightPx;
+
+    float2 aim = _GtOccAim.xy;
+    float aimLenSq = dot(aim, aim);
+    float segT = aimLenSq > 0.0001 ? saturate(dot(rel, aim) / aimLenSq) : 0.0;
+    float2 delta = rel - aim * segT;
+
+    float halfWidth = max(1.0, _GtOccAim.z);
+    float along = dot(delta, screenUp);
+    float side = abs(dot(delta, screenRight));
+    float vertical = along >= 0.0 ? along / (0.6 + halfWidth * 0.55) : along / (halfWidth * 0.65);
+    return length(float2(side / halfWidth, vertical));
+}
+
+// 카메라와 플레이어 사이에 서 있는 기둥·앞벽 픽셀만 플레이어 몸 둘레로 깔끔하게 도트 망점으로 비운다.
+// 동굴 천장은 이미 CaveMap·GraytailRoofGhost 가 걷어내므로, 옆벽까지 넓게 뚫어 망점 얼룩이나 빈 구멍이 생기지 않게 몸 둘레에만 적용한다.
 void GtOcclusionCutout(float3 positionWS, float3 normalWS, float cutEnabled)
 {
     if (_GtOccDot.y < 0.5 || cutEnabled < 0.5)
@@ -244,7 +279,6 @@ void GtOcclusionCutout(float3 positionWS, float3 normalWS, float cutEnabled)
     }
 
     float3 up = _GtOccUp.xyz;
-    // 발 높이 아래는 플레이어를 가릴 수 없다. 윗면은 발 높이 위 한 뼘까지 바닥으로 보고, 옆면(단 벽)은 발 높이 바로 아래까지만 건드리지 않는다.
     bool isTop = dot(normalWS, up) > 0.5;
     float aboveFeet = dot(positionWS, up) - _GtOccUp.w;
     if (aboveFeet < (isTop ? _GtOccParams.w : _GtOccDot.z))
@@ -257,8 +291,6 @@ void GtOcclusionCutout(float3 positionWS, float3 normalWS, float cutEnabled)
     float2 headPixel = GtScreenPixel(_GtOccHeroWS.xyz + up * _GtOccHeroWS.w);
     float2 feetPixel = GtScreenPixel(_GtOccHeroWS.xyz - up * _GtOccHeroWS.w);
     float heroHeightPx = max(1.0, length(headPixel - feetPixel));
-    // 화면에서 캐릭터를 덮는 영역만 연다: 발보다 아래쪽 픽셀은 캐릭터를 가릴 수 없어(앞 턱·바닥) 뚫지 않는다.
-    // 뚫으면 속이 빈 지형 껍데기 뒤 배경이 비친다. 머리 위로는 한 뼘 여유를 두는 세로로 긴 타원(키 단위)으로 본다.
     float2 screenUp = (headPixel - feetPixel) / heroHeightPx;
     float2 rel = (pixel - heroPixel) / heroHeightPx;
     float along = dot(rel, screenUp);

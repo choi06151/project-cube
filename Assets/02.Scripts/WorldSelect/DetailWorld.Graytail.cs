@@ -235,6 +235,13 @@ namespace CUBE.WorldSelect
                 _grainLow[i]?.SetVector("_GtFaceR", faceRight);
                 _grainLow[i]?.SetVector("_GtFaceF", faceForward);
             }
+
+            if (_roofGhostCustom != null)
+            {
+                _roofGhostCustom.SetVector("_GtFaceUp", faceUp);
+                _roofGhostCustom.SetVector("_GtFaceR", faceRight);
+                _roofGhostCustom.SetVector("_GtFaceF", faceForward);
+            }
         }
 
         private static void SetFaceVectors(Material[] set, Vector4 faceUp, Vector4 faceRight, Vector4 faceForward)

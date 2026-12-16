@@ -111,6 +111,61 @@ namespace CUBE.WorldSelect
             }
         }
 
+        /// <summary>
+        /// 플레이어 근처의 동굴 벽 횃불 위치를 가까운 순서로 최대 <paramref name="maxCount"/> 개까지 화면 월드 좌표로 담는다(할당 없음).
+        /// 시안 셰이더(<c>VoxelDioramaGraytail</c>)는 유니티 점광원 대신 전역 국소 광원 배열을 읽으므로 그쪽으로 넘길 때 쓴다.
+        /// </summary>
+        public void CollectNearbyTorches(Vector3 playerLocal, float maxRange, int maxCount, Quaternion viewRotation, List<Vector3> into)
+        {
+            into.Clear();
+            if (_cutaway == null || maxCount <= 0 || _torches.Count == 0)
+            {
+                return;
+            }
+
+            int cap = Mathf.Min(maxCount, TorchLightCount);
+            int found = 0;
+            float limit = maxRange * maxRange;
+            foreach (List<Vector3> list in _torches.Values)
+            {
+                for (int i = 0; i < list.Count; i++)
+                {
+                    Vector3 position = list[i];
+                    float distance = (position - playerLocal).sqrMagnitude;
+                    if (distance > limit)
+                    {
+                        continue;
+                    }
+
+                    int slot = found < cap ? found : cap - 1;
+                    if (found >= cap && distance >= _nearestDistance[slot])
+                    {
+                        continue;
+                    }
+
+                    if (found < cap)
+                    {
+                        found++;
+                    }
+
+                    while (slot > 0 && _nearestDistance[slot - 1] > distance)
+                    {
+                        _nearestDistance[slot] = _nearestDistance[slot - 1];
+                        _nearestTorch[slot] = _nearestTorch[slot - 1];
+                        slot--;
+                    }
+
+                    _nearestDistance[slot] = distance;
+                    _nearestTorch[slot] = position;
+                }
+            }
+
+            for (int i = 0; i < found; i++)
+            {
+                into.Add(viewRotation * _nearestTorch[i]);
+            }
+        }
+
         // 굴 안에서 캐릭터 머리 위를 따라다니는 손전등. 걷어낸 굴 전체가 같은 밝기로 보이지 않고 가까운 곳에 시선이 모이게 한다.
         private void UpdateLantern(bool underground, Vector3 playerLocal)
         {

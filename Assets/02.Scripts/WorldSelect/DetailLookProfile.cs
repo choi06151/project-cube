@@ -38,6 +38,9 @@ namespace CUBE.WorldSelect
         /// <summary>선택적 복셀 전용 셰이더. null 이면 기본 URP/Lit 을 유지한다.</summary>
         public Shader CustomShader { get; set; }
 
+        /// <summary>동굴 진입 시 위 지형을 넓게 비우고 외곽만 반투명 실루엣으로 남기는 지붕 셰이더. null 이면 기본 반투명 재질을 쓴다.</summary>
+        public Shader RoofGhostShader { get; set; }
+
         /// <summary>
         /// true 이면 초원 시안 v2(사각 도트): 옆면 칸당 타일, 풀 처마 옆면, 직육면체 덩어리 나무·바위·풀·꽃을 쓴다.
         /// 구역(<see cref="Contains"/>) 안의 초원 군계 열에만 적용된다. PROVISIONAL(확정 아님): 비교 후보.

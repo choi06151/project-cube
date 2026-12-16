@@ -90,9 +90,10 @@ Shader "CUBE/Comparison/GraytailBillboard"
                 }
 
                 float3 pos = input.positionWS;
-                float cloud = GtCloudMask(pos);
-                half3 light = lerp(GtLiftShade(_ShadeTint.rgb), _SunTint.rgb, lerp(_GtCloudShade, 1.0, cloud));
-                float lit = lerp(_GtCloudShade, 1.0, cloud);
+                float outdoor = 1.0 - saturate(_GtCave);
+                float cloud = lerp(1.0, GtCloudMask(pos), outdoor);
+                float lit = lerp(lerp(_GtCloudShade, 1.0, cloud), 0.24, saturate(_GtCave));
+                half3 light = lerp(GtLiftShade(_ShadeTint.rgb), _SunTint.rgb, lit);
                 light *= GtMoodDim(lit);
                 half3 albedo = tex.rgb;
                 if (_GtMood > 0.001)

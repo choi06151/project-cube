@@ -156,14 +156,16 @@ namespace CUBE.WorldSelect
             new(1.00f, 0.76f, 0.84f), new(0.98f, 0.70f, 0.80f), new(1.00f, 0.82f, 0.88f),
             new(0.92f, 0.36f, 0.38f), new(0.97f, 0.93f, 0.82f),
             new(0.97f, 0.98f, 1.00f), new(0.93f, 0.95f, 0.99f), new(1.00f, 1.00f, 1.00f),
-            new(0.60f, 0.59f, 0.58f), new(0.56f, 0.55f, 0.54f), new(0.64f, 0.63f, 0.62f),
-            new(0.44f, 0.44f, 0.46f), new(0.41f, 0.41f, 0.43f), new(0.47f, 0.47f, 0.49f),
-            new(0.52f, 0.52f, 0.53f),
+            // 굴 바닥·벽·걷어낸 단면 3단 명도 분리(Core Keeper / Minecraft Dungeons 레퍼런스):
+            // 걷는 바닥(중간 명도, 적·예고 가독성 확보) > 동굴 벽면(중암부 암석) > 절단면 캡(가장 어두운 심층 단면). PROVISIONAL(확정 아님).
+            new(0.52f, 0.51f, 0.53f), new(0.49f, 0.48f, 0.50f), new(0.55f, 0.54f, 0.56f),
+            new(0.34f, 0.34f, 0.38f), new(0.31f, 0.31f, 0.35f), new(0.37f, 0.37f, 0.41f),
+            new(0.14f, 0.14f, 0.18f),
             new(0.36f, 0.52f, 0.36f), new(0.33f, 0.49f, 0.34f), new(0.39f, 0.55f, 0.38f),
             new(1.00f, 0.55f, 0.12f), new(0.96f, 0.50f, 0.10f), new(1.00f, 0.62f, 0.20f),
             new(0.45f, 0.30f, 0.16f), new(1.00f, 0.78f, 0.30f),
-            // 구덩이 깊은 바닥(명도 3단, 거의 검정): 마인크래프트 구멍처럼 "빛이 안 닿는 깊이"로 읽히게 한다. PROVISIONAL(확정 아님).
-            new(0.17f, 0.16f, 0.19f), new(0.14f, 0.13f, 0.16f), new(0.20f, 0.19f, 0.22f),
+            // 구덩이 깊은 바닥(명도 3단): 후처리 대비에서 완전 검정(0,0,0)으로 뭉개지지 않고 계단 단차가 읽히는 심층 청회색. PROVISIONAL(확정 아님).
+            new(0.28f, 0.28f, 0.34f), new(0.25f, 0.25f, 0.31f), new(0.31f, 0.31f, 0.37f),
         };
 
         private static readonly Vector3Int[] Sides =
@@ -1453,9 +1455,11 @@ namespace CUBE.WorldSelect
             MeshBasis columnBasis = BasisAt(u + 0.5f, v + 0.5f);
 
             // 디렉터 요청(2026-12-10): 동굴 진입 시 실제 지형을 깎아 없애지 않고, 지붕 윗면을 반투명 재질로 남겨 지형 윤곽을 유지한다.
-            if (clipped && realTop > height)
+            // 1블록 잔기복(GroundRelief)을 그대로 쓰면 반투명 지붕이 체스판처럼 끊겨 떠 보이므로, 매끄러운 원본 지형 높이(UnfilteredHeightAt)로 지붕 윤곽을 그린다.
+            int smoothRoofTop = _surface.UnfilteredHeightAt(u, v);
+            if (clipped && smoothRoofTop > height)
             {
-                Vector3 ghostCenter = ToPosition(u + 0.5f, realTop - 0.5f, v + 0.5f);
+                Vector3 ghostCenter = ToPosition(u + 0.5f, smoothRoofTop - 0.5f, v + 0.5f);
                 builder.AddFace(ghostCenter, Vector3.one, Vector3Int.up, RoofGhost, columnBasis);
             }
             var faceLoopScope = FaceLoopMarker.Auto();

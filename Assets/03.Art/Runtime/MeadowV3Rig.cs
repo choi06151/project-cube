@@ -36,6 +36,9 @@ namespace CUBE.Art
         // 그늘 조정(LightingTuned) 때 캐릭터·적·드롭이 그늘에서 받는 빛. 지형 그늘보다 한 단 밝게 두어 몸이 땅에서 떨어져 보이게 한다. PROVISIONAL(확정 아님).
         private static readonly Color SpriteShadeTuned = new(0.74f, 0.77f, 0.84f);
 
+        // 동굴 안에서 캐릭터·적·드롭이 받는 서늘한 지하 기본광(국소 점광원이 더해져 색온도 대비를 만든다). PROVISIONAL(확정 아님).
+        private static readonly Color SpriteCaveShade = new(0.62f, 0.67f, 0.78f);
+
         // 그늘 조정 때 구름 그림자 안의 햇빛 비율. PROVISIONAL(확정 아님).
         private const float CloudShadeTuned = 0.20f;
 
@@ -170,6 +173,9 @@ namespace CUBE.Art
         /// <summary>무드 조명(F12)의 국소 광원. null 이면 랜턴만 넘긴다.</summary>
         public GraytailMoodLights MoodLights { get; set; }
 
+        /// <summary>동굴 내부 진입 전환 정도(0 = 지상, 1 = 동굴 안). 스프라이트의 지상 구름 그림자를 줄이고 전경 나뭇잎을 숨긴다.</summary>
+        public float CaveAmount { get; set; }
+
         /// <summary>켜진 랜턴 둘레 날벌레.</summary>
         public bool MothsEnabled { get; set; } = true;
 
@@ -212,6 +218,15 @@ namespace CUBE.Art
             {
                 _overhangDue = -1f;
                 PlaceOverhang(camera, explorer);
+            }
+
+            if (_overhangRoot != null)
+            {
+                bool showOverhang = CaveAmount < 0.45f;
+                if (_overhangRoot.activeSelf != showOverhang)
+                {
+                    _overhangRoot.SetActive(showOverhang);
+                }
             }
         }
 
@@ -482,9 +497,11 @@ namespace CUBE.Art
         // 셰이더(GraytailBillboard)와 같은 식: 구름 그림자로 햇빛·그늘을 섞고, 랜턴이 가까우면 따뜻하게 밝힌다.
         private Color LightAt(Vector3 position, float time)
         {
+            float cave = Mathf.Clamp01(CaveAmount);
             float cloud = CloudMask(position, time);
             float share = Mathf.Lerp(CloudShade, 1f, cloud);
-            Color light = Color.Lerp(LightingTuned ? SpriteShadeTuned : SpriteShade, SpriteSun, share);
+            Color outdoorLight = Color.Lerp(LightingTuned ? SpriteShadeTuned : SpriteShade, SpriteSun, share);
+            Color light = Color.Lerp(outdoorLight, SpriteCaveShade, cave);
             for (int i = 0; i < _lights.Count && i < MaxLights; i++)
             {
                 if (_lights[i] == null)

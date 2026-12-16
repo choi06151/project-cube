@@ -48,10 +48,23 @@ namespace CUBE.Art
         private static readonly int BloomThresholdId = Shader.PropertyToID("_BloomThreshold");
         private static readonly int VignetteId = Shader.PropertyToID("_Vignette");
         private static readonly int MoodId = Shader.PropertyToID("_GtMood");
+        private static readonly int CaveId = Shader.PropertyToID("_GtCave");
+        private static readonly int CutRockColorId = Shader.PropertyToID("_GtCutRockColor");
+        private static readonly int RoofTintId = Shader.PropertyToID("_GtRoofTint");
         private static readonly int MoodDimId = Shader.PropertyToID("_GtMoodDim");
         private static readonly int DetailAId = Shader.PropertyToID("_GtDetailA");
         private static readonly int DetailBId = Shader.PropertyToID("_GtDetailB");
         private static readonly int DetailCId = Shader.PropertyToID("_GtDetailC");
+
+        // 동굴 진입 후처리·안개 보정(Octopath II / Core Keeper 차가운 암부 대비). PROVISIONAL(확정 아님).
+        private const float CaveFogStart = 5.5f;
+        private const float CaveFogRange = 18.0f;
+        private const float CaveFogAlpha = 0.76f;
+        private const float CaveVignette = 0.48f;
+        private const float CaveExposureScale = 1.00f;
+        private const float CaveRoofAlpha = 0.22f;
+        private static readonly Color CaveShadowShift = new(0.88f, 0.94f, 1.08f, 1f);
+        private static readonly Color CaveHighlightShift = new(1.06f, 0.99f, 0.90f, 1f);
 
         // 무드 조명 밝기 배율(그늘, 햇빛). 숲은 수관 그늘이 화면 대부분이라 한 단 밝게 둔다. PROVISIONAL(확정 아님).
         private static readonly Vector2 MoodDimDefault = new(0.58f, 0.76f);
@@ -92,6 +105,9 @@ namespace CUBE.Art
         /// <summary>무드 조명(F12) 세기(0 = 기존, 1 = 무드). 지형 셰이더 전역값과 후처리 값이 같이 바뀐다.</summary>
         public float Mood { get; set; }
 
+        /// <summary>동굴 내부 진입 전환 정도(0 = 지상, 1 = 동굴 안). 안개·절단면 색·반투명 지붕·후처리 색온도를 부드럽게 옮긴다.</summary>
+        public float CaveAmount { get; set; }
+
         /// <summary>
         /// 화면 위·아래를 흐리는 틸트시프트(미니어처 느낌). 디렉터 요청(2026-12-13)으로 기본 끔 — 탐험 화면 전체가 또렷하다. 켜면 이전 흐림으로 돌아간다.
         /// </summary>
@@ -128,13 +144,29 @@ namespace CUBE.Art
             GraytailBiomeGrade.Lerp(_current, target, _hasCurrent ? blend : 1f, _current);
             _hasCurrent = true;
 
-            float wet = Mathf.Clamp01(Shader.GetGlobalFloat(WetnessId));
+            float cave = Mathf.Clamp01(CaveAmount);
+            float wet = Mathf.Clamp01(Shader.GetGlobalFloat(WetnessId)) * (1f - cave);
             Vector3 feet = explorer.GroundFocus;
             Vector3 up = explorer.SurfaceNormal;
-            Color fogColor = Color.Lerp(sky, RainFogTint, wet * 0.5f);
-            // 무드에서는 먼 곳을 하늘색 안개로 밝히면 어두운 바탕이 들뜨므로 안개를 줄인다.
-            fogColor.a = Mathf.Clamp01(_current.FogStrength + (RainFogBoost * wet)) * Mathf.Lerp(1f, MoodFogScale, Mood);
+            Color caveVoid = CaveVoidColor(biome);
+            Color cutRock = CutRockColor(biome);
+            Color roofTint = RoofTintColor(biome);
+            if (otherWeight > 0f)
+            {
+                caveVoid = Color.Lerp(caveVoid, CaveVoidColor(otherBiome), otherWeight);
+                cutRock = Color.Lerp(cutRock, CutRockColor(otherBiome), otherWeight);
+                roofTint = Color.Lerp(roofTint, RoofTintColor(otherBiome), otherWeight);
+            }
+
+            Color outdoorFog = Color.Lerp(sky, RainFogTint, wet * 0.5f);
+            Color fogColor = Color.Lerp(outdoorFog, caveVoid, cave);
+            // 무드에서는 먼 곳을 하늘색 안개로 밝히면 어두운 바탕이 들뜨므로 안개를 줄이고, 동굴 안에서는 먼 통로가 심층 어둠으로 자연스럽게 잠기게 한다.
+            float outdoorFogAlpha = Mathf.Clamp01(_current.FogStrength + (RainFogBoost * wet)) * Mathf.Lerp(1f, MoodFogScale, Mood);
+            fogColor.a = Mathf.Lerp(outdoorFogAlpha, CaveFogAlpha, cave);
             Shader.SetGlobalFloat(MoodId, Mood);
+            Shader.SetGlobalFloat(CaveId, cave);
+            Shader.SetGlobalColor(CutRockColorId, new Color(cutRock.r, cutRock.g, cutRock.b, 1f));
+            Shader.SetGlobalColor(RoofTintId, new Color(roofTint.r, roofTint.g, roofTint.b, CaveRoofAlpha * cave));
             Vector2 dimTarget = biome == BiomeKind.Forest ? MoodDimForest : MoodDimDefault;
             _moodDim = Vector2.Lerp(_moodDim, dimTarget, _hasCurrent ? blend : 1f);
             float detailBlend = _hasCurrent ? blend : 1f;
@@ -157,7 +189,7 @@ namespace CUBE.Art
             Shader.SetGlobalVector(MoodDimId, new Vector4(_moodDim.x, _moodDim.y, _groundDetail, 0f));
             Shader.SetGlobalColor(FogColorId, fogColor);
             Shader.SetGlobalVector(FogAnchorId, new Vector4(feet.x, feet.y, feet.z, FogEnabled ? 1f : 0f));
-            Shader.SetGlobalVector(FogParamsId, new Vector4(FogStart, FogRange, ValleyFog, ValleyDepth));
+            Shader.SetGlobalVector(FogParamsId, new Vector4(Mathf.Lerp(FogStart, CaveFogStart, cave), Mathf.Lerp(FogRange, CaveFogRange, cave), ValleyFog, ValleyDepth));
             Shader.SetGlobalVector(FogUpId, new Vector4(up.x, up.y, up.z, 0f));
 
             if (post == null)
@@ -165,16 +197,19 @@ namespace CUBE.Art
                 return;
             }
 
-            post.SetColor(ShadowToneId, _current.ShadowTone);
-            post.SetColor(HighlightToneId, _current.HighlightTone);
+            float effectiveMood = Mathf.Max(Mood, cave * 0.85f);
+            Color shadowTone = Color.Lerp(_current.ShadowTone, _current.ShadowTone * CaveShadowShift, cave);
+            Color highlightTone = Color.Lerp(_current.HighlightTone, _current.HighlightTone * CaveHighlightShift, cave);
+            post.SetColor(ShadowToneId, shadowTone);
+            post.SetColor(HighlightToneId, highlightTone);
             post.SetFloat(SaturationId, _current.Saturation * SaturationScale * Mathf.Lerp(1f, RainSaturation, wet));
-            post.SetFloat(ContrastId, _current.Contrast * Mathf.Lerp(1f, MoodContrast, Mood));
+            post.SetFloat(ContrastId, _current.Contrast * Mathf.Lerp(1f, MoodContrast, effectiveMood));
             post.SetFloat(BlurPixelsId, TiltShift ? Mathf.Lerp(BaseBlurPixels, MoodBlurPixels, Mood) : 0f);
             post.SetFloat(FocusBandId, Mathf.Lerp(BaseFocusBand, MoodFocusBand, Mood));
-            post.SetFloat(BloomId, Mathf.Lerp(BaseBloom, MoodBloom, Mood));
-            post.SetFloat(BloomThresholdId, Mathf.Lerp(BaseBloomThreshold, MoodBloomThreshold, Mood));
-            post.SetFloat(VignetteId, Mathf.Lerp(BaseVignette, MoodVignette, Mood));
-            post.SetFloat(ExposureId, _current.Exposure * ExposureScale * Mathf.Lerp(1f, RainExposure, wet));
+            post.SetFloat(BloomId, Mathf.Lerp(BaseBloom, MoodBloom, effectiveMood));
+            post.SetFloat(BloomThresholdId, Mathf.Lerp(BaseBloomThreshold, MoodBloomThreshold, effectiveMood));
+            post.SetFloat(VignetteId, Mathf.Lerp(Mathf.Lerp(BaseVignette, MoodVignette, Mood), CaveVignette, cave));
+            post.SetFloat(ExposureId, _current.Exposure * ExposureScale * Mathf.Lerp(1f, CaveExposureScale, cave) * Mathf.Lerp(1f, RainExposure, wet));
         }
 
         // 군계별 바닥 잔무늬 곱 색: (밝은 결, 짙은 얼룩, 강조 도트). PROVISIONAL(확정 아님).
@@ -195,13 +230,67 @@ namespace CUBE.Art
             }
         }
 
+        /// <summary>군계별 동굴 심층 배경·안개 색(빈 틈이나 먼 통로가 밝은 낮 하늘 대신 심층 어둠으로 잠기게 함). PROVISIONAL(확정 아님).</summary>
+        public static Color CaveVoidColor(BiomeKind biome)
+        {
+            switch (biome)
+            {
+                case BiomeKind.Desert: return new Color(0.10f, 0.08f, 0.07f, 1f);
+                case BiomeKind.Volcano: return new Color(0.09f, 0.07f, 0.08f, 1f);
+                case BiomeKind.Crystal: return new Color(0.08f, 0.07f, 0.13f, 1f);
+                case BiomeKind.Mushroom: return new Color(0.08f, 0.07f, 0.12f, 1f);
+                case BiomeKind.Snow:
+                case BiomeKind.Ice: return new Color(0.08f, 0.10f, 0.15f, 1f);
+                case BiomeKind.Lake: return new Color(0.07f, 0.10f, 0.13f, 1f);
+                default: return new Color(0.07f, 0.09f, 0.11f, 1f);
+            }
+        }
+
+        // 군계별 절단면·뒷면 채움 암석 색: 감마 보정(1/2.2) 뒤에도 바닥·벽보다 확실히 어두운 심층 단면(sRGB ~0.18~0.22)으로 읽히게 선형 값을 낮춘다. PROVISIONAL(확정 아님).
+        private static Color CutRockColor(BiomeKind biome)
+        {
+            switch (biome)
+            {
+                case BiomeKind.Desert: return new Color(0.046f, 0.035f, 0.032f, 1f);
+                case BiomeKind.Volcano: return new Color(0.032f, 0.028f, 0.036f, 1f);
+                case BiomeKind.Crystal: return new Color(0.036f, 0.032f, 0.056f, 1f);
+                case BiomeKind.Mushroom: return new Color(0.036f, 0.030f, 0.050f, 1f);
+                case BiomeKind.Snow: return new Color(0.038f, 0.046f, 0.064f, 1f);
+                case BiomeKind.Ice: return new Color(0.032f, 0.046f, 0.068f, 1f);
+                case BiomeKind.Lake: return new Color(0.030f, 0.042f, 0.056f, 1f);
+                case BiomeKind.Forest: return new Color(0.030f, 0.040f, 0.036f, 1f);
+                default: return new Color(0.034f, 0.040f, 0.044f, 1f);
+            }
+        }
+
+        // 군계별 외곽 반투명 지붕 실루엣 색. PROVISIONAL(확정 아님).
+        private static Color RoofTintColor(BiomeKind biome)
+        {
+            switch (biome)
+            {
+                case BiomeKind.Desert: return new Color(0.36f, 0.28f, 0.20f, 1f);
+                case BiomeKind.Volcano: return new Color(0.22f, 0.18f, 0.19f, 1f);
+                case BiomeKind.Crystal: return new Color(0.25f, 0.21f, 0.36f, 1f);
+                case BiomeKind.Mushroom: return new Color(0.25f, 0.19f, 0.31f, 1f);
+                case BiomeKind.Snow: return new Color(0.28f, 0.33f, 0.42f, 1f);
+                case BiomeKind.Ice: return new Color(0.22f, 0.32f, 0.44f, 1f);
+                case BiomeKind.Lake: return new Color(0.20f, 0.28f, 0.33f, 1f);
+                case BiomeKind.Forest: return new Color(0.19f, 0.26f, 0.21f, 1f);
+                default: return new Color(0.22f, 0.28f, 0.23f, 1f);
+            }
+        }
+
         /// <summary>안개를 끈다(탐험 밖, 다른 시안).</summary>
         public void Disable()
         {
             _hasCurrent = false;
             _hasShaftDir = false;
+            CaveAmount = 0f;
             Shader.SetGlobalVector(FogAnchorId, Vector4.zero);
             Shader.SetGlobalFloat(MoodId, 0f);
+            Shader.SetGlobalFloat(CaveId, 0f);
+            Shader.SetGlobalColor(CutRockColorId, Color.clear);
+            Shader.SetGlobalColor(RoofTintId, Color.clear);
             Shader.SetGlobalVector(SunDirId, Vector4.zero);
         }
 
@@ -218,10 +307,11 @@ namespace CUBE.Art
         /// <param name="post">화면 후처리 재질(없으면 하늘 그라데이션만).</param>
         public void SetSun(Camera camera, Vector3 towardSun, Color sunColor, float sunScale, float sunElevation, Material post)
         {
-            // 밤(0.14)은 거의 0, 낮(1)은 1. 낮은 해일수록 한 단 강하다.
+            // 밤(0.14)은 거의 0, 낮(1)은 1. 낮은 해일수록 한 단 강하다. 동굴 안에서는 지상 태양 광선·산란을 줄인다.
+            float outdoor = 1f - Mathf.Clamp01(CaveAmount);
             float day = Mathf.Clamp01((sunScale - 0.25f) / 0.65f);
             float low = 1f + (Mathf.Clamp01((30f - sunElevation) / 30f) * 0.6f);
-            float strength = day * low * SunGlowScale;
+            float strength = day * low * SunGlowScale * outdoor;
             Shader.SetGlobalVector(SunDirId, new Vector4(towardSun.x, towardSun.y, towardSun.z, strength));
             Shader.SetGlobalColor(SunColorId, sunColor);
             if (post == null)
@@ -241,7 +331,7 @@ namespace CUBE.Art
             _shaftDir = _hasShaftDir ? Vector2.Lerp(_shaftDir, screen, 1f - Mathf.Exp(-2f * Time.unscaledDeltaTime)) : screen;
             _hasShaftDir = true;
             Vector2 shaftDir = _shaftDir.sqrMagnitude < 0.0004f ? screen : _shaftDir.normalized;
-            post.SetVector(ShaftId, new Vector4(shaftDir.x, shaftDir.y, day * low * ShaftScale, ShaftSpeed));
+            post.SetVector(ShaftId, new Vector4(shaftDir.x, shaftDir.y, day * low * ShaftScale * outdoor, ShaftSpeed));
             post.SetColor(ShaftColorId, sunColor);
         }
     }

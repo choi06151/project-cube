@@ -26,6 +26,23 @@ namespace CUBE.WorldSelect
             Density = 1f,
         };
 
+        /// <summary>동굴 내부 부유 먼지·포자(Octopath II 지하 공기감): 눈·꽃가루 대신 굴 안에서만 느리게 반짝이며 떠다닌다. PROVISIONAL(확정 아님).</summary>
+        public static AmbientParticleLook CaveDust { get; } = new()
+        {
+            ColorA = new Color(0.96f, 0.88f, 0.72f, 0.42f),
+            ColorB = new Color(0.68f, 0.78f, 0.94f, 0.34f),
+            HalfWidth = 12f,
+            Height = 3.2f,
+            Lift = 0.25f,
+            Velocity = new Vector3(0.08f, 0.04f, 0.06f),
+            Width = Dot * 1.2f,
+            Wobble = 0.28f,
+            WobbleSpeed = 0.65f,
+            Twinkle = 0.75f,
+            Density = 0.32f,
+            Additive = true,
+        };
+
         /// <summary>바람 폭풍: 바람 방향(면 좌표계, 길이 1)으로 낮게 흐르는 가는 반투명 줄.</summary>
         public static AmbientParticleLook WindFor(Vector3 direction)
         {

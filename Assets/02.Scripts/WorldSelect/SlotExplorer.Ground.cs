@@ -276,5 +276,13 @@ namespace CUBE.WorldSelect
             position = _view * _world.ToPosition(centerU + 0.5f, height, centerV + 0.5f);
             return true;
         }
+
+        /// <summary>
+        /// 지금 동굴 안에서 플레이어 근처 벽 횃불의 화면 월드 좌표를 가까운 순서로 최대 <paramref name="maxCount"/> 개까지 담는다(할당 없음).
+        /// </summary>
+        public void CollectNearbyTorches(float maxRange, int maxCount, System.Collections.Generic.List<Vector3> into)
+        {
+            _world.CollectNearbyTorches(GroundLocalFocus, maxRange, maxCount, _view, into);
+        }
     }
 }

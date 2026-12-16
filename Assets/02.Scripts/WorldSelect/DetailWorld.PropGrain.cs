@@ -13,6 +13,7 @@ namespace CUBE.WorldSelect
     {
         private Material[] _litLow;
         private Material[] _grainLow;
+        private Material _roofGhostCustom;
 
         // 시안 셰이더로 옮길 단색 재질인가. 물·반투명 지붕·발광 재질은 지금 모양을 지킨다.
         private bool IsGrainable(int index)
@@ -89,13 +90,31 @@ namespace CUBE.WorldSelect
                             // 수면 윗면만 물결·반짝임·물가 거품을 그린다(셰이더가 이 값과 정점 표식을 함께 본다).
                             _grainLow[i].SetFloat("_WaterMat", 1f);
                         }
+                        else if (i == CutCap)
+                        {
+                            // 동굴 절단면 캡은 가장 어두운 심층 암석 단면 모드로 그려 걷는 바닥과 헷갈리지 않게 한다.
+                            _grainLow[i].SetFloat("_CutCap", 1f);
+                        }
                     }
                 }
             }
 
+            if (grain && comparison.RoofGhostShader != null && _roofGhostCustom == null)
+            {
+                _roofGhostCustom = new Material(comparison.RoofGhostShader) { name = "Graytail_RoofGhost" };
+                _roofGhostCustom.SetFloat("_VoxelStep", BlockSize);
+            }
+
             for (int i = 0; i < CompGrass; i++)
             {
-                _materials[i] = grain && _grainLow[i] != null ? _grainLow[i] : _litLow[i];
+                if (i == RoofGhost && grain && _roofGhostCustom != null)
+                {
+                    _materials[i] = _roofGhostCustom;
+                }
+                else
+                {
+                    _materials[i] = grain && _grainLow[i] != null ? _grainLow[i] : _litLow[i];
+                }
             }
         }
 
@@ -109,6 +128,12 @@ namespace CUBE.WorldSelect
                 {
                     Object.Destroy(_grainLow[i]);
                 }
+            }
+
+            if (_roofGhostCustom != null)
+            {
+                Object.Destroy(_roofGhostCustom);
+                _roofGhostCustom = null;
             }
         }
     }
