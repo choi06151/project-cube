@@ -1305,6 +1305,10 @@ namespace CUBE.WorldSelect
                     }
 
                     builder.AddFace(center, Vector3.one, Vector3Int.up, top, columnBasis);
+                    if (top >= CaveFloor && top < CaveFloor + 3 && readsVoxels && h < realTop - (3 * Refine))
+                    {
+                        TryAddCaveDecor(builder, voxels, u, h, v, columnBiome, columnBasis);
+                    }
                 }
 
                 foreach (Vector3Int side in Sides)
