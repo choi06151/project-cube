@@ -183,6 +183,11 @@
 
 각 항목의 진행 상태·대기 사항·다음 명령은 기록 당시 기준이다. 기능을 재개할 때는 같은 기능의 후속 결정까지 확인한다.
 
+### 입구 밖에서도 굴이 열려 보이게 + 땅 꽉 채움 (2026-12-16, 디렉터 제보 캡처 2장, 시각 작업)
+- 변경: `CaveMap.FunnelRise` 1→4(PROVISIONAL, 통로 둘레 거의 수직 벽, 먼 땅은 실제 높이). `SlotExplorer.TryShowNearbyCave`: 지붕 밖이라도 입구 12칸 안이면 구덩이 바닥에서 굴 지도를 만들어 미리 연다(절개는 안 씀, `NearCaveReach` PROVISIONAL).
+- 확인: `production/evidence/20261216-cave-ground/06-outside-approach.png`, `07-rim.png` 열어 확인(땅 꽉 참, 구덩이 벽 수직). `verify-logic` 1428/1428(`20261216-091842-logic-capwall`), `verify.ps1 -Batch` 1428/1428(`20261216-092227-project`), view-compile PASS.
+- 미확인: 지붕 아래 굴 안(제보 2번 이미지 장면)은 이번에 재캡처 못 함. 굴 안 시점에서 절개가 남기는 톱니 모양 확인 필요.
+
 ### 구덩이 안에서 둘레 땅이 파여 나가던 문제 (2026-12-16, 디렉터 재제보, 시각 작업)
 - 원인: 입구 구덩이(지붕 없음) 안에서도 굴 절개(CaveCutaway: 머리 위 걷어내기·시선 통로)가 켜져 구덩이 둘레 땅이 잘려 나가 기둥만 남음(`03-mouth-center.png`). 수정: 지붕이 있을 때만 절개, 구덩이 안은 굴 지도(바닥 연결)만 유지. `SlotExplorer.UpdateCave`.
 - 확인: `production/evidence/20261216-cave-ground/04-mouth-center-nocutaway.png` 열어 확인 — 둘레 땅 채워짐. view-compile PASS. `-Batch` 미실행(뷰 코드만 변경). 남은 것: 구덩이 벽·경사로가 계단 격자무늬로 보임(설계 모양), 지붕 아래 동굴 안 둘레는 별도 확인 필요.

@@ -16,9 +16,9 @@ namespace CUBE.World
         /// <summary>카메라 쪽(−u, −v) 앞벽의 높이. 낮아야 통로 바닥이 보인다.</summary>
         public const int FrontWall = 1;
 
-        // PROVISIONAL(확정 아님): 통로 둘레 암반이 바깥으로 한 열마다 올라가는 높이(블록). 1 = 45° 비탈이라 카메라 시선이 가려지지 않는다.
+        // PROVISIONAL(확정 아님): 통로 둘레 암반이 바깥으로 한 열마다 올라가는 높이(블록). 4 = 거의 수직 벽이라 마인크래프트처럼 땅이 꽉 차 보이고 통로만 파여 보인다(디렉터 2026-12-16).
         /// <summary>통로에서 멀어질 때 열 하나당 오르는 암반 높이.</summary>
-        public const int FunnelRise = 1;
+        public const int FunnelRise = 4;
 
         private static readonly Int3[] Steps =
         {

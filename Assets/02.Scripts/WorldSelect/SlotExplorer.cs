@@ -46,6 +46,7 @@ namespace CUBE.WorldSelect
         // PROVISIONAL(확정 아님): 지하 지도가 따라가는 가로 거리와, 다시 만드는 이동 거리(블록).
         private const int CaveMapRadius = 48 * DetailWorld.Refine;
         private const int CaveMapStep = 3 * DetailWorld.Refine;
+        private const int NearCaveReach = 12; // PROVISIONAL(확정 아님): 입구에서 이 칸(굵은 칸) 안이면 굴을 미리 연다.
         // 지붕을 걷어낸 모양을 다시 만드는 이동 거리(블록). PROVISIONAL(확정 아님).
         private const float CutawayStep = 3f;
         private const float DefaultCutawayYaw = 45f;
@@ -138,6 +139,7 @@ namespace CUBE.WorldSelect
         private float _shownFeet;
         private float _openSkySeconds;
         private Int3 _caveOrigin;
+        private Int3 _nearCaveProbe;
         private CaveCutaway _cutaway;
         private float _walkClock;
         private readonly Sprite[] _sheetSprites;
@@ -975,6 +977,15 @@ namespace CUBE.WorldSelect
                 return;
             }
 
+            // 입구 근처에서는 굴이 처음부터 파여 보이게 한다(디렉터 2026-12-16 "외부에서도 안이 보이게 동굴이 기본적으로 뚫려 있게").
+            if (TryShowNearbyCave(here))
+            {
+                _openSkySeconds = 0f;
+                _world.Cutaway = null;
+                _cutaway = null;
+                return;
+            }
+
             _openSkySeconds += deltaTime;
             if (_openSkySeconds >= UncoverHoldSeconds)
             {
@@ -982,6 +993,45 @@ namespace CUBE.WorldSelect
                 _world.Cutaway = null;
                 _cutaway = null;
             }
+        }
+
+        // 지붕 밖이라도 입구 구덩이가 가까우면 구덩이 바닥에서 굴 지도를 만들어 굴 전체를 연다. 열었으면 true.
+        private bool TryShowNearbyCave(Int3 here)
+        {
+            const int Reach = NearCaveReach * DetailWorld.Refine;
+            if (_surface.MouthDistanceSquared(here.X, here.Z) > Reach * Reach)
+            {
+                return false;
+            }
+
+            if (_world.Cave != null && Mathf.Abs(here.X - _nearCaveProbe.X) + Mathf.Abs(here.Z - _nearCaveProbe.Z) < CaveMapStep)
+            {
+                return true;
+            }
+
+            _nearCaveProbe = here;
+            int bestDepth = 0;
+            Int3 start = here;
+            for (int du = -Reach; du <= Reach; du++)
+            {
+                for (int dv = -Reach; dv <= Reach; dv++)
+                {
+                    int depth = _surface.SunkDepthAt(here.X + du, here.Z + dv);
+                    if (depth > bestDepth && _walker.TryStand(here.X + du + 0.5f, here.Z + dv + 0.5f, _surface.HeightAt(here.X + du, here.Z + dv), out int feet))
+                    {
+                        bestDepth = depth;
+                        start = new Int3(here.X + du, feet, here.Z + dv);
+                    }
+                }
+            }
+
+            if (bestDepth < 2)
+            {
+                return false;
+            }
+
+            _world.Cave = new CaveMap(_walker, InCaveSpace, start, CaveMapRadius);
+            return true;
         }
 
         // 카메라가 보는 방향을 면 좌표 (u, v) 기준 방위각으로 구한다(45 = +u,+v 쪽).
