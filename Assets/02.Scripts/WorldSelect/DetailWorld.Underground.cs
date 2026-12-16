@@ -15,6 +15,7 @@ namespace CUBE.WorldSelect
         {
             bool underground = _cutaway != null;
             SetUndergroundLighting(underground);
+            UpdateLantern(underground, playerLocal);
             if (!underground)
             {
                 if (_torchLights != null && _torchLights[0].enabled)
@@ -96,6 +97,33 @@ namespace CUBE.WorldSelect
                 {
                     _torchLights[i].transform.localPosition = _nearestTorch[i];
                 }
+            }
+        }
+
+        // 굴 안에서 캐릭터 머리 위를 따라다니는 손전등. 걷어낸 굴 전체가 같은 밝기로 보이지 않고 가까운 곳에 시선이 모이게 한다.
+        private void UpdateLantern(bool underground, Vector3 playerLocal)
+        {
+            if (_lantern == null)
+            {
+                if (!underground)
+                {
+                    return;
+                }
+
+                var holder = new GameObject("Lantern");
+                holder.transform.SetParent(_root, false);
+                _lantern = holder.AddComponent<Light>();
+                _lantern.type = LightType.Point;
+                _lantern.color = LanternColor;
+                _lantern.range = LanternRange;
+                _lantern.intensity = LanternIntensity;
+                _lantern.shadows = LightShadows.None;
+            }
+
+            _lantern.enabled = underground;
+            if (underground)
+            {
+                _lantern.transform.localPosition = playerLocal + (Vector3.up * LanternHeight);
             }
         }
 

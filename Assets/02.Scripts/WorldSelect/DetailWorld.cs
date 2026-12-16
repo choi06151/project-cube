@@ -114,8 +114,14 @@ namespace CUBE.WorldSelect
         private const float TorchSearchRange = 70f * BlockSize;
         private const float TorchLightIntensity = 5f;
         // PROVISIONAL(확정 아님): 지하에서는 햇빛·주변광을 이만큼으로 줄여 횃불이 보이게 한다.
-        private const float UndergroundSunScale = 0.35f;
-        private static readonly Color UndergroundAmbient = new(0.20f, 0.20f, 0.26f);
+        // 2026-12-16 굴을 통째로 걷은 뒤 먼 곳까지 같은 밝기로 보여서, 주변광을 더 낮추고 아래 손전등 반경으로 초점을 만든다(디렉터 "1번 조명 반경").
+        private const float UndergroundSunScale = 0.25f;
+        private static readonly Color UndergroundAmbient = new(0.14f, 0.14f, 0.19f);
+        // PROVISIONAL(확정 아님): 캐릭터를 따라다니는 손전등. 반경 밖은 어둡게 떨어진다(블록 단위).
+        private const float LanternRange = 22f * BlockSize;
+        private const float LanternIntensity = 4.5f;
+        private const float LanternHeight = 3f * BlockSize;
+        private static readonly Color LanternColor = new(1f, 0.82f, 0.58f);
         private static readonly Color TorchColor = new(1f, 0.62f, 0.25f);
         private const int MouthRingRadius = 6;
         // 입구 둘레 이 거리(월드 칸) 안의 열은 지면 아래 빈칸까지 실제 복셀로 그려 구덩이·경사가 보이게 한다. PROVISIONAL(확정 아님).
@@ -187,6 +193,7 @@ namespace CUBE.WorldSelect
         private readonly Vector3[] _nearestTorch = new Vector3[TorchLightCount];
         private readonly float[] _nearestDistance = new float[TorchLightCount];
         private Light[] _torchLights;
+        private Light _lantern;
         private float _torchClock;
         private Light _sun;
         private Color _savedAmbient;

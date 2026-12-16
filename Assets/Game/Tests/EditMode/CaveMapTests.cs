@@ -47,6 +47,21 @@ namespace CUBE.Tests.EditMode
         }
 
         [Test]
+        public void GroundFarFromTheTunnel_KeepsItsRealHeight_InsteadOfBeingFlattenedToTheFloor()
+        {
+            var cave = new Cave();
+            CaveMap map = cave.MapFrom(2, 5, 10);
+
+            // 통로(v 10)에서 12열 떨어진 땅. 예전에는 지도 범위 전체가 통로 바닥 + 뒷벽 높이로 깎여 땅이 비어 보였다(디렉터 2026-12-16).
+            Assert.AreEqual(Rock, map.DrawHeight(10, 22, Rock), "먼 땅은 실제 높이 그대로");
+
+            // 통로에 가까울수록 낮게 깎여 통로 바닥이 보이고, 멀어질수록 비탈로 올라간다.
+            int near = map.DrawHeight(10, 13, Rock);
+            int mid = map.DrawHeight(10, 17, Rock);
+            Assert.That(mid, Is.GreaterThan(near), "멀수록 높다");
+        }
+
+        [Test]
         public void Rock_NeverRisesAboveTheRealGround()
         {
             var cave = new Cave();
