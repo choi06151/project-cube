@@ -71,6 +71,43 @@ namespace CUBE.Tests.EditMode
             Assert.AreEqual(3, map.DrawHeight(23, 23, 3));
         }
 
+        [Test]
+        public void DeferredMap_KnowsOnlyTheStartUntilAdvanced_ThenMatchesTheImmediateMap()
+        {
+            var cave = new Cave();
+            CaveMap immediate = cave.MapFrom(2, 5, 10);
+            CaveMap deferred = cave.MapFrom(2, 5, 10, deferred: true);
+
+            Assert.IsFalse(deferred.IsComplete);
+            Assert.AreEqual(5, deferred.FloorAt(2, 10), "시작 열은 바로 안다");
+            Assert.IsNull(deferred.FloorAt(18, 10), "아직 안 퍼졌다");
+
+            int calls = 0;
+            while (!deferred.Advance(7))
+            {
+                Assert.Less(++calls, 10000, "끝나야 한다");
+            }
+
+            Assert.IsTrue(deferred.IsComplete);
+            Assert.Greater(calls, 1, "여러 번에 나눠 진행됐다");
+            foreach (KeyValuePair<(int U, int V), int> cell in cave.Tunnel)
+            {
+                Assert.AreEqual(immediate.FloorAt(cell.Key.U, cell.Key.V), deferred.FloorAt(cell.Key.U, cell.Key.V), $"{cell.Key}");
+            }
+
+            Assert.IsNull(deferred.FloorAt(4, 18), "안 이어진 굴");
+            Assert.AreEqual(immediate.DrawHeight(10, 17, Rock), deferred.DrawHeight(10, 17, Rock));
+        }
+
+        [Test]
+        public void ImmediateMap_IsCompleteAtOnce_AndAdvanceDoesNothing()
+        {
+            CaveMap map = new Cave().MapFrom(2, 5, 10);
+
+            Assert.IsTrue(map.IsComplete);
+            Assert.IsTrue(map.Advance(100));
+        }
+
         // 높이 Rock 까지 찬 암반에 판 굴. 통로는 (u 2~7, v 10)에서 평평하게 가다가 한 칸씩 올라 바닥 5 → 13 이 된다.
         private sealed class Cave
         {
@@ -93,10 +130,10 @@ namespace CUBE.Tests.EditMode
 
             public Dictionary<(int U, int V), int> Tunnel { get; } = new Dictionary<(int, int), int>();
 
-            public CaveMap MapFrom(int u, int feet, int v)
+            public CaveMap MapFrom(int u, int feet, int v, bool deferred = false)
             {
                 var walker = new FaceWalker(FaceFrame.ForNormal(new Int3(0, 1, 0), Size), IsSolid);
-                return new CaveMap(walker, (x, h, z) => true, new Int3(u, feet, v), 20);
+                return new CaveMap(walker, (x, h, z) => true, new Int3(u, feet, v), 20, deferred);
             }
 
             private bool IsSolid(Int3 cell)

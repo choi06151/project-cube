@@ -200,6 +200,17 @@
 - 미검증/남은 것: 반경 64 적용 뒤 걷기 프로파일 재측정(굴 첫 진입 시 약 20ms 1회 끊김은 남음, 시간 분할 생성이 다음 후보). 반경 축소로 먼 상자·밤 필드 바닥 조회가 지도 밖(null)이 되는지 플레이 확인 필요.
   평시 GC 약 30KB/프레임(`WorldSelectView.Update`, `IntegratedCombatController.OnGUI` 등)은 미착수. 전투·슬롯 입퇴장·지표 군계 프로파일 미측정. `CombatSession.Hud.cs:59` NRE 는 `Player == null` 가드로 수정(세션 종료 프레임에 HUD 가 한 번 더 그려지던 경우. 컴파일 검사 PASS, 플레이 재현 확인은 미실시).
 
+#### 후속: 시간 분할 + GC 감축 (2026-12-16, "1 2 진행")
+- ① 굴 지도 지연 생성: `CaveMap(deferred: true)` + `Advance(maxCells)` BFS 분할, `SlotExplorer.BeginCaveBuild/AdvanceCaveBuild`(프레임당 2ms, `CaveBuildMillisecondsPerFrame` PROVISIONAL).
+  TDD: red `20261216-124135-logic-tdd-cavemap-deferred-red` → green `20261216-124155-logic-tdd-cavemap-deferred-green`.
+- ② 전투 HUD 상태 문자열 캐시(`CombatSession.Hud.StatusText`, 0.25s, `StatusTextRefreshSeconds` PROVISIONAL). `StageTitle` 은 진화 알림 부작용 때문에 캐시 안 함.
+- ③ 실제 병목은 구획 스트리밍(`DetailWorld.BuildChunk`)이었음: `RoundedSurface.FrameFor` 6개 캐시(열마다 `FaceFrame` 할당 제거, 증거 `20261216-125043-logic-perf-roundedsurface-frame-cache`),
+  구획 빌드를 `ChunkJob` 으로 분할(`Stream` 의 `maxMilliseconds` 예산 안에서 재개), 꼭짓점 비중 계산 행/칸 단위 분할(`AdvanceCorners`, 마지막 칸 단위 분할은 `-sliced3~6` 로 간접 확인만).
+  진단용 ProfilerMarker 다수 추가(`DetailWorld.BuildChunk.*`, `AddColumn.*`, `SlotExplorer.StreamNearbyFaces`).
+- 측정: `-sliced2`(칸 분할 전) 스파이크 78/35/31/30/29ms, 예산 초과 52프레임. 칸 분할 뒤 `-sliced3~6`는 걷기 스크립트가 구획 스트리밍을 일으키지 못해(`BuildChunk` 마커 없음) **비교 불가**: 최대 6.5ms, 초과 0프레임이지만 스트리밍 부하 증거가 아님.
+- 검증: `verify-logic.ps1` PASS 1430/1430(`20261216-125946-logic-corners-cell-slice`), `check-view-compile.ps1` PASS. 도착/지표 캡처 `-sliced3-arrival.png`·`-sliced6-after.png` 를 열어 확인: 지형·나무·소품 누락 없음.
+- **미검증**: `verify.ps1 -Batch` 미실행, 스트리밍 중 끊김 재측정(걷기 속도를 키운 재현 필요), 굴 입장/퇴장·슬롯 입퇴장·모서리 넘기·전투 프로파일, 지연 생성 중 충돌 구획 끼어들기 플레이 확인. 남은 후보: `ChunkVoxels` 배열 풀링, `WorldSelectView.Update` 5KB/프레임 GC. Notion 미반영(이 세션에서 갱신 안 함).
+
 ### 구덩이 블록 크기를 지상에 맞춤 (2026-12-16, 디렉터 요청, 시각+계산)
 - 원인: 구덩이 벽이 큐브 한 열에 두 칸씩 떨어져 파낸 큐브 칸이 그대로 보여 지상 블록의 두 배로 보임. 수정: 벽을 한 열에 한 칸씩(`CaveNetwork` 반지름 7→8, 기울기 2→1; 바닥 깊이 4·바닥 열 35 이상 유지, PROVISIONAL).
 - 기록값 갱신(모양이 바뀌어 의도된 변화): `CaveNetworkGoldenTests` 두 값, `SignatureBuildingGoldenTests` seed 7 호수 x 9→10. 반지름 9는 seed 777 평지 비율 테스트가 깨져 8로 정함(`20261216-093023-logic-pitslope` FAIL → 8 적용 `20261216-093449-logic-pitslope8-golden` 1428/1428).

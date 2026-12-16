@@ -190,6 +190,7 @@ namespace CUBE.WorldSelect
         private readonly int _coarseSlotSize;
         private readonly List<Vector2Int> _stale = new();
         private readonly MeshBuilder _builder = new(ExtendedPaletteCount);
+        private ChunkJob _job; // 만드는 중인 구획(여러 프레임에 걸친다)
         private readonly List<int> _usedColors = new();
         private readonly Dictionary<Vector2Int, List<Vector3>> _torches = new();
         private readonly List<Vector3> _torchBuffer = new();
@@ -664,25 +665,60 @@ namespace CUBE.WorldSelect
                 _pending.Sort(_pendingOrder);
             }
 
+            // 시간 제한(maxMilliseconds > 0)이 있으면 구획 하나를 여러 프레임에 나눠 만든다. 제한이 없으면 끝까지 만든다.
             long startTicks = System.Diagnostics.Stopwatch.GetTimestamp();
             long limitTicks = (long)(maxMilliseconds * System.Diagnostics.Stopwatch.Frequency / 1000f);
+            long deadline = limitTicks > 0 ? startTicks + limitTicks : long.MaxValue;
             int built = 0;
-            for (int i = 0; i < _pending.Count && i < budget; i++)
+            int next = 0;
+            // 지난 호출에서 만들던 구획이 이번에 끝나면, 대기 목록(이미 만들어 둔 것)에 같은 키가 있어도 다시 만들지 않는다.
+            Vector2Int? resumed = _job?.Key;
+            while (built < budget)
             {
-                if (i > 0 && limitTicks > 0 && System.Diagnostics.Stopwatch.GetTimestamp() - startTicks >= limitTicks)
+                if (_job == null)
+                {
+                    if (next >= _pending.Count)
+                    {
+                        break;
+                    }
+
+                    Vector2Int pendingKey = _pending[next++];
+                    if (resumed.HasValue && pendingKey == resumed.Value)
+                    {
+                        continue;
+                    }
+
+                    _chunks.TryGetValue(pendingKey, out GameObject existing);
+                    _job = BeginChunk(pendingKey, existing);
+                }
+
+                if (!RunChunk(_job, deadline))
                 {
                     break;
                 }
 
-                Vector2Int key = _pending[i];
-                _chunks.TryGetValue(key, out GameObject existing);
-                _chunks[key] = BuildChunk(key, existing);
+                ChunkJob done = _job;
+                _job = null;
+                // 만드는 동안 지하 상태가 바뀌었으면(서명이 다르면) 다시 만들 대상으로 남긴다.
+                bool stillValid = done.Existing == null || (_chunks.TryGetValue(done.Key, out GameObject current) && current == done.Existing);
+                if (stillValid)
+                {
+                    _chunks[done.Key] = FinishChunk(done);
+                    _signatures[done.Key] = done.Signature == SignatureOf(done.Key) ? done.Signature : -1;
+                }
+                else
+                {
+                    _builder.Clear();
+                }
 
-                _signatures[key] = SignatureOf(key);
                 built++;
+                if (limitTicks > 0 && System.Diagnostics.Stopwatch.GetTimestamp() >= deadline)
+                {
+                    break;
+                }
             }
 
-            int remaining = _pending.Count - built;
+            int remaining = Mathf.Max(0, _pending.Count - built);
 
             _stale.Clear();
             float keep = radius + (ChunkSize * 2);
@@ -700,6 +736,11 @@ namespace CUBE.WorldSelect
 
             foreach (Vector2Int key in _stale)
             {
+                if (_job != null && _job.Key == key)
+                {
+                    _job = null; // 지워지는 구획을 만들던 중이면 버린다
+                }
+
                 DestroyChunk(_chunks[key]);
                 _chunks.Remove(key);
                 _signatures.Remove(key);
@@ -712,6 +753,7 @@ namespace CUBE.WorldSelect
 
         public void Dispose()
         {
+            _job = null;
             ReleaseMapTexture();
             ClearAllBillboards();
             ClearCollision();
@@ -764,7 +806,36 @@ namespace CUBE.WorldSelect
         }
 
         // existing 이 있으면 그 오브젝트와 메시를 비워 다시 채운다(오브젝트·메시를 새로 만들고 지우지 않아 쓰레기가 적다).
-        private GameObject BuildChunk(Vector2Int key, GameObject existing = null)
+        private static readonly Unity.Profiling.ProfilerMarker BuildChunkMarker = new("DetailWorld.BuildChunk");
+        private static readonly Unity.Profiling.ProfilerMarker VoxelsMarker = new("DetailWorld.BuildChunk.Voxels");
+        private static readonly Unity.Profiling.ProfilerMarker ColumnsMarker = new("DetailWorld.BuildChunk.Columns");
+        private static readonly Unity.Profiling.ProfilerMarker CornersMarker = new("DetailWorld.BuildChunk.Corners");
+        private static readonly Unity.Profiling.ProfilerMarker MeshBuildMarker = new("DetailWorld.BuildChunk.MeshBuild");
+        private static readonly Unity.Profiling.ProfilerMarker BillboardMarker = new("DetailWorld.BuildChunk.Billboards");
+        private static readonly Unity.Profiling.ProfilerMarker FaceLoopMarker = new("DetailWorld.AddColumn.FaceLoop");
+        private static readonly Unity.Profiling.ProfilerMarker MissingWallsMarker = new("DetailWorld.AddColumn.MissingWalls");
+        private static readonly Unity.Profiling.ProfilerMarker CausewayMarker = new("DetailWorld.AddColumn.Causeway");
+        private static readonly Unity.Profiling.ProfilerMarker DecorationMarker = new("DetailWorld.AddColumn.Decoration");
+        private static readonly Unity.Profiling.ProfilerMarker LitterMarker = new("DetailWorld.AddColumn.Litter");
+
+        // 구획 하나를 만드는 일. 한 구획이 에디터에서 10~40ms 걸려 한 프레임에 끝내면 끊기므로, 열 단위로 멈췄다 이어 간다.
+        // 만드는 동안 이전 메시(있으면)가 그대로 보이고, 다 끝나야 바꿔 끼운다.
+        private sealed class ChunkJob
+        {
+            public Vector2Int Key;
+            public GameObject Existing;
+            public int Signature;
+            public ChunkVoxels Voxels;
+            public int FirstU;
+            public int FirstV;
+            public int Rows;
+            public int Columns;
+            public int NextColumn;
+            public bool PerBiome;
+            public bool CornersDone;
+        }
+
+        private ChunkJob BeginChunk(Vector2Int key, GameObject existing)
         {
             MeshBuilder builder = _builder;
             builder.Clear();
@@ -776,46 +847,110 @@ namespace CUBE.WorldSelect
             _fadeTreeBuffer.Clear();
             _fadeTreeGroupBuffer.Clear();
             _torchBuffer.Clear();
+            BeginPlaces();
             int firstU = key.x * ChunkSize;
             int firstV = key.y * ChunkSize;
-            var voxels = new ChunkVoxels(this, firstU, firstV);
-            BeginPlaces();
-            bool perBiome = _lookProfile != null && _lookProfile.Graytail && _lookProfile.BiomeLooks != null;
-            for (int u = firstU; u < Mathf.Min(firstU + ChunkSize, _surface.Width); u++)
+            return new ChunkJob
             {
-                for (int v = firstV; v < Mathf.Min(firstV + ChunkSize, _surface.Width); v++)
+                Key = key,
+                Existing = existing,
+                Signature = SignatureOf(key),
+                FirstU = firstU,
+                FirstV = firstV,
+                Rows = Mathf.Min(ChunkSize, _surface.Width - firstU),
+                Columns = Mathf.Min(ChunkSize, _surface.Width - firstV),
+                PerBiome = _lookProfile != null && _lookProfile.Graytail && _lookProfile.BiomeLooks != null,
+            };
+        }
+
+        // deadlineTicks 까지 이어서 만든다. 열 하나는 반드시 끝낸다(진행이 멈추지 않게). 다 만들었으면 true.
+        private bool RunChunk(ChunkJob job, long deadlineTicks)
+        {
+            using var marker = BuildChunkMarker.Auto();
+            if (job.Voxels == null)
+            {
+                using (VoxelsMarker.Auto())
                 {
-                    if (perBiome)
-                    {
-                        // 열이 속한 군계의 재질·빌보드로 그린다: 슬롯 경계 양쪽이 서 있는 곳과 무관하게 같은 룩이다. 경계 둘레는 이웃 군계가 섞인다.
-                        BiomeKind columnBiome = BlendedBiomeAt(u, v);
-                        builder.ColorOffset = (1 + (int)columnBiome) * CompCount;
-                        MeadowBillboardSprites.Look = columnBiome;
-                    }
+                    job.Voxels = new ChunkVoxels(this, job.FirstU, job.FirstV);
+                }
 
-                    AddColumn(builder, voxels, u, v);
-                    if (_lookProfile != null && _lookProfile.Meadow)
-                    {
-                        AddMeadowClusters(builder, u, v);
-                    }
+                if (System.Diagnostics.Stopwatch.GetTimestamp() >= deadlineTicks)
+                {
+                    return false;
+                }
+            }
 
-                    if (perBiome)
+            // 꼭짓점 비중은 열이 처음 쓸 때 한꺼번에 계산하면 그 열 하나가 10~20ms 를 떠안는다. 미리 행 단위로 나눠 채운다.
+            if (!job.CornersDone)
+            {
+                using (CornersMarker.Auto())
+                {
+                    if (_lookProfile != null && _lookProfile.Graytail && !AdvanceCorners(job.FirstU, job.FirstV, deadlineTicks))
                     {
-                        AddBiomeClumps(builder, u, v);
-                        AddBiomeSetPieces(builder, u, v);
+                        return false;
                     }
+                }
 
-                    PlacedTree? tree = TreeIn(new Vector2Int(u / TreeGrid, v / TreeGrid));
-                    if (tree.HasValue && tree.Value.Position == new Vector2Int(u, v)
-                        && HeightShown(u, v) == _surface.HeightAt(u, v))
+                job.CornersDone = true;
+            }
+
+            int total = job.Rows * job.Columns;
+            using (ColumnsMarker.Auto())
+            {
+                while (job.NextColumn < total)
+                {
+                    int u = job.FirstU + (job.NextColumn / job.Columns);
+                    int v = job.FirstV + (job.NextColumn % job.Columns);
+                    job.NextColumn++;
+                    BuildColumn(_builder, job, u, v);
+                    if (job.NextColumn < total && System.Diagnostics.Stopwatch.GetTimestamp() >= deadlineTicks)
                     {
-                        AddTree(builder, u, v);
+                        return false;
                     }
                 }
             }
 
+            return true;
+        }
+
+        private void BuildColumn(MeshBuilder builder, ChunkJob job, int u, int v)
+        {
+            if (job.PerBiome)
+            {
+                // 열이 속한 군계의 재질·빌보드로 그린다: 슬롯 경계 양쪽이 서 있는 곳과 무관하게 같은 룩이다. 경계 둘레는 이웃 군계가 섞인다.
+                BiomeKind columnBiome = BlendedBiomeAt(u, v);
+                builder.ColorOffset = (1 + (int)columnBiome) * CompCount;
+                MeadowBillboardSprites.Look = columnBiome;
+            }
+
+            AddColumn(builder, job.Voxels, u, v);
+            if (_lookProfile != null && _lookProfile.Meadow)
+            {
+                AddMeadowClusters(builder, u, v);
+            }
+
+            if (job.PerBiome)
+            {
+                AddBiomeClumps(builder, u, v);
+                AddBiomeSetPieces(builder, u, v);
+            }
+
+            PlacedTree? tree = TreeIn(new Vector2Int(u / TreeGrid, v / TreeGrid));
+            if (tree.HasValue && tree.Value.Position == new Vector2Int(u, v)
+                && HeightShown(u, v) == _surface.HeightAt(u, v))
+            {
+                AddTree(builder, u, v);
+            }
+        }
+
+        // 다 만든 구획을 메시·재질·빌보드에 반영하고 오브젝트를 돌려준다.
+        private GameObject FinishChunk(ChunkJob job)
+        {
+            Vector2Int key = job.Key;
+            GameObject existing = job.Existing;
+            MeshBuilder builder = _builder;
             builder.ColorOffset = 0;
-            if (perBiome)
+            if (job.PerBiome)
             {
                 MeadowBillboardSprites.Look = _lookProfile.LookBiome;
             }
@@ -846,7 +981,11 @@ namespace CUBE.WorldSelect
                 renderer = chunk.GetComponent<MeshRenderer>();
             }
 
-            builder.Build(filter.sharedMesh, _usedColors);
+            using (MeshBuildMarker.Auto())
+            {
+                builder.Build(filter.sharedMesh, _usedColors);
+            }
+
             var materials = new Material[_usedColors.Count];
             for (int i = 0; i < _usedColors.Count; i++)
             {
@@ -854,7 +993,11 @@ namespace CUBE.WorldSelect
             }
 
             renderer.sharedMaterials = materials;
-            SyncBillboards(key);
+            using (BillboardMarker.Auto())
+            {
+                SyncBillboards(key);
+            }
+
             return chunk;
         }
 
@@ -1252,6 +1395,7 @@ namespace CUBE.WorldSelect
                 Vector3 ghostCenter = ToPosition(u + 0.5f, realTop - 0.5f, v + 0.5f);
                 builder.AddFace(ghostCenter, Vector3.one, Vector3Int.up, RoofGhost, columnBasis);
             }
+            var faceLoopScope = FaceLoopMarker.Auto();
             for (int h = Mathf.Max(voxels.Low, first - 1); h < voxels.High; h++)
             {
                 if (!voxels.IsSolid(u, h, v))
@@ -1344,8 +1488,12 @@ namespace CUBE.WorldSelect
                 }
             }
 
+            faceLoopScope.Dispose();
             // 곡면 보정 벽은 걷어낸 열에도 필요하다: 멀리 둥근 면에서는 높이가 다른 이웃 사이에 실틈이 생겨 하늘이 비친다(마젠타 배경 캡처로 확인).
-            AddMissingWalls(builder, voxels, u, v, height, rocky, snowy, clipped, useComparison, ledgeColumn);
+            using (MissingWallsMarker.Auto())
+            {
+                AddMissingWalls(builder, voxels, u, v, height, rocky, snowy, clipped, useComparison, ledgeColumn);
+            }
 
             // 깊은 물(수심 3+) 위에는 떠 있는 수련·솟은 바위만 놓는다(DetailScatter.Cover). 징검길 위는 비운다.
             if (clipped || (rocky && !volcano) || height < _surface.GroundFloor || IsTrunk(u, v)
@@ -1354,9 +1502,20 @@ namespace CUBE.WorldSelect
                 return;
             }
 
-            AddCausewayStone(builder, u, v, height);
-            AddDecoration(builder, u, v, height, source, biome);
-            AddLitter(builder, u, v, height, source);
+            using (CausewayMarker.Auto())
+            {
+                AddCausewayStone(builder, u, v, height);
+            }
+
+            using (DecorationMarker.Auto())
+            {
+                AddDecoration(builder, u, v, height, source, biome);
+            }
+
+            using (LitterMarker.Auto())
+            {
+                AddLitter(builder, u, v, height, source);
+            }
         }
 
         // 굴 벽 칸 (u, h, v) 의 옆면이 바닥에서 두 칸 위이고 앞이 트여 있으면, 일부에 횃불을 꽂는다. 고르는 기준은 복셀 모양과 해시뿐이라 지붕을 걷어내도 같은 자리다.

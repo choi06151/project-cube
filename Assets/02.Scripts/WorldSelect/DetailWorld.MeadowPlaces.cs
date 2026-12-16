@@ -25,6 +25,10 @@ namespace CUBE.WorldSelect
 
         private readonly Vector3[] _placeCorners = new Vector3[PlaceSide * PlaceSide];
         private bool _placeCornersReady;
+        private int _placeCornersFirstU = -1;
+        private int _placeCornersFirstV = -1;
+        private int _placeCornerRows; // 채운 행 수(0~PlaceSide)
+        private int _placeCornerColumns; // 현재 행에서 채운 칸 수
         private float[] _latticeElevation;
         private float[] _latticeLedge;
         private Func<int, int, float> _elevationReader;
@@ -104,6 +108,8 @@ namespace CUBE.WorldSelect
         private void BeginPlaces()
         {
             _placeCornersReady = false;
+            _placeCornerRows = 0;
+            _placeCornerColumns = 0;
         }
 
         // 다음 윗면 한 장에 네 꼭짓점의 장소 비중을 싣는다.
@@ -133,22 +139,47 @@ namespace CUBE.WorldSelect
 
         private void EnsureCorners(int u, int v)
         {
-            int firstU = u / ChunkSize * ChunkSize;
-            int firstV = v / ChunkSize * ChunkSize;
-            if (!_placeCornersReady)
+            AdvanceCorners(u / ChunkSize * ChunkSize, v / ChunkSize * ChunkSize, long.MaxValue);
+        }
+
+        // 구획 (firstU, firstV) 의 꼭짓점 비중을 행 단위로 채운다. 한 번에 채우면 에디터에서 10~20ms 걸려(열 하나가 떠안아 끊김)
+        // 구획 만들기 작업이 deadlineTicks 를 넘기면 멈췄다 이어 가게 한다. 다 채웠으면 true.
+        // 구획을 나눠 만드는 중에 충돌 구획 빌드가 끼어들 수 있어, 어느 구획의 값인지 확인하고 다르면 처음부터 다시 채운다.
+        private bool AdvanceCorners(int firstU, int firstV, long deadlineTicks)
+        {
+            if (_placeCornersFirstU != firstU || _placeCornersFirstV != firstV)
             {
-                for (int du = 0; du < PlaceSide; du++)
+                _placeCornersFirstU = firstU;
+                _placeCornersFirstV = firstV;
+                _placeCornerRows = 0;
+                _placeCornerColumns = 0;
+                _placeCornersReady = false;
+            }
+
+            while (_placeCornerRows < PlaceSide)
+            {
+                int du = _placeCornerRows;
+                while (_placeCornerColumns < PlaceSide)
                 {
-                    for (int dv = 0; dv < PlaceSide; dv++)
+                    int dv = _placeCornerColumns;
+                    MeadowBlend blend = PlaceBlendAt(firstU + du, firstV + dv);
+                    _placeCorners[(du * PlaceSide) + dv] = new Vector3(blend.Shade, blend.Foot, blend.Open);
+                    _ledgeCorners[(du * PlaceSide) + dv] = UseLedges ? LedgeCornerAt(firstU + du, firstV + dv) : Vector3.zero;
+                    _placeCornerColumns++;
+                    // 첫 행은 격자 높이를 처음 읽느라 칸마다 비싸서(행 하나가 10ms 넘음) 칸 단위로도 멈춘다.
+                    if (System.Diagnostics.Stopwatch.GetTimestamp() >= deadlineTicks
+                        && (_placeCornerRows < PlaceSide - 1 || _placeCornerColumns < PlaceSide))
                     {
-                        MeadowBlend blend = PlaceBlendAt(firstU + du, firstV + dv);
-                        _placeCorners[(du * PlaceSide) + dv] = new Vector3(blend.Shade, blend.Foot, blend.Open);
-                        _ledgeCorners[(du * PlaceSide) + dv] = UseLedges ? LedgeCornerAt(firstU + du, firstV + dv) : Vector3.zero;
+                        return false;
                     }
                 }
 
-                _placeCornersReady = true;
+                _placeCornerColumns = 0;
+                _placeCornerRows++;
             }
+
+            _placeCornersReady = true;
+            return true;
         }
 
         // 블록 꼭짓점 (u, v) 의 장소 비중. 홀수 좌표는 이웃 격자점의 비중을 평균해 바닥색이 한 블록 단위로 끊기지 않게 한다.

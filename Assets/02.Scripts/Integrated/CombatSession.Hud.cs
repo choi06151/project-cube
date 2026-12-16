@@ -13,6 +13,10 @@ namespace CUBE.Integrated
         private const float BannerSeconds = 2.4f;
 
         private readonly List<PlayerStatusEntry> _statusEntries = new();
+        private const float StatusTextRefreshSeconds = 0.25f; // PROVISIONAL(확정 아님)
+        private string _statusText;
+        private int _statusTextKey;
+        private float _statusTextAt;
         private ChestActor _revealChest;
         private string _revealName = string.Empty;
         private string _bannerText = string.Empty;
@@ -32,12 +36,7 @@ namespace CUBE.Integrated
             ItemStackHud.Draw(Items);
             PlayerStatusHud.Draw(CollectPlayerStatuses());
             SynergyHud.Draw(CurrentSynergies(), EquipName);
-            PlayerStats stats = Effects.CurrentStats;
-            string shield = ShieldText.Length > 0 ? $"  {ShieldText}" : string.Empty;
-            string text = $"{WeaponCatalog.DescriptionOf(Weapon.Current)}{EvolutionText(Weapon.Current)}\n\n"
-                + $"체력 {PlayerHealth.Current}/{PlayerHealth.Max}{shield}\n"
-                + $"공격력 {StagedDamage(Weapon.Current) + stats.AttackPower}  이속 {stats.MoveSpeed:0.00}x  공속 {stats.AttackSpeed:0.00}x"
-                + GrowthText(Weapon.Current);
+            string text = StatusText();
             // 주무기 그림은 등급선을 입혀 그린다(등급이 없는 무기는 원본 그대로).
             EquipSlotHud.Draw(
                 Weapon.IsArmed ? GradeOutlineSprites.ForWeapon(WeaponVisualCatalog.IconOf(Weapon.Current, _sprites.Branch), Weapon.Current.Id) : WeaponVisualCatalog.BareHandsIcon(),
@@ -45,6 +44,28 @@ namespace CUBE.Integrated
                 text);
             DrawWeaponInfo();
             HudTooltip.DrawPending();
+        }
+
+        // 장착 칸 설명 글. OnGUI 는 한 프레임에 여러 번 불려 매번 문자열 수십 개를 새로 만들었다(프레임당 약 5KB).
+        // 무기·체력이 바뀌면 바로, 아니면 StatusTextRefreshSeconds 마다만 다시 만든다(경험치·진행도는 이 정도 늦어도 보이지 않는다).
+        private string StatusText()
+        {
+            float now = Time.unscaledTime;
+            int key = unchecked((Weapon.Current.Id.GetHashCode() * 31 + PlayerHealth.Current) * 31 + PlayerHealth.Max);
+            if (_statusText != null && key == _statusTextKey && now - _statusTextAt < StatusTextRefreshSeconds)
+            {
+                return _statusText;
+            }
+
+            PlayerStats stats = Effects.CurrentStats;
+            string shield = ShieldText.Length > 0 ? $"  {ShieldText}" : string.Empty;
+            _statusText = $"{WeaponCatalog.DescriptionOf(Weapon.Current)}{EvolutionText(Weapon.Current)}\n\n"
+                + $"체력 {PlayerHealth.Current}/{PlayerHealth.Max}{shield}\n"
+                + $"공격력 {StagedDamage(Weapon.Current) + stats.AttackPower}  이속 {stats.MoveSpeed:0.00}x  공속 {stats.AttackSpeed:0.00}x"
+                + GrowthText(Weapon.Current);
+            _statusTextKey = key;
+            _statusTextAt = now;
+            return _statusText;
         }
 
         // 하트 아래 상태 줄(디렉터 요청 2026-12-16): 지금 플레이어에게 실제로 걸린 효과만 모은다(노면 효과·보호막).

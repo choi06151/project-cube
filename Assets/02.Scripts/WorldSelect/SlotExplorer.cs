@@ -138,6 +138,9 @@ namespace CUBE.WorldSelect
         private float _shownFeet;
         private float _openSkySeconds;
         private Int3 _caveOrigin;
+        // 나눠서 만드는 중인 굴 지도. 다 되면 _world.Cave 로 바꿔 끼운다(이미 쓰는 지도가 없으면 만드는 중에도 바로 쓴다).
+        private CaveMap _buildingCave;
+        private const float CaveBuildMillisecondsPerFrame = 2f; // PROVISIONAL(확정 아님)
         private Int3 _nearCaveProbe;
         private CaveCutaway _cutaway;
         private float _walkClock;
@@ -935,8 +938,13 @@ namespace CUBE.WorldSelect
         }
 
         // 지붕 아래에 있으면 이어진 통로를 따라 머리 위 땅을 걷어낸다.
+        private static readonly Unity.Profiling.ProfilerMarker UpdateCaveMarker = new("SlotExplorer.UpdateCave");
+
         private void UpdateCave(float deltaTime)
         {
+            using var marker = UpdateCaveMarker.Auto();
+            AdvanceCaveBuild();
+
             // _feet 은 마지막 착지 높이라서, 점프 중에 한 칸 높은 열로 넘어가면 그 땅을 지붕으로 오인해
             // 굴 절개·지하 조명이 켜졌다 꺼진다(사용자 제보 2026-12-15 "점프하면 숨겨진 굴곡이 나온다").
             // 지붕 여부는 땅에 서 있을 때만 판정하고, 공중에서는 직전 상태를 유지한다.
@@ -950,12 +958,13 @@ namespace CUBE.WorldSelect
             if (_covered)
             {
                 _openSkySeconds = 0f;
-                if (_world.Cave == null
-                    || Mathf.Abs(here.X - _caveOrigin.X) + Mathf.Abs(here.Z - _caveOrigin.Z) >= CaveMapStep
-                    || _world.Cave.FloorAt(here.X, here.Z) != here.Y)
+                if (_buildingCave == null
+                    && (_world.Cave == null
+                        || Mathf.Abs(here.X - _caveOrigin.X) + Mathf.Abs(here.Z - _caveOrigin.Z) >= CaveMapStep
+                        || _world.Cave.FloorAt(here.X, here.Z) != here.Y))
                 {
                     _caveOrigin = here;
-                    _world.Cave = new CaveMap(_walker, InCaveSpace, here, CaveMapRadius);
+                    BeginCaveBuild(here);
                 }
 
                 // 구덩이 안(지붕 없음)은 하늘이 열려 있어 시선 통로·머리 위 걷어내기가 필요 없다. 걷으면 구덩이 둘레 땅이 파여 나간다(디렉터 2026-12-16).
@@ -989,8 +998,46 @@ namespace CUBE.WorldSelect
             if (_openSkySeconds >= UncoverHoldSeconds)
             {
                 _world.Cave = null;
+                _buildingCave = null;
                 _world.Cutaway = null;
                 _cutaway = null;
+            }
+        }
+
+        // 굴 지도를 새로 만들기 시작한다. 한 번에 만들면 에디터에서 20~50ms 끊겨서 프레임마다 조금씩 퍼뜨린다.
+        private void BeginCaveBuild(Int3 start)
+        {
+            var map = new CaveMap(_walker, InCaveSpace, start, CaveMapRadius, deferred: true);
+            _buildingCave = map;
+            if (_world.Cave == null)
+            {
+                _world.Cave = map;
+            }
+        }
+
+        private void AdvanceCaveBuild()
+        {
+            if (_buildingCave == null)
+            {
+                return;
+            }
+
+            long limit = (long)(CaveBuildMillisecondsPerFrame * System.Diagnostics.Stopwatch.Frequency / 1000f);
+            long begin = System.Diagnostics.Stopwatch.GetTimestamp();
+            bool done = false;
+            while (!done && System.Diagnostics.Stopwatch.GetTimestamp() - begin < limit)
+            {
+                done = _buildingCave.Advance(128);
+            }
+
+            if (done)
+            {
+                if (_world.Cave != _buildingCave)
+                {
+                    _world.Cave = _buildingCave;
+                }
+
+                _buildingCave = null;
             }
         }
 
@@ -1003,7 +1050,8 @@ namespace CUBE.WorldSelect
                 return false;
             }
 
-            if (_world.Cave != null && Mathf.Abs(here.X - _nearCaveProbe.X) + Mathf.Abs(here.Z - _nearCaveProbe.Z) < CaveMapStep)
+            if (_buildingCave != null
+                || (_world.Cave != null && Mathf.Abs(here.X - _nearCaveProbe.X) + Mathf.Abs(here.Z - _nearCaveProbe.Z) < CaveMapStep))
             {
                 return true;
             }
@@ -1030,7 +1078,7 @@ namespace CUBE.WorldSelect
                 return false;
             }
 
-            _world.Cave = new CaveMap(_walker, InCaveSpace, start, CaveMapRadius);
+            BeginCaveBuild(start);
             return true;
         }
 

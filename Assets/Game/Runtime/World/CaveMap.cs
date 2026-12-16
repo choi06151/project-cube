@@ -33,12 +33,16 @@ namespace CUBE.World
         private readonly int[] _floors;
         // 암반 높이는 그릴 때만 필요해 처음 부를 때 계산한다(굴 안에서는 셰이더가 비우므로 화면에는 쓰지 않는다).
         private int[] _rock;
+        private readonly Queue<Int3> _queue = new Queue<Int3>();
+        private FaceWalker _walker;
+        private Func<int, int, int, bool> _isCovered;
 
         /// <param name="walker">걷기 규칙. 통로의 이어짐은 이것으로만 판단한다.</param>
         /// <param name="isCovered">(u, 발 높이, v) 위에 지붕이 있는가. 하늘 아래로 나간 칸에서는 더 뻗지 않는다.</param>
         /// <param name="start">캐릭터 위치(x = u, y = 발 높이, z = v).</param>
         /// <param name="radius">캐릭터에서 따라갈 가로 거리(블록).</param>
-        public CaveMap(FaceWalker walker, Func<int, int, int, bool> isCovered, Int3 start, int radius)
+        /// <param name="deferred">true 면 시작 열만 채우고 나머지는 <see cref="Advance"/> 로 나눠 퍼뜨린다(한 번에 만들면 반경 96칸에서 약 49ms 끊겼다).</param>
+        public CaveMap(FaceWalker walker, Func<int, int, int, bool> isCovered, Int3 start, int radius, bool deferred = false)
         {
             if (walker == null)
             {
@@ -55,7 +59,56 @@ namespace CUBE.World
             _side = (radius * 2) + 1;
             _floors = new int[_side * _side];
             Array.Fill(_floors, NoFloor);
-            Follow(walker, isCovered);
+            _walker = walker;
+            _isCovered = isCovered;
+            if (TryIndex(_origin.X, _origin.Z, out int first))
+            {
+                _floors[first] = _origin.Y;
+                _queue.Enqueue(_origin);
+            }
+
+            if (!deferred)
+            {
+                Advance(int.MaxValue);
+            }
+        }
+
+        /// <summary>통로를 끝까지 퍼뜨렸는가. 퍼지는 도중에도 <see cref="FloorAt"/> 은 이미 닿은 열(가까운 곳부터)을 바르게 돌려준다.</summary>
+        public bool IsComplete => _queue.Count == 0;
+
+        /// <summary>통로를 최대 <paramref name="maxCells"/> 칸만큼 더 퍼뜨린다. 끝났으면 true.</summary>
+        public bool Advance(int maxCells)
+        {
+            int done = 0;
+            while (_queue.Count > 0 && done < maxCells)
+            {
+                done++;
+                Int3 current = _queue.Dequeue();
+                if (!current.Equals(_origin) && !_isCovered(current.X, current.Y, current.Z))
+                {
+                    continue;
+                }
+
+                foreach (Int3 step in Steps)
+                {
+                    Int3 next = current + step;
+                    if (TryIndex(next.X, next.Z, out int index)
+                        && _floors[index] == NoFloor
+                        && _walker.TryStand(next.X + 0.5f, next.Z + 0.5f, current.Y, out int feet))
+                    {
+                        _floors[index] = feet;
+                        _queue.Enqueue(new Int3(next.X, feet, next.Z));
+                    }
+                }
+            }
+
+            if (_queue.Count == 0)
+            {
+                _walker = null;
+                _isCovered = null;
+            }
+
+            return _queue.Count == 0;
         }
 
         /// <summary>열 (u, v) 의 통로 바닥 높이. 이어진 통로가 아니면 null.</summary>
@@ -80,42 +133,12 @@ namespace CUBE.World
 
             if (_rock == null)
             {
+                // 암반은 통로가 다 퍼진 뒤에만 맞게 계산된다.
+                Advance(int.MaxValue);
                 SpreadRock();
             }
 
             return Math.Min(surfaceHeight, _floors[index] != NoFloor ? _floors[index] : _rock[index]);
-        }
-
-        private void Follow(FaceWalker walker, Func<int, int, int, bool> isCovered)
-        {
-            if (!TryIndex(_origin.X, _origin.Z, out int first))
-            {
-                return;
-            }
-
-            var queue = new Queue<Int3>();
-            _floors[first] = _origin.Y;
-            queue.Enqueue(_origin);
-            while (queue.Count > 0)
-            {
-                Int3 current = queue.Dequeue();
-                if (!current.Equals(_origin) && !isCovered(current.X, current.Y, current.Z))
-                {
-                    continue;
-                }
-
-                foreach (Int3 step in Steps)
-                {
-                    Int3 next = current + step;
-                    if (TryIndex(next.X, next.Z, out int index)
-                        && _floors[index] == NoFloor
-                        && walker.TryStand(next.X + 0.5f, next.Z + 0.5f, current.Y, out int feet))
-                    {
-                        _floors[index] = feet;
-                        queue.Enqueue(new Int3(next.X, feet, next.Z));
-                    }
-                }
-            }
         }
 
         // 통로에 붙은 열부터 바깥으로 퍼지며, 가까운 통로 바닥 + 뒷벽 높이를 암반 높이로 삼는다.

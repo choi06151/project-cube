@@ -47,6 +47,26 @@ namespace CUBE.World
             }
         }
 
+        // 면 틀은 바깥 면 여섯 개뿐인데 Sample 이 열·면마다 새로 만들어 청크 하나에 수백 KB 가 쌓였다(2026-12-16 프로파일). 한 번씩만 만든다.
+        private readonly FaceFrame[] _frames = new FaceFrame[6];
+
+        private FaceFrame FrameFor(Int3 faceNormal)
+        {
+            int index = faceNormal.X == 1 && faceNormal.Y == 0 && faceNormal.Z == 0 ? 0
+                : faceNormal.X == -1 && faceNormal.Y == 0 && faceNormal.Z == 0 ? 1
+                : faceNormal.Y == 1 && faceNormal.X == 0 && faceNormal.Z == 0 ? 2
+                : faceNormal.Y == -1 && faceNormal.X == 0 && faceNormal.Z == 0 ? 3
+                : faceNormal.Z == 1 && faceNormal.X == 0 && faceNormal.Y == 0 ? 4
+                : faceNormal.Z == -1 && faceNormal.X == 0 && faceNormal.Y == 0 ? 5
+                : -1;
+            if (index < 0)
+            {
+                return FaceFrame.ForNormal(faceNormal, _width); // 축 단위가 아니면 여기서 예외가 난다
+            }
+
+            return _frames[index] ??= FaceFrame.ForNormal(faceNormal, _width);
+        }
+
         /// <summary>면의 좌표를 둥근 상자의 공통 3D 표면 위치와 법선으로 바꾼다.</summary>
         /// <param name="faceNormal">샘플할 바깥면의 축 단위 법선.</param>
         /// <param name="u">면 오른쪽 좌표(0~면 너비).</param>
@@ -58,7 +78,7 @@ namespace CUBE.World
                 throw new ArgumentOutOfRangeException(nameof(u), "면 좌표는 0~면 너비 안이어야 합니다.");
             }
 
-            FaceFrame frame = FaceFrame.ForNormal(faceNormal, _width);
+            FaceFrame frame = FrameFor(faceNormal);
             SurfaceVector3 point = Add(
                 Add(Scale(frame.Right, u - _halfSize), Scale(frame.Up, _halfSize)),
                 Scale(frame.Forward, v - _halfSize));

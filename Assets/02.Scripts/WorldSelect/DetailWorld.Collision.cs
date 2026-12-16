@@ -259,6 +259,11 @@ namespace CUBE.WorldSelect
         {
             long start = System.Diagnostics.Stopwatch.GetTimestamp();
             _collisionMode = true;
+            // 화면 구획을 여러 프레임에 나눠 만드는 중에 이 빌드가 끼어들 수 있다. 충돌 빌드가 화면용 버퍼에 남기는 것은 모두 되돌린다.
+            int billboards = _billboardBuffer.Count;
+            int fadeTrees = _fadeTreeBuffer.Count;
+            int fadeGroups = _fadeTreeGroupBuffer.Count;
+            int torches = _torchBuffer.Count;
             try
             {
                 MeshBuilder builder = _collisionBuilder;
@@ -324,6 +329,10 @@ namespace CUBE.WorldSelect
             finally
             {
                 _collisionMode = false;
+                _billboardBuffer.RemoveRange(billboards, _billboardBuffer.Count - billboards);
+                _fadeTreeBuffer.RemoveRange(fadeTrees, _fadeTreeBuffer.Count - fadeTrees);
+                _fadeTreeGroupBuffer.RemoveRange(fadeGroups, _fadeTreeGroupBuffer.Count - fadeGroups);
+                _torchBuffer.RemoveRange(torches, _torchBuffer.Count - torches);
             }
 
             CollisionBuilds++;

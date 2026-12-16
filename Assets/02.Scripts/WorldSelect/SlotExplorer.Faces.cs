@@ -62,8 +62,11 @@ namespace CUBE.WorldSelect
             context.World.Stream(crossing.U, crossing.V, StreamRadius(ViewHalfHeight), PreloadChunkBudget, PreloadMilliseconds);
         }
 
+        private static readonly Unity.Profiling.ProfilerMarker StreamMarker = new("SlotExplorer.StreamNearbyFaces");
+
         private void StreamNearbyFaces()
         {
+            using var marker = StreamMarker.Auto();
             float radius = StreamRadius(ViewHalfHeight);
             _world.Visible = _visible;
             bool catchUp = _lookCatchUpFrames > 0;
