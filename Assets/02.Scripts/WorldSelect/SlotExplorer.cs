@@ -957,6 +957,14 @@ namespace CUBE.WorldSelect
                     _world.Cave = new CaveMap(_walker, InCaveSpace, here, CaveMapRadius);
                 }
 
+                // 구덩이 안(지붕 없음)은 하늘이 열려 있어 시선 통로·머리 위 걷어내기가 필요 없다. 걷으면 구덩이 둘레 땅이 파여 나간다(디렉터 2026-12-16).
+                if (!_surface.IsCovered(here.X, here.Y, here.Z))
+                {
+                    _world.Cutaway = null;
+                    _cutaway = null;
+                    return;
+                }
+
                 var cutaway = new CaveCutaway(_u, _v, _feet, CameraYawDegrees(), DetailPitch, DetailWorld.Refine);
                 if (cutaway.DiffersFrom(_cutaway, CutawayStep))
                 {
