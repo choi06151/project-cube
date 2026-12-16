@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using CUBE.World;
 using UnityEngine;
 
@@ -40,9 +40,11 @@ namespace CUBE.WorldSelect
                 _firstU = firstU - 1;
                 _firstV = firstV - 1;
                 bool nearCave = world.ReadsCaveVoxels(firstU / ChunkSize, firstV / ChunkSize);
+                bool passageChunk = !denseAll && world.ChunkNearPassage(firstU, firstV);
                 int lowest = int.MaxValue;
                 int highest = 0;
                 bool anyDense = false;
+                int passageLow = int.MaxValue;
                 for (int u = 0; u < Side; u++)
                 {
                     for (int v = 0; v < Side; v++)
@@ -55,7 +57,18 @@ namespace CUBE.WorldSelect
                         _top[column] = clip;
                         _lowestOpen[column] = int.MaxValue;
                         _dense[column] = clip > 0
-                            && (denseAll || nearCave || clip < real || _surface.MouthDistanceSquared(_firstU + u, _firstV + v) <= MouthPitRadius * MouthPitRadius);
+                            && (denseAll || nearCave || clip < real || _surface.MouthDistanceSquared(_firstU + u, _firstV + v) <= MouthVoxelRadius * MouthVoxelRadius);
+                        if (clip > 0 && passageChunk)
+                        {
+                            // 가까운 구획이어도 통로 바닥이 지표 기준 깊이보다 깊을 수 있어 바닥 높이를 모은다.
+                            int floor = world.PassageFloorNear(_firstU + u, _firstV + v);
+                            if (floor != int.MaxValue)
+                            {
+                                _dense[column] = true;
+                                passageLow = Mathf.Min(passageLow, floor);
+                            }
+                        }
+
                         anyDense |= _dense[column];
                         highest = Mathf.Max(highest, clip);
                         if (clip > 0)
@@ -70,6 +83,12 @@ namespace CUBE.WorldSelect
                 Low = forceLow >= 0
                     ? Mathf.Min(forceLow, Mathf.Max(0, Mathf.Min(lowest, highest) - 1))
                     : Mathf.Max(0, Mathf.Min(lowest, highest) - DrawDepth);
+                // 통로 바닥이 지표 기준 그리는 깊이(DrawDepth)보다 깊어도 바닥·벽이 잘리지 않게 한다.
+                if (passageLow != int.MaxValue && forceLow < 0)
+                {
+                    Low = Mathf.Max(0, Mathf.Min(Low, passageLow - 2));
+                }
+
                 _range = Mathf.Max(1, High - Low);
                 _bits = anyDense ? new bool[Side * Side * _range] : null;
                 if (!anyDense)
@@ -100,7 +119,7 @@ namespace CUBE.WorldSelect
                 }
             }
 
-            public int Low { get; }
+            public int Low { get; private set; }
 
             /// <summary>그릴 높이(걷어낸 뒤). 구획 둘레 한 칸까지 읽을 수 있다.</summary>
             public int TopAt(int u, int v)

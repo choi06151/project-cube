@@ -119,6 +119,8 @@ namespace CUBE.WorldSelect
         // PROVISIONAL(확정 아님): 지하에서는 햇빛·주변광을 이만큼으로 줄여 횃불이 보이게 한다.
         // 2026-12-16 굴을 통째로 걷은 뒤 먼 곳까지 같은 밝기로 보여서, 주변광을 더 낮추고 아래 손전등 반경으로 초점을 만든다(디렉터 "1번 조명 반경").
         private const float UndergroundSunScale = 0.25f;
+        // 지상↔지하 조명 전환 시간(초). PROVISIONAL(확정 아님).
+        private const float UndergroundFadeSeconds = 0.8f;
         private static readonly Color UndergroundAmbient = new(0.14f, 0.14f, 0.19f);
         // PROVISIONAL(확정 아님): 캐릭터를 따라다니는 손전등. 반경 밖은 어둡게 떨어진다(블록 단위).
         private const float LanternRange = 22f * BlockSize;
@@ -127,8 +129,8 @@ namespace CUBE.WorldSelect
         private static readonly Color LanternColor = new(1f, 0.82f, 0.58f);
         private static readonly Color TorchColor = new(1f, 0.62f, 0.25f);
         private const int MouthRingRadius = 6;
-        // 입구 둘레 이 거리(월드 칸) 안의 열은 지면 아래 빈칸까지 실제 복셀로 그려 구덩이·경사가 보이게 한다. PROVISIONAL(확정 아님).
-        private const int MouthPitRadius = 14;
+        // 입구 경사로가 14칸 밖으로 이어져도 높이맵 벽으로 막히지 않도록 지하 통로까지 미리 읽는다. PROVISIONAL(확정 아님): 반경 48 월드 칸.
+        private const int MouthVoxelRadius = 48;
         // PROVISIONAL(확정 아님): 그림자는 나무 밑동에서 화면 앞쪽(카메라 쪽)으로 이만큼 밀리고, 종류별 반지름을 쓴다.
         private const float ShadowShift = 0.8f * Refine;
 
@@ -203,10 +205,12 @@ namespace CUBE.WorldSelect
         private Color _savedAmbient;
         private float _savedSunIntensity;
         private bool _dimmed;
+        private float _undergroundBlend;
 
         public DetailWorld(Transform parent, DetailSurface surface, DetailScatter scatter, BiomeMap biomes = null)
         {
             _surface = surface;
+            _gridReference = surface.Width;
             _faceFrame = FaceFrame.ForNormal(surface.FaceNormal, surface.Width);
             _scatter = scatter;
             _biomes = biomes;
@@ -503,11 +507,6 @@ namespace CUBE.WorldSelect
             set
             {
                 _caveChanged |= _cutaway != value;
-                if (value != null && _cutaway == null)
-                {
-                    _gridReference = value.Feet;
-                }
-
                 _cutaway = value;
             }
         }
@@ -534,8 +533,10 @@ namespace CUBE.WorldSelect
 
         public Vector3 ToPosition(float u, float h, float v)
         {
-            if (_cutaway != null && !_collisionMode)
+            if (!_collisionMode)
             {
+                // 굴 안팎을 가리지 않고 항상 공통 격자로 놓는다(디렉터 2026-12-16 "항상 격자 모드로 통일"). 굴에 들어설 때 지형 배치가
+                // 바뀌어 화면이 튀던 것을 없앤다. 기준은 모든 면이 같은 값(면 너비)이라 모서리에서도 어긋나지 않는다. PROVISIONAL(확정 아님).
                 // WorldPosition 은 (h - 그 열의 지면 높이)를 법선 방향으로 잰다. 지면 높이를 더해 상쇄하면 (h - 공통 기준)이 된다.
                 h += _surface.HeightAt(Mathf.FloorToInt(u), Mathf.FloorToInt(v)) - _gridReference;
             }
@@ -1209,12 +1210,74 @@ namespace CUBE.WorldSelect
         // 구획 메시를 다시 만들어야 하는지 가르는 값. 굴 안이면 "플레이어 가까운 구획인가"만 본다(걸어서 구획 경계를 넘을 때만 바뀐다).
         private int SignatureOf(Vector2Int key)
         {
-            if (_cutaway == null)
+            int passage = PassageSignatureOf(key.x * ChunkSize, key.y * ChunkSize);
+            int near = _cutaway == null ? 0 : _cutaway.IsNearChunk(key.x, key.y, ChunkSize) ? 2 : 1;
+            return (passage << 2) | near;
+        }
+
+        // 걸어서 닿는 통로(굴 지도) 둘레는 플레이어와 멀어도 실제 복셀로 읽는다. 구획 거리만으로 정하면 걸을 때 앞쪽 굴이 속 찬 바위에서
+        // 갑자기 파인 굴로 바뀌고, 투시로 비운 자리 뒤에 속 빈 껍데기·허공이 비쳤다. PROVISIONAL(확정 아님): 통로에서 이 열 수 안을 읽는다.
+        private const int PassageReach = 3;
+
+        // 구획 둘레(PassageReach 포함)의 통로 열 위치·바닥 높이를 섞은 값. 통로가 없으면 0, 있으면 양수다.
+        // 같은 구획 안에서 통로가 넓어지거나 바닥이 바뀌어도 값이 달라져 구획을 다시 만든다.
+        private int PassageSignatureOf(int firstU, int firstV)
+        {
+            CaveMap cave = _cave;
+            if (cave == null || _collisionMode)
             {
                 return 0;
             }
 
-            return _cutaway.IsNearChunk(key.x, key.y, ChunkSize) ? 2 : 1;
+            uint hash = 2166136261u;
+            bool any = false;
+            for (int u = firstU - PassageReach; u < firstU + ChunkSize + PassageReach; u++)
+            {
+                for (int v = firstV - PassageReach; v < firstV + ChunkSize + PassageReach; v++)
+                {
+                    int? floor = cave.FloorAt(u, v);
+                    if (floor.HasValue)
+                    {
+                        any = true;
+                        hash = unchecked((hash ^ (uint)floor.Value) * 16777619u);
+                        hash = unchecked((hash ^ (uint)(((u - firstU) * 64) + (v - firstV))) * 16777619u);
+                    }
+                }
+            }
+
+            return any ? (int)((hash & 0x1FFFFFFu) | 1u) : 0;
+        }
+
+        // 구획 둘레에 통로 열이 하나라도 있는가. 열마다 따지기 전에 구획 단위로 거른다.
+        private bool ChunkNearPassage(int firstU, int firstV)
+        {
+            return PassageSignatureOf(firstU, firstV) != 0;
+        }
+
+        // 열 (u, v) 에서 PassageReach 열 안의 통로 바닥 중 가장 낮은 높이. 통로가 없으면 int.MaxValue.
+        private int PassageFloorNear(int u, int v)
+        {
+            CaveMap cave = _cave;
+            int lowest = int.MaxValue;
+            for (int du = -PassageReach; du <= PassageReach; du++)
+            {
+                for (int dv = -PassageReach; dv <= PassageReach; dv++)
+                {
+                    int? floor = cave.FloorAt(u + du, v + dv);
+                    if (floor.HasValue && floor.Value < lowest)
+                    {
+                        lowest = floor.Value;
+                    }
+                }
+            }
+
+            return lowest;
+        }
+
+        /// <summary>굴 지도가 더 퍼졌을 때 부른다. 통로 둘레 구획의 읽기 범위가 달라질 수 있어 다음 스트리밍에서 다시 판단한다.</summary>
+        public void NotifyCaveGrown()
+        {
+            _caveChanged = true;
         }
 
         // 구획 (chunkU, chunkV) 의 굴 속 복셀을 실제로 읽어 그려야 하는가.
@@ -1443,6 +1506,19 @@ namespace CUBE.WorldSelect
                     {
                         TryAddCaveDecor(builder, voxels, u, h, v, columnBiome, columnBasis);
                     }
+                }
+
+                // 굴 천장: 아래가 빈 칸이면 아랫면을 그린다. 지붕을 셰이더로 비우거나 카메라가 낮아져 굴 안쪽에서 올려다볼 때 천장이 뚫려 보이지 않게 한다.
+                // 충돌 메시에는 넣지 않는다(걷기 규칙의 머리 여유와 캡슐 키가 달라 낮은 통로에서 걸릴 수 있다).
+                if (readsVoxels && !_collisionMode && h > voxels.Low && !voxels.IsSolid(u, h - 1, v))
+                {
+                    if (!hasCenter)
+                    {
+                        center = ToPosition(u + 0.5f, h + 0.5f, v + 0.5f);
+                        hasCenter = true;
+                    }
+
+                    builder.AddFace(center, Vector3.one, Vector3Int.down, CaveWall + (h % 3), columnBasis);
                 }
 
                 foreach (Vector3Int side in Sides)

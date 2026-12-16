@@ -970,13 +970,28 @@ namespace CUBE.World
                     }
 
                     int rise = Math.Min(MouthPitDepth, (int)(MouthBowlRadius - Math.Sqrt((du * du) + (dv * dv))));
+                    // 경사로 통로 폭 안에서는 구덩이 바닥 깊이를 경사로가 그 깊이에 닿는 곳까지 이어 판다.
+                    int ahead = MouthCenterOffset + (du * dir);
+                    if (Math.Abs(dv) <= HalfWidth && ahead >= 0 && ahead <= RunPerRise * MouthPitDepth + 1)
+                    {
+                        rise = MouthPitDepth;
+                    }
+
                     if (rise < 0)
                     {
                         continue;
                     }
 
+                    // 바닥은 입구 높이 기준 절대 깊이로 판다. 열마다 그 자리 지면에서 rise 칸씩 파면 비탈에서 구덩이 바닥이 지면을 따라 오르내리고,
+                    // 입구 기준으로 고정된 경사로와 만나는 곳에서 바닥이 한 칸 올라갔다 내려가 턱이 된다(디렉터 2026-12-16 "입구 앞에 턱").
                     int top = Math.Max(surface, _reliefAt(Map(face, u, v, 0)));
-                    for (int d = top - 1; d <= top + rise; d++)
+                    int bottom = surface + rise;
+                    if (bottom < top - 1)
+                    {
+                        continue;
+                    }
+
+                    for (int d = top - 1; d <= bottom; d++)
                     {
                         candidates.Add(new Int3(u, v, d));
                     }

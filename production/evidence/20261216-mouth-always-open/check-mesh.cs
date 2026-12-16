@@ -1,0 +1,11 @@
+﻿using System;
+using System.Reflection;
+using CUBE.WorldSelect;
+using UnityEngine;
+var e=UnityEngine.Object.FindFirstObjectByType<WorldSelectView>().ActiveExplorer;
+var f=BindingFlags.NonPublic|BindingFlags.Instance;
+var w=(DetailWorld)e.GetType().GetField("_world",f).GetValue(e);
+var t=typeof(DetailWorld).GetNestedType("ChunkVoxels",BindingFlags.NonPublic);
+int x=724,z=1762;
+var b=Activator.CreateInstance(t,BindingFlags.Instance|BindingFlags.Public,null,new object[]{w,x/DetailWorld.ChunkColumns*DetailWorld.ChunkColumns,z/DetailWorld.ChunkColumns*DetailWorld.ChunkColumns,false,-1},null);
+return new{e.InCave,u=x,v=z,h=2327,renderedSolid=t.GetMethod("IsSolid").Invoke(b,new object[]{x,2327,z})};

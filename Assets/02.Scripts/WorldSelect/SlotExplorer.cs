@@ -123,6 +123,15 @@ namespace CUBE.WorldSelect
         // 화면 높이(Focus)가 지면 기준보다 떠 있는 높이(월드). 공중에서는 지면까지의 거리, 착지한 뒤에는 착지 순간의 차이에서 서서히 0 으로 간다.
         // 착지 때 지면 기준이 한 번에 튀면 그 기준을 쓰는 카메라·입자·안개가 같이 출렁인다(사용자 제보 2026-12-15).
         private float _groundLift;
+
+        // 카메라 초점용 공중 보정. 구덩이 가장자리를 넘는 순간 발 아래 바닥이 한 번에 깊어져 _groundLift 가 뛰는데(굴 입구 실측 5칸),
+        // 그대로 쓰면 카메라 목표가 순간이동한다. 한 프레임에 크게 뛴 변화만 부드럽게 따라가고 점프 같은 연속 변화는 그대로 쓴다.
+        // PROVISIONAL(확정 아님).
+        private float _cameraLift;
+        private float _cameraLiftResidual;
+        private float _prevGroundLift;
+        private const float CameraLiftJumpThreshold = 0.6f;
+        private const float CameraLiftCatchUpRate = 6f;
         private float _airRefFeet;
         private bool _wasAirborne;
         private bool _jumpRequested;
@@ -234,7 +243,7 @@ namespace CUBE.WorldSelect
         public Vector3 CameraFocus(Quaternion cameraRotation)
         {
             Vector3 screenUpOnGround = Vector3.ProjectOnPlane(cameraRotation * Vector3.up, SurfaceNormal).normalized;
-            return GroundFocus + (screenUpOnGround * ViewHalfHeight * 0.1f);
+            return Focus - (SurfaceNormal * _cameraLift) + (screenUpOnGround * ViewHalfHeight * 0.1f);
         }
 
         /// <summary>
@@ -643,7 +652,28 @@ namespace CUBE.WorldSelect
             StreamNearbyFaces();
             UpdateCollisionStreaming(false);
             StepPhysics(deltaTime);
+            UpdateCameraLift(deltaTime);
             Place();
+        }
+
+        // 카메라 초점의 공중 보정을 _groundLift 로 따라가게 한다. 한 프레임에 크게 뛴 차이만 완화한다.
+        private void UpdateCameraLift(float deltaTime)
+        {
+            float step = _groundLift - _prevGroundLift;
+            _prevGroundLift = _groundLift;
+            if (Mathf.Abs(step) > CameraLiftJumpThreshold)
+            {
+                // 불연속 점프만 잔차로 떼어 둔다(카메라는 옛 값에 머물렀다가 서서히 따라온다).
+                _cameraLiftResidual += step;
+            }
+
+            _cameraLiftResidual *= Mathf.Exp(-CameraLiftCatchUpRate * deltaTime);
+            if (Mathf.Abs(_cameraLiftResidual) < 0.001f)
+            {
+                _cameraLiftResidual = 0f;
+            }
+
+            _cameraLift = _groundLift - _cameraLiftResidual;
         }
 
         // 중력·점프. 충돌 구획이 아직 없으면 떨어지지 않게 그 자리에서 기다린다.
@@ -772,6 +802,9 @@ namespace CUBE.WorldSelect
             _safeCanonical = _motor.Position;
             _stepLag = 0f;
             _groundLift = 0f;
+            _cameraLift = 0f;
+            _cameraLiftResidual = 0f;
+            _prevGroundLift = 0f;
             _wasAirborne = false;
             _airHeight = 0f;
             SyncFromMotor();
@@ -1043,6 +1076,7 @@ namespace CUBE.WorldSelect
                     _world.Cave = _buildingCave;
                 }
 
+                _world.NotifyCaveGrown();
                 _buildingCave = null;
             }
         }

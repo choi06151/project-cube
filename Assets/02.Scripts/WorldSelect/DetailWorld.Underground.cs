@@ -13,9 +13,20 @@ namespace CUBE.WorldSelect
         /// <param name="playerLocal">캐릭터 위치(상세 월드 좌표).</param>
         public void UpdateUnderground(Vector3 playerLocal, float deltaTime)
         {
-            bool underground = _cutaway != null;
-            SetUndergroundLighting(underground);
+            // 굴 안팎이 바뀌어도 조명이 한 프레임에 바뀌지 않게 0~1 비율로 서서히 옮긴다(디렉터 2026-12-16).
+            float target = _cutaway != null ? 1f : 0f;
+            _undergroundBlend = Mathf.MoveTowards(_undergroundBlend, target, deltaTime / UndergroundFadeSeconds);
+            bool underground = _undergroundBlend > 0f;
+            ApplyUndergroundLighting(_undergroundBlend);
             UpdateLantern(underground, playerLocal);
+            if (_torchLights != null)
+            {
+                foreach (Light torchLight in _torchLights)
+                {
+                    torchLight.intensity = TorchLightIntensity * _undergroundBlend;
+                }
+            }
+
             if (!underground)
             {
                 if (_torchLights != null && _torchLights[0].enabled)
@@ -123,18 +134,38 @@ namespace CUBE.WorldSelect
             _lantern.enabled = underground;
             if (underground)
             {
+                _lantern.intensity = LanternIntensity * _undergroundBlend;
                 _lantern.transform.localPosition = playerLocal + (Vector3.up * LanternHeight);
             }
         }
 
+        // 굴 밖으로 바로 되돌릴 때(월드 정리 등)는 전환 없이 즉시 원래 조명으로 돌린다.
         private void SetUndergroundLighting(bool underground)
         {
-            if (underground == _dimmed)
+            _undergroundBlend = underground ? 1f : 0f;
+            ApplyUndergroundLighting(_undergroundBlend);
+        }
+
+        // blend 0 = 지상 조명, 1 = 지하 조명. 0 에서 처음 벗어날 때 지상 값을 저장하고, 0 으로 돌아오면 그대로 복원한다.
+        private void ApplyUndergroundLighting(float blend)
+        {
+            if (blend <= 0f)
             {
+                if (_dimmed)
+                {
+                    RenderSettings.ambientLight = _savedAmbient;
+                    if (_sun != null)
+                    {
+                        _sun.intensity = _savedSunIntensity;
+                    }
+
+                    _dimmed = false;
+                }
+
                 return;
             }
 
-            if (underground)
+            if (!_dimmed)
             {
                 _sun = RenderSettings.sun;
                 if (_sun == null)
@@ -150,23 +181,19 @@ namespace CUBE.WorldSelect
                 }
 
                 _savedAmbient = RenderSettings.ambientLight;
-                RenderSettings.ambientLight = UndergroundAmbient;
                 if (_sun != null)
                 {
                     _savedSunIntensity = _sun.intensity;
-                    _sun.intensity = _savedSunIntensity * UndergroundSunScale;
                 }
-            }
-            else
-            {
-                RenderSettings.ambientLight = _savedAmbient;
-                if (_sun != null)
-                {
-                    _sun.intensity = _savedSunIntensity;
-                }
+
+                _dimmed = true;
             }
 
-            _dimmed = underground;
+            RenderSettings.ambientLight = Color.Lerp(_savedAmbient, UndergroundAmbient, blend);
+            if (_sun != null)
+            {
+                _sun.intensity = Mathf.Lerp(_savedSunIntensity, _savedSunIntensity * UndergroundSunScale, blend);
+            }
         }
     }
 }

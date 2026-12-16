@@ -35,12 +35,15 @@ namespace CUBE.Art
         private const float XRayAlpha = 0.6f;
 
         // 열린 원 바깥 반투명 띠: 앞 지형 픽셀을 이 비율만 남기고(망점) 바깥 경계는 열린 타원 대비 이 배율이다. 지형은 메시를 걷지 않고 셰이더로만 비운다(디렉터 2026-12-16). PROVISIONAL(확정 아님).
-        private const float GhostKeep = 0.38f;
-        private const float GhostOuterRadius = 2.6f;
+        private const float GhostKeep = 0.55f;
+        private const float GhostOuterRadius = 1.9f;
 
-        // 입구 구덩이 안(하늘 열림)에서는 굴 입구를 가리는 앞 벽·턱까지 비치도록 띠를 넓힌다(디렉터 2026-12-16 "동굴을 막고 있는 벽이 있는 기분"). PROVISIONAL(확정 아님).
-        private const float PitGhostKeep = 0.3f;
-        private const float PitGhostOuterRadius = 4.5f;
+        // 입구 구덩이 안(하늘 열림)은 띠를 조금 넓힌다. 입구 가짜 벽은 복셀 읽기(MouthVoxelRadius)로 고쳤으므로 4.5 에서 줄였다. 넓은 망점은 길·바닥 경계를 가려 읽기 어려워 동굴 안 띠도 좁혔다(2026-12-16). PROVISIONAL(확정 아님).
+        private const float PitGhostKeep = 0.45f;
+        private const float PitGhostOuterRadius = 3.2f;
+
+        // 플레이어 주변 원형 망점("창문 디더링")과 반투명 띠를 켤지. 디렉터 요청으로 끔(2026-12-16). 다시 켜려면 true.
+        private const bool DitherCutoutEnabled = false;
 
         private static readonly int GhostId = Shader.PropertyToID("_GtOccGhost");
         private static readonly int XRayId = Shader.PropertyToID("_GtHeroXRay");
@@ -127,7 +130,7 @@ namespace CUBE.Art
             Shader.SetGlobalVector(HeroId, new Vector4(chest.x, chest.y, chest.z, height * 0.5f));
             Shader.SetGlobalVector(UpId, new Vector4(up.x, up.y, up.z, Vector3.Dot(t.position, up)));
             Shader.SetGlobalVector(ParamsId, new Vector4(InnerRadius, OuterRadius, DepthBias * height, FloorTolerance * height));
-            Shader.SetGlobalVector(DotId, new Vector4(DotWorld, inCave ? 1f : 0f, WallTolerance * height, 0f));
+            Shader.SetGlobalVector(DotId, new Vector4(DotWorld, inCave ? 1f : 0f, WallTolerance * height, DitherCutoutEnabled ? 1f : 0f));
             Shader.SetGlobalVector(GhostId, inPit
                 ? new Vector4(PitGhostKeep, PitGhostOuterRadius, 0f, 0f)
                 : new Vector4(GhostKeep, GhostOuterRadius, 0f, 0f));

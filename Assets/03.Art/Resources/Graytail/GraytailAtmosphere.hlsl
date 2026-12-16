@@ -265,6 +265,14 @@ void GtOcclusionCutout(float3 positionWS, float3 normalWS, float cutEnabled)
     float side = abs(rel.x * screenUp.y - rel.y * screenUp.x);
     float vertical = along >= 0.0 ? along / (0.5 + _GtOccParams.x * 0.5) : along / 0.62;
     float radius = length(float2(side / _GtOccParams.x, vertical));
+    // 지하(굴 지붕 아래)에서 카메라→플레이어 시선을 실제로 가리는 지형은 망점 없이 안 보이게 한다. 시선 밖 지형은 그대로 둔다(디렉터 2026-12-16).
+    // 야외(구덩이 포함)는 이 함수가 꺼져 있고 캐릭터를 반투명하게 비춘다. _GtOccDot.w 를 켜면 예전 망점 띠 방식으로 돌아간다.
+    if (_GtOccDot.w < 0.5)
+    {
+        clip(radius - 1.0);
+        return;
+    }
+
     // 경계 망점 띠는 좁게: 넓으면 열린 곳이 점무늬로 흐려 보인다.
     float t = smoothstep(1.0, _GtOccParams.y, radius);
     // 열린 원 밖에서도 플레이어를 가리는 앞 지형은 반투명 망점으로 비춘다: 원 안은 0(안 보임) → 띠는 ghost 비율 → 바깥 경계 너머는 1(그대로).

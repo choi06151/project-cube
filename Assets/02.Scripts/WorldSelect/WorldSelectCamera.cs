@@ -20,6 +20,8 @@ namespace CUBE.WorldSelect
         private const float OrbitSmoothSeconds = 0.35f;
         private const float FollowSmoothSeconds = 0.45f;
         private const float FollowMaxLagFraction = 0.35f;
+        // PROVISIONAL(확정 아님): 뒤처짐이 상한을 넘었을 때 초과분을 줄이는 속도(1/초). 클수록 빨리 따라잡는다.
+        private const float LagCatchUpRate = 5f;
 
         private float _yaw = DefaultDetailYaw;
         private float _orbitVelocity;
@@ -148,7 +150,11 @@ namespace CUBE.WorldSelect
             Vector3 lag = _followFocus - target;
             if (lag.magnitude > maxLag)
             {
-                _followFocus = target + (lag.normalized * maxLag);
+                // 바닥이 한 번에 깊어지는 곳(굴 입구·구덩이 가장자리)에서 목표가 크게 뛰면 한 프레임에 상한까지 끌어당기는 대신
+                // 초과분만 빠르게 줄여, 카메라가 순간이동(확 바뀜)하지 않게 한다. PROVISIONAL(확정 아님).
+                Vector3 limited = target + (lag.normalized * maxLag);
+                _followFocus = Vector3.Lerp(_followFocus, limited, 1f - Mathf.Exp(-LagCatchUpRate * deltaTime));
+                _followVelocity = Vector3.zero;
             }
         }
 
