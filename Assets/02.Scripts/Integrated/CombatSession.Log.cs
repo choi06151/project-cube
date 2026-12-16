@@ -19,8 +19,10 @@ namespace CUBE.Integrated
             Logged?.Invoke(new CombatEvent(Time.timeSinceLevelLoad, kind, text));
         }
 
+        // 아이템이 실제로 발동하는 모든 길이 여기를 지난다. 듣는 곳이 없어도 왼쪽 열을 켜려고 발동 시각은 항상 적는다.
         private void LogItem(string itemId, string condition, string result)
         {
+            Activity.Mark(itemId, Time.timeSinceLevelLoad);
             if (Logged != null)
             {
                 Log(CombatEventKind.Item, $"{ItemLabel(itemId)} {condition} → {result}");
@@ -71,11 +73,6 @@ namespace CUBE.Integrated
 
         private void LogMeleeItems(BiomeEnemyField.SpawnEntry entry, MeleeItemBonus bonus, int healthBefore)
         {
-            if (Logged == null)
-            {
-                return;
-            }
-
             LogAttackPower();
 
             // 쓰러진 적은 밀리거나 묶이지 않으므로 발동했다고 적지 않는다.
@@ -102,7 +99,7 @@ namespace CUBE.Integrated
 
         private void LogProjectileItems(PlayerProjectile projectile, BiomeEnemyField.SpawnEntry entry)
         {
-            if (Logged == null || projectile.IsShard)
+            if (projectile.IsShard)
             {
                 return;
             }
@@ -135,11 +132,6 @@ namespace CUBE.Integrated
 
         private void LogThrow(Weapon thrown, bool isWindStorm)
         {
-            if (Logged == null)
-            {
-                return;
-            }
-
             if (isWindStorm && Effects.UsesWindCurve())
             {
                 LogItem("020", "바람 폭풍에서 투척", "투척물이 바람을 타고 휨");

@@ -119,21 +119,56 @@ namespace CUBE.Combat
 
             foreach (AwakeningRequirement requirement in RecipeOf(weaponId))
             {
-                bool met = requirement.Kind switch
-                {
-                    AwakeningRequirementKind.Key => items.Contains(requirement.ItemId),
-                    AwakeningRequirementKind.Family => WeaponEvolution.FamilyItemCount(weaponId, items) >= requirement.Count,
-                    AwakeningRequirementKind.Deed => progress.CountOf(requirement.Deed) >= requirement.Count,
-                    AwakeningRequirementKind.Luck => progress.LuckSuccesses >= requirement.Count,
-                    _ => true,
-                };
-                if (!met)
+                if (!IsRequirementMet(weaponId, requirement, items, progress))
                 {
                     return false;
                 }
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// 대가를 뺀 재료 중 갖춰진 수와 전체 수(HUD 조건 한 줄용). 대가는 각성하는 순간 치르므로 세지 않는다.
+        /// 모르는 무기이거나 인자가 null 이면 (0, 0).
+        /// </summary>
+        public static (int Met, int Total) ProgressOf(string weaponId, CollectedItems items, WeaponProgress progress)
+        {
+            if (Find(weaponId) == null || items == null || progress == null)
+            {
+                return (0, 0);
+            }
+
+            int met = 0;
+            int total = 0;
+            foreach (AwakeningRequirement requirement in RecipeOf(weaponId))
+            {
+                if (requirement.Kind == AwakeningRequirementKind.PriceHealth || requirement.Kind == AwakeningRequirementKind.PriceItem)
+                {
+                    continue;
+                }
+
+                total++;
+                if (IsRequirementMet(weaponId, requirement, items, progress))
+                {
+                    met++;
+                }
+            }
+
+            return (met, total);
+        }
+
+        /// <summary>재료 하나가 갖춰졌는가(대가 재료는 항상 true 이니 표시할 때 따로 가른다).</summary>
+        public static bool IsRequirementMet(string weaponId, AwakeningRequirement requirement, CollectedItems items, WeaponProgress progress)
+        {
+            return requirement.Kind switch
+            {
+                AwakeningRequirementKind.Key => items.Contains(requirement.ItemId),
+                AwakeningRequirementKind.Family => WeaponEvolution.FamilyItemCount(weaponId, items) >= requirement.Count,
+                AwakeningRequirementKind.Deed => progress.CountOf(requirement.Deed) >= requirement.Count,
+                AwakeningRequirementKind.Luck => progress.LuckSuccesses >= requirement.Count,
+                _ => true,
+            };
         }
 
         /// <summary>대가가 있는 조합인가(각성 순간 플레이어가 고른다).</summary>

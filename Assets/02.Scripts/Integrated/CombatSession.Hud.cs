@@ -36,6 +36,7 @@ namespace CUBE.Integrated
             ItemStackHud.Draw(Items);
             PlayerStatusHud.Draw(CollectPlayerStatuses());
             SynergyHud.Draw(CurrentSynergies(), EquipName);
+            ItemActivityHud.Draw(Items, Activity, Time.timeSinceLevelLoad);
             string text = StatusText();
             // 주무기 그림은 등급선을 입혀 그린다(등급이 없는 무기는 원본 그대로).
             EquipSlotHud.Draw(
@@ -135,8 +136,67 @@ namespace CUBE.Integrated
             string text = top ? "최고" : $"{Mathf.FloorToInt(percent)}%";
             string suffix = stage == WeaponStage.Evolved ? " (진화)" : stage == WeaponStage.Awakened ? " (각성)" : string.Empty;
             ItemGrade grade = ItemGradeCatalog.TryGetWeaponGrade(weapon.Id, out ItemGrade found) ? found : ItemGrade.Common;
-            WeaponInfoHud.Draw($"{StageName(weapon, stage)}{suffix}", WeaponMastery.Prefix(mastery), mastery, text, progress, level, levelProgress, GradePalette.ColorOf(grade), EffectText(weapon, stage));
+            WeaponInfoHud.Draw($"{StageName(weapon, stage)}{suffix}", WeaponMastery.Prefix(mastery), mastery, text, progress, level, levelProgress, GradePalette.ColorOf(grade), EffectText(weapon, stage), ConditionText(weapon, stage));
         }
+
+        // 주무기 이름 아래 조건(디렉터 요청 2026-12-16): 지금 노릴 진화 또는 각성 조건을 항목별로 풀어 쓰고 강화 경험치를 붙인다.
+        // 아이템을 모으는 조건은 아이템 이름을 나열한다. 채운 조건은 초록으로 칠한다.
+        private string ConditionText(Weapon weapon, WeaponStage stage)
+        {
+            var lines = new List<string>(5);
+            if (stage == WeaponStage.Base)
+            {
+                IReadOnlyList<string> keys = WeaponEvolution.KeysOf(weapon.Id);
+                if (keys.Count > 0)
+                {
+                    bool hasKey = Items.Contains(keys[0]);
+                    lines.Add(Done($"진화 · 열쇠 {ThreeBiomeCatalogData.NameOf(keys[0])}{(hasKey ? " (보유)" : string.Empty)}", hasKey));
+                    lines.Add(FamilyLine("진화", weapon.Id, WeaponEvolution.FamilyItemsNeeded));
+                }
+            }
+            else if (stage == WeaponStage.Evolved)
+            {
+                WeaponProgress progress = Progress.Of(weapon.Id);
+                foreach (AwakeningRequirement requirement in WeaponAwakening.RecipeOf(weapon.Id))
+                {
+                    bool price = requirement.Kind == AwakeningRequirementKind.PriceHealth || requirement.Kind == AwakeningRequirementKind.PriceItem;
+                    string text = requirement.Kind == AwakeningRequirementKind.Family
+                        ? FamilyLine("각성", weapon.Id, requirement.Count, colored: false)
+                        : $"각성 · {RequirementText(weapon.Id, requirement, progress)}";
+                    lines.Add(price ? text : Done(text, WeaponAwakening.IsRequirementMet(weapon.Id, requirement, Items, progress)));
+                }
+
+                if (WeaponAwakening.CanAwaken(weapon.Id, Items, progress, PlayerHealth.Max))
+                {
+                    lines.Add(Done("각성 가능 · G 키", true));
+                }
+            }
+            else
+            {
+                lines.Add(Done("각성 달성", true));
+            }
+
+            lines.Add(Done($"강화 · 경험치 {Experience.Amount}/{WeaponEnhancements.Cost}", Experience.Amount >= WeaponEnhancements.Cost));
+            return string.Join("\n", lines);
+        }
+
+        // "진화 · 탄도 아이템 2/3 (조약돌 주머니, 바람개비)": 세어진 아이템 이름을 필요한 수까지 나열한다.
+        private string FamilyLine(string label, string weaponId, int needed, bool colored = true)
+        {
+            int have = WeaponEvolution.FamilyItemCount(weaponId, Items);
+            IReadOnlyList<string> ids = WeaponEvolution.FamilyItemIds(weaponId, Items);
+            var names = new List<string>(ids.Count);
+            for (int i = 0; i < ids.Count && i < needed; i++)
+            {
+                names.Add(ThreeBiomeCatalogData.NameOf(ids[i]));
+            }
+
+            string list = names.Count > 0 ? $" ({string.Join(", ", names)}{(ids.Count > needed ? " 외" : string.Empty)})" : string.Empty;
+            string text = $"{label} · {FamilyName(WeaponEvolution.FamilyOf(weaponId))} 아이템 {Mathf.Min(have, needed)}/{needed}{list}";
+            return colored ? Done(text, have >= needed) : text;
+        }
+
+        private static string Done(string text, bool done) => done ? $"<color=#8CE69E>{text}</color>" : text;
 
         // 주무기 그림 오른쪽 효과 글: 기본 단계는 [유형] 설명, 진화·각성하면 그 단계의 설명으로 바뀐다.
         private static string EffectText(Weapon weapon, WeaponStage stage)

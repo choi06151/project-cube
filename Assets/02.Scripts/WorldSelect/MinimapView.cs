@@ -250,8 +250,9 @@ namespace CUBE.WorldSelect
             }
 
             // 내 위치: 실제로 움직이는 방향을 가리키는 삼각형. 서 있으면 마지막 방향을 유지한다. 지도는 돌리지 않으므로 면 좌표(u 오른쪽, v 위)의 이동을 그대로 쓴다.
-            Vector2 heading = UpdateHeading(explorer, fraction, faceWidth, yaw);
-            float angle = Mathf.Atan2(heading.x, -heading.y) * Mathf.Rad2Deg; // 위(0,-1)에서 시계 방향
+            // 디렉터 요청 2026-12-16: 이동 방향이 아니라 시야(카메라가 보는) 방향을 가리킨다. 큰 지도가 화면 위 = 카메라 앞이 되도록
+            // -yaw 만큼 돌려 그리므로, 돌리지 않는 이 지도에서 카메라 앞은 위에서 시계 방향으로 yaw 도다.
+            float angle = yaw;
             Vector2 me = Place(fraction);
             me.x = Mathf.Clamp(me.x, panel.x + 8f, panel.xMax - 8f);
             me.y = Mathf.Clamp(me.y, panel.y + 8f, panel.yMax - 8f);
@@ -260,53 +261,6 @@ namespace CUBE.WorldSelect
 
             // 지도 테두리: 군계 색 얇은 선 + 네 모서리 꺾쇠.
             DrawFrame(panel, WorldSelectHud.BiomeColor(explorer.StandingBiome));
-        }
-
-        // 이동 방향 추적: 프레임마다 면 위 위치 변화를 읽어 부드럽게 따라간다. 면을 바꾸거나 순간이동하면 이어 붙이지 않는다.
-        // PROVISIONAL(확정 아님): 최소 이동량·따라가는 속도.
-        private const float HeadingMinMoveBlocks = 0.004f;
-        private const float HeadingFollowPerSecond = 18f;
-        private Vector2 _lastFraction;
-        private int _lastFractionFace = -1;
-        private int _headingFrame = -1;
-        private Vector2 _heading;
-        private bool _hasHeading;
-
-        private Vector2 UpdateHeading(SlotExplorer explorer, Vector2 fraction, float faceWidth, float yaw)
-        {
-            if (!_hasHeading)
-            {
-                // 아직 움직인 적 없으면 4방향 바라보기로 시작한다.
-                Vector2 start = FacingVector(explorer.Facing);
-                float r = yaw * Mathf.Deg2Rad;
-                _heading = new Vector2((start.x * Mathf.Cos(r)) - (start.y * Mathf.Sin(r)), (start.x * Mathf.Sin(r)) + (start.y * Mathf.Cos(r)));
-                _hasHeading = true;
-            }
-
-            if (_headingFrame == Time.frameCount)
-            {
-                return _heading;
-            }
-
-            _headingFrame = Time.frameCount;
-            int face = explorer.StandingFace;
-            if (face == _lastFractionFace)
-            {
-                Vector2 delta = fraction - _lastFraction;
-                float blocks = delta.magnitude * faceWidth;
-                // 한 프레임에 면의 1/5 넘게 움직였으면 이동이 아니라 순간이동(진입·면 전환)으로 본다.
-                if (blocks >= HeadingMinMoveBlocks && delta.magnitude < 0.2f)
-                {
-                    var target = new Vector2(delta.x, -delta.y).normalized; // v 가 위, GUI y 는 아래
-                    float follow = 1f - Mathf.Exp(-HeadingFollowPerSecond * Time.unscaledDeltaTime);
-                    Vector2 blended = Vector2.Lerp(_heading, target, follow);
-                    _heading = blended.sqrMagnitude > 0.0001f ? blended.normalized : target;
-                }
-            }
-
-            _lastFraction = fraction;
-            _lastFractionFace = face;
-            return _heading;
         }
 
         // 내 위치 표시: 단순한 이등변 세모(꼭짓점이 바라보는 쪽). degrees 는 위에서 시계 방향. radius 는 중심에서 꼭짓점까지 화면 픽셀.
@@ -349,17 +303,6 @@ namespace CUBE.WorldSelect
             }
         }
 
-        // 화면 기준 방향 → GUI 좌표(y 아래) 방향 벡터.
-        private static Vector2 FacingVector(CUBE.Player.PlayerFacing facing)
-        {
-            switch (facing)
-            {
-                case CUBE.Player.PlayerFacing.East: return new Vector2(1f, 0f);
-                case CUBE.Player.PlayerFacing.North: return new Vector2(0f, -1f);
-                case CUBE.Player.PlayerFacing.West: return new Vector2(-1f, 0f);
-                default: return new Vector2(0f, 1f);
-            }
-        }
 
         private static string[] IconOf(MapMarkerKind kind)
         {
