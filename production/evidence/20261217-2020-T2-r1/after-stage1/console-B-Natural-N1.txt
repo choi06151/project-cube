@@ -1,0 +1,23 @@
+[20:58:57] 콘솔 세션 전: {"sampledUtc":"2026-12-17T11:58:56.8483945Z","ageMs":50,"compilationFailed":false,"compiling":false,"consoleErrors":0,"consoleWarnings":2,"consoleLogs":0,"seeded":true} counts={"error":0,"warn":13,"log":2}
+[20:58:57] 재생 모드 재시작(개요 상태로 되돌리기 위해)
+[20:59:19] 기준점 B 이동: u=731.5 v=1762.5 feet=2326
+[20:59:51]   준비 완료: B 자연 상태(카메라 정지 포함) (frame 8006, 30.9s)
+warning: line 3, col 52: warning CS0162: Unreachable code detected
+[20:59:54]   collision-collector.cs -> {"ok":true,"mode":"observe","natural":9,"registry":9}
+error: RUNTIME_EXCEPTION: Runtime Error. NullReferenceException: Object reference not set to an instance of an object
+  at Script.GetW (System.String n) [0x00000] in eval.cs:49 
+  at Script+<<Initialize>>d__0.MoveNext () [0x00a09] in eval.cs:75 
+  at Unity.Pipeline.Compilation.EvalCodeCompiler.Run (Unity.Pipeline.Compilation.CompilationResult compilation, System.Boolean dryRun, System.Diagnostics.Stopwatch stopwatch, Unity.Pipeline.Telemetry.EvalAnalyticsDetails details) [0x00117] in .\Library\PackageCache\com.unity.pipeline@c0af79690db1\Runtime\Compilation\EvalCodeCompiler.cs:129 
+[20:59:55]   screen-collector.cs 실패: unity 실패(6): script eval --file C:\Users\choi0\orca\workspaces\project-cube\클린-아키텍쳐-리펙토링\tools\collectors\screen-collector.cs --timeout 240
+
+error: RUNTIME_EXCEPTION: Runtime Error. NullReferenceException: Object reference not set to an instance of an object
+  at Script.GetW (System.String n) [0x00000] in eval.cs:49 
+  at Script+<<Initialize>>d__0.MoveNext () [0x00a09] in eval.cs:75 
+  at Unity.Pipeline.Compilation.EvalCodeCompiler.Run (Unity.Pipeline.Compilation.CompilationResult compilation, System.Boolean dryRun, System.Diagnostics.Stopwatch stopwatch, Unity.Pipeline.Telemetry.EvalAnalyticsDetails details) [0x00117] in .\Library\PackageCache\com.unity.pipeline@c0af79690db1\Runtime\Compilation\EvalCodeCompiler.cs:129 
+[20:59:57]   screen-collector.cs 실패: unity 실패(6): script eval --file C:\Users\choi0\orca\workspaces\project-cube\클린-아키텍쳐-리펙토링\tools\collectors\screen-collector.cs --timeout 240
+
+[20:59:58]   screen-collector-t2.cs -> {"LABEL":"B-N1-screen-collector-t2-1","frame":9102,"chunks":144,"samples":51,"props":94,"bytes":168872}
+[21:00:00]   screen-collector-t2.cs -> {"LABEL":"B-N1-screen-collector-t2-2","frame":9313,"chunks":144,"samples":51,"props":94,"bytes":168870}
+warning: line 3, col 24: warning CS0162: Unreachable code detected
+[21:00:01] 콘솔 세션 후: {"sampledUtc":"2026-12-17T12:00:01.0445427Z","ageMs":190,"compilationFailed":false,"compiling":false,"consoleErrors":0,"consoleWarnings":2,"consoleLogs":1,"seeded":true} counts={"error":0,"warn":15,"log":3}
+[21:00:01] 세션 완료(재생 모드는 다음 세션이 새로 시작한다)

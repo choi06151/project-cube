@@ -1,0 +1,5 @@
+﻿{
+    "file":  "screen-collector.cs",
+    "out":  "production\\evidence\\20261217-2020-T2-r1\\after-stage2\\raw\\B-N1-screen-collector-1.json",
+    "error":  "unity 실패(6): script eval --file C:\\Users\\choi0\\orca\\workspaces\\project-cube\\클린-아키텍쳐-리펙토링\\tools\\collectors\\screen-collector.cs --timeout 240\n"
+}

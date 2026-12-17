@@ -1,0 +1,6 @@
+PASS bom: 모든 tools\*.ps1 이 UTF-8 BOM
+[arch] exit=0 {"total":6,"pass":6,"fail":0,"nosample":0,"other2":0,"notrun":0}
+A2 합산 종료 코드 0 (0 통과, 1 실패, 2 비교 불가·미검증·미발동, 3 표본 없음)
+  a2                       exit=0
+  bom                      exit=0
+A2 합산 종료 코드 0 (0 통과, 1 실패, 2 비교 불가·미검증·미발동, 3 표본 없음). 증거: C:\Users\choi0\orca\workspaces\project-cube\클린-아키텍쳐-리펙토링\production\evidence\20261217-221737-A2-run

@@ -1,0 +1,69 @@
+{
+  "summary": {
+    "stage": "T2",
+    "exit": 0,
+    "notRunSuites": [],
+    "suites": {
+      "arch": {
+        "exit": 0,
+        "executed": 6,
+        "summary": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "nosample": 0,
+          "other2": 0,
+          "notrun": 0
+        },
+        "failedIds": []
+      }
+    }
+  },
+  "results": {
+    "arch": {
+      "checks": [
+        {
+          "id": "ARCH-0.targets",
+          "status": "pass",
+          "reason": "",
+          "n": 11
+        },
+        {
+          "id": "ARCH-1.allowedRefs",
+          "status": "pass",
+          "reason": "",
+          "n": 0
+        },
+        {
+          "id": "ARCH-2.cycle",
+          "status": "pass",
+          "reason": "",
+          "n": 0
+        },
+        {
+          "id": "ARCH-2.reverse",
+          "status": "pass",
+          "reason": "",
+          "n": 0
+        },
+        {
+          "id": "ARCH-3.runtimeEngineFree",
+          "status": "pass",
+          "reason": "",
+          "n": 255
+        },
+        {
+          "id": "A2-4.collisionMode",
+          "status": "pass",
+          "reason": "",
+          "n": 331
+        }
+      ],
+      "exit": 0,
+      "executed": 6,
+      "notRun": [],
+      "failedIds": [],
+      "note": ""
+    }
+  }
+}

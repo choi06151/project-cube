@@ -1,0 +1,7 @@
+덮어쓰기 금지: production\evidence\20261217-2020-T2-r1\baseline-pre\raw\meta-C-S1.json
+At C:\Users\choi0\orca\workspaces\project-cube\클린-아키텍쳐-리펙토링\tools\collectors\run-t2.ps1:126 char:28
++ if (Test-Path $metaFile) { throw "덮어쓰기 금지: $metaFile" }
++                            ~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (덮어쓰기 금지: produc...\meta-C-S1.json:String) [], RuntimeException
+    + FullyQualifiedErrorId : 덮어쓰기 금지: production\evidence\20261217-2020-T2-r1\baseline-pre\raw\meta-C-S1.json
+ 

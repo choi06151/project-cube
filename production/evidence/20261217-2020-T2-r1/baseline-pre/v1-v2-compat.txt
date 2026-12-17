@@ -1,0 +1,13 @@
+A v1#1 vs screen-collector-2 EQUAL(허용 차이 제외)
+A v1#1 vs screen-collector-t2-1 EQUAL(허용 차이 제외)
+A v1#1 vs screen-collector-t2-2 EQUAL(허용 차이 제외)
+B v1#1 vs screen-collector-2 .lighting.ambient.0
+B v1#1 vs screen-collector-t2-1 .lighting.ambient.0
+B v1#1 vs screen-collector-t2-2 .lighting.ambient.0
+C v1#1 vs screen-collector-2 .lighting.ambient.0
+C v1#1 vs screen-collector-t2-1 .lighting.ambient.0
+C v1#1 vs screen-collector-t2-2 .lighting.ambient.0
+
+허용 차이(키 경로): .collector.file/.sha, .label, .frame, .realtime, .lighting.ambient.*, .lighting.sunIntensity
+ - lighting 항목은 시간에 따라 변하는 값이다. 같은 v1끼리(#1 vs #2)도 달라지므로(A: ambient.1/.2·sunIntensity, B/C: ambient.0 추가) 어댑터 차이가 아니다.
+ - 그 외 모든 키(메시·배치·버퍼 해시 포함)는 v1#1, v1#2, v2#1, v2#2가 일치. collisionMode는 변경 전이라 두 수집기 모두 false(필드 존재).

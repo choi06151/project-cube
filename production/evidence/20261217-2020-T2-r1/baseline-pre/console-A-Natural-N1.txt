@@ -1,0 +1,13 @@
+[20:37:17] 콘솔 세션 전: {"sampledUtc":"2026-12-17T11:37:17.2157779Z","ageMs":33,"compilationFailed":false,"compiling":false,"consoleErrors":0,"consoleWarnings":2,"consoleLogs":1,"seeded":true} counts={"error":1,"warn":11,"log":2}
+[20:37:17] 재생 모드 재시작(개요 상태로 되돌리기 위해)
+[20:37:41] 기준점 A 이동: u=732.634644 v=1762.51733 feet=2326
+[20:37:55]   준비 완료: A 자연 상태(카메라 정지 포함) (frame 7175, 13.4s)
+warning: line 3, col 52: warning CS0162: Unreachable code detected
+[20:37:57]   collision-collector.cs -> {"ok":true,"mode":"observe","natural":9,"registry":9}
+[20:37:59]   screen-collector.cs -> {"LABEL":"A-N1-screen-collector-1","frame":8227,"chunks":144,"samples":51,"props":94,"bytes":168596}
+[20:38:01]   screen-collector.cs -> {"LABEL":"A-N1-screen-collector-2","frame":8531,"chunks":144,"samples":51,"props":94,"bytes":168597}
+[20:38:02]   screen-collector-t2.cs -> {"LABEL":"A-N1-screen-collector-t2-1","frame":8824,"chunks":144,"samples":51,"props":94,"bytes":168603}
+[20:38:03]   screen-collector-t2.cs -> {"LABEL":"A-N1-screen-collector-t2-2","frame":9016,"chunks":144,"samples":51,"props":94,"bytes":168604}
+warning: line 3, col 24: warning CS0162: Unreachable code detected
+[20:38:05] 콘솔 세션 후: {"sampledUtc":"2026-12-17T11:38:04.5082221Z","ageMs":153,"compilationFailed":false,"compiling":false,"consoleErrors":0,"consoleWarnings":2,"consoleLogs":0,"seeded":true} counts={"error":1,"warn":13,"log":2}
+[20:38:05] 세션 완료(재생 모드는 다음 세션이 새로 시작한다)

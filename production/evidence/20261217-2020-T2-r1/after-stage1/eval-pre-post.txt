@@ -1,0 +1,89 @@
+PASS A ⑥coords.samples  pre=7910 post=7910
+PASS A ⑥coords.toCanonicalHash  pre=7DE53B8017717108 post=7DE53B8017717108
+PASS A ⑥coords.projectCanonicalHash  pre=E28748E83B247782 post=E28748E83B247782
+PASS A ⑥coords.roundTripMaxError  pre=0.078125 post=0.078125
+PASS A ⑥coords.toPositionHash  pre=1636FFDB60E744E8 post=1636FFDB60E744E8
+PASS A ③order 행수  24/24
+PASS A ③order.screenSC 사전=사후  rows 24
+PASS A ③order.screenCS 사전=사후  rows 24
+PASS A ③order.screenRepeat 사전=사후  rows 24
+PASS A ③order.collisionSC 사전=사후  rows 24
+PASS A ③order.collisionCS 사전=사후  rows 24
+PASS A ③order.collisionRepeat 사전=사후  rows 24
+PASS A ③order 사후 screenEqual·collisionEqual 전부 true  0 불일치
+PASS A ④inter 행수  96/96
+PASS A ④inter.screenControl 사전=사후  rows 96
+PASS A ④inter.screenInterleaved 사전=사후  rows 96
+PASS A ④inter.collisionSolo 사전=사후  rows 96
+PASS A ④inter.collisionInterleaved 사전=사후  rows 96
+PASS A ④inter 사후 equal 전부 true  0 불일치
+PASS A ⑤buf before 사전=사후  _billboardBuffer=0/44BD2BD473CCF799;_fadeTreeBuffer=0/44BD2BD473CCF799;_fadeTreeGroupBuffer=0/44BD2BD473CCF799;_torchBuffer=1/C3D0A50EF2DEEEBA
+PASS A ⑤buf builds  882/882
+PASS A ⑤buf 사후 bufferChangeCount 0(두 플래그)  [0,0]
+PASS A ⑤buf placeCache 변화 사전=사후  pre=true post=true
+PASS A ①coll 행 해시 사전=사후  ug=true:9행 ug=false:25행
+PASS A ①coll buildsDelta 사전=사후  [9,25]
+PASS A ①natural-collision 사전=사후  collector/label/frame 제외
+PASS A ②screen 사전 v2 vs 사후 t2#1  메시·배치·버퍼 키 전부 일치 | 카메라계열 235개 키 최대차 6.10e-5
+PASS A ②screen 사전 v2 vs 사후 t2#2  메시·배치·버퍼 키 전부 일치 | 카메라계열 235개 키 최대차 6.10e-5
+PASS A collisionMode 사후 구조적 N/A  {"status":"notApplicable","reason":"structural: _collisionMode field removed in T2"}
+PASS B ⑥coords.samples  pre=7910 post=7910
+PASS B ⑥coords.toCanonicalHash  pre=C37E15E61AC36BC8 post=C37E15E61AC36BC8
+PASS B ⑥coords.projectCanonicalHash  pre=DE7EA4CD124617CE post=DE7EA4CD124617CE
+PASS B ⑥coords.roundTripMaxError  pre=0.078125 post=0.078125
+PASS B ⑥coords.toPositionHash  pre=06ED62E93B9776A8 post=06ED62E93B9776A8
+PASS B ③order 행수  24/24
+PASS B ③order.screenSC 사전=사후  rows 24
+PASS B ③order.screenCS 사전=사후  rows 24
+PASS B ③order.screenRepeat 사전=사후  rows 24
+PASS B ③order.collisionSC 사전=사후  rows 24
+PASS B ③order.collisionCS 사전=사후  rows 24
+PASS B ③order.collisionRepeat 사전=사후  rows 24
+PASS B ③order 사후 screenEqual·collisionEqual 전부 true  0 불일치
+PASS B ④inter 행수  96/96
+PASS B ④inter.screenControl 사전=사후  rows 96
+PASS B ④inter.screenInterleaved 사전=사후  rows 96
+PASS B ④inter.collisionSolo 사전=사후  rows 96
+PASS B ④inter.collisionInterleaved 사전=사후  rows 96
+PASS B ④inter 사후 equal 전부 true  0 불일치
+PASS B ⑤buf before 사전=사후  _billboardBuffer=0/44BD2BD473CCF799;_fadeTreeBuffer=0/44BD2BD473CCF799;_fadeTreeGroupBuffer=0/44BD2BD473CCF799;_torchBuffer=1/C3D0A50EF2DEEEBA
+PASS B ⑤buf builds  882/882
+PASS B ⑤buf 사후 bufferChangeCount 0(두 플래그)  [0,0]
+PASS B ⑤buf placeCache 변화 사전=사후  pre=true post=true
+PASS B ①coll 행 해시 사전=사후  ug=true:9행 ug=false:25행
+PASS B ①coll buildsDelta 사전=사후  [9,25]
+PASS B ①natural-collision 사전=사후  collector/label/frame 제외
+PASS B ②screen 사전 v2 vs 사후 t2#1  메시·배치·버퍼 키 전부 일치 | 카메라계열 237개 키 최대차 1.65e-4
+PASS B ②screen 사전 v2 vs 사후 t2#2  메시·배치·버퍼 키 전부 일치 | 카메라계열 237개 키 최대차 1.65e-4 | 환경기록(게임뷰 크기 변동, 판정 제외 아님·별도 기재): .camera.screenW:1920->528 .camera.screenH:1080->924
+PASS B collisionMode 사후 구조적 N/A  {"status":"notApplicable","reason":"structural: _collisionMode field removed in T2"}
+PASS C ⑥coords.samples  pre=7910 post=7910
+PASS C ⑥coords.toCanonicalHash  pre=385AB11A30A75FC8 post=385AB11A30A75FC8
+PASS C ⑥coords.projectCanonicalHash  pre=3D1205DE526C17CE post=3D1205DE526C17CE
+PASS C ⑥coords.roundTripMaxError  pre=0.078125 post=0.078125
+PASS C ⑥coords.toPositionHash  pre=90B52908941E4AA8 post=90B52908941E4AA8
+PASS C ③order 행수  24/24
+PASS C ③order.screenSC 사전=사후  rows 24
+PASS C ③order.screenCS 사전=사후  rows 24
+PASS C ③order.screenRepeat 사전=사후  rows 24
+PASS C ③order.collisionSC 사전=사후  rows 24
+PASS C ③order.collisionCS 사전=사후  rows 24
+PASS C ③order.collisionRepeat 사전=사후  rows 24
+PASS C ③order 사후 screenEqual·collisionEqual 전부 true  0 불일치
+PASS C ④inter 행수  96/96
+PASS C ④inter.screenControl 사전=사후  rows 96
+PASS C ④inter.screenInterleaved 사전=사후  rows 96
+PASS C ④inter.collisionSolo 사전=사후  rows 96
+PASS C ④inter.collisionInterleaved 사전=사후  rows 96
+PASS C ④inter 사후 equal 전부 true  0 불일치
+PASS C ⑤buf before 사전=사후  _billboardBuffer=0/44BD2BD473CCF799;_fadeTreeBuffer=0/44BD2BD473CCF799;_fadeTreeGroupBuffer=0/44BD2BD473CCF799;_torchBuffer=0/44BD2BD473CCF799
+PASS C ⑤buf builds  880/880
+PASS C ⑤buf 사후 bufferChangeCount 0(두 플래그)  [0,0]
+PASS C ⑤buf placeCache 변화 사전=사후  pre=true post=true
+PASS C ①coll 행 해시 사전=사후  ug=true:9행 ug=false:25행
+PASS C ①coll buildsDelta 사전=사후  [9,25]
+PASS C ①natural-collision 사전=사후  collector/label/frame 제외
+PASS C ②screen 사전 v2 vs 사후 t2#1  메시·배치·버퍼 키 전부 일치 | 카메라계열 1개 키 최대차 3.05e-5
+PASS C ②screen 사전 v2 vs 사후 t2#2  메시·배치·버퍼 키 전부 일치 | 카메라계열 1개 키 최대차 3.05e-5
+PASS C collisionMode 사후 구조적 N/A  {"status":"notApplicable","reason":"structural: _collisionMode field removed in T2"}
+
+합계 87건 중 불일치 0

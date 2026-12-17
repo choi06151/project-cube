@@ -1,0 +1,16 @@
+[22:19:11] 콘솔 세션 전: {"sampledUtc":"2026-12-17T13:19:10.9293993Z","ageMs":226,"compilationFailed":false,"compiling":false,"consoleErrors":0,"consoleWarnings":2,"consoleLogs":0,"seeded":true} counts={"error":0,"warn":7,"log":0}
+[22:19:11] 재생 모드 재시작(개요 상태로 되돌리기 위해)
+[22:19:34] 기준점 B 이동: u=731.5 v=1762.5 feet=2326
+[22:19:49]   준비 완료: B 자연 상태(카메라 정지 포함) (frame 8372, 14.2s)
+[22:19:49] 스위트 모드: coords
+[22:19:59]   t2-suite.cs -> {"ok":true,"errors":[],"modes":"coords","idle":true}
+[22:19:59] 스위트 모드: order
+[22:20:02]   t2-suite.cs -> {"ok":true,"errors":[],"modes":"order","idle":true}
+[22:20:02] 스위트 모드: inter
+[22:20:05]   t2-suite.cs -> {"ok":true,"errors":[],"modes":"inter","idle":true}
+[22:20:05] 스위트 모드: buf
+[22:20:35]   t2-suite.cs -> {"ok":true,"errors":[],"modes":"buf","idle":true}
+[22:20:35] 스위트 모드: coll
+[22:20:37]   t2-suite.cs -> {"ok":true,"errors":[],"modes":"coll","idle":true}
+[22:20:38] 콘솔 세션 후: {"sampledUtc":"2026-12-17T13:20:37.5313676Z","ageMs":17,"compilationFailed":false,"compiling":false,"consoleErrors":0,"consoleWarnings":2,"consoleLogs":2,"seeded":true} counts={"error":0,"warn":9,"log":2}
+[22:20:38] 세션 완료(재생 모드는 다음 세션이 새로 시작한다)

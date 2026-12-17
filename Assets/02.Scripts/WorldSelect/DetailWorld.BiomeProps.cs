@@ -448,10 +448,10 @@ namespace CUBE.WorldSelect
         }
 
         // 복셀 사전을 면으로 내보낸다. shade 가 참이면 3단 색(+0..2)으로 복셀마다 명암을 준다. 군계 전용 색은 단색이다.
-        // coarse 가 참이면 세분 복셀 대신 한 단 복셀 면으로 내보낸다(충돌용: 면 수가 훨씬 적다).
-        private void EmitVoxels(MeshBuilder builder, int u, int v, int ground, Dictionary<Vector3Int, int> voxels, bool shade, bool coarse = false)
+        // 충돌 용도는 세분 복셀 대신 한 단 복셀 면으로 내보내고(면 수가 훨씬 적다) 정규 좌표를 쓴다.
+        private void EmitVoxels(MeshBuilder builder, int u, int v, int ground, Dictionary<Vector3Int, int> voxels, bool shade, BuildPurpose purpose)
         {
-            if (UseVoxelCrowns && !coarse)
+            if (UseVoxelCrowns && purpose == BuildPurpose.Screen)
             {
                 EmitFineVoxels(builder, u, v, ground, voxels, shade);
                 return;
@@ -467,7 +467,7 @@ namespace CUBE.WorldSelect
                 {
                     if (!voxels.ContainsKey(cell + direction))
                     {
-                        builder.AddFace(ToPosition(center.x, center.y, center.z), Vector3.one * TreeScale, direction, color, BasisAt(center.x, center.z));
+                        builder.AddFace(PositionFor(purpose, center.x, center.y, center.z), Vector3.one * TreeScale, direction, color, BasisAt(center.x, center.z));
                     }
                 }
             }

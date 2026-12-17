@@ -13,7 +13,7 @@ namespace CUBE.WorldSelect
 
         private void AddLitter(MeshBuilder builder, int u, int v, int height, Int3 source)
         {
-            if (_collisionMode || _biomes == null || _lookProfile == null || !_lookProfile.Graytail)
+            if (_biomes == null || _lookProfile == null || !_lookProfile.Graytail)
             {
                 return;
             }

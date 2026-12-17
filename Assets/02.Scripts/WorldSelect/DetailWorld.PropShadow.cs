@@ -12,7 +12,7 @@ namespace CUBE.WorldSelect
         // 소품 밑동에 접촉 그림자를 깐다. 소품 칸(PropScale)의 가운데에 놓고, 지면에 닿지 않는 납작한 것은 건너뛴다.
         private void AddPropShadow(int u, int v, int ground, BiomeProp prop)
         {
-            if (_collisionMode || _lookProfile == null || !_lookProfile.Graytail || _lookProfile.ShadowDecalMaterial == null)
+            if (_lookProfile == null || !_lookProfile.Graytail || _lookProfile.ShadowDecalMaterial == null)
             {
                 return;
             }

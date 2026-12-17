@@ -15,11 +15,6 @@ namespace CUBE.WorldSelect
         // 굴 바닥 칸 (u, h, v) 위에 군계별 장식을 올린다. 해시와 복셀 모양만 보므로 지붕을 걷어내도 같은 자리다. 충돌 메시에는 넣지 않는다.
         private void TryAddCaveDecor(MeshBuilder builder, ChunkVoxels voxels, int u, int h, int v, BiomeKind biome, MeshBasis basis)
         {
-            if (_collisionMode)
-            {
-                return;
-            }
-
             int roll = Hash(new Int3(u, h, v), 53) % 1000;
             if (roll >= CaveDecorLandmark)
             {

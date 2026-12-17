@@ -1,0 +1,27 @@
+﻿{
+    "tag":  "C-N1",
+    "point":  "C",
+    "kind":  "Natural",
+    "session":  "N1",
+    "startedLocal":  "2026-12-17 22:23:45",
+    "head":  "9dcfad29aca8c167fc7b681f3f216bdaadef3f05",
+    "gitStatusShort":  "M Assets/02.Scripts/WorldSelect/DetailWorld.BiomeProps.cs\r\n M Assets/02.Scripts/WorldSelect/DetailWorld.CaveDecor.cs\r\n M Assets/02.Scripts/WorldSelect/DetailWorld.ChunkVoxels.cs\r\n M Assets/02.Scripts/WorldSelect/DetailWorld.Clumps.cs\r\n M Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs\r\n M Assets/02.Scripts/WorldSelect/DetailWorld.Litter.cs\r\n M Assets/02.Scripts/WorldSelect/DetailWorld.PropShadow.cs\r\n M Assets/02.Scripts/WorldSelect/DetailWorld.SetPieces.cs\r\n M Assets/02.Scripts/WorldSelect/DetailWorld.Trees.cs\r\n M Assets/02.Scripts/WorldSelect/DetailWorld.cs",
+    "seed":  1900592945,
+    "slot":  6,
+    "face":  "0,0,-1",
+    "position":  {
+                     "feet":  2312,
+                     "v":  1763.5,
+                     "u":  704.5
+                 },
+    "screenRepeats":  2,
+    "stride":  8,
+    "sha":  {
+                "screen-collector.cs":  "54906d32a42b03097063eea85072dfb1baa963a9cbc15b5c432c26d9062f5eab",
+                "screen-collector-t2.cs":  "03d9d63647c3091c7f936d5ad1c72769474dfb6b384e2d284c35b887b9eb7fbe",
+                "collision-collector.cs":  "60a92f5357dfde2dec6310988cb2dd698fb8c023dd8d1def5f7b73ed4dc4eaa6",
+                "t2-suite.cs":  "b0d5d5e3d329d35584c659ea19d66b35e6f18e0e95ffc2f838746a62d359fb46",
+                "DetailWorld.cs":  "a5ddc32d037c7bae9b47f252b38389e22ac9aaa6563631ff89621d48e9d0e932",
+                "DetailWorld.Collision.cs":  "b1fdff862e8e3212f626cdc2091387c28c4cc0093f871a6417a1af135bb2d2e0"
+            }
+}

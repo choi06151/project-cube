@@ -1,0 +1,17 @@
+[verify] Unity 배치 실행 시작 (복사본: C:\Users\choi0\AppData\Local\cube-batch\클린-아키텍쳐-리펙토링)
+
+Check            Status  Detail                                                                                                                                                                         
+-----            ------  ------                                                                                                                                                                         
+project          PASS    root=C:\Users\choi0\orca\workspaces\project-cube\클린-아키텍쳐-리펙토링 unity=6000.3.22f1                                                                                                
+editor-install   PASS    D:\6000.3.22f1\Editor\Unity.exe                                                                                                                                                
+editor-open      PASS    이 프로젝트를 연 에디터 pid=17072 (프로젝트 잠김: 배치 실행은 복사본 사용)                                                                                                                               
+unity-mcp        NOT_RUN MCP 도구 노출·인스턴스 연결은 에이전트가 실행 시 조회: list_instances 의 projectPath 를 -McpProjectPath 로 전달 (docs/harness/verification.md)                                                           
+tests-discovered PASS    테스트 어셈블리 1개, 케이스 1283개                                                                                                                                                         
+unity-tests      PASS    total=1460 passed=1460 failed=0 skipped=0 inconclusive=0 unityExit=0 reason=ok xml=C:\Users\choi0\orca\workspaces\project-cube\클린-아키텍쳐-리펙토링\production\evidence\20261217-204317
+                         -T2-pre\results.xml                                                                                                                                                            
+evidence         PASS    C:\Users\choi0\orca\workspaces\project-cube\클린-아키텍쳐-리펙토링\production\evidence\20261217-204317-T2-pre                                                                            
+
+
+
+[verify] exit=0 (0=전부 PASS, 1=FAIL, 2=미연결/미실행/일부 미실행, 3=NO_TESTS)
+exit=0

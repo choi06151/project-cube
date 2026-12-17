@@ -1,0 +1,7 @@
+PASS bom: 모든 tools\*.ps1 이 UTF-8 BOM
+[arch] exit=1 {"total":6,"pass":5,"fail":1,"nosample":0,"other2":0,"notrun":0}
+    A2-4.collisionMode: fail(7) 금지 구조: Assets/02.Scripts/WorldSelect/DetailWorld.CaveDecor.cs, Assets/02.Scripts/WorldSelect/DetailWorld.Clumps.cs, Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs, Assets/02.Scripts/WorldSelect/DetailWorld.cs, Assets/02.Scripts/WorldSelect/DetailWorld.Litter.cs, Assets/02.Scripts/WorldSelect/DetailWorld.PropShadow.cs, Assets/02.Scripts/WorldSelect/DetailWorld.SetPieces.cs
+A2 합산 종료 코드 1 (0 통과, 1 실패, 2 비교 불가·미검증·미발동, 3 표본 없음)
+  a2                       exit=1
+  bom                      exit=0
+A2 합산 종료 코드 1 (0 통과, 1 실패, 2 비교 불가·미검증·미발동, 3 표본 없음). 증거: C:\Users\choi0\orca\workspaces\project-cube\클린-아키텍쳐-리펙토링\production\evidence\20261217-201448-A2-run

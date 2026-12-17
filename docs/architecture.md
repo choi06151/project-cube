@@ -40,7 +40,7 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 
 **현재 구조에서 확인된 핵심(요약)**
 - 의존 방향은 이미 올바르다: `Runtime`(`noEngineReferences`, UnityEngine 0건) ← `WorldSelect` ← `CombatView`/`Integrated` ← `Art` ← `Workshop`. 역참조·순환 없음. WorldSelect→Integrated/Art/Workshop 참조 0건. 전투 연결은 `ISlotDetailExtension`(WorldSelect 정의, Integrated 구현, 씬 직렬화 연결).
-- 화면 좌표와 물리(정규) 좌표는 같은 `DetailSurface.WorldPosition` 산식에 **다른 높이 입력**을 넣은 다른 연산이다. `DetailWorld.ToPosition` 은 `_collisionMode` 플래그가 켜져 있을 때만 정규 좌표를 돌려주므로 이름 하나가 두 계약을 겸한다(읽기 12곳·6파일).
+- 화면 좌표와 물리(정규) 좌표는 같은 `DetailSurface.WorldPosition` 산식에 **다른 높이 입력**을 넣은 다른 연산이다. **T2(2026-12-17, 1회차 자체 검증, 외부 검토 대기)부터** `DetailWorld.ToPosition` 은 화면 좌표(`DetailSurface.GridPosition`)만 돌려주고, 물리 좌표는 `ToCanonical` 을 직접 부른다. 충돌/화면 용도는 `BuildPurpose`(Screen/Collision) 인자로 공통 경로(`ChunkVoxels`·`AddColumn`·`AddBandColumn`·`AddMissingWalls`·`AddCausewayStone`·`BuildSetPiece`·`EmitVoxels`)에 전달한다. `_collisionMode` 필드는 없다. 예전 서술(플래그 하나가 두 계약을 겸함, 읽기 12곳·6파일)은 A1 문서의 현황 기록이다.
 - `SlotExplorer._covered` 하나가 충돌 준비·투시 힌트·로딩 판정 세 역할을 맡고, 동굴 단면 상태는 `SlotExplorer` 와 `DetailWorld` 에 이중 보관된다.
 - 청크 서명은 가림 상태(cutaway 유무)를 입력에 포함한다(T0 실측: 전환마다 서명 144개 변경, 메시 내용 변경 0).
 

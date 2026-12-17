@@ -32,15 +32,16 @@ namespace CUBE.WorldSelect
             private readonly bool[] _pointReady = new bool[Side * Side];
             private readonly bool[] _normalReady = new bool[Side * Side];
 
+            /// <param name="purpose">화면이면 지붕 걷어내기(굴 단면)·통로 지도에 따라 실제 복셀을 읽는 열을 넓힌다. 충돌은 이 둘을 보지 않는다(걷어내기와 무관한 정규 복셀).</param>
             /// <param name="denseAll">true 면 모든 열의 실제 복셀을 읽는다(충돌용: 굴 속 벽·바닥·천장을 빠짐없이).</param>
             /// <param name="forceLow">0 이상이면 이 높이 아래를 읽지 않고 바닥으로 막는다(충돌용 굴 깊이 한계).</param>
-            public ChunkVoxels(DetailWorld world, int firstU, int firstV, bool denseAll = false, int forceLow = -1)
+            public ChunkVoxels(DetailWorld world, int firstU, int firstV, BuildPurpose purpose, bool denseAll = false, int forceLow = -1)
             {
                 _surface = world._surface;
                 _firstU = firstU - 1;
                 _firstV = firstV - 1;
-                bool nearCave = world.ReadsCaveVoxels(firstU / ChunkSize, firstV / ChunkSize);
-                bool passageChunk = !denseAll && world.ChunkNearPassage(firstU, firstV);
+                bool nearCave = purpose == BuildPurpose.Screen && world.ReadsCaveVoxels(firstU / ChunkSize, firstV / ChunkSize);
+                bool passageChunk = !denseAll && purpose == BuildPurpose.Screen && world.ChunkNearPassage(firstU, firstV);
                 int lowest = int.MaxValue;
                 int highest = 0;
                 bool anyDense = false;

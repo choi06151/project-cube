@@ -319,8 +319,6 @@ namespace CUBE.WorldSelect
             }
         }
 
-        // 충돌 메시를 만드는 동안만 true: 지붕 걷어내기·지하 기준 높이를 무시하고 실제 복셀 위치(정규 좌표)로 만든다.
-        private bool _collisionMode;
         private CaveMap _cave;
         private CaveCutaway _cutaway;
         private bool _caveChanged;
@@ -537,10 +535,8 @@ namespace CUBE.WorldSelect
         {
             // 굴 안팎을 가리지 않고 항상 공통 격자로 놓는다(디렉터 2026-12-16 "항상 격자 모드로 통일"). 굴에 들어설 때 지형 배치가
             // 바뀌어 화면이 튀던 것을 없앤다. 기준은 모든 면이 같은 값(면 너비)이라 모서리에서도 어긋나지 않는다. PROVISIONAL(확정 아님).
-            // 충돌 빌드 중에는 물리(정규) 좌표를 그대로 쓴다. 화면 분기의 산식은 DetailSurface.GridPosition 이 갖는다(T1).
-            SurfaceVector3 position = _collisionMode
-                ? _surface.WorldPosition(u, h, v)
-                : _surface.GridPosition(u, h, v, _gridReference);
+            // 화면 배치 전용이다(산식은 DetailSurface.GridPosition, T1). 물리(정규) 좌표는 ToCanonical 이 갖고, 충돌 메시를 만드는 경로는 용도(BuildPurpose)로 둘 중 하나를 고른다(T2).
+            SurfaceVector3 position = _surface.GridPosition(u, h, v, _gridReference);
             return new Vector3(position.X * BlockSize, position.Y * BlockSize, position.Z * BlockSize);
         }
 
@@ -871,7 +867,7 @@ namespace CUBE.WorldSelect
             {
                 using (VoxelsMarker.Auto())
                 {
-                    job.Voxels = new ChunkVoxels(this, job.FirstU, job.FirstV);
+                    job.Voxels = new ChunkVoxels(this, job.FirstU, job.FirstV, BuildPurpose.Screen);
                 }
 
                 if (System.Diagnostics.Stopwatch.GetTimestamp() >= deadlineTicks)
@@ -923,7 +919,7 @@ namespace CUBE.WorldSelect
                 MeadowBillboardSprites.Look = columnBiome;
             }
 
-            AddColumn(builder, job.Voxels, u, v);
+            AddColumn(builder, job.Voxels, u, v, BuildPurpose.Screen);
             if (_lookProfile != null && _lookProfile.Meadow)
             {
                 AddMeadowClusters(builder, u, v);
@@ -1223,7 +1219,7 @@ namespace CUBE.WorldSelect
         private int PassageSignatureOf(int firstU, int firstV)
         {
             CaveMap cave = _cave;
-            if (cave == null || _collisionMode)
+            if (cave == null)
             {
                 return 0;
             }
@@ -1282,12 +1278,12 @@ namespace CUBE.WorldSelect
         // 구획 (chunkU, chunkV) 의 굴 속 복셀을 실제로 읽어 그려야 하는가.
         private bool ReadsCaveVoxels(int chunkU, int chunkV)
         {
-            return _cutaway != null && !_collisionMode && _cutaway.IsNearChunk(chunkU, chunkV, ChunkSize);
+            return _cutaway != null && _cutaway.IsNearChunk(chunkU, chunkV, ChunkSize);
         }
 
         // 둥근 모서리 띠의 열: 복셀 열 높이는 투영 때문에 수백 블록씩 달라 그대로 쌓으면 기둥·구멍이 생긴다.
         // 윗면을 곡면 지면 위에 놓고, 옆벽은 이웃 열과의 실제 곡면 높이 차이만큼만 그린다.
-        private void AddBandColumn(MeshBuilder builder, int u, int v)
+        private void AddBandColumn(MeshBuilder builder, int u, int v, BuildPurpose purpose)
         {
             int height = _surface.HeightAt(u, v);
             Int3 source = _surface.SourceColumn(u, v);
@@ -1341,7 +1337,7 @@ namespace CUBE.WorldSelect
             for (int k = 0; k < depth; k++)
             {
                 int h = height - 1 - k;
-                Vector3 center = ToPosition(u + 0.5f, h + 0.5f, v + 0.5f);
+                Vector3 center = PositionFor(purpose, u + 0.5f, h + 0.5f, v + 0.5f);
                 if (k == 0)
                 {
                     builder.AddFace(center, cubeSize, Vector3Int.up, bandTop, basis);
@@ -1363,15 +1359,15 @@ namespace CUBE.WorldSelect
 
             if ((!rocky || volcano) && !IsTrunk(u, v))
             {
-                AddDecoration(builder, u, v, height, source, biome);
+                AddDecorationFor(builder, u, v, height, source, biome, purpose);
             }
         }
 
-        private void AddColumn(MeshBuilder builder, ChunkVoxels voxels, int u, int v)
+        private void AddColumn(MeshBuilder builder, ChunkVoxels voxels, int u, int v, BuildPurpose purpose)
         {
             if (_surface.IsInEdgeBand(u + 0.5f, v + 0.5f))
             {
-                AddBandColumn(builder, u, v);
+                AddBandColumn(builder, u, v, purpose);
                 return;
             }
 
@@ -1432,7 +1428,7 @@ namespace CUBE.WorldSelect
             // 그리는 깊이 아래까지 뚫린 곳은 어두운 바닥으로 막아 하늘이 비치지 않게 한다.
             if (!voxels.IsSolid(u, voxels.Low, v) && voxels.Low < height)
             {
-                builder.AddFace(ToPosition(u + 0.5f, voxels.Low - 0.5f, v + 0.5f), Vector3.one, Vector3Int.up, CutCap, BasisAt(u + 0.5f, v + 0.5f));
+                builder.AddFace(PositionFor(purpose, u + 0.5f, voxels.Low - 0.5f, v + 0.5f), Vector3.one, Vector3Int.up, CutCap, BasisAt(u + 0.5f, v + 0.5f));
             }
 
             // 면이 생길 수 있는 높이만 훑는다: 열 아래는 모두 고체라 이웃 열의 그릴 높이 아래에는 옆면이 없다.
@@ -1456,7 +1452,7 @@ namespace CUBE.WorldSelect
             int smoothRoofTop = _surface.UnfilteredHeightAt(u, v);
             if (clipped && smoothRoofTop > height)
             {
-                Vector3 ghostCenter = ToPosition(u + 0.5f, smoothRoofTop - 0.5f, v + 0.5f);
+                Vector3 ghostCenter = PositionFor(purpose, u + 0.5f, smoothRoofTop - 0.5f, v + 0.5f);
                 builder.AddFace(ghostCenter, Vector3.one, Vector3Int.up, RoofGhost, columnBasis);
             }
             var faceLoopScope = FaceLoopMarker.Auto();
@@ -1472,7 +1468,7 @@ namespace CUBE.WorldSelect
                 Vector3 center = default;
                 if (!voxels.IsSolid(u, h + 1, v))
                 {
-                    center = ToPosition(u + 0.5f, h + 0.5f, v + 0.5f);
+                    center = PositionFor(purpose, u + 0.5f, h + 0.5f, v + 0.5f);
                     hasCenter = true;
                     // 윗면 명암은 무작위가 아니라 높이 단계로 정한다: 한 칸 오르는 곳마다 색이 바뀌어 디딜 면이 보인다.
                     // 걷어낸 열의 맨 위는 위가 실제로 고체면 단면(CutCap), 빈칸이면 통로 바닥이다.
@@ -1503,7 +1499,7 @@ namespace CUBE.WorldSelect
                     }
 
                     builder.AddFace(center, Vector3.one, Vector3Int.up, top, columnBasis);
-                    if (top >= CaveFloor && top < CaveFloor + 3 && readsVoxels && h < realTop - (3 * Refine))
+                    if (purpose == BuildPurpose.Screen && top >= CaveFloor && top < CaveFloor + 3 && readsVoxels && h < realTop - (3 * Refine))
                     {
                         TryAddCaveDecor(builder, voxels, u, h, v, columnBiome, columnBasis);
                     }
@@ -1511,7 +1507,7 @@ namespace CUBE.WorldSelect
 
                 // 굴 천장: 아래가 빈 칸이면 아랫면을 그린다. 지붕을 셰이더로 비우거나 카메라가 낮아져 굴 안쪽에서 올려다볼 때 천장이 뚫려 보이지 않게 한다.
                 // 충돌 메시에는 넣지 않는다(걷기 규칙의 머리 여유와 캡슐 키가 달라 낮은 통로에서 걸릴 수 있다).
-                if (readsVoxels && !_collisionMode && h > voxels.Low && !voxels.IsSolid(u, h - 1, v))
+                if (purpose == BuildPurpose.Screen && readsVoxels && h > voxels.Low && !voxels.IsSolid(u, h - 1, v))
                 {
                     if (!hasCenter)
                     {
@@ -1543,7 +1539,7 @@ namespace CUBE.WorldSelect
                         : useComparison ? CompStone : Stone;
                     if (!hasCenter)
                     {
-                        center = ToPosition(u + 0.5f, h + 0.5f, v + 0.5f);
+                        center = PositionFor(purpose, u + 0.5f, h + 0.5f, v + 0.5f);
                         hasCenter = true;
                     }
 
@@ -1558,7 +1554,7 @@ namespace CUBE.WorldSelect
                     }
 
                     builder.AddFace(center, Vector3.one, side, color, columnBasis);
-                    if (readsVoxels && h < realTop - (3 * Refine))
+                    if (purpose == BuildPurpose.Screen && readsVoxels && h < realTop - (3 * Refine))
                     {
                         TryAddTorch(builder, voxels, u, h, v, side, columnBasis);
                     }
@@ -1569,7 +1565,7 @@ namespace CUBE.WorldSelect
             // 곡면 보정 벽은 걷어낸 열에도 필요하다: 멀리 둥근 면에서는 높이가 다른 이웃 사이에 실틈이 생겨 하늘이 비친다(마젠타 배경 캡처로 확인).
             using (MissingWallsMarker.Auto())
             {
-                AddMissingWalls(builder, voxels, u, v, height, rocky, snowy, clipped, useComparison, ledgeColumn);
+                AddMissingWalls(builder, voxels, u, v, height, rocky, snowy, clipped, purpose, useComparison, ledgeColumn);
             }
 
             // 깊은 물(수심 3+) 위에는 떠 있는 수련·솟은 바위만 놓는다(DetailScatter.Cover). 징검길 위는 비운다.
@@ -1581,28 +1577,27 @@ namespace CUBE.WorldSelect
 
             using (CausewayMarker.Auto())
             {
-                AddCausewayStone(builder, u, v, height);
+                AddCausewayStone(builder, u, v, height, purpose);
             }
 
             using (DecorationMarker.Auto())
             {
-                AddDecoration(builder, u, v, height, source, biome);
+                AddDecorationFor(builder, u, v, height, source, biome, purpose);
             }
 
-            using (LitterMarker.Auto())
+            // 낙엽 등 자잘한 장식은 화면에만 놓는다(충돌 메시에는 넣지 않는다).
+            if (purpose == BuildPurpose.Screen)
             {
-                AddLitter(builder, u, v, height, source);
+                using (LitterMarker.Auto())
+                {
+                    AddLitter(builder, u, v, height, source);
+                }
             }
         }
 
         // 굴 벽 칸 (u, h, v) 의 옆면이 바닥에서 두 칸 위이고 앞이 트여 있으면, 일부에 횃불을 꽂는다. 고르는 기준은 복셀 모양과 해시뿐이라 지붕을 걷어내도 같은 자리다.
         private void TryAddTorch(MeshBuilder builder, ChunkVoxels voxels, int u, int h, int v, Vector3Int side, MeshBasis basis)
         {
-            if (_collisionMode)
-            {
-                return;
-            }
-
             int nextU = u + side.x;
             int nextV = v + side.z;
             if (h < 2 || !voxels.IsSolid(nextU, h - 2, nextV)
@@ -1627,7 +1622,7 @@ namespace CUBE.WorldSelect
 
         // 윗면은 곡면 지면(연속 높이)에 놓이지만 복셀 열 높이는 정수라, 이웃보다 지면이 더 높은데 복셀 높이 차가 작으면 사이가 뚫린다.
         // 곡면 높이 차(GroundDrop)가 그려진 벽보다 크면 모자란 만큼 윗쪽 큐브의 옆면을 더 그린다.
-        private void AddMissingWalls(MeshBuilder builder, ChunkVoxels voxels, int u, int v, int height, bool rocky, bool snowy, bool clipped, bool useComparison = false, bool ledgeColumn = false)
+        private void AddMissingWalls(MeshBuilder builder, ChunkVoxels voxels, int u, int v, int height, bool rocky, bool snowy, bool clipped, BuildPurpose purpose, bool useComparison = false, bool ledgeColumn = false)
         {
             MeshBasis basis = default;
             bool basisReady = false;
@@ -1669,40 +1664,54 @@ namespace CUBE.WorldSelect
                         SetLedgeWall(builder, u, v, side, k);
                     }
 
-                    builder.AddFace(ToPosition(u + 0.5f, h + 0.5f, v + 0.5f), Vector3.one, side, color, basis);
+                    builder.AddFace(PositionFor(purpose, u + 0.5f, h + 0.5f, v + 0.5f), Vector3.one, side, color, basis);
                 }
             }
         }
 
-        // 한 열 바닥의 작은 장식. 군계(BiomeKind)와 지표 구역이 소품을 정한다(DetailScatter.PropAt). 군계 미적용 상태만 지대(Biome)가 정한다.
-        // 초원 소품 색 바꾸기는 폐기했다: 모든 소품은 한 군계에만 속한다.
-        private void AddDecoration(MeshBuilder builder, int u, int v, int height, Int3 source, Biome biome)
+        // 한 열 바닥의 장식을 용도에 맞게 놓는다. 어디에 놓을지(칸 선택·발자국 지면·구덩이 제외)는 화면·충돌이 같고,
+        // 화면은 풀·꽃·소품 빌보드(AddDecoration)를, 충돌은 막히는 바위·통나무 상자(AddBoulderCollision)만 넣는다.
+        private void AddDecorationFor(MeshBuilder builder, int u, int v, int height, Int3 source, Biome biome, BuildPurpose purpose)
         {
+            if (!TryDecorationSpot(u, v, height, source, out int ground))
+            {
+                return;
+            }
+
+            if (purpose == BuildPurpose.Collision)
+            {
+                AddBoulderCollision(builder, u, v, ground, source, biome);
+                return;
+            }
+
+            AddDecoration(builder, u, v, ground, source, biome);
+        }
+
+        // 장식을 놓을 수 있는 열인가(화면·충돌 공통). 놓을 수 있으면 발자국 아래 지면 높이를 ground 로 돌려준다.
+        private bool TryDecorationSpot(int u, int v, int height, Int3 source, out int ground)
+        {
+            ground = height;
+
             // 세밀한 열 Refine² 개가 같은 큐브 열을 읽으므로 그중 한 열에만 놓고, 장식이 커진 만큼 넓이당 개수를 유지하려고 일부만 남긴다.
             if (u % Refine != 0 || v % Refine != 0 || Hash(source, 4) % (PropScale * PropScale / (Refine * Refine)) != 0)
             {
-                return;
+                return false;
             }
 
             // 소품은 기준 열보다 옆으로 PropScale 칸까지 퍼진다. 기준 열 높이만 쓰면 이웃이 낮은 곳(암반 가장자리·도랑·오르내림 비탈)에서 허공에 뜬다.
-            if (!TryFootprintGround(u, v, height, out height))
+            if (!TryFootprintGround(u, v, height, out ground))
             {
-                return;
+                return false;
             }
 
             // 입구 구덩이 안에는 풀·꽃·소품을 심지 않는다: 바닥에 풀이 자라면 "어두운 풀밭"으로 읽혀 파인 걸 못 알아본다(디렉터 2026-12-15). PROVISIONAL(확정 아님).
-            if (_surface.IsSunkAt(u, v))
-            {
-                return;
-            }
+            return !_surface.IsSunkAt(u, v);
+        }
 
-            if (_collisionMode)
-            {
-                // 충돌 메시에는 풀·꽃·덤불·소품 빌보드를 넣지 않는다. 막히는 바위(Boulder)만 상자로 넣는다.
-                AddBoulderCollision(builder, u, v, height, source, biome);
-                return;
-            }
-
+        // 한 열 바닥의 작은 장식(화면 전용). 군계(BiomeKind)와 지표 구역이 소품을 정한다(DetailScatter.PropAt). 군계 미적용 상태만 지대(Biome)가 정한다.
+        // 초원 소품 색 바꾸기는 폐기했다: 모든 소품은 한 군계에만 속한다.
+        private void AddDecoration(MeshBuilder builder, int u, int v, int height, Int3 source, Biome biome)
+        {
             Decoration kind;
             if (_biomes == null)
             {
@@ -1832,14 +1841,14 @@ namespace CUBE.WorldSelect
         }
 
         // 호수 징검길의 징검돌: 여울 위에 반 블록 솟은 둥근 돌 한 칸. 면 색(돌색)과 함께 여울이 이어진 곳을 보여 준다.
-        private void AddCausewayStone(MeshBuilder builder, int u, int v, int height)
+        private void AddCausewayStone(MeshBuilder builder, int u, int v, int height, BuildPurpose purpose)
         {
             if (_biomes == null || _surface.WaterDepthAt(u, v) <= 2 || !_surface.Terrain.IsCausewayStoneAt(_surface.SourceColumn(u, v)))
             {
                 return;
             }
 
-            builder.AddBox(ToPosition(u + 0.5f, height + 0.3f, v + 0.5f), new Vector3(0.9f, 0.6f, 0.9f), ZoneBase + 10, BasisAt(u + 0.5f, v + 0.5f));
+            builder.AddBox(PositionFor(purpose, u + 0.5f, height + 0.3f, v + 0.5f), new Vector3(0.9f, 0.6f, 0.9f), ZoneBase + 10, BasisAt(u + 0.5f, v + 0.5f));
         }
 
         // 굴 입구 가까운 열이면 구멍/테두리 색 번호(윗면 3단 중 첫째), 아니면 null.

@@ -1,0 +1,9 @@
+[20:20:21] 콘솔 세션 전:  counts=
+[20:20:21] 재생 모드 재시작(개요 상태로 되돌리기 위해)
+시간 초과: 재생 모드 진입 (120 s)
+위치 C:\Users\choi0\orca\workspaces\project-cube\클린-아키텍쳐-리펙토링\tools\collectors\run-t2.ps1:77 문자:5
++     throw "시간 초과: $What ($TimeoutSec s)"
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (시간 초과: 재생 모드 진입 (120 s):String) [], RuntimeException
+    + FullyQualifiedErrorId : 시간 초과: 재생 모드 진입 (120 s)
+ 

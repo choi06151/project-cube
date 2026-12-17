@@ -11,7 +11,7 @@
 | A2-1 허용 참조 | A2 | 전 단계 | asmdef 11개 | 실제 프로젝트 exit 0, 위반 픽스처 1 | T1 | 완료 | `arch.test.js`, `check-a2 -Suite arch` |
 | A2-2 역참조·순환 | A2 | 전 단계 | 같음 | 순환·역참조 픽스처 1 | T1 | 완료 | 같음 |
 | A2-3 Runtime 엔진 독립 | A2 | T1·T3 | Runtime .cs 255개 | `using UnityEngine*` 0건 | T1 | 완료 | 같음 |
-| A2-4 공유 모드 재도입 | A2(휴리스틱) | **T2 이후**(`_collisionMode` 는 T2 제거 예정) | 단계 게이트 | A2 단계 notrun, T2 단계 7개 파일 fail 확인 | T2 | 완료(리뷰 후보 성격) | `arch.test.js` |
+| A2-4 공유 모드 재도입 | A2(휴리스틱) | **T2 이후**(`_collisionMode` 는 T2 에서 제거됨, 2026-12-17) | 단계 게이트 | T2 변경 전: T2 단계 7개 파일 fail(`cmd/pre-check-a2-arch-T2-FAIL.txt`) → 변경 후: T2 단계 pass 6/6(`cmd/post-check-a2-arch-T2.txt`). 기본 단계는 notrun. 이 규칙은 **이름만** 본다 — 같은 의미의 다른 가변 필드는 리뷰 확인 항목 | T2 | 완료(리뷰 후보 성격) | `arch.test.js` |
 | A2-5 실행 조건 일치 | A2 | T1~T6 | observation/1 | S3 불일치 2 | T1 | 완료 | `compare-cases`, `compare-ho` |
 | A2-6 표본 짝짓기·존재 | A2 | T1~T6 | 같음 | S5 존재 판정 | T1 | 완료 | 같음 |
 | A2-7 가시성 7개념 | A2(합성) | **T3**(개념 7 픽셀 연결은 ring↔PNG 연결 후) | G8 필드 | 개념마다 독립 보고, 혼합 금지 | T3 | 부분: 판정·합성 검증 | `overlay-vis.test.js`, `lib/visibility.js` |

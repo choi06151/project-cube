@@ -1,0 +1,73 @@
+{
+  "summary": {
+    "stage": "T2",
+    "exit": 1,
+    "notRunSuites": [],
+    "suites": {
+      "arch": {
+        "exit": 1,
+        "executed": 6,
+        "summary": {
+          "total": 6,
+          "pass": 5,
+          "fail": 1,
+          "nosample": 0,
+          "other2": 0,
+          "notrun": 0
+        },
+        "failedIds": [
+          "A2-4.collisionMode"
+        ]
+      }
+    }
+  },
+  "results": {
+    "arch": {
+      "checks": [
+        {
+          "id": "ARCH-0.targets",
+          "status": "pass",
+          "reason": "",
+          "n": 11
+        },
+        {
+          "id": "ARCH-1.allowedRefs",
+          "status": "pass",
+          "reason": "",
+          "n": 0
+        },
+        {
+          "id": "ARCH-2.cycle",
+          "status": "pass",
+          "reason": "",
+          "n": 0
+        },
+        {
+          "id": "ARCH-2.reverse",
+          "status": "pass",
+          "reason": "",
+          "n": 0
+        },
+        {
+          "id": "ARCH-3.runtimeEngineFree",
+          "status": "pass",
+          "reason": "",
+          "n": 255
+        },
+        {
+          "id": "A2-4.collisionMode",
+          "status": "fail",
+          "reason": "금지 구조: Assets/02.Scripts/WorldSelect/DetailWorld.CaveDecor.cs, Assets/02.Scripts/WorldSelect/DetailWorld.Clumps.cs, Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs, Assets/02.Scripts/WorldSelect/DetailWorld.cs, Assets/02.Scripts/WorldSelect/DetailWorld.Litter.cs, Assets/02.Scripts/WorldSelect/DetailWorld.PropShadow.cs, Assets/02.Scripts/WorldSelect/DetailWorld.SetPieces.cs",
+          "n": 7
+        }
+      ],
+      "exit": 1,
+      "executed": 6,
+      "notRun": [],
+      "failedIds": [
+        "A2-4.collisionMode"
+      ],
+      "note": ""
+    }
+  }
+}

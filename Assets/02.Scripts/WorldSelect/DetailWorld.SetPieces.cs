@@ -90,12 +90,12 @@ namespace CUBE.WorldSelect
 
         private void AddBiomeSetPieces(MeshBuilder builder, int u, int v)
         {
-            if (_collisionMode || !TryPlanSetPiece(u, v, out BiomeSetPiece piece, out int ground))
+            if (!TryPlanSetPiece(u, v, out BiomeSetPiece piece, out int ground))
             {
                 return;
             }
 
-            BuildSetPiece(builder, u, v, ground, piece);
+            BuildSetPiece(builder, u, v, ground, piece, BuildPurpose.Screen);
 
             // 밑동 접촉 그림자. PROVISIONAL(확정 아님): 몸통 폭의 1.25배·진하기 0.55.
             float half = Mathf.Max(BiomeSetPieces.SolidHalfExtent(piece), 0.7f);
@@ -111,10 +111,10 @@ namespace CUBE.WorldSelect
             }
 
             // 눈에 보이는 구조물과 같은 상자들을 그대로 충돌로 쓴다(디렉터 요청 2026-12-15: 큰데도 통과되는 구조물). 예전에는 한가운데 상자 하나였다.
-            BuildSetPiece(builder, u, v, ground, piece);
+            BuildSetPiece(builder, u, v, ground, piece, BuildPurpose.Collision);
         }
 
-        private void BuildSetPiece(MeshBuilder builder, int u, int v, int ground, BiomeSetPiece piece)
+        private void BuildSetPiece(MeshBuilder builder, int u, int v, int ground, BiomeSetPiece piece, BuildPurpose purpose)
         {
             int seed = Hash(new Int3(u, v, 81), 83);
             int turn = seed & 3;
@@ -123,7 +123,7 @@ namespace CUBE.WorldSelect
             void B(float du, float up, float dv, float sx, float sy, float sz, PropColor color)
             {
                 // 충돌 모드에서는 지나가다 걸리는 작은 장식(불씨·끈·얇은 판)은 뺀다. 단위는 소품 단위.
-                if (_collisionMode && (sy < CollisionMinHeight || Mathf.Max(sx, sz) < CollisionMinWidth))
+                if (purpose == BuildPurpose.Collision && (sy < CollisionMinHeight || Mathf.Max(sx, sz) < CollisionMinWidth))
                 {
                     return;
                 }
@@ -134,7 +134,7 @@ namespace CUBE.WorldSelect
                 float cu = u + (ru * PropScale * SetPieceScale);
                 float cv = v + (rv * PropScale * SetPieceScale);
                 builder.AddBox(
-                    ToPosition(cu, ground + (up * PropScale * SetPieceScale), cv),
+                    PositionFor(purpose, cu, ground + (up * PropScale * SetPieceScale), cv),
                     new Vector3(swap ? sz : sx, sy, swap ? sx : sz) * (PropScale * SetPieceScale),
                     PC(color),
                     BasisAt(cu, cv));

@@ -113,7 +113,7 @@ namespace CUBE.WorldSelect
                 var large = new Dictionary<Vector3Int, int>();
                 BuildBiomeLarge(large, tree.Kind, Hash(new Int3(u, v, 9), 6));
                 _fineJagged = tree.Kind == TreeKind.CrystalSpire || tree.Kind == TreeKind.SandstonePillar || tree.Kind == TreeKind.ObsidianPillar;
-                EmitVoxels(builder, u, v, ground, large, false);
+                EmitVoxels(builder, u, v, ground, large, false, BuildPurpose.Screen);
                 _fineJagged = false;
                 return;
             }
@@ -123,7 +123,7 @@ namespace CUBE.WorldSelect
             if (tree.Kind == TreeKind.Pine && SlotBiomeAt(_surface.SourceColumn(u, v)) == BiomeKind.Snow)
             {
                 BuildSnowPine(voxels, Hash(new Int3(u, v, 9), 6));
-                EmitVoxels(builder, u, v, ground, voxels, true);
+                EmitVoxels(builder, u, v, ground, voxels, true, BuildPurpose.Screen);
                 return;
             }
 
@@ -168,7 +168,7 @@ namespace CUBE.WorldSelect
                     break;
             }
 
-            EmitVoxels(builder, u, v, ground, voxels, true);
+            EmitVoxels(builder, u, v, ground, voxels, true, BuildPurpose.Screen);
         }
 
         // 한 층의 잎. 줄기(2x2) 둘레로 reach 칸씩 넓어진 정사각형이고, roundCorners 면 네 모서리를 뺀다.

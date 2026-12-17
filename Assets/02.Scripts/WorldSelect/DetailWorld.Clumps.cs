@@ -17,7 +17,7 @@ namespace CUBE.WorldSelect
         // 무리 한 곳을 만든다. 칸 하나에 한 번만 불리도록 격자 자리 열에서만 일한다.
         private void AddBiomeClumps(MeshBuilder builder, int u, int v)
         {
-            if (_collisionMode || _biomes == null || _lookProfile == null || !_lookProfile.Graytail)
+            if (_biomes == null || _lookProfile == null || !_lookProfile.Graytail)
             {
                 return;
             }

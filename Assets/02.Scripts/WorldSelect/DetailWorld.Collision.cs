@@ -24,6 +24,19 @@ namespace CUBE.WorldSelect
         private const int SurfaceCollisionRadius = 2;
         private const int CaveCollisionRadius = 1;
 
+        /// <summary>
+        /// 메시를 만드는 용도. 화면 구획과 충돌 구획은 같은 생성 경로(<c>AddColumn</c> 등)를 쓰되, 용도를 인자로 받아 좌표·소품·복셀 읽기를 가른다.
+        /// 실행 중에 바뀌는 공유 필드 없이 호출부가 용도를 정한다.
+        /// </summary>
+        private enum BuildPurpose
+        {
+            /// <summary>화면 구획: 공통 격자 좌표(<see cref="ToPosition"/>)와 화면 전용 소품·장식을 쓴다.</summary>
+            Screen,
+
+            /// <summary>충돌 구획: 정규 좌표(<see cref="ToCanonical"/>)로 실제 막히는 지형·줄기·바위만 넣는다.</summary>
+            Collision,
+        }
+
         private sealed class CollisionChunk
         {
             public GameObject Object;
@@ -56,6 +69,12 @@ namespace CUBE.WorldSelect
         {
             SurfaceVector3 position = _surface.WorldPosition(u, h, v);
             return new Vector3(position.X * BlockSize, position.Y * BlockSize, position.Z * BlockSize);
+        }
+
+        // 공통 생성 경로의 좌표: 화면은 공통 격자(ToPosition), 충돌은 정규 좌표(ToCanonical). 용도는 호출부가 인자로 정한다.
+        private Vector3 PositionFor(BuildPurpose purpose, float u, float h, float v)
+        {
+            return purpose == BuildPurpose.Collision ? ToCanonical(u, h, v) : ToPosition(u, h, v);
         }
 
         // 열 (u, v) 의 연속 지면점(정규 좌표). 면 밖 좌표는 가장자리의 접선으로 이어 늘린다.
@@ -258,82 +277,66 @@ namespace CUBE.WorldSelect
         private void BuildCollisionChunk(Vector2Int key, bool full, int low)
         {
             long start = System.Diagnostics.Stopwatch.GetTimestamp();
-            _collisionMode = true;
-            // 화면 구획을 여러 프레임에 나눠 만드는 중에 이 빌드가 끼어들 수 있다. 충돌 빌드가 화면용 버퍼에 남기는 것은 모두 되돌린다.
-            int billboards = _billboardBuffer.Count;
-            int fadeTrees = _fadeTreeBuffer.Count;
-            int fadeGroups = _fadeTreeGroupBuffer.Count;
-            int torches = _torchBuffer.Count;
-            try
+            // 충돌 경로는 화면용 공유 버퍼(빌보드·페이드 나무·횃불)에 쓰지 않는다(호출부가 BuildPurpose 로 분기한다). 되돌리는 코드는 두지 않는다.
+            MeshBuilder builder = _collisionBuilder;
+            builder.Clear();
+            builder.ColorOffset = 0;
+            int firstU = key.x * ChunkSize;
+            int firstV = key.y * ChunkSize;
+            var voxels = new ChunkVoxels(this, firstU, firstV, BuildPurpose.Collision, full, full ? low : -1);
+            for (int u = firstU; u < Mathf.Min(firstU + ChunkSize, _surface.Width); u++)
             {
-                MeshBuilder builder = _collisionBuilder;
-                builder.Clear();
-                builder.ColorOffset = 0;
-                int firstU = key.x * ChunkSize;
-                int firstV = key.y * ChunkSize;
-                var voxels = new ChunkVoxels(this, firstU, firstV, full, full ? low : -1);
-                for (int u = firstU; u < Mathf.Min(firstU + ChunkSize, _surface.Width); u++)
+                for (int v = firstV; v < Mathf.Min(firstV + ChunkSize, _surface.Width); v++)
                 {
-                    for (int v = firstV; v < Mathf.Min(firstV + ChunkSize, _surface.Width); v++)
+                    AddColumn(builder, voxels, u, v, BuildPurpose.Collision);
+                    PlacedTree? tree = TreeIn(new Vector2Int(u / TreeGrid, v / TreeGrid));
+                    if (tree.HasValue && tree.Value.Position == new Vector2Int(u, v))
                     {
-                        AddColumn(builder, voxels, u, v);
-                        PlacedTree? tree = TreeIn(new Vector2Int(u / TreeGrid, v / TreeGrid));
-                        if (tree.HasValue && tree.Value.Position == new Vector2Int(u, v))
+                        if (IsBiomeLarge(tree.Value.Kind))
                         {
-                            if (IsBiomeLarge(tree.Value.Kind))
-                            {
-                                AddLargeObjectCollision(builder, u, v, tree.Value);
-                            }
-                            else
-                            {
-                                AddTrunkCollision(builder, u, v, tree.Value);
-                            }
+                            AddLargeObjectCollision(builder, u, v, tree.Value);
                         }
-
-                        AddSetPieceCollision(builder, u, v);
+                        else
+                        {
+                            AddTrunkCollision(builder, u, v, tree.Value);
+                        }
                     }
+
+                    AddSetPieceCollision(builder, u, v);
                 }
-
-                if (_collisionRoot == null)
-                {
-                    _collisionRoot = new GameObject("Collision").transform;
-                    _collisionRoot.SetParent(_root, false);
-
-                    // 캐릭터 물리(CapsuleMotor)는 내부(큐브) 좌표로 움직인다. 확대 공간의 회전을 상쇄해 충돌체를 그 좌표에 둔다.
-                    _collisionRoot.localRotation = Quaternion.Inverse(_viewRotation);
-                }
-
-                if (!_collision.TryGetValue(key, out CollisionChunk chunk))
-                {
-                    var go = new GameObject($"Collision {key.x},{key.y}") { layer = CollisionLayer };
-                    go.transform.SetParent(_collisionRoot, false);
-                    chunk = new CollisionChunk { Object = go, Collider = go.AddComponent<MeshCollider>() };
-                    _collision[key] = chunk;
-                }
-
-                // 새 메시를 만들어 바꿔 끼운다(굽는 것은 콜라이더에 붙일 때 한 번).
-                var mesh = new Mesh { name = "DetailCollision", indexFormat = IndexFormat.UInt32 };
-                builder.Build(mesh, _collisionColors);
-                chunk.Collider.sharedMesh = null;
-                chunk.Collider.cookingOptions = MeshColliderCookingOptions.CookForFasterSimulation | MeshColliderCookingOptions.UseFastMidphase;
-                chunk.Collider.sharedMesh = mesh;
-                if (chunk.Mesh != null)
-                {
-                    Object.Destroy(chunk.Mesh);
-                }
-
-                chunk.Mesh = mesh;
-                chunk.Full = full;
-                chunk.Low = low;
             }
-            finally
+
+            if (_collisionRoot == null)
             {
-                _collisionMode = false;
-                _billboardBuffer.RemoveRange(billboards, _billboardBuffer.Count - billboards);
-                _fadeTreeBuffer.RemoveRange(fadeTrees, _fadeTreeBuffer.Count - fadeTrees);
-                _fadeTreeGroupBuffer.RemoveRange(fadeGroups, _fadeTreeGroupBuffer.Count - fadeGroups);
-                _torchBuffer.RemoveRange(torches, _torchBuffer.Count - torches);
+                _collisionRoot = new GameObject("Collision").transform;
+                _collisionRoot.SetParent(_root, false);
+
+                // 캐릭터 물리(CapsuleMotor)는 내부(큐브) 좌표로 움직인다. 확대 공간의 회전을 상쇄해 충돌체를 그 좌표에 둔다.
+                _collisionRoot.localRotation = Quaternion.Inverse(_viewRotation);
             }
+
+            if (!_collision.TryGetValue(key, out CollisionChunk chunk))
+            {
+                var go = new GameObject($"Collision {key.x},{key.y}") { layer = CollisionLayer };
+                go.transform.SetParent(_collisionRoot, false);
+                chunk = new CollisionChunk { Object = go, Collider = go.AddComponent<MeshCollider>() };
+                _collision[key] = chunk;
+            }
+
+            // 새 메시를 만들어 바꿔 끼운다(굽는 것은 콜라이더에 붙일 때 한 번).
+            var mesh = new Mesh { name = "DetailCollision", indexFormat = IndexFormat.UInt32 };
+            builder.Build(mesh, _collisionColors);
+            chunk.Collider.sharedMesh = null;
+            chunk.Collider.cookingOptions = MeshColliderCookingOptions.CookForFasterSimulation | MeshColliderCookingOptions.UseFastMidphase;
+            chunk.Collider.sharedMesh = mesh;
+            if (chunk.Mesh != null)
+            {
+                Object.Destroy(chunk.Mesh);
+            }
+
+            chunk.Mesh = mesh;
+            chunk.Full = full;
+            chunk.Low = low;
 
             CollisionBuilds++;
             CollisionBuildMilliseconds += (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
@@ -359,7 +362,7 @@ namespace CUBE.WorldSelect
             int trunk = !IsBiomeLarge(tree.Kind) && tree.Kind == TreeKind.Tall ? 6 : TrunkHeight;
             float width = TrunkVoxels * TreeScale;
             float height = trunk * TreeScale;
-            Vector3 center = ToPosition(u + (width * 0.5f), ground + (height * 0.5f), v + (width * 0.5f));
+            Vector3 center = ToCanonical(u + (width * 0.5f), ground + (height * 0.5f), v + (width * 0.5f));
             builder.AddBox(center, new Vector3(width, height, width), Stone, BasisAt(u + (width * 0.5f), v + (width * 0.5f)));
         }
 
@@ -387,7 +390,7 @@ namespace CUBE.WorldSelect
                 }
             }
 
-            EmitVoxels(builder, u, v, ground, large, false, true);
+            EmitVoxels(builder, u, v, ground, large, false, BuildPurpose.Collision);
         }
 
         // 막히는 바위(Boulder)·통나무(Log) 한 개(덤불은 통과). 장식 종류 고르는 규칙은 AddDecoration 과 같다.
@@ -427,7 +430,7 @@ namespace CUBE.WorldSelect
                 int logHash = Hash(source, 2);
                 Vector3 logSize = (logHash & 1) == 0 ? new Vector3(1.7f, 0.4f, 0.45f) : new Vector3(0.45f, 0.4f, 1.7f);
                 builder.AddBox(
-                    ToPosition(u + (0.5f * scale), height + (0.2f * scale), v + (0.5f * scale)),
+                    ToCanonical(u + (0.5f * scale), height + (0.2f * scale), v + (0.5f * scale)),
                     logSize * scale,
                     Stone,
                     BasisAt(u + (0.5f * scale), v + (0.5f * scale)));
@@ -440,7 +443,7 @@ namespace CUBE.WorldSelect
             }
 
             builder.AddBox(
-                ToPosition(u + (0.5f * PropScale), height + (0.6f * scale), v + (0.5f * PropScale)),
+                ToCanonical(u + (0.5f * PropScale), height + (0.6f * scale), v + (0.5f * PropScale)),
                 new Vector3(1.5f, 1.2f, 1.5f) * scale,
                 Stone,
                 BasisAt(u + (0.5f * PropScale), v + (0.5f * PropScale)));

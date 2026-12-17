@@ -116,7 +116,7 @@
         "Assets/Game/Runtime"
       ],
       "activeFrom": "T2",
-      "note": "_collisionMode 는 T2 에서 제거 예정(현재 읽기 12곳·쓰기 1곳이 정상). T2 이후에만 재도입 금지 규칙으로 적용"
+      "note": "_collisionMode 는 T2 에서 제거됨(2026-12-17, 읽기 12곳·쓰기 1곳 → BuildPurpose 인자). T2 이후 재도입 금지 규칙. 같은 의미의 다른 가변 필드로 바꿔 넣는 것도 금지(리뷰 확인 항목, 이 규칙은 이름만 본다)"
     }
   ]
 }
