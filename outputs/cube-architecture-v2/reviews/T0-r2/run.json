@@ -1,0 +1,72 @@
+{
+ "task": "T0-r2",
+ "date": "2026-12-17",
+ "head": "f1db638bfdc536956ff421202e99bebb823803fe",
+ "seed": 1900592945,
+ "slot": 6,
+ "entryDirection": [
+  0,
+  0,
+  -1
+ ],
+ "viewHalfHeight": 6.4,
+ "points": {
+  "A": {
+   "u": 732.634644,
+   "v": 1762.51733,
+   "feet": 2326
+  },
+  "B": {
+   "u": 731.5,
+   "v": 1762.5,
+   "feet": 2326
+  },
+  "C": {
+   "u": 704.5,
+   "v": 1763.5,
+   "feet": 2312
+  }
+ },
+ "runs": {
+  "visual": "r2b",
+  "perf": [
+   "r2p1",
+   "r2p2"
+  ],
+  "pilot": "v1",
+  "aborted": "aborted/"
+ },
+ "env": {
+  "runTag": "r2p1",
+  "startedLocal": "2026-12-17 10:14:58",
+  "projectPath": "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest",
+  "head": "f1db638bfdc536956ff421202e99bebb823803fe",
+  "gameCodeBaseline": "c65e3333",
+  "entrance": {
+   "feet": 2326,
+   "v": 1762.51733,
+   "u": 732.634644
+  },
+  "belowRoof": {
+   "feet": 2326,
+   "v": 1762.5,
+   "u": 731.5
+  },
+  "seed": 1900592945,
+  "slot": 6,
+  "entryDirection": [
+   0,
+   0,
+   -1
+  ],
+  "viewHalfHeight": 6.4,
+  "capture": "1280x720 source=camera",
+  "params": {
+   "stableFrames": 60,
+   "cycles": 20,
+   "warmup": 3,
+   "idleFrames": 600
+  }
+ },
+ "logic": "production/evidence/20261217-094146-logic-T0-r2"
+}

@@ -1,0 +1,29 @@
+﻿{
+    "step":  "S0",
+    "mode":  null,
+    "settled":  {
+                    "frame":  8881,
+                    "rows":  209,
+                    "stableRun":  209,
+                    "timeScale":  1
+                },
+    "settleWallSec":  0.12,
+    "collector":  {
+                      "LABEL":  "h5-C-S0",
+                      "frame":  9162,
+                      "chunks":  144,
+                      "samples":  51,
+                      "props":  71,
+                      "bytes":  170947
+                  },
+    "cam":  {
+                "file":  "S0-camera.png",
+                "ok":  true,
+                "frame":  9192
+            },
+    "screen":  {
+                   "file":  "S0-screen.png",
+                   "ok":  true,
+                   "frame":  9224
+               }
+}

@@ -1,0 +1,14 @@
+﻿{
+    "label":  "propEdgeOver",
+    "before":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-1-props/captures/propEdgeOver-before-camera.png",
+    "after":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-1-props/captures/propEdgeOver-after-camera.png",
+    "width":  1280,
+    "height":  720,
+    "differingPixels":  821735,
+    "differingRatio":  0.89163953993055556,
+    "strongPixelsSumGt60":  22216,
+    "maxChannelDiff":  117,
+    "diffBox_x0y0x1y1":  "0,0,1279,719",
+    "beforeSha":  "004ae5bbb10b5e4e",
+    "afterSha":  "97315ec6a451240d"
+}

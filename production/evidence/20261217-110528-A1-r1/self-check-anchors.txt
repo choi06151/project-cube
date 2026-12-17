@@ -1,0 +1,3 @@
+# 행 번호 앵커 검증 (문서가 인용한 file:line 의 실제 내용 포함 여부)
+MISMATCH Assets/Game/Runtime/World/SlotScale.cs:20 expected 'DetailRefine = 2' actual ''
+OK=97 MISMATCH=1

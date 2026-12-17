@@ -1,0 +1,7 @@
+f1db638bfdc536956ff421202e99bebb823803fe
+ M docs/architecture.md
+ M outputs/cube-architecture-v2/CUBE-architecture-v2.md
+ M production/architecture-v2-progress.md
+ M production/state.md
+Assets tree: 0bf71fa43204cbe6e85b56b36aefcf85f1245a88
+Assets worktree diffs: 0

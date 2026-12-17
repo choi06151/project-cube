@@ -1,0 +1,19 @@
+﻿{
+    "a":  "captures/r2b-B0-natural-on.png",
+    "b":  "captures/r2b-B1-off.png",
+    "width":  1280,
+    "height":  720,
+    "pixels":  921600,
+    "changedPixels":  618826,
+    "over8":  99714,
+    "over32":  79473,
+    "maxChannelDiff":  237,
+    "meanAbsDiff":  5.19612,
+    "changedBox":  [
+                       0,
+                       0,
+                       1279,
+                       719
+                   ],
+    "diffImage":  "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest\\production\\evidence\\20261217-094105-T0-r2\\captures\\overlay\\r2b-on-vs-off-B01-diff.png"
+}

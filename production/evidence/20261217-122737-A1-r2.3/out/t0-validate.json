@@ -1,0 +1,618 @@
+{
+ "r2": [
+  {
+   "state": "A-entrance-natural",
+   "schemaOk": true,
+   "defects": {},
+   "chunkDefects": {},
+   "extra": [],
+   "ids": 51,
+   "presence": {
+    "present": 51
+   },
+   "chunks": 144,
+   "caveMap": "present/true",
+   "noFloorReasons": []
+  },
+  {
+   "state": "B0-natural-on",
+   "schemaOk": true,
+   "defects": {},
+   "chunkDefects": {},
+   "extra": [],
+   "ids": 51,
+   "presence": {
+    "present": 51
+   },
+   "chunks": 144,
+   "caveMap": "present/true",
+   "noFloorReasons": []
+  },
+  {
+   "state": "B1-off",
+   "schemaOk": true,
+   "defects": {},
+   "chunkDefects": {},
+   "extra": [],
+   "ids": 51,
+   "presence": {
+    "present": 51
+   },
+   "chunks": 144,
+   "caveMap": "present/true",
+   "noFloorReasons": []
+  },
+  {
+   "state": "B2-on",
+   "schemaOk": true,
+   "defects": {},
+   "chunkDefects": {},
+   "extra": [],
+   "ids": 51,
+   "presence": {
+    "present": 51
+   },
+   "chunks": 144,
+   "caveMap": "present/true",
+   "noFloorReasons": []
+  },
+  {
+   "state": "B3-off",
+   "schemaOk": true,
+   "defects": {},
+   "chunkDefects": {},
+   "extra": [],
+   "ids": 51,
+   "presence": {
+    "present": 51
+   },
+   "chunks": 144,
+   "caveMap": "present/true",
+   "noFloorReasons": []
+  },
+  {
+   "state": "C0-natural-on",
+   "schemaOk": true,
+   "defects": {},
+   "chunkDefects": {},
+   "extra": [],
+   "ids": 51,
+   "presence": {
+    "present": 46,
+    "noFloor": 5
+   },
+   "chunks": 144,
+   "caveMap": "present/true",
+   "noFloorReasons": [
+    "column"
+   ]
+  },
+  {
+   "state": "C1-off",
+   "schemaOk": true,
+   "defects": {},
+   "chunkDefects": {},
+   "extra": [],
+   "ids": 51,
+   "presence": {
+    "present": 46,
+    "noFloor": 5
+   },
+   "chunks": 144,
+   "caveMap": "present/true",
+   "noFloorReasons": [
+    "column"
+   ]
+  },
+  {
+   "state": "C2-on",
+   "schemaOk": true,
+   "defects": {},
+   "chunkDefects": {},
+   "extra": [],
+   "ids": 51,
+   "presence": {
+    "present": 46,
+    "noFloor": 5
+   },
+   "chunks": 144,
+   "caveMap": "present/true",
+   "noFloorReasons": [
+    "column"
+   ]
+  },
+  {
+   "state": "C3-off",
+   "schemaOk": true,
+   "defects": {},
+   "chunkDefects": {},
+   "extra": [],
+   "ids": 51,
+   "presence": {
+    "present": 46,
+    "noFloor": 5
+   },
+   "chunks": 144,
+   "caveMap": "present/true",
+   "noFloorReasons": [
+    "column"
+   ]
+  }
+ ],
+ "r1": [
+  {
+   "file": "a-off-settled",
+   "schemaOk": true,
+   "defects": {},
+   "extra": [],
+   "ids": 25,
+   "chunks": 144
+  },
+  {
+   "file": "a-off-switch",
+   "schemaOk": true,
+   "defects": {},
+   "extra": [],
+   "ids": 25,
+   "chunks": 144
+  },
+  {
+   "file": "b-on-settled",
+   "schemaOk": true,
+   "defects": {},
+   "extra": [],
+   "ids": 25,
+   "chunks": 144
+  },
+  {
+   "file": "b-on-switch",
+   "schemaOk": true,
+   "defects": {},
+   "extra": [],
+   "ids": 25,
+   "chunks": 144
+  },
+  {
+   "file": "c-off-settled",
+   "schemaOk": true,
+   "defects": {},
+   "extra": [],
+   "ids": 25,
+   "chunks": 144
+  },
+  {
+   "file": "c-off-switch",
+   "schemaOk": true,
+   "defects": {},
+   "extra": [],
+   "ids": 25,
+   "chunks": 144
+  }
+ ],
+ "oracle": [
+  {
+   "id": "A-entrance-natural: ID 수",
+   "got": 51,
+   "want": 51,
+   "ok": true
+  },
+  {
+   "id": "A-entrance-natural: present",
+   "got": 51,
+   "want": 51,
+   "ok": true
+  },
+  {
+   "id": "A-entrance-natural: noFloor",
+   "got": 0,
+   "want": 0,
+   "ok": true
+  },
+  {
+   "id": "A-entrance-natural: 청크",
+   "got": 144,
+   "want": 144,
+   "ok": true
+  },
+  {
+   "id": "B0-natural-on: ID 수",
+   "got": 51,
+   "want": 51,
+   "ok": true
+  },
+  {
+   "id": "B0-natural-on: present",
+   "got": 51,
+   "want": 51,
+   "ok": true
+  },
+  {
+   "id": "B0-natural-on: noFloor",
+   "got": 0,
+   "want": 0,
+   "ok": true
+  },
+  {
+   "id": "B0-natural-on: 청크",
+   "got": 144,
+   "want": 144,
+   "ok": true
+  },
+  {
+   "id": "B1-off: ID 수",
+   "got": 51,
+   "want": 51,
+   "ok": true
+  },
+  {
+   "id": "B1-off: present",
+   "got": 51,
+   "want": 51,
+   "ok": true
+  },
+  {
+   "id": "B1-off: noFloor",
+   "got": 0,
+   "want": 0,
+   "ok": true
+  },
+  {
+   "id": "B1-off: 청크",
+   "got": 144,
+   "want": 144,
+   "ok": true
+  },
+  {
+   "id": "B2-on: ID 수",
+   "got": 51,
+   "want": 51,
+   "ok": true
+  },
+  {
+   "id": "B2-on: present",
+   "got": 51,
+   "want": 51,
+   "ok": true
+  },
+  {
+   "id": "B2-on: noFloor",
+   "got": 0,
+   "want": 0,
+   "ok": true
+  },
+  {
+   "id": "B2-on: 청크",
+   "got": 144,
+   "want": 144,
+   "ok": true
+  },
+  {
+   "id": "B3-off: ID 수",
+   "got": 51,
+   "want": 51,
+   "ok": true
+  },
+  {
+   "id": "B3-off: present",
+   "got": 51,
+   "want": 51,
+   "ok": true
+  },
+  {
+   "id": "B3-off: noFloor",
+   "got": 0,
+   "want": 0,
+   "ok": true
+  },
+  {
+   "id": "B3-off: 청크",
+   "got": 144,
+   "want": 144,
+   "ok": true
+  },
+  {
+   "id": "C0-natural-on: ID 수",
+   "got": 51,
+   "want": 51,
+   "ok": true
+  },
+  {
+   "id": "C0-natural-on: present",
+   "got": 46,
+   "want": 46,
+   "ok": true
+  },
+  {
+   "id": "C0-natural-on: noFloor",
+   "got": 5,
+   "want": 5,
+   "ok": true
+  },
+  {
+   "id": "C0-natural-on: 청크",
+   "got": 144,
+   "want": 144,
+   "ok": true
+  },
+  {
+   "id": "C1-off: ID 수",
+   "got": 51,
+   "want": 51,
+   "ok": true
+  },
+  {
+   "id": "C1-off: present",
+   "got": 46,
+   "want": 46,
+   "ok": true
+  },
+  {
+   "id": "C1-off: noFloor",
+   "got": 5,
+   "want": 5,
+   "ok": true
+  },
+  {
+   "id": "C1-off: 청크",
+   "got": 144,
+   "want": 144,
+   "ok": true
+  },
+  {
+   "id": "C2-on: ID 수",
+   "got": 51,
+   "want": 51,
+   "ok": true
+  },
+  {
+   "id": "C2-on: present",
+   "got": 46,
+   "want": 46,
+   "ok": true
+  },
+  {
+   "id": "C2-on: noFloor",
+   "got": 5,
+   "want": 5,
+   "ok": true
+  },
+  {
+   "id": "C2-on: 청크",
+   "got": 144,
+   "want": 144,
+   "ok": true
+  },
+  {
+   "id": "C3-off: ID 수",
+   "got": 51,
+   "want": 51,
+   "ok": true
+  },
+  {
+   "id": "C3-off: present",
+   "got": 46,
+   "want": 46,
+   "ok": true
+  },
+  {
+   "id": "C3-off: noFloor",
+   "got": 5,
+   "want": 5,
+   "ok": true
+  },
+  {
+   "id": "C3-off: 청크",
+   "got": 144,
+   "want": 144,
+   "ok": true
+  },
+  {
+   "id": "r2 present 좌표 합",
+   "got": 439,
+   "want": 439,
+   "ok": true
+  },
+  {
+   "id": "C0~C3 noFloor ID",
+   "got": [
+    "cave-2_2",
+    "cave0_2",
+    "cave2_-2",
+    "cave2_0",
+    "cave2_2"
+   ],
+   "want": [
+    "cave-2_2",
+    "cave0_2",
+    "cave2_-2",
+    "cave2_0",
+    "cave2_2"
+   ],
+   "ok": true
+  },
+  {
+   "id": "C0~C3 noFloor 사유(굴 지도 존재+전개 완료 근거)",
+   "got": [
+    "column"
+   ],
+   "want": [
+    "column"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r1 표본 수",
+   "got": [
+    25,
+    25,
+    25,
+    25,
+    25,
+    25
+   ],
+   "want": [
+    25,
+    25,
+    25,
+    25,
+    25,
+    25
+   ],
+   "ok": true
+  },
+  {
+   "id": "r1 청크 서명 수",
+   "got": [
+    144,
+    144,
+    144,
+    144,
+    144,
+    144
+   ],
+   "want": [
+    144,
+    144,
+    144,
+    144,
+    144,
+    144
+   ],
+   "ok": true
+  }
+ ],
+ "selfCompare": [
+  {
+   "state": "A-entrance-natural",
+   "samplesExit": 0,
+   "chunksExit": 0,
+   "fails": []
+  },
+  {
+   "state": "B0-natural-on",
+   "samplesExit": 0,
+   "chunksExit": 0,
+   "fails": []
+  },
+  {
+   "state": "B1-off",
+   "samplesExit": 0,
+   "chunksExit": 0,
+   "fails": []
+  },
+  {
+   "state": "B2-on",
+   "samplesExit": 0,
+   "chunksExit": 0,
+   "fails": []
+  },
+  {
+   "state": "B3-off",
+   "samplesExit": 0,
+   "chunksExit": 0,
+   "fails": []
+  },
+  {
+   "state": "C0-natural-on",
+   "samplesExit": 0,
+   "chunksExit": 0,
+   "fails": []
+  },
+  {
+   "state": "C1-off",
+   "samplesExit": 0,
+   "chunksExit": 0,
+   "fails": []
+  },
+  {
+   "state": "C2-on",
+   "samplesExit": 0,
+   "chunksExit": 0,
+   "fails": []
+  },
+  {
+   "state": "C3-off",
+   "samplesExit": 0,
+   "chunksExit": 0,
+   "fails": []
+  }
+ ],
+ "pairs": [
+  {
+   "pair": "B0-natural-on → B1-off",
+   "exit": 0,
+   "want": 0,
+   "ok": true,
+   "ids": []
+  },
+  {
+   "pair": "B1-off → B2-on",
+   "exit": 0,
+   "want": 0,
+   "ok": true,
+   "ids": []
+  },
+  {
+   "pair": "B2-on → B3-off",
+   "exit": 0,
+   "want": 0,
+   "ok": true,
+   "ids": []
+  },
+  {
+   "pair": "C0-natural-on → C1-off",
+   "exit": 0,
+   "want": 0,
+   "ok": true,
+   "ids": []
+  },
+  {
+   "pair": "C1-off → C2-on",
+   "exit": 0,
+   "want": 0,
+   "ok": true,
+   "ids": []
+  },
+  {
+   "pair": "C2-on → C3-off",
+   "exit": 0,
+   "want": 0,
+   "ok": true,
+   "ids": []
+  },
+  {
+   "pair": "A-entrance-natural → B0-natural-on",
+   "exit": 2,
+   "want": 2,
+   "ok": true,
+   "ids": [
+    "S3.fixed:incomparable",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "pair": "B0-natural-on → C0-natural-on",
+   "exit": 2,
+   "want": 2,
+   "ok": true,
+   "ids": [
+    "S3.fixed:incomparable",
+    "S5.presence.fixedMismatch:incomparable",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "pair": "r1 b-on-settled → r2 B0(교차 세대)",
+   "exit": 2,
+   "want": 2,
+   "ok": true,
+   "ids": [
+    "S7.values.fieldIncomparable:incomparable"
+   ]
+  }
+ ],
+ "oldSchemaRejects": {
+  "coord": 439,
+  "rejected": 251
+ }
+}

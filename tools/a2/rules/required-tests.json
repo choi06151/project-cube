@@ -1,0 +1,19 @@
+{
+  "_note": "각 테스트 파일의 필수 최소 테스트 수. 검사를 지워 실패를 없애는 것을 막는다(줄이려면 사유를 문서에 남긴다). 값은 A2 구현 완료 시점의 실제 개수. r2: review-r2.test.js(97) 추가. r3: review-r3.test.js(34) 추가. T1 전: real-baseline.test.js(41, 실제 Unity 수집 기준선 연결) 추가. 하한은 통과 수(pass) 기준이며 skipped·todo·cancelled 가 있으면 통과가 아니다(lib/selftest.js).",
+  "files": {
+    "arch.test.js": 16,
+    "compare-cases.test.js": 103,
+    "compare-ho.test.js": 11,
+    "convert.test.js": 13,
+    "nofloor.test.js": 5,
+    "num-hash.test.js": 22,
+    "overlay-vis.test.js": 31,
+    "physical.test.js": 77,
+    "t0-compare.test.js": 10,
+    "verdict.test.js": 8,
+    "review-r1.test.js": 51,
+    "review-r2.test.js": 97,
+    "review-r3.test.js": 34,
+    "real-baseline.test.js": 41
+  }
+}

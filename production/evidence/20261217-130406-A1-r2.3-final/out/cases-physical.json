@@ -1,0 +1,719 @@
+[
+ {
+  "id": "CB0",
+  "group": "CB",
+  "desc": "정상: 9구획 일치·3회 결정성",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "checks": []
+ },
+ {
+  "id": "CB1",
+  "group": "CB",
+  "desc": "결정성 3회 중 1회 해시 다름",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "B8.determinism:unverified"
+  ]
+ },
+ {
+  "id": "CB2",
+  "group": "CB",
+  "desc": "2회만 수집(3회 미만)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "B8.determinism:unverified"
+  ]
+ },
+ {
+  "id": "CB3",
+  "group": "CB",
+  "desc": "수집 인자 오류(underground=false 로 호출)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "B2.args:unverified"
+  ]
+ },
+ {
+  "id": "CB4",
+  "group": "CB",
+  "desc": "접근 경로 해석 실패",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "B1.access:unverified"
+  ]
+ },
+ {
+  "id": "CB5",
+  "group": "CB",
+  "desc": "Clear 직후 개수가 0 이 아님(깨끗한 출발 미확보)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "B4.clearPost:unverified"
+  ]
+ },
+ {
+  "id": "CB6",
+  "group": "CB",
+  "desc": "갱신 호출이 반환하지 않음",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "B5.updateReturned:unverified"
+  ]
+ },
+ {
+  "id": "CB7",
+  "group": "CB",
+  "desc": "기준선에서 관찰 키 8 ≠ 산식 키 9(기존 게임 결함 또는 수집기 결함, 구분 불가 → 시작 금지)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "B6.formula:unverified"
+  ]
+ },
+ {
+  "id": "CB8",
+  "group": "CB",
+  "desc": "기준선 개수 불일치(빌드 증가 9, 공개 개수 8)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "B6.counts:unverified"
+  ]
+ },
+ {
+  "id": "CB9",
+  "group": "CB",
+  "desc": "기준선 지연 파괴 중복(같은 키 객체 2개)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "B7.objects:unverified"
+  ]
+ },
+ {
+  "id": "CB10",
+  "group": "CB",
+  "desc": "기준선 MeshCollider 누락",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "B7.objects:unverified"
+  ]
+ },
+ {
+  "id": "CB11",
+  "group": "CB",
+  "desc": "기준선 sharedMesh=null",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "B7.objects:unverified"
+  ]
+ },
+ {
+  "id": "CB12",
+  "group": "CB",
+  "desc": "기준선 비정상 빈 메시",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "B7.objects:unverified"
+  ]
+ },
+ {
+  "id": "CB13",
+  "group": "CB",
+  "desc": "기준선 메시 읽기 불가",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "B7.objects:unverified"
+  ]
+ },
+ {
+  "id": "CC0",
+  "group": "CC",
+  "desc": "정상: 기준선과 동일",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "checks": []
+ },
+ {
+  "id": "CC1",
+  "group": "CC",
+  "desc": "수집기 파일 해시가 기준선과 다름",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C1.collectorSha:unverified",
+   "G.*:notrun"
+  ]
+ },
+ {
+  "id": "CC2",
+  "group": "CC",
+  "desc": "접근 경로 실패(리팩토링으로 비공개 필드 이름 변경)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C2.access:unverified",
+   "G.*:notrun"
+  ]
+ },
+ {
+  "id": "CC3",
+  "group": "CC",
+  "desc": "수집 인자 오류",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C3.args:unverified",
+   "G.*:notrun"
+  ]
+ },
+ {
+  "id": "CC4",
+  "group": "CC",
+  "desc": "대상 월드·면 불일치",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C4.world:unverified",
+   "G.*:notrun"
+  ]
+ },
+ {
+  "id": "CC5",
+  "group": "CC",
+  "desc": "충돌 갱신 호출·반환 미확인(미발동)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C5.updateReturned:untriggered",
+   "G.*:notrun"
+  ]
+ },
+ {
+  "id": "CC6",
+  "group": "CC",
+  "desc": "메시 읽기 불가(수집기가 읽지 못함)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C6.readable:unverified",
+   "G.*:notrun"
+  ]
+ },
+ {
+  "id": "CC7",
+  "group": "CC",
+  "desc": "지연 파괴 혼입: 필터 뒤에도 한 키가 두 객체(그 키만 원인 미확정)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C7.duplicateAfterFilter:unattributed(1)"
+  ]
+ },
+ {
+  "id": "CC7b",
+  "group": "CC",
+  "desc": "지연 파괴 혼입 + 다른 키의 해시 불일치(독립 실패 보존)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C7.duplicateAfterFilter:unattributed(1)",
+   "G3.meshLocalHash:fail(1)"
+  ]
+ },
+ {
+  "id": "CC8",
+  "group": "CC",
+  "desc": "외부 반례: 기대 9, 유효 8, 빌드 증가 8, 공개 개수 8, 수집기 인자·접근 정상",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "G2.missingKeys:fail(1)"
+  ]
+ },
+ {
+  "id": "CC9",
+  "group": "CC",
+  "desc": "빌드 증가 9, 공개 개수 8, 키 8(만들었다가 사라짐: 원인 미확정)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "G1.countConsistency:unattributed",
+   "G2.missingKeys:unattributed(1)"
+  ]
+ },
+ {
+  "id": "CC10",
+  "group": "CC",
+  "desc": "빌드 0, 구획 0, 갱신은 반환(서 있는 구획은 항상 빌드되는 게임 규칙 위반)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "G2.missingKeys:fail(9)"
+  ]
+ },
+ {
+  "id": "CC11",
+  "group": "CC",
+  "desc": "구획 하나 MeshCollider 누락",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "G3.meshCollider:fail(1)"
+  ]
+ },
+ {
+  "id": "CC12",
+  "group": "CC",
+  "desc": "구획 하나 sharedMesh=null",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "G3.sharedMesh:fail(1)"
+  ]
+ },
+ {
+  "id": "CC13",
+  "group": "CC",
+  "desc": "구획 하나 비정상 빈 메시(정점·인덱스 0)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "G3.emptyMesh:fail(1)"
+  ]
+ },
+ {
+  "id": "CC14",
+  "group": "CC",
+  "desc": "구획 하나 로컬 메시 해시 불일치",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "G3.meshLocalHash:fail(1)"
+  ]
+ },
+ {
+  "id": "CC15",
+  "group": "CC",
+  "desc": "변환 행렬만 변경(로컬 해시 같음)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "G3.localToWorld:fail(1)"
+  ]
+ },
+ {
+  "id": "CC15b",
+  "group": "CC",
+  "desc": "변환 행렬 변경이 허용 목록(면 회전이 의도인 단계)에 있음",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "checks": []
+ },
+ {
+  "id": "CC16",
+  "group": "CC",
+  "desc": "기준선에 없던 구획이 추가됨(수집기 정상 확인)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "G2.extraKeys:fail(1)"
+  ]
+ },
+ {
+  "id": "CC17",
+  "group": "CC",
+  "desc": "ClearCollision 사후 조건 위반(공개 개수가 0 이 아님)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "G0.clearPost:fail"
+  ]
+ },
+ {
+  "id": "CC18",
+  "group": "CC",
+  "desc": "복합: 필수 구획 소실 + 다른 구획 해시 불일치 + MeshCollider 누락",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "G2.missingKeys:fail(1)",
+   "G3.meshCollider:fail(1)",
+   "G3.meshLocalHash:fail(1)"
+  ]
+ },
+ {
+  "id": "CC19",
+  "group": "CC",
+  "desc": "수집기 무효(sha 다름)와 게임 결함(키 소실)이 함께: 수집기 신뢰 불가 → 게임 판정 미실행",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C1.collectorSha:unverified",
+   "G.*:notrun"
+  ]
+ },
+ {
+  "id": "CC20",
+  "group": "CC",
+  "desc": "개수 불일치 + 다른 구획 해시 불일치(독립 사실은 1 로 보존)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "G1.countConsistency:unattributed",
+   "G2.missingKeys:unattributed(1)",
+   "G3.meshLocalHash:fail(1)"
+  ]
+ },
+ {
+  "id": "CC21",
+  "group": "CC",
+  "desc": "기준선 충돌 구획 0(방어적 입력)",
+  "expect": 3,
+  "got": 3,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "G2.keys:nosample"
+  ]
+ },
+ {
+  "id": "K0",
+  "group": "K",
+  "desc": "정상: 요청 유지·소비·보존·복원 모두 성립",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "checks": []
+ },
+ {
+  "id": "K1",
+  "group": "K",
+  "desc": "E=0(이미 같은 상태): 미발동",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C2a.trigger:untriggered",
+   "C2b~C3:notrun"
+  ]
+ },
+ {
+  "id": "K2",
+  "group": "K",
+  "desc": "요청 상태가 N프레임 안에 풀림(reverted)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C1.hold:incomparable",
+   "C2~C3:notrun"
+  ]
+ },
+ {
+  "id": "K3",
+  "group": "K",
+  "desc": "설정 쓰기가 값을 바꾸지 못함",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C1.hold:untriggered",
+   "C2~C3:notrun"
+  ]
+ },
+ {
+  "id": "K4",
+  "group": "K",
+  "desc": "외부 반례: E≥1·caveChangedAtSet=true·요청 유지 성공, Stream 이 소비하지 않음(caveChanged 지속), Tick 진행 입증됨",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C2b.consume:fail",
+   "C3.preserve:notrun"
+  ]
+ },
+ {
+  "id": "K4b",
+  "group": "K",
+  "desc": "같은 증상이나 Tick·소비 경로 실행이 입증되지 않음",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C2b.consume:incomparable",
+   "C3.preserve:notrun"
+  ]
+ },
+ {
+  "id": "K5",
+  "group": "K",
+  "desc": "소비는 됐고(caveChanged=false) 재빌드가 진행 중인데 시간 초과",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C2b.consume:incomparable",
+   "C3.preserve:notrun"
+  ]
+ },
+ {
+  "id": "K6",
+  "group": "K",
+  "desc": "소비 뒤 재빌드 정체(남은 작업 불변, Tick 입증됨)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C2b.consume:fail",
+   "C3.preserve:notrun"
+  ]
+ },
+ {
+  "id": "K6b",
+  "group": "K",
+  "desc": "재빌드 정체이나 Tick 미입증",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C2b.consume:incomparable",
+   "C3.preserve:notrun"
+  ]
+ },
+ {
+  "id": "K7",
+  "group": "K",
+  "desc": "관찰 환경 비정상: Tick 이 진행되지 않음",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "O2.environment:incomparable",
+   "C1~C3:notrun"
+  ]
+ },
+ {
+  "id": "K7b",
+  "group": "K",
+  "desc": "관찰 환경 비정상: timeScale=0",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "O2.environment:incomparable",
+   "C1~C3:notrun"
+  ]
+ },
+ {
+  "id": "K8",
+  "group": "K",
+  "desc": "수집기가 설정 직후 E 를 기록하지 못함(notCollected)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "O1.collector:unverified"
+  ]
+ },
+ {
+  "id": "K9",
+  "group": "K",
+  "desc": "설정 직후 caveChanged=false 인데 E≥1(관찰 시점 오류=수집기 결함)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C2a.trigger:unverified",
+   "C2b~C3:notrun"
+  ]
+ },
+ {
+  "id": "K10",
+  "group": "K",
+  "desc": "안정화 후 near 가 요청 상태와 다름(다른 상태 소비)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C2b.consume:fail",
+   "C3.preserve:notrun"
+  ]
+ },
+ {
+  "id": "K11",
+  "group": "K",
+  "desc": "안정화 후 저장 서명 ≠ 재계산 서명",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C2b.consume:fail",
+   "C3.preserve:notrun"
+  ]
+ },
+ {
+  "id": "K12",
+  "group": "K",
+  "desc": "표본 보존 위반(최대 차 > 0)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C3.preserve:fail"
+  ]
+ },
+ {
+  "id": "K13",
+  "group": "K",
+  "desc": "표본 보존 값 미수집",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C3.preserve:unverified"
+  ]
+ },
+ {
+  "id": "K14",
+  "group": "K",
+  "desc": "모두 정상이나 요청 상태 복원 실패(세션 오염)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "R.restore:incomparable"
+  ]
+ },
+ {
+  "id": "K15",
+  "group": "K",
+  "desc": "소비 누락(1) + 복원 실패(2): 우선순위 1",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C2b.consume:fail",
+   "C3.preserve:notrun",
+   "R.restore:incomparable"
+  ]
+ },
+ {
+  "id": "K16",
+  "group": "K",
+  "desc": "안정화가 상한을 넘겨 도달(settledFrame>deadline) + 진행 중",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "checks": [
+   "C2b.consume:incomparable",
+   "C3.preserve:notrun"
+  ]
+ }
+]

@@ -1,0 +1,122 @@
+{
+  "_comment": "A1 1부 §2.1 표(어셈블리별 직접 참조 허용 목록)와 architecture.md 의 계층 순서에서 정했다. 새 asmdef 를 만들면 이 파일을 같이 고친다.",
+  "layers": [
+    "CUBE.Runtime",
+    "CUBE.Shared",
+    "CUBE.WorldSelect",
+    "CUBE.PlayerView",
+    "CUBE.CombatView",
+    "CUBE.Integrated",
+    "CUBE.Art",
+    "CUBE.Workshop"
+  ],
+  "externalAllowed": [
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "assemblies": {
+    "CUBE.Runtime": {
+      "allowedRefs": [],
+      "engineFree": true
+    },
+    "CUBE.Shared": {
+      "allowedRefs": []
+    },
+    "CUBE.WorldSelect": {
+      "allowedRefs": [
+        "CUBE.Runtime",
+        "CUBE.Shared",
+        "Unity.InputSystem"
+      ]
+    },
+    "CUBE.PlayerView": {
+      "allowedRefs": [
+        "CUBE.Runtime",
+        "Unity.InputSystem"
+      ]
+    },
+    "CUBE.CombatView": {
+      "allowedRefs": [
+        "CUBE.Runtime",
+        "CUBE.Shared",
+        "CUBE.WorldSelect",
+        "CUBE.PlayerView",
+        "Unity.InputSystem"
+      ]
+    },
+    "CUBE.Integrated": {
+      "allowedRefs": [
+        "CUBE.Runtime",
+        "CUBE.Shared",
+        "CUBE.WorldSelect",
+        "CUBE.PlayerView",
+        "CUBE.CombatView",
+        "Unity.InputSystem"
+      ]
+    },
+    "CUBE.Art": {
+      "allowedRefs": [
+        "CUBE.Runtime",
+        "CUBE.Shared",
+        "CUBE.WorldSelect",
+        "CUBE.PlayerView",
+        "CUBE.CombatView",
+        "CUBE.Integrated",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+      ]
+    },
+    "CUBE.Workshop": {
+      "allowedRefs": [
+        "CUBE.Runtime",
+        "CUBE.Shared",
+        "CUBE.WorldSelect",
+        "CUBE.PlayerView",
+        "CUBE.CombatView",
+        "CUBE.Integrated",
+        "CUBE.Art",
+        "Unity.InputSystem"
+      ]
+    },
+    "CUBE.Tests.EditMode": {
+      "allowedRefs": [
+        "CUBE.Runtime",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+      ]
+    },
+    "PixelPipeline.Runtime": {
+      "allowedRefs": []
+    },
+    "PixelPipeline.Editor": {
+      "allowedRefs": [
+        "PixelPipeline.Runtime"
+      ]
+    }
+  },
+  "stageOrder": [
+    "A2",
+    "T1",
+    "T2",
+    "T3",
+    "T4",
+    "T5",
+    "T6"
+  ],
+  "stageRules": [
+    {
+      "id": "A2-4.collisionMode",
+      "pattern": "(^|[^A-Za-z0-9_])_collisionMode($|[^A-Za-z0-9_])",
+      "paths": [
+        "Assets/02.Scripts/WorldSelect",
+        "Assets/Game/Runtime"
+      ],
+      "activeFrom": "T2",
+      "note": "_collisionMode 는 T2 에서 제거 예정(현재 읽기 12곳·쓰기 1곳이 정상). T2 이후에만 재도입 금지 규칙으로 적용"
+    }
+  ]
+}

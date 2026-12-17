@@ -1,0 +1,370 @@
+# A1 r1 핵심 호출·상태 근거 (HEAD f1db638b 기준 grep, 읽기 전용)
+
+## _covered
+SlotExplorer.Spawn.cs:121:            _world.UpdateCollision(_u, _v, _covered, _feet, ms > 0f ? 4 : 64, ms > 0f ? CollisionBudgetMilliseconds : 0f);
+SlotExplorer.cs:69:        public bool IsArrivalReady => _world != null && _world.CountUnbuiltChunks(_u, _v, StreamRadius(ArrivalViewHalfHeight) * ArrivalCoreShare) == 0 && _world.HasUsableCollision(_u, _v, _covered);
+SlotExplorer.cs:138:        private bool _covered;
+SlotExplorer.cs:535:        public bool CaveSeeThrough => _covered || _cutaway != null;
+SlotExplorer.cs:690:            if (!_world.HasUsableCollision(_u, _v, _covered))
+SlotExplorer.cs:760:            _world.UpdateCollision(_u, _v, _covered, _feet, budget, ms);
+SlotExplorer.cs:789:            _covered = _surface.IsCovered(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v));
+SlotExplorer.cs:792:                _world.UpdateCollision(_u, _v, _covered, _feet, 0, 0f);
+SlotExplorer.cs:846:            if (!_world.HasUsableCollision(_u, _v, _covered))
+SlotExplorer.cs:996:            _covered = InCaveSpace(here.X, here.Y, here.Z);
+SlotExplorer.cs:997:            if (_covered)
+
+## _collisionMode
+DetailWorld.CaveDecor.cs:18:            if (_collisionMode)
+DetailWorld.Clumps.cs:20:            if (_collisionMode || _biomes == null || _lookProfile == null || !_lookProfile.Graytail)
+DetailWorld.Collision.cs:261:            _collisionMode = true;
+DetailWorld.Collision.cs:331:                _collisionMode = false;
+DetailWorld.Litter.cs:16:            if (_collisionMode || _biomes == null || _lookProfile == null || !_lookProfile.Graytail)
+DetailWorld.PropShadow.cs:15:            if (_collisionMode || _lookProfile == null || !_lookProfile.Graytail || _lookProfile.ShadowDecalMaterial == null)
+DetailWorld.SetPieces.cs:93:            if (_collisionMode || !TryPlanSetPiece(u, v, out BiomeSetPiece piece, out int ground))
+DetailWorld.SetPieces.cs:126:                if (_collisionMode && (sy < CollisionMinHeight || Mathf.Max(sx, sz) < CollisionMinWidth))
+DetailWorld.cs:323:        private bool _collisionMode;
+DetailWorld.cs:538:            if (!_collisionMode)
+DetailWorld.cs:1229:            if (cave == null || _collisionMode)
+DetailWorld.cs:1288:            return _cutaway != null && !_collisionMode && _cutaway.IsNearChunk(chunkU, chunkV, ChunkSize);
+DetailWorld.cs:1517:                if (readsVoxels && !_collisionMode && h > voxels.Low && !voxels.IsSolid(u, h - 1, v))
+DetailWorld.cs:1604:            if (_collisionMode)
+DetailWorld.cs:1702:            if (_collisionMode)
+
+## _gridReference
+DetailWorld.cs:215:            _gridReference = surface.Width;
+DetailWorld.cs:518:        private int _gridReference;
+DetailWorld.cs:543:                h += _surface.HeightAt(Mathf.FloorToInt(u), Mathf.FloorToInt(v)) - _gridReference;
+
+## _caveChanged
+DetailWorld.cs:326:        private bool _caveChanged;
+DetailWorld.cs:500:                _caveChanged |= _cave != value;
+DetailWorld.cs:511:                _caveChanged |= _cutaway != value;
+DetailWorld.cs:632:            if (_caveChanged)
+DetailWorld.cs:634:                _caveChanged = false;
+DetailWorld.cs:1282:            _caveChanged = true;
+
+## _cutaway
+SlotExplorer.cs:154:        private CaveCutaway _cutaway;
+SlotExplorer.cs:529:        public bool InCave => _cutaway != null;
+SlotExplorer.cs:535:        public bool CaveSeeThrough => _covered || _cutaway != null;
+SlotExplorer.cs:1013:                    _cutaway = null;
+SlotExplorer.cs:1018:                if (cutaway.DiffersFrom(_cutaway, DetailWorld.ChunkColumns))
+SlotExplorer.cs:1020:                    _cutaway = cutaway;
+SlotExplorer.cs:1032:                _cutaway = null;
+SlotExplorer.cs:1042:                _cutaway = null;
+DetailWorld.Underground.cs:17:            float target = _cutaway != null ? 1f : 0f;
+DetailWorld.Underground.cs:121:            if (_cutaway == null || maxCount <= 0 || _torches.Count == 0)
+DetailWorld.cs:325:        private CaveCutaway _cutaway;
+DetailWorld.cs:508:            get => _cutaway;
+DetailWorld.cs:511:                _caveChanged |= _cutaway != value;
+DetailWorld.cs:512:                _cutaway = value;
+DetailWorld.cs:1216:            int near = _cutaway == null ? 0 : _cutaway.IsNearChunk(key.x, key.y, ChunkSize) ? 2 : 1;
+DetailWorld.cs:1288:            return _cutaway != null && !_collisionMode && _cutaway.IsNearChunk(chunkU, chunkV, ChunkSize);
+
+## _cave\b
+DetailWorld.cs:324:        private CaveMap _cave;
+DetailWorld.cs:497:            get => _cave;
+DetailWorld.cs:500:                _caveChanged |= _cave != value;
+DetailWorld.cs:501:                _cave = value;
+DetailWorld.cs:1228:            CaveMap cave = _cave;
+DetailWorld.cs:1262:            CaveMap cave = _cave;
+
+## _shownFeet
+SlotExplorer.Faces.cs:248:            _shownFeet = height + _stepLag;
+SlotExplorer.Spawn.cs:99:            _shownFeet = _feet;
+SlotExplorer.cs:147:        private float _shownFeet;
+SlotExplorer.cs:222:        private Vector3 LocalFocus => _world.ToPosition(_u, _shownFeet, _v);
+SlotExplorer.cs:562:            _shownFeet = _feet;
+SlotExplorer.cs:600:            _shownFeet = feet;
+SlotExplorer.cs:707:            else if (_shownFeet < -4f)
+SlotExplorer.cs:726:            _shownFeet = height + _stepLag;
+SlotExplorer.cs:734:                    _groundLift = Mathf.Max(0f, (_shownFeet - _airRefFeet) * DetailWorld.BlockSize);
+SlotExplorer.cs:746:                _airRefFeet = _shownFeet - (_airHeight / DetailWorld.BlockSize);
+SlotExplorer.cs:811:            _shownFeet = _feet;
+
+## _signatures
+DetailWorld.cs:188:        private readonly Dictionary<Vector2Int, int> _signatures = new();
+DetailWorld.cs:385:                _signatures[key] = -1;
+DetailWorld.cs:614:                    if (!_chunks.ContainsKey(key) || _signatures[key] == -1)
+DetailWorld.cs:638:                    if (_signatures[key] != SignatureOf(key))
+DetailWorld.cs:646:                    _signatures[key] = -1;
+DetailWorld.cs:657:                    if (!_chunks.ContainsKey(key) || _signatures[key] == -1)
+DetailWorld.cs:710:                    _signatures[done.Key] = done.Signature == SignatureOf(done.Key) ? done.Signature : -1;
+DetailWorld.cs:734:                if (Mathf.Abs(centerU - u) > keep || Mathf.Abs(centerV - v) > keep || (outOfRange && _signatures[key] == -1))
+DetailWorld.cs:749:                _signatures.Remove(key);
+
+## _pending\b
+DetailWorld.cs:189:        private readonly List<Vector2Int> _pending = new();
+DetailWorld.cs:651:            _pending.Clear();
+DetailWorld.cs:659:                        _pending.Add(key);
+DetailWorld.cs:664:            if (_pending.Count > 1)
+DetailWorld.cs:668:                _pending.Sort(_pendingOrder);
+DetailWorld.cs:683:                    if (next >= _pending.Count)
+DetailWorld.cs:688:                    Vector2Int pendingKey = _pending[next++];
+DetailWorld.cs:724:            int remaining = Mathf.Max(0, _pending.Count - built);
+
+## _job\b
+DetailWorld.cs:197:        private ChunkJob _job; // 만드는 중인 구획(여러 프레임에 걸친다)
+DetailWorld.cs:678:            Vector2Int? resumed = _job?.Key;
+DetailWorld.cs:681:                if (_job == null)
+DetailWorld.cs:695:                    _job = BeginChunk(pendingKey, existing);
+DetailWorld.cs:698:                if (!RunChunk(_job, deadline))
+DetailWorld.cs:703:                ChunkJob done = _job;
+DetailWorld.cs:704:                _job = null;
+DetailWorld.cs:742:                if (_job != null && _job.Key == key)
+DetailWorld.cs:744:                    _job = null; // 지워지는 구획을 만들던 중이면 버린다
+DetailWorld.cs:759:            _job = null;
+
+## _chunks\b
+DetailWorld.cs:187:        private readonly Dictionary<Vector2Int, GameObject> _chunks = new();
+DetailWorld.cs:383:            foreach (Vector2Int key in _chunks.Keys)
+DetailWorld.cs:614:                    if (!_chunks.ContainsKey(key) || _signatures[key] == -1)
+DetailWorld.cs:636:                foreach (Vector2Int key in _chunks.Keys)
+DetailWorld.cs:657:                    if (!_chunks.ContainsKey(key) || _signatures[key] == -1)
+DetailWorld.cs:694:                    _chunks.TryGetValue(pendingKey, out GameObject existing);
+DetailWorld.cs:706:                bool stillValid = done.Existing == null || (_chunks.TryGetValue(done.Key, out GameObject current) && current == done.Existing);
+DetailWorld.cs:709:                    _chunks[done.Key] = FinishChunk(done);
+DetailWorld.cs:728:            foreach (Vector2Int key in _chunks.Keys)
+DetailWorld.cs:747:                DestroyChunk(_chunks[key]);
+DetailWorld.cs:748:                _chunks.Remove(key);
+DetailWorld.cs:764:            foreach (GameObject chunk in _chunks.Values)
+DetailWorld.cs:769:            _chunks.Clear();
+
+## _collision\b
+DetailWorld.Collision.cs:36:        private readonly Dictionary<Vector2Int, CollisionChunk> _collision = new();
+DetailWorld.Collision.cs:43:        public int CollisionChunkCount => _collision.Count;
+DetailWorld.Collision.cs:159:            return _collision.TryGetValue(key, out CollisionChunk chunk) && (!underground || chunk.Full);
+DetailWorld.Collision.cs:185:                    if (!_collision.TryGetValue(key, out CollisionChunk existing)
+DetailWorld.Collision.cs:223:            foreach (Vector2Int key in _collision.Keys)
+DetailWorld.Collision.cs:235:                    DestroyCollisionChunk(_collision[key]);
+DetailWorld.Collision.cs:236:                    _collision.Remove(key);
+DetailWorld.Collision.cs:250:            foreach (CollisionChunk chunk in _collision.Values)
+DetailWorld.Collision.cs:255:            _collision.Clear();
+DetailWorld.Collision.cs:306:                if (!_collision.TryGetValue(key, out CollisionChunk chunk))
+DetailWorld.Collision.cs:311:                    _collision[key] = chunk;
+
+## _undergroundBlend
+DetailWorld.Underground.cs:18:            _undergroundBlend = Mathf.MoveTowards(_undergroundBlend, target, deltaTime / UndergroundFadeSeconds);
+DetailWorld.Underground.cs:19:            bool underground = _undergroundBlend > 0f;
+DetailWorld.Underground.cs:20:            ApplyUndergroundLighting(_undergroundBlend);
+DetailWorld.Underground.cs:26:                    torchLight.intensity = TorchLightIntensity * _undergroundBlend;
+DetailWorld.Underground.cs:192:                _lantern.intensity = LanternIntensity * _undergroundBlend;
+DetailWorld.Underground.cs:200:            _undergroundBlend = underground ? 1f : 0f;
+DetailWorld.Underground.cs:201:            ApplyUndergroundLighting(_undergroundBlend);
+DetailWorld.cs:210:        private float _undergroundBlend;
+
+## _cameraLift\b
+SlotExplorer.cs:130:        private float _cameraLift;
+SlotExplorer.cs:246:            return Focus - (SurfaceNormal * _cameraLift) + (screenUpOnGround * ViewHalfHeight * 0.1f);
+SlotExplorer.cs:676:            _cameraLift = _groundLift - _cameraLiftResidual;
+SlotExplorer.cs:805:            _cameraLift = 0f;
+
+## _groundLift
+SlotExplorer.cs:125:        private float _groundLift;
+SlotExplorer.cs:127:        // 카메라 초점용 공중 보정. 구덩이 가장자리를 넘는 순간 발 아래 바닥이 한 번에 깊어져 _groundLift 가 뛰는데(굴 입구 실측 5칸),
+SlotExplorer.cs:225:        private Vector3 GroundLocalFocus => LocalFocus - (CubeNormal * _groundLift);
+SlotExplorer.cs:636:        public Vector3 GroundFocus => Focus - (SurfaceNormal * _groundLift);
+SlotExplorer.cs:659:        // 카메라 초점의 공중 보정을 _groundLift 로 따라가게 한다. 한 프레임에 크게 뛴 차이만 완화한다.
+SlotExplorer.cs:662:            float step = _groundLift - _prevGroundLift;
+SlotExplorer.cs:663:            _prevGroundLift = _groundLift;
+SlotExplorer.cs:676:            _cameraLift = _groundLift - _cameraLiftResidual;
+SlotExplorer.cs:687:                _groundLift = _groundLift < 0.001f ? 0f : _groundLift * Mathf.Exp(-StepLagRate * deltaTime);
+SlotExplorer.cs:734:                    _groundLift = Mathf.Max(0f, (_shownFeet - _airRefFeet) * DetailWorld.BlockSize);
+SlotExplorer.cs:745:                _groundLift = _airHeight;
+SlotExplorer.cs:804:            _groundLift = 0f;
+
+## ToPosition/ToCanonical/ToColumnPosition/ProjectCanonical 호출
+02.Scripts/WorldSelect/DetailWorld.BiomeProps.cs:198:                builder.AddBox(ToPosition(cu, height + (up * PropScale), cv), new Vector3(sx, sy, sz) * PropScale, PC(color), BasisAt(cu, cv));
+02.Scripts/WorldSelect/DetailWorld.BiomeProps.cs:470:                        builder.AddFace(ToPosition(center.x, center.y, center.z), Vector3.one * TreeScale, direction, color, BasisAt(center.x, center.z));
+02.Scripts/WorldSelect/DetailWorld.CaveDecor.cs:94:                Vector3 center = _world.ToPosition(_u + 0.5f + x, _h + 1f + y + (sy * 0.5f), _v + 0.5f + z);
+02.Scripts/WorldSelect/DetailWorld.CaveDecor.cs:100:                Vector3 center = _world.ToPosition(_u + 0.5f + x, _h + 1f + y + (sy * 0.5f), _v + 0.5f + z);
+02.Scripts/WorldSelect/DetailWorld.Clumps.cs:94:                builder.AddBox(ToPosition(cu, ground + (up * PropScale), cv), new Vector3(sx, sy, sz) * PropScale, PC(color), BasisAt(cu, cv));
+02.Scripts/WorldSelect/DetailWorld.Collision.cs:55:        public Vector3 ToCanonical(float u, float h, float v)
+02.Scripts/WorldSelect/DetailWorld.Collision.cs:85:            return ToCanonical(u, _surface.HeightAt(column, row), v);
+02.Scripts/WorldSelect/DetailWorld.Collision.cs:108:        public void ProjectCanonical(Vector3 position, ref float u, ref float v, out float h)
+02.Scripts/WorldSelect/DetailWorld.Collision.cs:362:            Vector3 center = ToPosition(u + (width * 0.5f), ground + (height * 0.5f), v + (width * 0.5f));
+02.Scripts/WorldSelect/DetailWorld.Collision.cs:430:                    ToPosition(u + (0.5f * scale), height + (0.2f * scale), v + (0.5f * scale)),
+02.Scripts/WorldSelect/DetailWorld.Collision.cs:443:                ToPosition(u + (0.5f * PropScale), height + (0.6f * scale), v + (0.5f * PropScale)),
+02.Scripts/WorldSelect/DetailWorld.Cover.cs:51:                builder.AddBox(ToPosition(cu, height + (up * PropScale * size), cv), box, PC(color), BasisAt(cu, cv));
+02.Scripts/WorldSelect/DetailWorld.cs:530:        public Vector3 ToColumnPosition(float u, float h, float v)
+02.Scripts/WorldSelect/DetailWorld.cs:536:        public Vector3 ToPosition(float u, float h, float v)
+02.Scripts/WorldSelect/DetailWorld.cs:1347:                Vector3 center = ToPosition(u + 0.5f, h + 0.5f, v + 0.5f);
+02.Scripts/WorldSelect/DetailWorld.cs:1438:                builder.AddFace(ToPosition(u + 0.5f, voxels.Low - 0.5f, v + 0.5f), Vector3.one, Vector3Int.up, CutCap, BasisAt(u + 0.5f, v + 0.5f));
+02.Scripts/WorldSelect/DetailWorld.cs:1462:                Vector3 ghostCenter = ToPosition(u + 0.5f, smoothRoofTop - 0.5f, v + 0.5f);
+02.Scripts/WorldSelect/DetailWorld.cs:1478:                    center = ToPosition(u + 0.5f, h + 0.5f, v + 0.5f);
+02.Scripts/WorldSelect/DetailWorld.cs:1521:                        center = ToPosition(u + 0.5f, h + 0.5f, v + 0.5f);
+02.Scripts/WorldSelect/DetailWorld.cs:1549:                        center = ToPosition(u + 0.5f, h + 0.5f, v + 0.5f);
+02.Scripts/WorldSelect/DetailWorld.cs:1625:            builder.AddBox(ToPosition(faceU, h + 0.7f, faceV), new Vector3(0.26f, 1.4f, 0.26f), TorchWood, basis);
+02.Scripts/WorldSelect/DetailWorld.cs:1626:            Vector3 flame = ToPosition(faceU, h + 1.6f, faceV);
+02.Scripts/WorldSelect/DetailWorld.cs:1628:            _torchBuffer.Add(ToPosition(faceU + (side.x * 0.3f), h + 1.9f, faceV + (side.z * 0.3f)));
+02.Scripts/WorldSelect/DetailWorld.cs:1675:                    builder.AddFace(ToPosition(u + 0.5f, h + 0.5f, v + 0.5f), Vector3.one, side, color, basis);
+02.Scripts/WorldSelect/DetailWorld.cs:1754:                builder.AddBox(ToPosition(u + (du * PropScale), height + (up * PropScale), v + (dv * PropScale)), boxSize * PropScale, color, BasisAt(u + (du * PropScale), v + (dv * PropScale)));
+02.Scripts/WorldSelect/DetailWorld.cs:1845:            builder.AddBox(ToPosition(u + 0.5f, height + 0.3f, v + 0.5f), new Vector3(0.9f, 0.6f, 0.9f), ZoneBase + 10, BasisAt(u + 0.5f, v + 0.5f));
+02.Scripts/WorldSelect/DetailWorld.FineVoxels.cs:75:                        builder.AddFace(ToPosition(center.x, center.y, center.z), Vector3.one * fine, direction, color, BasisAt(center.x, center.z));
+02.Scripts/WorldSelect/DetailWorld.Graytail.cs:355:                ToPosition(u + du, ground + up, v + dv),
+02.Scripts/WorldSelect/DetailWorld.Graytail.cs:371:                ToPosition(u + du, ground + 0.12f, v + dv),
+02.Scripts/WorldSelect/DetailWorld.Graytail.cs:532:            group.Anchor = ToPosition(u + 2f, ground, v + 2f);
+02.Scripts/WorldSelect/DetailWorld.Graytail.cs:533:            group.AddSphere(ToPosition(u + 2f, ground + 2f, v + 2f), 2.8f * BlockSize);
+02.Scripts/WorldSelect/DetailWorld.Graytail.cs:534:            group.AddSphere(ToPosition(u + 2f, ground + 5f, v + 2f), 2.8f * BlockSize);
+02.Scripts/WorldSelect/DetailWorld.Graytail.cs:535:            group.AddSphere(ToPosition(u + 2f, ground + trunkTop + 1.5f, v + 2f), 3.2f * BlockSize);
+02.Scripts/WorldSelect/DetailWorld.Litter.cs:42:                builder.AddBox(ToPosition(cu, height + (sy * 0.5f), cv), size, c, BasisAt(cu, cv));
+02.Scripts/WorldSelect/DetailWorld.Meadow.cs:115:            builder.AddBox(ToPosition(u + du, height + up, v + dv), size, color, BasisAt(u + du, v + dv));
+02.Scripts/WorldSelect/DetailWorld.SetPieces.cs:137:                    ToPosition(cu, ground + (up * PropScale * SetPieceScale), cv),
+02.Scripts/WorldSelect/DetailWorld.VoxelCrown.cs:37:                fade.AddSphere(ToPosition(u + centers[i].x, ground + centers[i].y, v + centers[i].z), sizes[i] * BlockSize * 1.1f);
+02.Scripts/WorldSelect/DetailWorld.VoxelCrown.cs:110:                    builder.AddFace(ToPosition(u + cu, ground + cell.y + 0.5f, v + cv), Vector3.one, direction, color, BasisAt(u + cu, v + cv));
+02.Scripts/WorldSelect/SlotExplorer.cs:222:        private Vector3 LocalFocus => _world.ToPosition(_u, _shownFeet, _v);
+02.Scripts/WorldSelect/SlotExplorer.cs:589:            _world.ProjectCanonical(Quaternion.Inverse(_view) * position, ref u, ref v, out _);
+02.Scripts/WorldSelect/SlotExplorer.cs:720:            _world.ProjectCanonical(_motor.Position, ref u, ref v, out float height);
+02.Scripts/WorldSelect/SlotExplorer.cs:800:            Vector3 position = _world.ToCanonical(_u, _feet, _v) + (up * (CapsuleMotor.Skin * 2f));
+02.Scripts/WorldSelect/SlotExplorer.Faces.cs:240:            next.World.ProjectCanonical(_motor.Position, ref u, ref v, out float height);
+02.Scripts/WorldSelect/SlotExplorer.Ground.cs:183:            return _view * _world.ToColumnPosition(fineU + 0.5f, 0f, fineV + 0.5f);
+02.Scripts/WorldSelect/SlotExplorer.Ground.cs:189:            return _view * _world.ToPosition(fineU + 0.5f, feet, fineV + 0.5f);
+02.Scripts/WorldSelect/SlotExplorer.Ground.cs:203:            _world.ProjectCanonical(Quaternion.Inverse(_view) * position, ref fineU, ref fineV, out _);
+02.Scripts/WorldSelect/SlotExplorer.Ground.cs:219:            ground = _view * _world.ToPosition(u + 0.5f, top, v + 0.5f);
+02.Scripts/WorldSelect/SlotExplorer.Ground.cs:276:            position = _view * _world.ToPosition(centerU + 0.5f, height, centerV + 0.5f);
+
+## 생성 지점(new DetailSurface/DetailWorld/SlotExplorer/CaveMap/CaveCutaway/WorldSelectCamera)
+02.Scripts/Workshop/CombatWorkshop.cs:188:            _cameraRig = new WorldSelectCamera(_camera);
+02.Scripts/WorldSelect/SlotExplorer.cs:1017:                var cutaway = new CaveCutaway(_u, _v, _feet);
+02.Scripts/WorldSelect/SlotExplorer.cs:1049:            var map = new CaveMap(_walker, InCaveSpace, start, CaveMapRadius, deferred: true);
+02.Scripts/WorldSelect/SlotExplorer.Faces.cs:131:            var surface = new DetailSurface(_terrain, _placement, normal, DetailWorld.Refine);
+02.Scripts/WorldSelect/SlotExplorer.Faces.cs:132:            var world = new DetailWorld(_space, surface, new DetailScatter(_terrain.Seed), _biomes) { BillboardFocus = BillboardFocus };
+02.Scripts/WorldSelect/SlotExplorer.Faces.cs:138:            var walker = new FaceWalker(
+02.Scripts/WorldSelect/WorldSelectView.cs:188:            _cameraRig = new WorldSelectCamera(camera);
+02.Scripts/WorldSelect/WorldSelectView.cs:578:            _explorer = new SlotExplorer(transform, _terrain, _rig.Placement, position, normal, _playerSheet, _biomes, _weather);
+Game/Tests/EditMode/BiomeTerrainTests.cs:239:            var initSurface = new DetailSurface(fieldA, initial, new Int3(0, 1, 0), 1);
+Game/Tests/EditMode/BiomeTerrainTests.cs:240:            var restSurface = new DetailSurface(fieldA, restored, new Int3(0, 1, 0), 1);
+Game/Tests/EditMode/CaveMapTests.cs:135:                var walker = new FaceWalker(FaceFrame.ForNormal(new Int3(0, 1, 0), Size), IsSolid);
+Game/Tests/EditMode/CaveMapTests.cs:136:                return new CaveMap(walker, (x, h, z) => true, new Int3(u, feet, v), 20, deferred);
+Game/Tests/EditMode/CaveMouthBowlTests.cs:286:            var surface = new DetailSurface(field, placement, new Int3(0, 1, 0), SlotScale.DetailRefine);
+Game/Tests/EditMode/CaveViewTests.cs:16:            return new DetailSurface(new TerrainField(seed, Slot), CubePlacement.CreateInitial(), new Int3(0, 1, 0));
+Game/Tests/EditMode/CaveViewTests.cs:50:                var walker = new FaceWalker(FaceFrame.ForNormal(new Int3(0, 1, 0), surface.Width), surface.IsSolid, surface.MaxHeight);
+Game/Tests/EditMode/CombatSpaceTests.cs:20:            var surface = new DetailSurface(new TerrainField(seed, Slot), CubePlacement.CreateInitial(), new Int3(0, 1, 0));
+Game/Tests/EditMode/DetailSurfaceColumnScanTests.cs:44:                        var surface = new DetailSurface(terrain, placement, face, 1);
+Game/Tests/EditMode/DetailSurfaceColumnScanTests.cs:72:            var surface = new DetailSurface(terrain, CubePlacement.CreateInitial(), new Int3(0, 1, 0), 1);
+Game/Tests/EditMode/DetailSurfaceDigDepthTests.cs:19:            var surface = new DetailSurface(field, placement, new Int3(0, 1, 0), refine);
+Game/Tests/EditMode/DetailSurfaceLazyTests.cs:20:                var coarseSurface = new DetailSurface(terrain, placement, face, 1);
+Game/Tests/EditMode/DetailSurfaceLazyTests.cs:21:                var fineSurface = new DetailSurface(terrain, placement, face, 2);
+Game/Tests/EditMode/DetailSurfaceTests.cs:84:            var surface = new DetailSurface(terrain, rotated, Top);
+Game/Tests/EditMode/DetailSurfaceTests.cs:116:            var surface = new DetailSurface(terrain, rotated, Top);
+Game/Tests/EditMode/DetailSurfaceTests.cs:141:                var surface = new DetailSurface(terrain, initial, normal);
+Game/Tests/EditMode/DetailSurfaceTests.cs:166:            var before = new DetailSurface(terrain, initial, Top);
+Game/Tests/EditMode/DetailSurfaceTests.cs:167:            var after = new DetailSurface(terrain, turned, Top);
+Game/Tests/EditMode/DetailSurfaceTests.cs:185:            return new DetailSurface(new TerrainField(seed, SlotCells), placement, normal);
+Game/Tests/EditMode/EdgeHandoffTests.cs:33:                    surfaces[i] = new DetailSurface(terrain, placement, Normals[i], Refine);
+Game/Tests/EditMode/EdgeHandoffTests.cs:86:            var surface = new DetailSurface(terrain, CubePlacement.CreateInitial(), new Int3(0, 1, 0), Refine);
+Game/Tests/EditMode/FaceWalkerScaleTests.cs:24:            return new FaceWalker(FaceFrame.ForNormal(new Int3(0, 1, 0), Size), Solid, 64, scale);
+Game/Tests/EditMode/FaceWalkTests.cs:170:                Walker = new FaceWalker(_frame, _solid.Contains);
+Game/Tests/EditMode/FallDamageTests.cs:49:            return new FaceWalker(FaceFrame.ForNormal(new Int3(0, 1, 0), Size), Solid, 64, scale);
+Game/Tests/EditMode/GroundGimmickTests.cs:138:            var plain = new FaceWalker(frame, solid);
+Game/Tests/EditMode/GroundGimmickTests.cs:141:            var shelf = new FaceWalker(frame, solid, 0, 1, (u, v) => u >= 4 ? 1 : 0);
+Game/Tests/EditMode/MeadowPlacesTests.cs:206:            return new DetailSurface(new TerrainField(seed, 60), CubePlacement.CreateInitial(), new Int3(0, 1, 0), 2);
+Game/Tests/EditMode/RefinedSurfaceTests.cs:20:            return new DetailSurface(new TerrainField(seed, Slot), CubePlacement.CreateInitial(), Top, refine);
+Game/Tests/EditMode/RoundedSurfaceTests.cs:53:            var top = new DetailSurface(terrain, placement, new Int3(0, 1, 0), 2);
+Game/Tests/EditMode/RoundedSurfaceTests.cs:54:            var east = new DetailSurface(terrain, placement, new Int3(1, 0, 0), 2);
+Game/Tests/EditMode/RoundedSurfaceTests.cs:69:            var top = new DetailSurface(terrain, placement, new Int3(0, 1, 0), 2);
+Game/Tests/EditMode/RoundedSurfaceTests.cs:70:            var east = new DetailSurface(terrain, placement, new Int3(1, 0, 0), 2);
+Game/Tests/EditMode/SlotCrossingTests.cs:22:            var surface = new DetailSurface(terrain, placement, new Int3(0, 1, 0), Refine);
+Game/Tests/EditMode/SlotCrossingTests.cs:23:            var walker = new FaceWalker(FaceFrame.ForNormal(new Int3(0, 1, 0), surface.Width), c => surface.IsSolid(c), surface.MaxHeight, Refine);
+Game/Tests/EditMode/SlotScaleExpansionTests.cs:71:            var baseSurface = new DetailSurface(baseline, initial, new Int3(0, 1, 0), SlotScale.DetailRefine);
+Game/Tests/EditMode/SlotScaleExpansionTests.cs:72:            var expSurface = new DetailSurface(expanded, initial, new Int3(0, 1, 0), SlotScale.DetailRefine);
+Game/Tests/EditMode/SlotScaleExpansionTests.cs:99:            var initSurface = new DetailSurface(terrain, initial, new Int3(0, 1, 0), 1);
+Game/Tests/EditMode/SlotScaleExpansionTests.cs:100:            var rotSurface = new DetailSurface(terrain, rotated, new Int3(0, 1, 0), 1);
+Game/Tests/EditMode/SlotScaleExpansionTests.cs:101:            var restSurface = new DetailSurface(terrain, restored, new Int3(0, 1, 0), 1);
+Game/Tests/EditMode/SlotTerrainStyleTests.cs:128:                var surface = new DetailSurface(terrain, CubePlacement.CreateInitial(), new Int3(0, 1, 0));
+Game/Tests/EditMode/TerraceHeightsTests.cs:120:            var surface = new DetailSurface(terrain, placement, new Int3(0, 1, 0), 2);
+
+## ISlotDetailExtension / SetDetailExtension
+02.Scripts/Editor/IntegratedCombatSceneBuilder.cs:74:            view.SetDetailExtension(controller);
+02.Scripts/Integrated/IntegratedCombatController.cs:21:    public sealed class IntegratedCombatController : MonoBehaviour, ISlotDetailExtension, ICombatSurroundings
+02.Scripts/WorldSelect/WorldSelectView.cs:9:    public interface ISlotDetailExtension
+02.Scripts/WorldSelect/WorldSelectView.cs:74:        [SerializeField] private MonoBehaviour _detailExtensionBehaviour;
+02.Scripts/WorldSelect/WorldSelectView.cs:177:        private ISlotDetailExtension _detailExtension;
+02.Scripts/WorldSelect/WorldSelectView.cs:186:            _detailExtension = _detailExtensionBehaviour as ISlotDetailExtension;
+02.Scripts/WorldSelect/WorldSelectView.cs:220:        public void SetDetailExtension(MonoBehaviour extension)
+02.Scripts/WorldSelect/WorldSelectView.cs:222:            _detailExtensionBehaviour = extension;
+02.Scripts/WorldSelect/WorldSelectView.cs:223:            _detailExtension = extension as ISlotDetailExtension;
+02.Scripts/WorldSelect/WorldSelectView.cs:229:            _detailExtension?.ExitSlot();
+02.Scripts/WorldSelect/WorldSelectView.cs:651:                    _explorer.Tick(Time.deltaTime, _detailExtension == null ? keyboard : null);
+02.Scripts/WorldSelect/WorldSelectView.cs:655:                _detailExtension?.TickSlot(_explorer, Camera.main, Time.deltaTime);
+02.Scripts/WorldSelect/WorldSelectView.cs:672:                bool loading = !_loadFinished && _detailExtension != null
+02.Scripts/WorldSelect/WorldSelectView.cs:674:                    && (_detailExtension.IsEntering || !_explorer.IsArrivalReady || _loadElapsed < LoadHoldSeconds);
+02.Scripts/WorldSelect/WorldSelectView.cs:702:                if (keyboard != null && _detailExtension != null)
+02.Scripts/WorldSelect/WorldSelectView.cs:709:                _detailExtension?.CameraPlaced(_cameraRig.Camera);
+02.Scripts/WorldSelect/WorldSelectView.cs:717:                _detailExtension?.PrepareEnter(_explorer);
+02.Scripts/WorldSelect/WorldSelectView.cs:764:            _detailExtension?.ChangeFace(_explorer, Camera.main);
+02.Scripts/WorldSelect/WorldSelectView.cs:785:            _detailExtension?.EnterSlot(_explorer, Camera.main);
+02.Scripts/WorldSelect/WorldSelectView.cs:796:            _detailExtension?.ExitSlot();
+
+## IDetailCameraTarget
+02.Scripts/Workshop/FlatCameraTarget.cs:8:    internal sealed class FlatCameraTarget : IDetailCameraTarget
+02.Scripts/WorldSelect/IDetailCameraTarget.cs:6:    public interface IDetailCameraTarget
+02.Scripts/WorldSelect/SlotExplorer.cs:15:    public sealed partial class SlotExplorer : IDisposable, IDetailCameraTarget
+02.Scripts/WorldSelect/WorldSelectCamera.cs:114:        public void AdvanceDetail(float deltaTime, float orbit, IDetailCameraTarget explorer)
+02.Scripts/WorldSelect/WorldSelectCamera.cs:163:        private void FollowViewRotation(IDetailCameraTarget target)
+02.Scripts/WorldSelect/WorldSelectCamera.cs:246:        public void ShowDetail(float arrival, IDetailCameraTarget explorer)
+
+## Art/Integrated 가 읽는 explorer 상태(InCave/CaveSeeThrough/IsUnderRoof/BillboardFocus/ViewRotation)
+02.Scripts/Integrated/ExplorationAudio.cs:71:            bool inCave = explorer.InCave;
+02.Scripts/Integrated/ExplorationNightField.cs:370:            if (_explorer.InCave)
+02.Scripts/Integrated/IntegratedCombatController.cs:241:            bool isWind = !_coreArena.IsInBossArena && explorer.StandingWeather == WeatherKind.WindStorm && !explorer.IsUnderRoof;
+02.Scripts/Integrated/IntegratedCombatController.cs:753:            return _explorer == null || _explorer.IsUnderRoof ? level : _explorer.SnapToGround(world).y;
+02.Scripts/Integrated/SignatureBuildingView.cs:62:                    GameObject root = BuildStructure(spot, ground, explorer.ViewRotation);
+02.Scripts/WorldSelect/DetailWorld.Graytail.cs:209:        public void SetViewRotation(Quaternion view)
+02.Scripts/WorldSelect/SlotExplorer.Faces.cs:133:            world.SetViewRotation(_view);
+02.Scripts/WorldSelect/SlotExplorer.Faces.cs:156:            UpdateViewRotation();
+02.Scripts/WorldSelect/SlotExplorer.Faces.cs:161:        private void UpdateViewRotation()
+02.Scripts/WorldSelect/SlotExplorer.Faces.cs:164:            if (view == _view && ViewVersion > 0)
+02.Scripts/WorldSelect/SlotExplorer.Faces.cs:171:            ViewVersion++;
+02.Scripts/WorldSelect/SlotExplorer.Faces.cs:174:                other.World.SetViewRotation(view);
+02.Scripts/WorldSelect/WeatherView.cs:111:            bool underRoof = explorer.IsUnderRoof;
+02.Scripts/WorldSelect/WeatherView.cs:134:            _rain.Tick(center, basis, weather == WeatherKind.Rain && !underRoof && !explorer.InCave);
+02.Scripts/WorldSelect/WeatherView.cs:136:            bool inCave = explorer.InCave;
+02.Scripts/WorldSelect/WorldSelectCamera.cs:124:            FollowViewRotation(explorer);
+02.Scripts/WorldSelect/WorldSelectCamera.cs:161:        // 탐험 화면은 면을 넘을 때 확대 공간 전체를 돌린다(SlotExplorer.ViewRotation). 지형과 함께 카메라가 기억한 회전·초점도
+02.Scripts/WorldSelect/WorldSelectCamera.cs:163:        private void FollowViewRotation(IDetailCameraTarget target)
+02.Scripts/WorldSelect/WorldSelectCamera.cs:174:                _viewVersion = explorer.ViewVersion;
+02.Scripts/WorldSelect/WorldSelectCamera.cs:175:                _viewRotation = explorer.ViewRotation;
+02.Scripts/WorldSelect/WorldSelectCamera.cs:179:            if (_viewVersion == explorer.ViewVersion)
+02.Scripts/WorldSelect/WorldSelectCamera.cs:184:            Quaternion delta = explorer.ViewRotation * Quaternion.Inverse(_viewRotation);
+02.Scripts/WorldSelect/WorldSelectCamera.cs:185:            _viewVersion = explorer.ViewVersion;
+02.Scripts/WorldSelect/WorldSelectCamera.cs:186:            _viewRotation = explorer.ViewRotation;
+03.Art/Runtime/DioramaPreviewController.cs:49:        private int _entranceViewVersion = -1;
+03.Art/Runtime/DioramaPreviewController.cs:182:                _caveBlend = Mathf.MoveTowards(_caveBlend, explorer.InCave ? 1f : 0f, CaveBlendRate * Time.unscaledDeltaTime);
+03.Art/Runtime/DioramaPreviewController.cs:203:                        explorer.InCave,
+03.Art/Runtime/DioramaPreviewController.cs:205:                        explorer.CaveSeeThrough && !explorer.InCave);
+03.Art/Runtime/DioramaPreviewController.cs:649:            if (_entranceExplorer == explorer && _entranceViewVersion == explorer.ViewVersion)
+03.Art/Runtime/DioramaPreviewController.cs:655:            _entranceViewVersion = explorer.ViewVersion;
+03.Art/Runtime/GraytailMoodLights.cs:127:            if (explorer == _scanned && explorer.ViewVersion != _viewVersion && _viewVersion >= 0)
+03.Art/Runtime/GraytailMoodLights.cs:129:                Quaternion delta = explorer.ViewRotation * Quaternion.Inverse(_viewRotation);
+03.Art/Runtime/GraytailMoodLights.cs:138:            _viewVersion = explorer.ViewVersion;
+03.Art/Runtime/GraytailMoodLights.cs:139:            _viewRotation = explorer.ViewRotation;
+03.Art/Runtime/GraytailMoodLights.cs:140:            if (explorer != _scanned || explorer.InCave != _scannedInCave || Time.unscaledTime >= _nextScan)
+03.Art/Runtime/GraytailMoodLights.cs:148:                _scannedInCave = explorer.InCave;
+03.Art/Runtime/GraytailMoodLights.cs:258:            bool inCave = explorer.InCave;
+03.Art/Runtime/MeadowV3Rig.cs:205:                explorer.ViewRotation * new Vector3(explorer.FaceRight.X, explorer.FaceRight.Y, explorer.FaceRight.Z),
+03.Art/Runtime/MeadowV3Rig.cs:206:                explorer.ViewRotation * new Vector3(explorer.FaceForward.X, explorer.FaceForward.Y, explorer.FaceForward.Z),
+
+## 매 프레임 순서 근거
+19:        void TickSlot(SlotExplorer explorer, Camera camera, float deltaTime);
+22:        void CameraPlaced(Camera camera);
+298:                UpdateZoomMode(Keyboard.current);
+623:        private void UpdateZoomMode(Keyboard keyboard)
+651:                    _explorer.Tick(Time.deltaTime, _detailExtension == null ? keyboard : null);
+652:                    _weatherView?.Tick(_explorer, Time.deltaTime);
+655:                _detailExtension?.TickSlot(_explorer, Camera.main, Time.deltaTime);
+663:                if (_explorer.TryTakeEdgeRequest(out Int3 edgeDirection) && _edgeCooldown <= 0f)
+707:                _cameraRig.AdvanceDetail(Time.deltaTime, orbit, _explorer);
+708:                _cameraRig.ShowDetail(_arrival, _explorer);
+709:                _detailExtension?.CameraPlaced(_cameraRig.Camera);
+784:            _cameraRig.ShowDetail(0f, _explorer);
+791:            _cameraRig.ShowDetail(_arrival, _explorer);
+Assets/03.Art/Runtime/DioramaPreviewController.cs:132:        private void Update()
+Assets/03.Art/Runtime/DioramaPreviewController.cs:291:        private void LateUpdate()
+Assets/02.Scripts/WorldSelect/WorldSelectView.cs:248:        private void UpdateFloat(float deltaTime)
+Assets/02.Scripts/WorldSelect/WorldSelectView.cs:263:        private void Update()
+Assets/02.Scripts/WorldSelect/WorldSelectView.cs:378:        private void UpdateHover(Mouse mouse)
+Assets/02.Scripts/WorldSelect/WorldSelectView.cs:613:        private void LateUpdate()
+Assets/02.Scripts/WorldSelect/WorldSelectView.cs:623:        private void UpdateZoomMode(Keyboard keyboard)
+Assets/02.Scripts/WorldSelect/WorldSelectView.cs:900:        private void UpdatePendingSeed()
+0

@@ -1,0 +1,4 @@
+MISSING-PATH production\evidence\20261217-1601-A3-r2-terrain-review-skill\before\skill-snapshot\references\diagnosis.md DetailWorld.Collision.cs
+MISSING-PATH production\evidence\20261217-1601-A3-r2-terrain-review-skill\before\skill-snapshot\references\diagnosis.md SlotExplorer.Ground.cs
+MISSING-PATH production\evidence\20261217-1601-A3-r2-terrain-review-skill\before\skill-snapshot\references\lessons.md float-order-check.txt
+files=6 pathOK=30 sectionOK=32 problems=3

@@ -1,0 +1,104 @@
+﻿{
+    "frame":  4846,
+    "collisionMode":  false,
+    "W":  2376,
+    "u":  3.50018954,
+    "v":  3.50020957,
+    "feet":  1,
+    "shownFeet":  0.728553534,
+    "column":  [
+                   3,
+                   3
+               ],
+    "H":  0,
+    "sunk":  0,
+    "isSunk":  false,
+    "inEdgeBand":  true,
+    "unfilteredH":  0,
+    "neighbors3x3":  [
+                         {
+                             "du":  -1,
+                             "dv":  -1,
+                             "H":  0,
+                             "sunk":  0
+                         },
+                         {
+                             "du":  0,
+                             "dv":  -1,
+                             "H":  0,
+                             "sunk":  0
+                         },
+                         {
+                             "du":  1,
+                             "dv":  -1,
+                             "H":  0,
+                             "sunk":  0
+                         },
+                         {
+                             "du":  -1,
+                             "dv":  0,
+                             "H":  0,
+                             "sunk":  0
+                         },
+                         {
+                             "du":  0,
+                             "dv":  0,
+                             "H":  0,
+                             "sunk":  0
+                         },
+                         {
+                             "du":  1,
+                             "dv":  0,
+                             "H":  0,
+                             "sunk":  0
+                         },
+                         {
+                             "du":  -1,
+                             "dv":  1,
+                             "H":  0,
+                             "sunk":  0
+                         },
+                         {
+                             "du":  0,
+                             "dv":  1,
+                             "H":  0,
+                             "sunk":  0
+                         },
+                         {
+                             "du":  1,
+                             "dv":  1,
+                             "H":  0,
+                             "sunk":  0
+                         }
+                     ],
+    "displayFeet":  "[110.9586,110.9586,134.1974]",
+    "canonicalFeet":  "[-566.8112,-566.8112,-567.657349]",
+    "displayColumnTop":  "[111.167053,111.167053,134.411469]",
+    "canonicalColumnTop":  "[-566.6034,-566.6034,-567.442139]",
+    "displayMinusCanonicalFeet":  "[677.769836,677.769836,701.854736]",
+    "explorerGroundPoint":  "[110.8818,-134.1161,110.8818]",
+    "trySurfaceGroundPoint":  "[110.9586,-134.197433,110.9586]",
+    "playerWorld":  "[110.9586,-134.197433,110.9586]",
+    "grounded":  true,
+    "covered":  false,
+    "inCave":  false,
+    "displayChunkKey":  [
+                            0,
+                            0
+                        ],
+    "hasDispChunk":  true,
+    "dispRendererEnabled":  true,
+    "dispChunkVerts":  4456,
+    "displayChunkCount":  36,
+    "collisionChunkCount":  9,
+    "collisionObjects":  9,
+    "displaySurfaceHitFeetRelBlocks":  -0.7286796569824219,
+    "displayMeshesTested":  15,
+    "displayTrisTested":  32526,
+    "physicalSurfaceHitFeetRelBlocks":  null,
+    "collMeshesTested":  0,
+    "collTrisTested":  0,
+    "note":  "?쒖떆/臾쇰━ ?쒕㈃ ?곷? ?믪씠??諛??꾩튂?먯꽌 -up 愿묒꽑???우? 媛???믪? ?쇨컖?뺤쓽 諛??鍮??곷? ?믪씠(釉붾줉). null=?덊듃 ?놁쓬(洹?援ы쉷???쇨컖???놁쓬).",
+    "cam":  "99.56666,-142.804764,92.50432",
+    "time":  0
+}

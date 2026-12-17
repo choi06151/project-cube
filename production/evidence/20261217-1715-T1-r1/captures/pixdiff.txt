@@ -1,0 +1,4 @@
+A-after-camera.png vs A-after2-camera.png: differing(sampled) 72.06%, strong(>60) 9.49%
+A-before-camera.png vs A-after-camera.png: differing(sampled) 94.67%, strong(>60) 11.60%
+B-before-camera.png vs B-after-camera.png: differing(sampled) 39.61%, strong(>60) 8.42%
+C-before-camera.png vs C-after-camera.png: differing(sampled) 81.22%, strong(>60) 14.06%

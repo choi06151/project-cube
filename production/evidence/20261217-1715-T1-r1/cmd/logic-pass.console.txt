@@ -1,0 +1,2 @@
+[verify-logic] PASS  total=1460 passed=1460 failed=0 notRun=0 requiredMissingOrFailed=0
+[verify-logic] 증거: C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-171744-logic-T1-pass  (Unity 테스트 러너 결과가 아님)

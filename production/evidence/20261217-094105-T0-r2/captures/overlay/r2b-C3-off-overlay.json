@@ -1,0 +1,389 @@
+﻿{
+    "image":  "captures/r2b-C3-off.png",
+    "snapshot":  "raw/r2b-C3-off-before.json",
+    "width":  1280,
+    "height":  720,
+    "projected":  [
+                      {
+                          "id":  "feet",
+                          "kind":  "feet-logical",
+                          "px":  640.0,
+                          "py":  417.8,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "cave-2_-2",
+                          "kind":  "cave-floor",
+                          "px":  640.0,
+                          "py":  502.6,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "cave-2_0",
+                          "kind":  "cave-floor",
+                          "px":  599.4,
+                          "py":  466.9,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "cave0_-2",
+                          "kind":  "cave-floor",
+                          "px":  680.5,
+                          "py":  469.8,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "cave0_0",
+                          "kind":  "cave-floor",
+                          "px":  640.0,
+                          "py":  417.8,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "c-8_-8",
+                          "kind":  "surface-grid",
+                          "px":  640.0,
+                          "py":  -346.9,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-8_-4",
+                          "kind":  "surface-grid",
+                          "px":  498.9,
+                          "py":  -465.8,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-8_0",
+                          "kind":  "surface-grid",
+                          "px":  372.2,
+                          "py":  -572.6,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-8_4",
+                          "kind":  "surface-grid",
+                          "px":  270.3,
+                          "py":  -560.1,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-8_8",
+                          "kind":  "surface-grid",
+                          "px":  183.3,
+                          "py":  -549.5,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-4_-8",
+                          "kind":  "surface-grid",
+                          "px":  776.0,
+                          "py":  -353.0,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-4_-4",
+                          "kind":  "surface-grid",
+                          "px":  640.0,
+                          "py":  -461.6,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-4_0",
+                          "kind":  "surface-grid",
+                          "px":  519.7,
+                          "py":  -483.0,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-4_4",
+                          "kind":  "surface-grid",
+                          "px":  411.6,
+                          "py":  -549.5,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-4_8",
+                          "kind":  "surface-grid",
+                          "px":  321.0,
+                          "py":  -540.3,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c0_-8",
+                          "kind":  "surface-grid",
+                          "px":  890.1,
+                          "py":  -358.0,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c0_-4",
+                          "kind":  "surface-grid",
+                          "px":  757.5,
+                          "py":  -409.5,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c0_0",
+                          "kind":  "surface-grid",
+                          "px":  640.0,
+                          "py":  -531.3,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c0_4",
+                          "kind":  "surface-grid",
+                          "px":  533.6,
+                          "py":  -540.3,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c0_8",
+                          "kind":  "surface-grid",
+                          "px":  440.9,
+                          "py":  -532.3,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c4_-8",
+                          "kind":  "surface-grid",
+                          "px":  987.2,
+                          "py":  -362.3,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c4_-4",
+                          "kind":  "surface-grid",
+                          "px":  856.5,
+                          "py":  -382.3,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c4_0",
+                          "kind":  "surface-grid",
+                          "px":  744.9,
+                          "py":  -495.8,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c4_4",
+                          "kind":  "surface-grid",
+                          "px":  640.0,
+                          "py":  -532.3,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c4_8",
+                          "kind":  "surface-grid",
+                          "px":  546.5,
+                          "py":  -525.3,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c8_-8",
+                          "kind":  "surface-grid",
+                          "px":  1070.8,
+                          "py":  -366.0,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c8_-4",
+                          "kind":  "surface-grid",
+                          "px":  948.8,
+                          "py":  -436.5,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c8_0",
+                          "kind":  "surface-grid",
+                          "px":  834.0,
+                          "py":  -450.2,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c8_4",
+                          "kind":  "surface-grid",
+                          "px":  731.3,
+                          "py":  -448.1,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c8_8",
+                          "kind":  "surface-grid",
+                          "px":  640.0,
+                          "py":  -482.3,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far24_0",
+                          "kind":  "far-terrain",
+                          "px":  1103.1,
+                          "py":  -427.4,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far24_1",
+                          "kind":  "far-terrain",
+                          "px":  640.0,
+                          "py":  -436.9,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far24_2",
+                          "kind":  "far-terrain",
+                          "px":  164.8,
+                          "py":  -508.5,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far24_3",
+                          "kind":  "far-terrain",
+                          "px":  -772.5,
+                          "py":  -649.7,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far24_4",
+                          "kind":  "far-terrain",
+                          "px":  -586.7,
+                          "py":  -655.3,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far24_5",
+                          "kind":  "far-terrain",
+                          "px":  639.9,
+                          "py":  289.0,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "far24_6",
+                          "kind":  "far-terrain",
+                          "px":  1696.2,
+                          "py":  -190.8,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far24_7",
+                          "kind":  "far-terrain",
+                          "px":  1896.8,
+                          "py":  -281.9,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far40_0",
+                          "kind":  "far-terrain",
+                          "px":  1192.5,
+                          "py":  15.8,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "far40_1",
+                          "kind":  "far-terrain",
+                          "px":  640.0,
+                          "py":  -431.9,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far40_2",
+                          "kind":  "far-terrain",
+                          "px":  -29.3,
+                          "py":  -548.8,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far40_3",
+                          "kind":  "far-terrain",
+                          "px":  -1714.2,
+                          "py":  -649.7,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far40_4",
+                          "kind":  "far-terrain",
+                          "px":  -3242.0,
+                          "py":  -553.6,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far40_5",
+                          "kind":  "far-terrain",
+                          "px":  640.0,
+                          "py":  -797.8,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far40_6",
+                          "kind":  "far-terrain",
+                          "px":  3863.3,
+                          "py":  -3.8,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far40_7",
+                          "kind":  "far-terrain",
+                          "px":  2734.6,
+                          "py":  -281.9,
+                          "inFrustum":  false
+                      }
+                  ],
+    "sampleColors":  [
+                         {
+                             "id":  "feet",
+                             "px":  640.0,
+                             "py":  417.8,
+                             "r":  71,
+                             "g":  131,
+                             "b":  149
+                         },
+                         {
+                             "id":  "cave-2_-2",
+                             "px":  640.0,
+                             "py":  502.6,
+                             "r":  75,
+                             "g":  141,
+                             "b":  161
+                         },
+                         {
+                             "id":  "cave-2_0",
+                             "px":  599.4,
+                             "py":  466.9,
+                             "r":  72,
+                             "g":  133,
+                             "b":  151
+                         },
+                         {
+                             "id":  "cave0_-2",
+                             "px":  680.5,
+                             "py":  469.8,
+                             "r":  75,
+                             "g":  140,
+                             "b":  159
+                         },
+                         {
+                             "id":  "cave0_0",
+                             "px":  640.0,
+                             "py":  417.8,
+                             "r":  71,
+                             "g":  131,
+                             "b":  149
+                         },
+                         {
+                             "id":  "far24_5",
+                             "px":  639.9,
+                             "py":  289.0,
+                             "r":  73,
+                             "g":  82,
+                             "b":  86
+                         },
+                         {
+                             "id":  "far40_0",
+                             "px":  1192.5,
+                             "py":  15.8,
+                             "r":  84,
+                             "g":  117,
+                             "b":  146
+                         }
+                     ],
+    "overlay":  "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest\\production\\evidence\\20261217-094105-T0-r2\\captures\\overlay\\r2b-C3-off-overlay.png"
+}

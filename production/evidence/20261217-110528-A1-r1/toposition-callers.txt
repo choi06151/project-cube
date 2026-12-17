@@ -1,0 +1,14 @@
+      2 DetailWorld.BiomeProps.cs
+      2 DetailWorld.CaveDecor.cs
+      1 DetailWorld.Clumps.cs
+      3 DetailWorld.Collision.cs
+      1 DetailWorld.Cover.cs
+      1 DetailWorld.FineVoxels.cs
+      6 DetailWorld.Graytail.cs
+      1 DetailWorld.Litter.cs
+      1 DetailWorld.Meadow.cs
+      1 DetailWorld.SetPieces.cs
+      2 DetailWorld.VoxelCrown.cs
+     12 DetailWorld.cs
+      3 SlotExplorer.Ground.cs
+      1 SlotExplorer.cs

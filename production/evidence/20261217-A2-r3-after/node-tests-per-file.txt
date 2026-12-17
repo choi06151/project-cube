@@ -1,0 +1,14 @@
+test/arch.test.js ℹ tests 16 ℹ pass 16 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0 
+test/compare-cases.test.js ℹ tests 103 ℹ pass 103 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0 
+test/compare-ho.test.js ℹ tests 11 ℹ pass 11 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0 
+test/convert.test.js ℹ tests 13 ℹ pass 13 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0 
+test/nofloor.test.js ℹ tests 5 ℹ pass 5 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0 
+test/num-hash.test.js ℹ tests 22 ℹ pass 22 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0 
+test/overlay-vis.test.js ℹ tests 31 ℹ pass 31 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0 
+test/physical.test.js ℹ tests 77 ℹ pass 77 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0 
+test/review-r1.test.js ℹ tests 51 ℹ pass 51 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0 
+test/review-r2.test.js ℹ tests 97 ℹ pass 97 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0 
+test/review-r3.test.js ℹ tests 34 ℹ pass 34 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0 
+test/t0-compare.test.js ℹ tests 10 ℹ pass 10 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0 
+test/verdict.test.js ℹ tests 8 ℹ pass 8 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0 
+TOTAL tests=478 pass=478 fail=0

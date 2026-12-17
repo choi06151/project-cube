@@ -1,0 +1,207 @@
+{
+ "tag": "r2p1",
+ "estimatedLag": {
+  "work": 1,
+  "dt": 1,
+  "workVerified": true,
+  "dtVerified": true,
+  "verified": true,
+  "detail": {
+   "mismatchByLag": {
+    "0": 223,
+    "1": 1,
+    "2": 223
+   },
+   "comparedFramesByLag": {
+    "0": 8662,
+    "1": 8661,
+    "2": 8660
+   },
+   "evidenceFrames": 5267,
+   "dtMarkerCorrByRowOffset": {
+    "0": 0.985,
+    "1": 0.89,
+    "-1": 0.891
+   },
+   "dtActiveMinusIdleByLag": {
+    "0": 7.69,
+    "1": 7.774,
+    "2": 7.618
+   }
+  }
+ },
+ "report": {
+  "rows": 8662,
+  "frameIssues": {
+   "gaps": 0,
+   "dups": 0,
+   "backward": 0
+  },
+  "byMarker": {
+   "MeshBuild(>0) vs 적용 이벤트": {
+    "0": {
+     "compared": 8662,
+     "mismatch": 130,
+     "bothTrue": 5137,
+     "markerWithoutEvent": 65,
+     "eventWithoutMarker": 65
+    },
+    "1": {
+     "compared": 8661,
+     "mismatch": 0,
+     "bothTrue": 5202,
+     "markerWithoutEvent": 0,
+     "eventWithoutMarker": 0
+    },
+    "2": {
+     "compared": 8660,
+     "mismatch": 130,
+     "bothTrue": 5137,
+     "markerWithoutEvent": 65,
+     "eventWithoutMarker": 65
+    },
+    "-1": {
+     "compared": 8661,
+     "mismatch": 222,
+     "bothTrue": 5091,
+     "markerWithoutEvent": 111,
+     "eventWithoutMarker": 111
+    }
+   },
+   "Billboards(>0) vs 적용 이벤트": {
+    "0": {
+     "compared": 8662,
+     "mismatch": 130,
+     "bothTrue": 5137,
+     "markerWithoutEvent": 65,
+     "eventWithoutMarker": 65
+    },
+    "1": {
+     "compared": 8661,
+     "mismatch": 0,
+     "bothTrue": 5202,
+     "markerWithoutEvent": 0,
+     "eventWithoutMarker": 0
+    },
+    "2": {
+     "compared": 8660,
+     "mismatch": 130,
+     "bothTrue": 5137,
+     "markerWithoutEvent": 65,
+     "eventWithoutMarker": 65
+    },
+    "-1": {
+     "compared": 8661,
+     "mismatch": 222,
+     "bothTrue": 5091,
+     "markerWithoutEvent": 111,
+     "eventWithoutMarker": 111
+    }
+   },
+   "BuildChunk(>0) vs 생성 진행(작업 키·적용·직전 프레임 작업 키)": {
+    "0": {
+     "compared": 8662,
+     "mismatch": 92,
+     "bothTrue": 5221,
+     "markerWithoutEvent": 46,
+     "eventWithoutMarker": 46
+    },
+    "1": {
+     "compared": 8661,
+     "mismatch": 0,
+     "bothTrue": 5267,
+     "markerWithoutEvent": 0,
+     "eventWithoutMarker": 0
+    },
+    "2": {
+     "compared": 8660,
+     "mismatch": 92,
+     "bothTrue": 5221,
+     "markerWithoutEvent": 46,
+     "eventWithoutMarker": 46
+    },
+    "-1": {
+     "compared": 8661,
+     "mismatch": 184,
+     "bothTrue": 5175,
+     "markerWithoutEvent": 92,
+     "eventWithoutMarker": 92
+    }
+   }
+  },
+  "dt": {
+   "meanDtByLag_activeVsInactive": {
+    "0": {
+     "activeMean": 11.922,
+     "inactiveMean": 4.232,
+     "n": [
+      5267,
+      3335
+     ]
+    },
+    "1": {
+     "activeMean": 11.954,
+     "inactiveMean": 4.18,
+     "n": [
+      5267,
+      3334
+     ]
+    },
+    "2": {
+     "activeMean": 11.894,
+     "inactiveMean": 4.276,
+     "n": [
+      5267,
+      3333
+     ]
+    },
+    "-1": {
+     "activeMean": 11.862,
+     "inactiveMean": 4.327,
+     "n": [
+      5267,
+      3335
+     ]
+    }
+   },
+   "corr_dtRow_vs_markerRowPlusD": {
+    "0": 0.985,
+    "1": 0.89,
+    "-1": 0.891
+   },
+   "edgeTest": {
+    "rising": {
+     "n": 46,
+     "meanDtAtRowPlus0": 4.123,
+     "meanDtAtRowPlus1": 11.394,
+     "meanDtAtRowPlus2": 12.065
+    },
+    "falling": {
+     "n": 46,
+     "meanDtAtRowPlus0": 7.839,
+     "meanDtAtRowPlus1": 4.474,
+     "meanDtAtRowPlus2": 4.392
+    }
+   }
+  },
+  "nesting": {
+   "Voxels+Columns+Corners ≤ BuildChunk(같은 행)": {
+    "rows": 8662,
+    "violations": 0,
+    "subMarkerWithoutBuildChunk": 0
+   },
+   "BuildChunk+MeshBuild+Billboards ≤ StreamNearbyFaces(같은 행)": {
+    "rows": 8662,
+    "violations": 0
+   }
+  },
+  "events": {},
+  "measuredWindowOnly": {
+   "rows": 6951,
+   "applyEventVsMeshBuild_sameRowMismatch": 116,
+   "comparedSame": 6951,
+   "applyEventVsMeshBuild_nextRowMismatch": 0,
+   "comparedNext": 6950
+  }
+ }
+}

@@ -1,0 +1,4 @@
+MISSING-PATH production\evidence\20261217-1638-A3-r3-terrain-review-skill\before\skill-snapshot\references\diagnosis.md DetailWorld.Collision.cs
+MISSING-PATH production\evidence\20261217-1638-A3-r3-terrain-review-skill\before\skill-snapshot\references\diagnosis.md SlotExplorer.Ground.cs
+MISSING-PATH production\evidence\20261217-1638-A3-r3-terrain-review-skill\before\skill-snapshot\references\lessons.md collectors-as-run/SHA256SUMS.txt
+files=7 pathOK=43 sectionOK=46 problems=3

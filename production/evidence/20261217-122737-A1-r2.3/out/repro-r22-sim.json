@@ -1,0 +1,100 @@
+{
+  "rows": [
+    {
+      "id": "P1-2a",
+      "desc": "present → notCollected",
+      "oldExit": 1,
+      "oldExist": 1,
+      "oldCoord": 0,
+      "expected": 2,
+      "reproduced": true,
+      "notes": [
+        "S5 존재 상태 변화 1 → 실패(허용 목록 밖)"
+      ],
+      "note": "외부 반례: 기대 2, 실제 1"
+    },
+    {
+      "id": "P1-2b",
+      "desc": "notCollected → present",
+      "oldExit": 1,
+      "oldExist": 1,
+      "oldCoord": 0,
+      "expected": 2,
+      "reproduced": true,
+      "notes": [
+        "S5 존재 상태 변화 1 → 실패(허용 목록 밖)"
+      ],
+      "note": "외부 반례: 기대 2, 실제 1"
+    },
+    {
+      "id": "P1-2c",
+      "desc": "notCollected → notCollected",
+      "oldExit": 2,
+      "oldExist": 2,
+      "oldCoord": 0,
+      "expected": 2,
+      "reproduced": false,
+      "notes": [],
+      "note": "외부 반례: 기대 2, 실제 2(일치)"
+    },
+    {
+      "id": "P1-3a",
+      "desc": "기준 ID 2개 → 변경 후 ID 1개 소실 + 남은 행 좌표 필드 누락",
+      "oldExit": 2,
+      "oldExist": 2,
+      "oldCoord": 2,
+      "expected": 1,
+      "reproduced": true,
+      "notes": [
+        "S2 변경 후 스키마 위반(수집기 계약 위반) → 미검증"
+      ],
+      "note": "독립 실패(ID 소실)가 스키마 위반 2에 덮임"
+    },
+    {
+      "id": "P1-3b",
+      "desc": "기준 ID 0개 → 변경 후 동일 ID 2개(중복)",
+      "oldExit": 3,
+      "oldExist": 3,
+      "oldCoord": 3,
+      "expected": 1,
+      "reproduced": true,
+      "notes": [
+        "S4 기준 표본 0 → 표본 없음"
+      ],
+      "note": "변경 후 자체 중복이 기준 0 조기 종료(3)에 덮임"
+    },
+    {
+      "id": "P1-4a",
+      "desc": "활성 면 A→B(fixed.face 문자열만 바뀜)",
+      "oldExit": 2,
+      "oldExist": 0,
+      "oldCoord": 2,
+      "expected": 2,
+      "reproduced": false,
+      "notes": [
+        "S3 고정 조건 불일치 → 좌표 비교 불가(실행 안 함)"
+      ],
+      "note": "비교 불가 2"
+    },
+    {
+      "id": "P1-4b",
+      "desc": "면 A 필수 행 소실 + 면 B 동일 키만 남음(모델에 면 필드가 없어 ID 소실로만 표현)",
+      "oldExit": 1,
+      "oldExist": 1,
+      "oldCoord": 2,
+      "expected": 1,
+      "reproduced": false,
+      "notes": [
+        "S5 필수 id 소실 1 → 실패",
+        "S3 고정 조건 불일치 → 좌표 비교 불가(실행 안 함)"
+      ],
+      "note": "실패 1 이어야 하는데, 같은 모델이 (a)와 같은 fixed 변화로 구분 불가"
+    }
+  ],
+  "inspect": {
+    "N7_input_identical_to_N2": true,
+    "N7_has_overlay_array": false,
+    "R6d_differs_from_R6_only_by": "fixed.seed 2 → fixed.face \"B\" 문자열 한 개(행·복합 키 없음)",
+    "N11_covers": "양쪽 모두 presence=notCollected 한 경우만(한쪽만 notCollected 반례 없음)"
+  }
+}

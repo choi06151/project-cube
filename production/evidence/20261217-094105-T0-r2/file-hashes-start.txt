@@ -1,0 +1,7 @@
+F6EE646081136F1F  Assets/02.Scripts/WorldSelect/DetailWorld.cs  93990  r1=F6EE646081136F1F
+92E7B8D5E7F1D184  Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs  20838  r1=92E7B8D5E7F1D184
+CD17F72382EC4BA0  Assets/02.Scripts/WorldSelect/SlotExplorer.cs  55298  r1=CD17F72382EC4BA0
+8CC5069B5AA21BA3  Assets/02.Scripts/WorldSelect/WorldSelectCamera.cs  13619  r1=8CC5069B5AA21BA3
+34BFE0C06D8F0601  Assets/02.Scripts/WorldSelect/WorldSelectView.cs  47055  r1=34BFE0C06D8F0601
+57157282FF5B26A3  Assets/Game/Runtime/World/DetailSurface.cs  28799  r1=57157282FF5B26A3
+CAB89FFA128244CC  Assets/01.Scenes/IntegratedCombatScene.unity  13606  r1=CAB89FFA128244CC

@@ -1,0 +1,118 @@
+--- production/evidence/20261217-A2-r3-after/collision.before.js	2026-12-17 14:58:41.779250300 +0900
++++ production/evidence/20261217-A2-r3-after/collision.after.js	2026-12-17 14:58:41.805191700 +0900
+@@ -24,6 +24,24 @@
+ const isBool = (v) => typeof v === 'boolean';
+ const isInt32 = (v) => typeof v === 'number' && Number.isInteger(v) && v >= -2147483648 && v <= 2147483647;
+ const G7_FIELDS = ['full', 'low', 'undergroundArg'];
++// r3(P1-1): 게임이 만들 수 있는 low 의 규칙. DetailWorld.Collision.cs 의 wantedLow = underground ? Mathf.Max(0, (몫) * CaveCollisionBucket) : -1 이고
++// CaveCollisionBucket = 8 * Refine(= SlotScale.DetailRefine = 2) = 16. 지하 low 는 Bucket 의 음이 아닌 배수, 지상은 -1 이다.
++// 이 값들은 게임의 PROVISIONAL 상수를 판정기가 따라 쓴 것이다(영구 규칙이 아님). 게임 상수가 바뀌면 review-r3.test.js 의 소스 대조 테스트가 불일치를 알린다.
++const GAME = { LOW_BUCKET: 16, SURFACE_LOW: -1 };
++// r3(P2-1): 수집기 파일 SHA-256(64자리 16진수). 형식이 틀린 값은 같아도 수집기 식별이 아니다.
++const SHA256 = /^[0-9a-fA-F]{64}$/;
++const shaOf = (run) => (isObj(run) && isObj(run.collector) && typeof run.collector.sha === 'string' && SHA256.test(run.collector.sha) ? run.collector.sha.toLowerCase() : null);
++/** 한 실행 기록 안에서 같은 복합 키가 둘 이상(행 중복 또는 한 행 count>1)인 키. 서로 다른 실행 사이의 반복은 중복이 아니다. */
++function dupKeysOf(run) {
++  const seen = new Map(), out = new Set();
++  for (const r of rowsOf(run)) {
++    if (!isObj(r) || !nonEmpty(r.faceId) || !nonEmpty(r.key)) continue;
++    const k = keyOf(r); seen.set(k, (seen.get(k) || 0) + 1);
++    if (isCount(r.count) && r.count > 1) out.add(k);
++  }
++  for (const [k, n] of seen) if (n > 1) out.add(k);
++  return out;
++}
+ const COUNT_FIELDS = ['chunkCount', 'buildsDelta', 'registryCount'];
+ 
+ /** need: always=항상 필수, collider=MeshCollider 가 있을 때, mesh=메시를 읽을 수 있을 때(관찰된 부재가 없을 때). */
+@@ -74,7 +92,8 @@
+   const r = a.row, d = [];
+   if (r.full !== r.undergroundArg) d.push('full≠undergroundArg');
+   if (r.full === true && r.low < 0) d.push('full=true 인데 low<0');
+-  if (r.full === false && r.low !== -1) d.push('full=false 인데 low≠-1');
++  else if (r.full === true && r.low % GAME.LOW_BUCKET !== 0) d.push(`full=true 인데 low=${r.low} 가 ${GAME.LOW_BUCKET} 의 배수가 아님(게임 생성식으로 만들 수 없음)`);
++  if (r.full === false && r.low !== GAME.SURFACE_LOW) d.push('full=false 인데 low≠-1');
+   if (typeof underground === 'boolean' && r.undergroundArg !== underground) d.push('undergroundArg≠args.underground');
+   return d;
+ }
+@@ -86,7 +105,7 @@
+ function runEvidence(run, strict) {
+   const out = { collector: [], expected: [], counts: [], rowsMissing: false, rows: [], dups: [], unkeyed: 0, reach: [], analysis: [] };
+   if (!isObj(run)) { out.collector.push('실행 기록 없음'); out.rowsMissing = true; out.rows.push('rows 배열 없음'); return out; }
+-  if (!isObj(run.collector) || !nonEmpty(run.collector.sha)) out.collector.push('collector.sha 누락·무효(수집기 식별 불가)');
++  if (shaOf(run) === null) out.collector.push('collector.sha 누락·무효(SHA-256 64자리 16진수가 아님: 수집기 식별 불가)');
+   const exp = isObj(run.expected) ? run.expected : {};
+   const fk = exp.formulaKeys;
+   if (!nonEmpty(exp.faceId)) out.expected.push('expected.faceId');
+@@ -107,6 +126,12 @@
+     if (un.length) out.reach.push(`${a.key}:${un.join(',')}`);
+   });
+   out.dups = [...seen].filter(([, n]) => n > 1).map(([k]) => k);
++  // r3(P1-1): 한 번의 UpdateCollision 이 만든 지하 구획은 모두 같은 wantedLow 로 빌드된다. 같은 실행의 지하 구획끼리 low 가 다르면 생성 불가능한 기록이다.
++  const lows = new Set(out.analysis.filter((a) => a.valid && a.st.full === 'ok' && a.row.full === true && a.st.low === 'ok').map((a) => a.row.low));
++  if (lows.size > 1) {
++    out.reach.push(`같은 실행의 지하 구획 low 가 서로 다름(${[...lows].sort((x, y) => x - y).join('/')}): 한 번의 갱신은 구획마다 같은 low 로 빌드한다`);
++    for (const a of out.analysis) if (a.valid && a.row.full === true) a.unreachable = true;
++  }
+   return out;
+ }
+ const evidenceOk = (e) => !e.collector.length && !e.expected.length && !e.counts.length && !e.rowsMissing && !e.rows.length && !e.dups.length && !e.reach.length;
+@@ -157,6 +182,10 @@
+     for (const [id, , why] of bad) push(`B8.repeat[${i}].${id}`, 'unverified', why);
+   });
+   const all = [run, ...reps];
++  // r3(P2-1): 기준 실행과 모든 반복이 같은 수집기 파일이어야 한다(결정성은 같은 수집기에서만 의미가 있다). 형식 오류는 B0 이 따로 보고한다.
++  const shas = all.map(shaOf);
++  if (shas.some((x) => x === null) || new Set(shas).size > 1) push('B8.collectorSha', 'unverified', shas.some((x) => x === null) ? '수집기 SHA-256 이 없거나 형식이 틀린 기록이 있음: 같은 수집기임을 확인할 수 없음' : `수집기 파일 SHA-256 이 기록마다 다름(${[...new Set(shas)].map((x) => x.slice(0, 8)).join(', ')}…): 서로 다른 수집기의 기록이 섞임`);
++  else push('B8.collectorSha', 'pass', '기준 실행·반복 모두 같은 수집기 SHA-256');
+   const sigs = all.map(signature);
+   const evBad = all.filter((r) => !evidenceOk(runEvidence(r, true))).length;
+   if (evBad) push('B8.determinism', 'unverified', `필수 증거가 유효하지 않은 수집 기록 ${evBad}건: 결정성 증거 아님(해시가 같아도 통과 아님)`);
+@@ -180,7 +209,7 @@
+   // ---- C0~C6: 수집기 전체 신뢰. 없는 값끼리는 같지 않다: 양쪽 sha 가 유효할 때만 일치 여부를 말한다 ----
+   if (evB.collector.length) colFail.push(['C0.baseCollector', 'unverified', `기준선 ${evB.collector.join('; ')}`]);
+   if (evC.collector.length) colFail.push(['C1.collectorSha', 'unverified', `변경 후 ${evC.collector.join('; ')}`]);
+-  else if (!evB.collector.length && chg.collector.sha !== base.collector.sha) colFail.push(['C1.collectorSha', 'unverified', '수집기 파일 해시가 기준선과 다름']);
++  else if (!evB.collector.length && shaOf(chg) !== shaOf(base)) colFail.push(['C1.collectorSha', 'unverified', '수집기 파일 해시가 기준선과 다름']);
+   if (!(isObj(chg.access) && chg.access.ok === true)) colFail.push(['C2.access', 'unverified', `접근 경로 해석 실패: ${(isObj(chg.access) && Array.isArray(chg.access.errors) ? chg.access.errors : []).join(',')}`]);
+   if (!isObj(chg.args) || !isObj(base.args) || ['underground', 'budget', 'ms'].some((k) => chg.args[k] === undefined || chg.args[k] !== base.args[k])) colFail.push(['C3.args', 'unverified', '수집 인자가 기준선과 다름']);
+   if (!(isObj(chg.world) && chg.world.matchesExpected === true)) colFail.push(['C4.world', 'unverified', '대상 월드·면 불일치']);
+@@ -214,17 +243,18 @@
+   if (baseBad.length) push('C8.baseEvidence', 'unverified', `기준선 필수 증거 무효(해당 구획만 비교 불가, 게임 회귀 아님): ${list(baseBad)}`, baseBad.length);
+ 
+   // C7: 지연 파괴 필터 뒤에도 같은 키가 둘 이상(반복 수집 포함) → 그 키만 원인 미확정
+-  const dupKeys = new Set(evC.dups);
+-  for (const run of [chg, ...repeats]) for (const r of rowsOf(run)) if (isObj(r) && nonEmpty(r.faceId) && nonEmpty(r.key) && isCount(r.count) && r.count > 1) dupKeys.add(keyOf(r));
++  // r3(P1-2): 최초 기록과 모든 반복 기록에서 같은 검사(같은 실행 안의 행 중복·한 행 count>1). 실행 사이의 같은 키는 중복이 아니다.
++  const dupKeys = new Set();
++  for (const run of [chg, ...repeats]) for (const k of dupKeysOf(run)) dupKeys.add(k);
+   if (dupKeys.size) push('C7.duplicateAfterFilter', 'unattributed', `같은 키 중복(원인 미확정, 재귀속 R-ATTR 필요): ${[...dupKeys].join(', ')}`, dupKeys.size);
+ 
+   // G1: 개수 일관성. 개수 필드가 없거나 키 없는 행이 있으면 "불일치"가 아니라 "확인 불가"다
+   const uniq = new Set(aC.filter((a) => a.keyed).map((a) => a.key));
+   const cnt = isObj(chg.counts) ? chg.counts : {};
+   const countsOk = COUNT_FIELDS.every((k) => isCount(cnt[k]));
+-  const consistent = countsOk && evC.unkeyed === 0 && COUNT_FIELDS.every((k) => cnt[k] === uniq.size) && dupKeys.size === 0;
+-  if (dupKeys.size) push('G1.countConsistency', 'pass', 'C7 이 설명하는 중복');
+-  else if (!countsOk) push('G1.countConsistency', 'unverified', '개수 필드(공개 개수·빌드 증가·내부 사전) 누락·무효: 일관성 확인 불가');
++  const consistent = countsOk && evC.unkeyed === 0 && COUNT_FIELDS.every((k) => cnt[k] === uniq.size);   // 유일 키 수 기준: C7 의 중복 객체는 공개 개수·내부 사전에 이중으로 잡히지 않는다
++  // r3(P1-3): C7 중복이 있어도 G1 을 무조건 통과로 두지 않는다. C7 은 그 키의 중복만 설명하고, 개수 불일치·확인 불가는 독립적으로 보고한다.
++  if (!countsOk) push('G1.countConsistency', 'unverified', '개수 필드(공개 개수·빌드 증가·내부 사전) 누락·무효: 일관성 확인 불가');
+   else if (evC.unkeyed > 0) push('G1.countConsistency', 'unverified', `키가 없는 행 ${evC.unkeyed}개: 개수 대조 불가`);
+   else push('G1.countConsistency', consistent ? 'pass' : 'unattributed', consistent ? '' : '공개 개수·빌드 증가·내부 사전·키 수 불일치: 원인 미확정(재귀속 R-ATTR 필요)');
+ 
+@@ -234,7 +264,7 @@
+   if (baseKeys.size === 0) { push('G2.keys', 'nosample', '기준선 충돌 구획 0'); return V.finish(checks); }
+   const keys = new Set([...uniq].filter((k) => !dupKeys.has(k)));
+   const missing = [...baseKeys].filter((k) => !keys.has(k) && !dupKeys.has(k)), extra = [...keys].filter((k) => !baseKeys.has(k));
+-  const inconsistent = !consistent && !dupKeys.size;
++  const inconsistent = !consistent;
+   const uncertain = bUnkeyed > 0;   // 기준선에 키 없는 행이 있으면 기준 키 집합을 확정할 수 없다
+   const keyStatus = (n, failOk) => (!n ? 'pass' : inconsistent ? 'unattributed' : uncertain ? 'unverified' : failOk ? 'fail' : 'pass');
+   push('G2.missingKeys', keyStatus(missing.length, true), inconsistent && missing.length ? '필수 구획 부족이나 개수 불일치로 귀속 불가' : uncertain && missing.length ? '기준선에 키 없는 행이 있어 소실 확정 불가' : `필수 구획 소실: ${missing.join(', ')}`, missing.length);
+@@ -296,4 +326,4 @@
+ const judgeCollisionBaseline = V.guarded('judgeCollisionBaseline', judgeCollisionBaselineImpl);
+ const judgeCollisionChanged = V.guarded('judgeCollisionChanged', judgeCollisionChangedImpl);
+ const checkOwnership = V.guarded('checkOwnership', checkOwnershipImpl);
+-module.exports = { judgeCollisionBaseline, judgeCollisionChanged, checkOwnership, singleRunFacts };
++module.exports = { judgeCollisionBaseline, judgeCollisionChanged, checkOwnership, singleRunFacts, GAME };

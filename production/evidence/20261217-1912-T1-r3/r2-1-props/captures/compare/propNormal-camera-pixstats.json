@@ -1,0 +1,14 @@
+﻿{
+    "label":  "propNormal",
+    "before":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-1-props/captures/propNormal-before-camera.png",
+    "after":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-1-props/captures/propNormal-after-camera.png",
+    "width":  1280,
+    "height":  720,
+    "differingPixels":  722028,
+    "differingRatio":  0.78345052083333333,
+    "strongPixelsSumGt60":  104544,
+    "maxChannelDiff":  187,
+    "diffBox_x0y0x1y1":  "0,0,1279,719",
+    "beforeSha":  "33fdb6a1f4474700",
+    "afterSha":  "bc4d0b2540a00916"
+}

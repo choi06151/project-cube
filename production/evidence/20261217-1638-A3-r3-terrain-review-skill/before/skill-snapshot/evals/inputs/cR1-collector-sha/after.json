@@ -1,0 +1,50 @@
+{
+ "note": "SYNTHETIC illustrative data for evals. Not a real collection. Field names follow the real contract; values are made up.",
+ "collectorSha256": "9999aaaa2222bbbb3333cccc4444dddd5555eeee6666ffff7777000088889999",
+ "args": {
+  "underground": true,
+  "budget": 64,
+  "maxMilliseconds": 0
+ },
+ "world": {
+  "faceId": "0,0,-1",
+  "matchesActiveFace": true
+ },
+ "access": {
+  "ok": true,
+  "errors": []
+ },
+ "updateCollisionReturned": true,
+ "collisionChunkCountAfterClear": 0,
+ "publicCount": 2,
+ "buildIncrease": 2,
+ "internalDictCount": 2,
+ "chunks": [
+  {
+   "faceId": "0,0,-1",
+   "key": "45,110",
+   "full": true,
+   "low": false,
+   "undergroundArg": true,
+   "meshCollider": true,
+   "sharedMeshReadable": true,
+   "vertexCount": 1200,
+   "indexCount": 3600,
+   "meshLocalHash": "A0000000000000FF",
+   "localToWorld": "identity"
+  },
+  {
+   "faceId": "0,0,-1",
+   "key": "46,110",
+   "full": true,
+   "low": false,
+   "undergroundArg": true,
+   "meshCollider": true,
+   "sharedMeshReadable": true,
+   "vertexCount": 1200,
+   "indexCount": 3600,
+   "meshLocalHash": "B000000000000002",
+   "localToWorld": "identity"
+  }
+ ]
+}

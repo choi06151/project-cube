@@ -1,0 +1,2 @@
+selftest: module=..\scripts\h7-align.js pass=36 fail=0
+exit=0

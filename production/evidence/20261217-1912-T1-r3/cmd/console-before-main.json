@@ -1,0 +1,39 @@
+{
+  "success": true,
+  "command": "command console status",
+  "data": {
+    "command": "console status",
+    "parameters": {},
+    "result": {
+      "entries": [],
+      "cursor": 6294,
+      "session": "bb3f1ac2742a44eab73202f588ce0a33",
+      "returned": 0,
+      "dropped": false,
+      "reset": false,
+      "counts": {
+        "error": 1984,
+        "warn": 10,
+        "log": 6
+      },
+      "groundTruth": {
+        "sampledUtc": "2026-12-17T10:12:19.2016143Z",
+        "ageMs": 196,
+        "compilationFailed": false,
+        "compiling": false,
+        "consoleErrors": 0,
+        "consoleWarnings": 2,
+        "consoleLogs": 0,
+        "seeded": true
+      }
+    },
+    "target": {
+      "host": "127.0.0.1",
+      "port": 7800,
+      "projectPath": "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest"
+    },
+    "success": true
+  },
+  "errors": [],
+  "warnings": []
+}

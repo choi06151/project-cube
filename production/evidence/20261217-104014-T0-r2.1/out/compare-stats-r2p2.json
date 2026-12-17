@@ -1,0 +1,1002 @@
+{
+ "compare": {
+  "tag": "r2p2",
+  "units": {
+   "time": "ms(실시간, Time.unscaledDeltaTime·ProfilerRecorder Scripts 마커)",
+   "stats": "n=전환 횟수(전환별 합계의 분포) 또는 풀링한 프레임 수. median=중앙값, p95=선형 보간 95백분위"
+  },
+  "legacy": {
+   "OFF_to_ON": {
+    "requested": {
+     "median": 144,
+     "p95": 144,
+     "max": 144,
+     "n": 20
+    },
+    "applied": {
+     "median": 144,
+     "p95": 144,
+     "max": 144,
+     "n": 20
+    },
+    "appliedNear": {
+     "median": 9,
+     "p95": 9,
+     "max": 9,
+     "n": 20
+    },
+    "appliedFar": {
+     "median": 135,
+     "p95": 135,
+     "max": 135,
+     "n": 20
+    },
+    "generationMsPerTransition": {
+     "median": 766.831,
+     "p95": 782.152,
+     "max": 791.936,
+     "n": 20
+    },
+    "applyMsPerTransition": {
+     "median": 11.596,
+     "p95": 12,
+     "max": 12.151,
+     "n": 20
+    },
+    "frameMsActivityPooled": {
+     "median": 11.428,
+     "p95": 14.855,
+     "max": 20.535,
+     "n": 2297
+    },
+    "chunkWorkMsPerFramePooled": {
+     "median": 6.042,
+     "p95": 9.448,
+     "max": 15.24,
+     "n": 2297
+    },
+    "perChunkMs_medianOfMedians": {
+     "near": 6.225,
+     "far": 5.961
+    },
+    "perChunkMs_p95OfP95": {
+     "near": 8.25,
+     "far": 8.553
+    },
+    "lastApplyMs": {
+     "median": 1366.014,
+     "p95": 1400.118,
+     "max": 1411.559,
+     "n": 20
+    },
+    "settleMs": {
+     "median": 1355.407,
+     "p95": 1399.554,
+     "max": 1400.276,
+     "n": 20
+    },
+    "unallocatedMsPerTransition": {
+     "median": 4.269,
+     "p95": 5.219,
+     "max": 5.255,
+     "n": 20
+    },
+    "duplicateMsPerTransition": {
+     "median": 0,
+     "p95": 0,
+     "max": 0,
+     "n": 20
+    }
+   },
+   "ON_to_OFF": {
+    "requested": {
+     "median": 144,
+     "p95": 144,
+     "max": 144,
+     "n": 20
+    },
+    "applied": {
+     "median": 144,
+     "p95": 144,
+     "max": 144,
+     "n": 20
+    },
+    "appliedNear": {
+     "median": 9,
+     "p95": 9,
+     "max": 9,
+     "n": 20
+    },
+    "appliedFar": {
+     "median": 135,
+     "p95": 135,
+     "max": 135,
+     "n": 20
+    },
+    "generationMsPerTransition": {
+     "median": 766.854,
+     "p95": 781.087,
+     "max": 783.132,
+     "n": 20
+    },
+    "applyMsPerTransition": {
+     "median": 11.488,
+     "p95": 12.103,
+     "max": 12.176,
+     "n": 20
+    },
+    "frameMsActivityPooled": {
+     "median": 11.406,
+     "p95": 15.562,
+     "max": 19.937,
+     "n": 2291
+    },
+    "chunkWorkMsPerFramePooled": {
+     "median": 6.023,
+     "p95": 9.634,
+     "max": 14.211,
+     "n": 2291
+    },
+    "perChunkMs_medianOfMedians": {
+     "near": 6.073,
+     "far": 5.907
+    },
+    "perChunkMs_p95OfP95": {
+     "near": 7.359,
+     "far": 8.608
+    },
+    "lastApplyMs": {
+     "median": 1352.63,
+     "p95": 1410.37,
+     "max": 1630.796,
+     "n": 20
+    },
+    "settleMs": {
+     "median": 1349.04,
+     "p95": 1409.643,
+     "max": 1616.258,
+     "n": 20
+    },
+    "unallocatedMsPerTransition": {
+     "median": 4.304,
+     "p95": 5.45,
+     "max": 5.978,
+     "n": 20
+    },
+    "duplicateMsPerTransition": {
+     "median": 0,
+     "p95": 0,
+     "max": 0,
+     "n": 20
+    }
+   }
+  },
+  "r21": {
+   "OFF_to_ON": {
+    "requested": {
+     "median": 144,
+     "p95": 144,
+     "max": 144,
+     "n": 20
+    },
+    "applied": {
+     "median": 144,
+     "p95": 144,
+     "max": 144,
+     "n": 20
+    },
+    "appliedNear": {
+     "median": 9,
+     "p95": 9,
+     "max": 9,
+     "n": 20
+    },
+    "appliedFar": {
+     "median": 135,
+     "p95": 135,
+     "max": 135,
+     "n": 20
+    },
+    "generationMsPerTransition": {
+     "median": 766.831,
+     "p95": 782.152,
+     "max": 791.936,
+     "n": 20
+    },
+    "applyMsPerTransition": {
+     "median": 11.596,
+     "p95": 12,
+     "max": 12.151,
+     "n": 20
+    },
+    "frameMsActivityPooled": {
+     "median": 11.428,
+     "p95": 14.855,
+     "max": 20.535,
+     "n": 2297
+    },
+    "chunkWorkMsPerFramePooled": {
+     "median": 6.042,
+     "p95": 9.448,
+     "max": 15.24,
+     "n": 2297
+    },
+    "perChunkMs_medianOfMedians": {
+     "near": 6.211,
+     "far": 5.722
+    },
+    "perChunkMs_p95OfP95": {
+     "near": 9.462,
+     "far": 8.43
+    },
+    "lastApplyMs": {
+     "median": 1368.41,
+     "p95": 1405.613,
+     "max": 1413.648,
+     "n": 20
+    },
+    "settleMs": {
+     "median": 1361.776,
+     "p95": 1405.289,
+     "max": 1407.175,
+     "n": 20
+    },
+    "unallocatedMsPerTransition": {
+     "median": 0,
+     "p95": 0,
+     "max": 0,
+     "n": 20
+    },
+    "duplicateMsPerTransition": {
+     "median": 0,
+     "p95": 0,
+     "max": 0,
+     "n": 20
+    }
+   },
+   "ON_to_OFF": {
+    "requested": {
+     "median": 144,
+     "p95": 144,
+     "max": 144,
+     "n": 20
+    },
+    "applied": {
+     "median": 144,
+     "p95": 144,
+     "max": 144,
+     "n": 20
+    },
+    "appliedNear": {
+     "median": 9,
+     "p95": 9,
+     "max": 9,
+     "n": 20
+    },
+    "appliedFar": {
+     "median": 135,
+     "p95": 135,
+     "max": 135,
+     "n": 20
+    },
+    "generationMsPerTransition": {
+     "median": 766.854,
+     "p95": 781.087,
+     "max": 783.132,
+     "n": 20
+    },
+    "applyMsPerTransition": {
+     "median": 11.488,
+     "p95": 12.103,
+     "max": 12.176,
+     "n": 20
+    },
+    "frameMsActivityPooled": {
+     "median": 11.408,
+     "p95": 15.562,
+     "max": 19.937,
+     "n": 2291
+    },
+    "chunkWorkMsPerFramePooled": {
+     "median": 6.023,
+     "p95": 9.634,
+     "max": 14.211,
+     "n": 2291
+    },
+    "perChunkMs_medianOfMedians": {
+     "near": 6.122,
+     "far": 5.736
+    },
+    "perChunkMs_p95OfP95": {
+     "near": 9.03,
+     "far": 8.435
+    },
+    "lastApplyMs": {
+     "median": 1358.351,
+     "p95": 1416.782,
+     "max": 1638.019,
+     "n": 20
+    },
+    "settleMs": {
+     "median": 1356.003,
+     "p95": 1416.239,
+     "max": 1627.155,
+     "n": 20
+    },
+    "unallocatedMsPerTransition": {
+     "median": 0,
+     "p95": 0,
+     "max": 0,
+     "n": 20
+    },
+    "duplicateMsPerTransition": {
+     "median": 0,
+     "p95": 0,
+     "max": 0,
+     "n": 20
+    }
+   }
+  }
+ },
+ "preserve": [
+  {
+   "phase": "m03-OFF",
+   "legacyGenMs": 769.249,
+   "r21GenMs": 769.249,
+   "legacyApplyMs": 11.458,
+   "r21ApplyMs": 11.458,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 5.3487,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 780.708,
+   "r21TotalWorkMs": 780.708
+  },
+  {
+   "phase": "m03-ON",
+   "legacyGenMs": 791.936,
+   "r21GenMs": 791.936,
+   "legacyApplyMs": 12.151,
+   "r21ApplyMs": 12.151,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 5.2546,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 804.087,
+   "r21TotalWorkMs": 804.087
+  },
+  {
+   "phase": "m04-OFF",
+   "legacyGenMs": 780.979,
+   "r21GenMs": 780.979,
+   "legacyApplyMs": 11.381,
+   "r21ApplyMs": 11.381,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 5.4217,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 792.36,
+   "r21TotalWorkMs": 792.36
+  },
+  {
+   "phase": "m04-ON",
+   "legacyGenMs": 781.637,
+   "r21GenMs": 781.637,
+   "legacyApplyMs": 11.528,
+   "r21ApplyMs": 11.528,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 5.2170000000000005,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 793.165,
+   "r21TotalWorkMs": 793.165
+  },
+  {
+   "phase": "m05-OFF",
+   "legacyGenMs": 771.968,
+   "r21GenMs": 771.968,
+   "legacyApplyMs": 11.517,
+   "r21ApplyMs": 11.517,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 2.3552,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 783.485,
+   "r21TotalWorkMs": 783.485
+  },
+  {
+   "phase": "m05-ON",
+   "legacyGenMs": 769.273,
+   "r21GenMs": 769.273,
+   "legacyApplyMs": 11.808,
+   "r21ApplyMs": 11.808,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 5.0945,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 781.081,
+   "r21TotalWorkMs": 781.081
+  },
+  {
+   "phase": "m06-OFF",
+   "legacyGenMs": 771.517,
+   "r21GenMs": 771.517,
+   "legacyApplyMs": 12.099,
+   "r21ApplyMs": 12.099,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 1.7265,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 783.615,
+   "r21TotalWorkMs": 783.615
+  },
+  {
+   "phase": "m06-ON",
+   "legacyGenMs": 770.137,
+   "r21GenMs": 770.137,
+   "legacyApplyMs": 11.776,
+   "r21ApplyMs": 11.776,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 2.0886,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 781.913,
+   "r21TotalWorkMs": 781.913
+  },
+  {
+   "phase": "m07-OFF",
+   "legacyGenMs": 755.445,
+   "r21GenMs": 755.445,
+   "legacyApplyMs": 11.823,
+   "r21ApplyMs": 11.823,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 4.2827,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 767.268,
+   "r21TotalWorkMs": 767.268
+  },
+  {
+   "phase": "m07-ON",
+   "legacyGenMs": 756.501,
+   "r21GenMs": 756.501,
+   "legacyApplyMs": 11.63,
+   "r21ApplyMs": 11.63,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 4.3359000000000005,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 768.131,
+   "r21TotalWorkMs": 768.131
+  },
+  {
+   "phase": "m08-OFF",
+   "legacyGenMs": 769.03,
+   "r21GenMs": 769.03,
+   "legacyApplyMs": 11.374,
+   "r21ApplyMs": 11.374,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 4.854399999999999,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 780.404,
+   "r21TotalWorkMs": 780.404
+  },
+  {
+   "phase": "m08-ON",
+   "legacyGenMs": 771.482,
+   "r21GenMs": 771.482,
+   "legacyApplyMs": 11.611,
+   "r21ApplyMs": 11.611,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 1.5172999999999999,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 783.092,
+   "r21TotalWorkMs": 783.092
+  },
+  {
+   "phase": "m09-OFF",
+   "legacyGenMs": 775.014,
+   "r21GenMs": 775.014,
+   "legacyApplyMs": 11.99,
+   "r21ApplyMs": 11.99,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 1.9589999999999999,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 787.004,
+   "r21TotalWorkMs": 787.004
+  },
+  {
+   "phase": "m09-ON",
+   "legacyGenMs": 759.224,
+   "r21GenMs": 759.224,
+   "legacyApplyMs": 11.936,
+   "r21ApplyMs": 11.936,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 4.438999999999999,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 771.16,
+   "r21TotalWorkMs": 771.16
+  },
+  {
+   "phase": "m10-OFF",
+   "legacyGenMs": 761.95,
+   "r21GenMs": 761.95,
+   "legacyApplyMs": 11.453,
+   "r21ApplyMs": 11.453,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 1.8746,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 773.403,
+   "r21TotalWorkMs": 773.403
+  },
+  {
+   "phase": "m10-ON",
+   "legacyGenMs": 777.715,
+   "r21GenMs": 777.715,
+   "legacyApplyMs": 11.76,
+   "r21ApplyMs": 11.76,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 2.1685,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 789.476,
+   "r21TotalWorkMs": 789.476
+  },
+  {
+   "phase": "m11-OFF",
+   "legacyGenMs": 783.132,
+   "r21GenMs": 783.132,
+   "legacyApplyMs": 12.176,
+   "r21ApplyMs": 12.176,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 5.190100000000001,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 795.308,
+   "r21TotalWorkMs": 795.308
+  },
+  {
+   "phase": "m11-ON",
+   "legacyGenMs": 774.156,
+   "r21GenMs": 774.156,
+   "legacyApplyMs": 11.992,
+   "r21ApplyMs": 11.992,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 1.7816,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 786.148,
+   "r21TotalWorkMs": 786.148
+  },
+  {
+   "phase": "m12-OFF",
+   "legacyGenMs": 761.138,
+   "r21GenMs": 761.138,
+   "legacyApplyMs": 11.608,
+   "r21ApplyMs": 11.608,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 1.7062000000000002,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 772.746,
+   "r21TotalWorkMs": 772.746
+  },
+  {
+   "phase": "m12-ON",
+   "legacyGenMs": 758.095,
+   "r21GenMs": 758.095,
+   "legacyApplyMs": 11.523,
+   "r21ApplyMs": 11.523,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 4.6385,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 769.618,
+   "r21TotalWorkMs": 769.618
+  },
+  {
+   "phase": "m13-OFF",
+   "legacyGenMs": 767.71,
+   "r21GenMs": 767.71,
+   "legacyApplyMs": 11.734,
+   "r21ApplyMs": 11.734,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 5.9780999999999995,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 779.444,
+   "r21TotalWorkMs": 779.444
+  },
+  {
+   "phase": "m13-ON",
+   "legacyGenMs": 764.389,
+   "r21GenMs": 764.389,
+   "legacyApplyMs": 11.711,
+   "r21ApplyMs": 11.711,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 1.6928,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 776.1,
+   "r21TotalWorkMs": 776.1
+  },
+  {
+   "phase": "m14-OFF",
+   "legacyGenMs": 754.953,
+   "r21GenMs": 754.953,
+   "legacyApplyMs": 11.377,
+   "r21ApplyMs": 11.377,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 4.325,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 766.331,
+   "r21TotalWorkMs": 766.331
+  },
+  {
+   "phase": "m14-ON",
+   "legacyGenMs": 751.972,
+   "r21GenMs": 751.972,
+   "legacyApplyMs": 11.432,
+   "r21ApplyMs": 11.432,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 4.2541,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 763.404,
+   "r21TotalWorkMs": 763.404
+  },
+  {
+   "phase": "m15-OFF",
+   "legacyGenMs": 772.631,
+   "r21GenMs": 772.631,
+   "legacyApplyMs": 11.339,
+   "r21ApplyMs": 11.339,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 1.8058,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 783.97,
+   "r21TotalWorkMs": 783.97
+  },
+  {
+   "phase": "m15-ON",
+   "legacyGenMs": 780.975,
+   "r21GenMs": 780.975,
+   "legacyApplyMs": 11.4,
+   "r21ApplyMs": 11.4,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 2.0297,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 792.375,
+   "r21TotalWorkMs": 792.375
+  },
+  {
+   "phase": "m16-OFF",
+   "legacyGenMs": 780.096,
+   "r21GenMs": 780.096,
+   "legacyApplyMs": 11.746,
+   "r21ApplyMs": 11.746,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 1.8751,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 791.842,
+   "r21TotalWorkMs": 791.842
+  },
+  {
+   "phase": "m16-ON",
+   "legacyGenMs": 760.369,
+   "r21GenMs": 760.369,
+   "legacyApplyMs": 11.422,
+   "r21ApplyMs": 11.422,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 4.562200000000001,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 771.791,
+   "r21TotalWorkMs": 771.791
+  },
+  {
+   "phase": "m17-OFF",
+   "legacyGenMs": 762.721,
+   "r21GenMs": 762.721,
+   "legacyApplyMs": 11.172,
+   "r21ApplyMs": 11.172,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 5.0732,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 773.893,
+   "r21TotalWorkMs": 773.893
+  },
+  {
+   "phase": "m17-ON",
+   "legacyGenMs": 773.471,
+   "r21GenMs": 773.471,
+   "legacyApplyMs": 11.604,
+   "r21ApplyMs": 11.604,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 2.4932999999999996,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 785.075,
+   "r21TotalWorkMs": 785.075
+  },
+  {
+   "phase": "m18-OFF",
+   "legacyGenMs": 762.758,
+   "r21GenMs": 762.758,
+   "legacyApplyMs": 11.618,
+   "r21ApplyMs": 11.618,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 4.8298000000000005,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 774.375,
+   "r21TotalWorkMs": 774.375
+  },
+  {
+   "phase": "m18-ON",
+   "legacyGenMs": 754.345,
+   "r21GenMs": 754.345,
+   "legacyApplyMs": 11.526,
+   "r21ApplyMs": 11.526,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 4.4019,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 765.871,
+   "r21TotalWorkMs": 765.871
+  },
+  {
+   "phase": "m19-OFF",
+   "legacyGenMs": 751.122,
+   "r21GenMs": 751.122,
+   "legacyApplyMs": 11.183,
+   "r21ApplyMs": 11.183,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 4.6013,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 762.305,
+   "r21TotalWorkMs": 762.305
+  },
+  {
+   "phase": "m19-ON",
+   "legacyGenMs": 754.967,
+   "r21GenMs": 754.967,
+   "legacyApplyMs": 11.502,
+   "r21ApplyMs": 11.502,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 1.6311000000000002,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 766.469,
+   "r21TotalWorkMs": 766.468
+  },
+  {
+   "phase": "m20-OFF",
+   "legacyGenMs": 765.998,
+   "r21GenMs": 765.998,
+   "legacyApplyMs": 11.917,
+   "r21ApplyMs": 11.917,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 2.3924,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 777.915,
+   "r21TotalWorkMs": 777.915
+  },
+  {
+   "phase": "m20-ON",
+   "legacyGenMs": 762.839,
+   "r21GenMs": 762.839,
+   "legacyApplyMs": 11.588,
+   "r21ApplyMs": 11.588,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 4.2841000000000005,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 774.427,
+   "r21TotalWorkMs": 774.427
+  },
+  {
+   "phase": "m21-OFF",
+   "legacyGenMs": 760.161,
+   "r21GenMs": 760.161,
+   "legacyApplyMs": 11.325,
+   "r21ApplyMs": 11.325,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 4.761299999999999,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 771.487,
+   "r21TotalWorkMs": 771.487
+  },
+  {
+   "phase": "m21-ON",
+   "legacyGenMs": 756.834,
+   "r21GenMs": 756.834,
+   "legacyApplyMs": 11.461,
+   "r21ApplyMs": 11.461,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 5.0469,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 768.295,
+   "r21TotalWorkMs": 768.295
+  },
+  {
+   "phase": "m22-OFF",
+   "legacyGenMs": 764.771,
+   "r21GenMs": 764.771,
+   "legacyApplyMs": 11.366,
+   "r21ApplyMs": 11.366,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 1.5423000000000002,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 776.137,
+   "r21TotalWorkMs": 776.137
+  },
+  {
+   "phase": "m22-ON",
+   "legacyGenMs": 775.034,
+   "r21GenMs": 775.034,
+   "legacyApplyMs": 11.417,
+   "r21ApplyMs": 11.417,
+   "carryInMs": 0,
+   "genDiff": 0,
+   "applyDiff": 0,
+   "r21UnallocatedMs": 0,
+   "legacyUnallocatedMs": 2.3291999999999997,
+   "r21DuplicateMs": 0,
+   "legacyDuplicateMs": 0,
+   "legacyTotalWorkMs": 786.451,
+   "r21TotalWorkMs": 786.451
+  }
+ ],
+ "preserveSummary": {
+  "transitions": 40,
+  "legacy": {
+   "unallocatedMsTotal": 141.164,
+   "perTransitionMedian": 4.283,
+   "duplicateMsTotal": 0,
+   "totalWorkMs": 31152.129
+  },
+  "r21": {
+   "unallocatedMsTotal": 0,
+   "duplicateMsTotal": 0,
+   "totalWorkMs": 31152.128
+  },
+  "maxAbsGenDiffPerTransition": 0,
+  "maxAbsApplyDiffPerTransition": 0,
+  "maxCarryInMs": 0,
+  "legacyMisattributedMsApprox": 19771.724,
+  "legacyAllocatableMs": 35815.882
+ }
+}

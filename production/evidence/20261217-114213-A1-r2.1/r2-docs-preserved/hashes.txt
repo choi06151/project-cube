@@ -1,0 +1,4 @@
+e758e24d445ed7dd *architecture-v2-a1-r2.md
+a0a83a5af736bfa9 *architecture-v2-a1-target.md
+ef4c274fc6ce3b2a *architecture-v2-a1.md
+5ff65edaf494caf7 *architecture.md

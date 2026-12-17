@@ -1,0 +1,62 @@
+{
+ "tag": "r2p2",
+ "phasesCompared": 47,
+ "mismatches": [],
+ "dirRepro": [
+  {
+   "dir": "OFF_to_ON",
+   "settleMedian": [
+    1355.407,
+    1355.407
+   ],
+   "lastApplyMedian": [
+    1366.014,
+    1366.014
+   ],
+   "genMedian": [
+    766.831,
+    766.831
+   ],
+   "perChunkNear": [
+    6.225,
+    6.225
+   ],
+   "perChunkFar": [
+    5.961,
+    5.961
+   ],
+   "frameP95": [
+    14.855,
+    14.855
+   ]
+  },
+  {
+   "dir": "ON_to_OFF",
+   "settleMedian": [
+    1349.04,
+    1349.04
+   ],
+   "lastApplyMedian": [
+    1352.63,
+    1352.63
+   ],
+   "genMedian": [
+    766.854,
+    766.854
+   ],
+   "perChunkNear": [
+    6.073,
+    6.073
+   ],
+   "perChunkFar": [
+    5.907,
+    5.907
+   ],
+   "frameP95": [
+    15.562,
+    15.562
+   ]
+  }
+ ],
+ "note": "원본에서 r2 논리를 다시 돌린 값과 r2 가 게시한 h7-stats-*.json 의 비교. mismatches 가 비어 있으면 보정 전 수치를 정확히 재현한 것."
+}

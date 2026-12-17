@@ -1,0 +1,86 @@
+﻿[
+    {
+        "point":  "A",
+        "session":  "N1",
+        "kind":  "Natural",
+        "exit":  0,
+        "seconds":  36
+    },
+    {
+        "point":  "A",
+        "session":  "K1",
+        "kind":  "Collision",
+        "exit":  0,
+        "seconds":  30
+    },
+    {
+        "point":  "A",
+        "session":  "K2",
+        "kind":  "Collision",
+        "exit":  0,
+        "seconds":  31
+    },
+    {
+        "point":  "A",
+        "session":  "N2",
+        "kind":  "Natural",
+        "exit":  0,
+        "seconds":  32
+    },
+    {
+        "point":  "B",
+        "session":  "N1",
+        "kind":  "Natural",
+        "exit":  0,
+        "seconds":  34
+    },
+    {
+        "point":  "B",
+        "session":  "K1",
+        "kind":  "Collision",
+        "exit":  0,
+        "seconds":  32
+    },
+    {
+        "point":  "B",
+        "session":  "K2",
+        "kind":  "Collision",
+        "exit":  0,
+        "seconds":  30
+    },
+    {
+        "point":  "B",
+        "session":  "N2",
+        "kind":  "Natural",
+        "exit":  0,
+        "seconds":  32
+    },
+    {
+        "point":  "C",
+        "session":  "N1",
+        "kind":  "Natural",
+        "exit":  0,
+        "seconds":  32
+    },
+    {
+        "point":  "C",
+        "session":  "K1",
+        "kind":  "Collision",
+        "exit":  0,
+        "seconds":  32
+    },
+    {
+        "point":  "C",
+        "session":  "K2",
+        "kind":  "Collision",
+        "exit":  0,
+        "seconds":  31
+    },
+    {
+        "point":  "C",
+        "session":  "N2",
+        "kind":  "Natural",
+        "exit":  0,
+        "seconds":  36
+    }
+]

@@ -1,0 +1,47 @@
+﻿{
+    "success":  true,
+    "command":  "command console status",
+    "data":  {
+                 "command":  "console status",
+                 "parameters":  {
+
+                                },
+                 "result":  {
+                                "entries":  [
+
+                                            ],
+                                "cursor":  51,
+                                "session":  "0d434a89461848abb51cc4c40c0052d8",
+                                "returned":  0,
+                                "dropped":  false,
+                                "reset":  false,
+                                "counts":  {
+                                               "error":  2,
+                                               "warn":  34,
+                                               "log":  15
+                                           },
+                                "groundTruth":  {
+                                                    "sampledUtc":  "2026-12-17T09:05:13.7108687Z",
+                                                    "ageMs":  75,
+                                                    "compilationFailed":  false,
+                                                    "compiling":  false,
+                                                    "consoleErrors":  0,
+                                                    "consoleWarnings":  3,
+                                                    "consoleLogs":  1,
+                                                    "seeded":  true
+                                                }
+                            },
+                 "target":  {
+                                "host":  "127.0.0.1",
+                                "port":  7801,
+                                "projectPath":  "C:\\Users\\choi0\\AppData\\Local\\cube-t1fx\\UnityPluginTest-T1fx"
+                            },
+                 "success":  true
+             },
+    "errors":  [
+
+               ],
+    "warnings":  [
+
+                 ]
+}

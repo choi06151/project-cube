@@ -1,0 +1,294 @@
+﻿{
+    "entries":  [
+                    {
+                        "seq":  6252,
+                        "timestampUtc":  "2026-12-17T09:31:30.4139355Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6253,
+                        "timestampUtc":  "2026-12-17T09:31:30.4193222Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6254,
+                        "timestampUtc":  "2026-12-17T09:31:30.4228425Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6255,
+                        "timestampUtc":  "2026-12-17T09:31:30.4278654Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6256,
+                        "timestampUtc":  "2026-12-17T09:31:30.4309892Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6257,
+                        "timestampUtc":  "2026-12-17T09:31:30.4360234Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6258,
+                        "timestampUtc":  "2026-12-17T09:31:30.4400572Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6259,
+                        "timestampUtc":  "2026-12-17T09:31:30.4453798Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6260,
+                        "timestampUtc":  "2026-12-17T09:31:30.4504066Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6261,
+                        "timestampUtc":  "2026-12-17T09:31:30.4544358Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6262,
+                        "timestampUtc":  "2026-12-17T09:31:30.4589821Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6263,
+                        "timestampUtc":  "2026-12-17T09:31:30.4635198Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6264,
+                        "timestampUtc":  "2026-12-17T09:31:30.4685683Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6265,
+                        "timestampUtc":  "2026-12-17T09:31:30.4726456Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6266,
+                        "timestampUtc":  "2026-12-17T09:31:30.4777534Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6267,
+                        "timestampUtc":  "2026-12-17T09:31:30.4827909Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6268,
+                        "timestampUtc":  "2026-12-17T09:31:30.4863163Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6269,
+                        "timestampUtc":  "2026-12-17T09:31:30.4923555Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6270,
+                        "timestampUtc":  "2026-12-17T09:31:30.4961836Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6271,
+                        "timestampUtc":  "2026-12-17T09:31:30.5022115Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6272,
+                        "timestampUtc":  "2026-12-17T09:31:30.5078165Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6273,
+                        "timestampUtc":  "2026-12-17T09:31:30.5128634Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6274,
+                        "timestampUtc":  "2026-12-17T09:31:30.5184801Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6275,
+                        "timestampUtc":  "2026-12-17T09:31:30.5225323Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6276,
+                        "timestampUtc":  "2026-12-17T09:31:30.5285565Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6277,
+                        "timestampUtc":  "2026-12-17T09:31:30.5330774Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6278,
+                        "timestampUtc":  "2026-12-17T09:31:30.5379393Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6279,
+                        "timestampUtc":  "2026-12-17T09:31:30.5424667Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6280,
+                        "timestampUtc":  "2026-12-17T09:31:30.5479306Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    },
+                    {
+                        "seq":  6281,
+                        "timestampUtc":  "2026-12-17T09:31:30.5524786Z",
+                        "level":  "error",
+                        "logType":  "Exception",
+                        "message":  "MissingReferenceException: The object of type \u0027UnityEngine.Transform\u0027 has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+                        "stackTrace":  "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Transform.get_position () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nScript.\u003c\u003cInitialize\u003e\u003eb__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at \u003c2e73e675e85540d691359a460c857383\u003e:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean\u0026)\n",
+                        "seeded":  false
+                    }
+                ],
+    "cursor":  6281,
+    "session":  "bb3f1ac2742a44eab73202f588ce0a33",
+    "returned":  30,
+    "dropped":  false,
+    "reset":  false,
+    "counts":  {
+                   "error":  1997,
+                   "warn":  2,
+                   "log":  1
+               },
+    "groundTruth":  {
+                        "sampledUtc":  "2026-12-17T09:31:55.8455984Z",
+                        "ageMs":  58,
+                        "compilationFailed":  false,
+                        "compiling":  false,
+                        "consoleErrors":  1,
+                        "consoleWarnings":  2,
+                        "consoleLogs":  1,
+                        "seeded":  true
+                    }
+}

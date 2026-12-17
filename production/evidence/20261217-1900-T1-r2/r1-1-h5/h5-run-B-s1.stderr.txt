@@ -1,0 +1,5 @@
+C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-1900-T1-r2\scripts\h5-run.ps1 : '++' 연산자는 
+숫자에서만 동작합니다. 피연산자는 'System.String'입니다.
+    + CategoryInfo          : InvalidOperation: (:) [h5-run.ps1], RuntimeException
+    + FullyQualifiedErrorId : OperatorRequiresNumber,h5-run.ps1
+ 

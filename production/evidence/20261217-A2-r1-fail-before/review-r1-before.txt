@@ -1,0 +1,931 @@
+✖ P1-1 실제 반례: vhash 3143680.875 → 3143680.8750001 은 double 로 다르다(float32 로는 같음) (7.7988ms)
+✖ P1-1 T0 비교(새 필드 없음): 다른 double 이 같은 float32 가 되는 vhash 도 불일치 1 (4.4164ms)
+✖ P1-1 신규 청크: 메시 동등 4요소가 같고 vhash 만 다르면 미검증 2(작은 double 차이 포함) (5.6576ms)
+✔ P1-1 신규 청크: 4요소 중 하나라도 다르면 vhash 모순이 아니라 그 필드의 불일치 1 (4.733ms)
+✔ P1-1 같은 double 의 다른 문자열 표현(3.160064875E6 = 3160064.875)은 같다 (7.3477ms)
+✔ P1-1 float32 필드의 정규화는 유지: float32 로 같은 값·음수 0 은 같다(좌표), 다르면 1 (6.5841ms)
+✔ P1-1 NORM 자료형 보존: f32 는 float32, f64 는 double 값 그대로 (0.3372ms)
+✖ P1-2 정상 안정화 청크는 0, 서명 검사가 실제로 실행된다 (4.0104ms)
+✖ P1-2 안정화 후 recomputedSig 만 변경 → 1 (3.4631ms)
+✖ P1-2 안정화 후 storedSig 만 변경 → 1 (3.7254ms)
+✖ P1-2 안정화 후 음수 서명(stored=recomputed=-1, 파생도 -1) → 1 (3.352ms)
+✖ P1-2 ready.settled=false → 비교 불가 2(서명·메시 값 비교는 실행하지 않는다) (3.7641ms)
+✖ P1-2 준비 상태 필드 누락(ready 전체·settled 키) → 2, 임의 값으로 채우지 않는다 (4.0176ms)
+✖ P1-2 settled=true 이나 구성 필드가 정체(jobActive=true) → 모순: 변경 후 2 (3.2877ms)
+✖ P1-2 near/passage 파생값 불일치 → 입력 결함 2 (3.4527ms)
+✖ P1-2 기준선 쪽 서명 결함은 변경 후 회귀(1)가 아니라 비교 불가 2 (4.0359ms)
+✖ P1-2 r1 형 기준선(recomputedSig 미수집·ready 미수집)은 임의 값으로 채우지 않고 2 (2.9455ms)
+✖ P1-2 안정화 미완료와 독립 실패(청크 소실·필드 NaN)가 동시에 있어도 독립 실패 1 은 보존 (3.8168ms)
+✔ P1-2 samples 비교에는 청크 준비 상태 검사를 적용하지 않는다(범위 보존) (3.437ms)
+✖ P1-3 변경 후 face 전체 누락 → 2 (3.0574ms)
+✖ P1-3 변경 후 scope 전체 누락 → 예외 없이 2 (2.4029ms)
+✖ P1-3 기준선의 face·scope 누락도 예외 없이 2 (2.165ms)
+✖ P1-3 samples 배열 자체 누락 → 2(수집기 스키마 위반), samples:[] 는 정상 수집된 빈 배열 → 소실 1 (2.0838ms)
+✖ P1-3 chunks 배열 자체 누락 → 2, chunks:[] 는 소실 1 (2.4925ms)
+✖ P1-3 noFloor 행의 logic.u·logic.v 누락 → 2, 자료형 오류 → 2, NaN → 1 (2.5522ms)
+✖ P1-3 noFloor 행 기준선의 logic.u 누락은 그 키 한정 비교 불가 2 (2.286ms)
+✖ P1-3 좌표 배열에 null 과 "NaN" 이 함께 있으면 비유한 값 1(한 형태만 보고하고 멈추지 않는다) (2.3978ms)
+✖ P1-3 face 하위 필드(normal·index·source) 누락·오류 → 변경 후 2 (2.0628ms)
+✔ P1-3 face.normal 과 scope.activeFace 가 다르면 구조 모순 2 (2.0467ms)
+✖ P1-3 scope 관계: activeFace 가 observedFaces 밖·single 인데 면 2개·multi 인데 1개·빈 목록·중복 → 2 (4.9026ms)
+✔ P1-3 행별 faceId 와 observedFaces 관계: 면 없는 행·범위 밖 면 행 → 2(소유 면 미확정) (4.1425ms)
+✔ P1-3 multi 관찰 범위: 변경 후 면이 한 개 줄면 그 면 행은 범위 밖(소실 아님)으로 2, 같은 범위의 행 소실은 1 (7.2879ms)
+✖ P1-3 표본 id·청크 key 누락·잘못된 자료형 → 예외 없이 2(그 행만 무효) (2.3149ms)
+✖ P1-3 독립 실패 보존: face 누락(2) + 다른 행 NaN(1) + 행 소실(1) 동시 → 1, 모두 보고 (2.2914ms)
+✖ P1-3 scope 누락 + 독립 NaN → 1(스키마 실패가 독립 검사를 가리지 않는다) (2.29ms)
+✖ P1-3 validateObservation 과 compareObservations 의 유효성 기준 일치: 위 변이는 둘 다 결함으로 본다 (3.3793ms)
+✔ P1-4 정상 기준선은 여전히 0(필수 증거 포함) (0.5179ms)
+✖ P1-4 P0 meshLocalHash 누락(한 행·전 행) → 2 (0.2867ms)
+✖ P1-4 P0 localToWorld 누락·길이·비유한·형 오류 → 2 (0.2583ms)
+✖ P1-4 P0 동일 복합 키 행 추가 → 2(개수를 맞춰도) (0.2479ms)
+✖ P1-4 P0 수집기 식별 정보·SHA 누락·무효 → 2(승인 불가) (0.2275ms)
+✖ P1-4 P0 예상 키·관찰 키·빌드 수가 모두 0 → 2(0=0=0 을 통과로 보지 않는다) (0.182ms)
+✖ P1-4 P0 full·low·undergroundArg 필수, 정점·인덱스 수 유효성 → 2 (0.1991ms)
+✖ P1-4 P0 모든 반복 기록이 같은 필수 증거를 빠뜨려도(해시 동일) 결정성 통과가 아니다 (0.1864ms)
+✖ P1-4 P0 반복 한 회의 증거 누락은 그 회차에만 기록되고 2 (0.1764ms)
+✖ P1-4 P1 양쪽 모두 meshLocalHash·localToWorld 가 없으면 동일로 판정하지 않는다 → 2 (0.3919ms)
+✖ P1-4 P1 G7 필수 필드가 양쪽에서 모두 없으면 동일로 판정하지 않는다 → 2 (0.2301ms)
+✖ P1-4 P1 변경 후 쪽만 증거 누락 → 수집기 계약 위반 2(G 미실행), 기준선만 누락 → 2 (0.1799ms)
+✖ P1-4 P1 수집기 SHA 양쪽 누락·한쪽 누락 → 2(undefined==undefined 를 같다고 하지 않는다) (0.1724ms)
+✖ P1-4 P1 변경 후 동일 복합 키 행 추가 → 원인 미확정 2(그 키 한정), 다른 키의 회귀 1 은 보존 (0.1484ms)
+✖ P1-4 P1 기준선에 동일 복합 키 행이 있으면 기준선 무효 2 (0.1434ms)
+ℹ tests 51
+ℹ suites 0
+ℹ pass 9
+ℹ fail 42
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 217.424
+
+✖ failing tests:
+
+test at test\review-r1.test.js:23:1
+✖ P1-1 실제 반례: vhash 3143680.875 → 3143680.8750001 은 double 로 다르다(float32 로는 같음) (7.7988ms)
+  AssertionError [ERR_ASSERTION]: S3.fixed:pass S4.expected:pass(144) S5.lost:pass(0) S5.extras:pass(0) S6.target:pass(144) S7.values.mismatch:pass(0)
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:28:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:30:1
+✖ P1-1 T0 비교(새 필드 없음): 다른 double 이 같은 float32 가 되는 vhash 도 불일치 1 (4.4164ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:34:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:36:1
+✖ P1-1 신규 청크: 메시 동등 4요소가 같고 vhash 만 다르면 미검증 2(작은 double 차이 포함) (5.6576ms)
+  AssertionError [ERR_ASSERTION]: d=1e-7: S3.fixed:pass S4.expected:pass(144) S5.lost:pass(0) S5.extras:pass(0) S6.target:pass(144) S7.values.mismatch:pass(0)
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:68:1
+✖ P1-2 정상 안정화 청크는 0, 서명 검사가 실제로 실행된다 (4.0104ms)
+  AssertionError [ERR_ASSERTION]: G6.sig.chg:pass 기대: S3.fixed:pass S4.expected:pass(144) S5.lost:pass(0) S5.extras:pass(0) S6.target:pass(144) S7.values.mismatch:pass(0)
+      at sharp (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:19:33)
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:69:69)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:71:1
+✖ P1-2 안정화 후 recomputedSig 만 변경 → 1 (3.4631ms)
+  AssertionError [ERR_ASSERTION]: S3.fixed:pass S4.expected:pass(144) S5.lost:pass(0) S5.extras:pass(0) S6.target:pass(144) S7.values.mismatch:pass(0)
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:73:35)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:75:1
+✖ P1-2 안정화 후 storedSig 만 변경 → 1 (3.7254ms)
+  AssertionError [ERR_ASSERTION]: S3.fixed:pass S4.expected:pass(144) S5.lost:pass(0) S5.extras:pass(0) S6.target:pass(144) S7.values.mismatch:pass(0)
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:77:35)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:79:1
+✖ P1-2 안정화 후 음수 서명(stored=recomputed=-1, 파생도 -1) → 1 (3.352ms)
+  AssertionError [ERR_ASSERTION]: S3.fixed:pass S4.expected:pass(144) S5.lost:pass(0) S5.extras:pass(0) S6.target:pass(144) S7.values.mismatch:pass(0)
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:81:35)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:83:1
+✖ P1-2 ready.settled=false → 비교 불가 2(서명·메시 값 비교는 실행하지 않는다) (3.7641ms)
+  AssertionError [ERR_ASSERTION]: S3.fixed:pass S4.expected:pass(144) S5.lost:pass(0) S5.extras:pass(0) S6.target:pass(144) S7.values.mismatch:pass(0)
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:85:35)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:89:1
+✖ P1-2 준비 상태 필드 누락(ready 전체·settled 키) → 2, 임의 값으로 채우지 않는다 (4.0176ms)
+  AssertionError [ERR_ASSERTION]: S3.fixed:pass S4.expected:pass(144) S5.lost:pass(0) S5.extras:pass(0) S6.target:pass(144) S7.values.mismatch:pass(0)
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:90:66)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:94:1
+✖ P1-2 settled=true 이나 구성 필드가 정체(jobActive=true) → 모순: 변경 후 2 (3.2877ms)
+  AssertionError [ERR_ASSERTION]: S3.fixed:pass S4.expected:pass(144) S5.lost:pass(0) S5.extras:pass(0) S6.target:pass(144) S7.values.mismatch:pass(0)
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:96:35)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:98:1
+✖ P1-2 near/passage 파생값 불일치 → 입력 결함 2 (3.4527ms)
+  AssertionError [ERR_ASSERTION]: S3.fixed:pass S4.expected:pass(144) S5.lost:pass(0) S5.extras:pass(0) S6.target:pass(144) S7.values.mismatch:pass(0)
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:100:35)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:104:1
+✖ P1-2 기준선 쪽 서명 결함은 변경 후 회귀(1)가 아니라 비교 불가 2 (4.0359ms)
+  AssertionError [ERR_ASSERTION]: S3.fixed:pass S4.expected:pass(144) S5.lost:pass(0) S5.extras:pass(0) S6.target:pass(144) S7.values.mismatch:pass(0)
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:106:36)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:110:1
+✖ P1-2 r1 형 기준선(recomputedSig 미수집·ready 미수집)은 임의 값으로 채우지 않고 2 (2.9455ms)
+  AssertionError [ERR_ASSERTION]: S3.fixed:pass S4.expected:pass(144) S5.lost:pass(0) S5.extras:pass(0) S6.target:pass(144) S7.values.mismatch:pass(0)
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:113:36)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:115:1
+✖ P1-2 안정화 미완료와 독립 실패(청크 소실·필드 NaN)가 동시에 있어도 독립 실패 1 은 보존 (3.8168ms)
+  AssertionError [ERR_ASSERTION]: G2.ready.chg:incomparable 기대: S3.fixed:pass S4.expected:pass(144) S5.lost:fail(1) S5.extras:pass(0) S6.target:pass(143) S7.values.mismatch:pass(0)
+      at sharp (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:19:33)
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:117:94)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:129:1
+✖ P1-3 변경 후 face 전체 누락 → 2 (3.0574ms)
+  AssertionError [ERR_ASSERTION]: S3.fixed:pass S4.expected:pass(2) S5.lost:pass(0) S5.extras:pass(0) S5.presence.change:pass(0) S6.target:pass(2) S7.values.mismatch:pass(0)
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:130:66)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:132:1
+✖ P1-3 변경 후 scope 전체 누락 → 예외 없이 2 (2.4029ms)
+  AssertionError [ERR_ASSERTION]: Got unwanted exception.
+  Actual message: "Cannot read properties of undefined (reading 'observedFaces')"
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:133:17)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: TypeError: Cannot read properties of undefined (reading 'observedFaces')
+        at Object.compareObservations (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\lib\compare.js:86:26)
+        at samples (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:14:32)
+        at C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:133:42
+        at getActual (node:assert:611:5)
+        at ok.doesNotThrow (node:assert:779:32)
+        at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:133:17)
+        at Test.runInAsyncScope (node:async_hooks:227:14)
+        at Test.run (node:internal/test_runner/test:1397:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+        at Test.postRun (node:internal/test_runner/test:1537:19),
+    expected: undefined,
+    operator: 'doesNotThrow',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:136:1
+✖ P1-3 기준선의 face·scope 누락도 예외 없이 2 (2.165ms)
+  AssertionError [ERR_ASSERTION]: face: S3.fixed:pass S4.expected:pass(2) S5.lost:pass(0) S5.extras:pass(0) S5.presence.change:pass(0) S6.target:pass(2) S7.values.mismatch:pass(0)
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:139:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:142:1
+✖ P1-3 samples 배열 자체 누락 → 2(수집기 스키마 위반), samples:[] 는 정상 수집된 빈 배열 → 소실 1 (2.0838ms)
+  AssertionError [ERR_ASSERTION]: S3.fixed:pass S4.expected:pass(2) S5.lost:fail(2) S5.extras:pass(0) S5.presence.change:pass(0) S6.target:notrun
+  
+  1 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:143:72)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:148:1
+✖ P1-3 chunks 배열 자체 누락 → 2, chunks:[] 는 소실 1 (2.4925ms)
+  AssertionError [ERR_ASSERTION]: S3.fixed:pass S4.expected:pass(144) S5.lost:fail(144) S5.extras:pass(0) S6.target:notrun
+  
+  1 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:149:91)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:152:1
+✖ P1-3 noFloor 행의 logic.u·logic.v 누락 → 2, 자료형 오류 → 2, NaN → 1 (2.5522ms)
+  AssertionError [ERR_ASSERTION]: logic.u: S3.fixed:pass S4.expected:pass(2) S5.lost:pass(0) S5.extras:pass(0) S5.presence.change:pass(0) S6.target:pass(1) S7.values.mismatch:pass(0)
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:155:108)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:161:1
+✖ P1-3 noFloor 행 기준선의 logic.u 누락은 그 키 한정 비교 불가 2 (2.286ms)
+  AssertionError [ERR_ASSERTION]: S3.fixed:pass S4.expected:pass(2) S5.lost:pass(0) S5.extras:pass(0) S5.presence.change:pass(0) S6.target:pass(1) S7.values.mismatch:pass(0)
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:163:111)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:165:1
+✖ P1-3 좌표 배열에 null 과 "NaN" 이 함께 있으면 비유한 값 1(한 형태만 보고하고 멈추지 않는다) (2.3978ms)
+  AssertionError [ERR_ASSERTION]: [null,"NaN",0]: S2.chg.schema:unverified(1) S3.fixed:pass S4.expected:pass(2) S5.lost:pass(0) S5.extras:pass(0) S5.presence.change:pass(0) S6.target:pass(1) S7.values.mismatch:pass(0)
+  
+  2 !== 1
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:168:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:172:1
+✖ P1-3 face 하위 필드(normal·index·source) 누락·오류 → 변경 후 2 (2.0628ms)
+  AssertionError [ERR_ASSERTION]: #0: S3.fixed:pass S4.expected:pass(2) S5.lost:pass(0) S5.extras:pass(0) S5.presence.change:pass(0) S6.target:pass(2) S7.values.mismatch:pass(0)
+  
+  0 !== 2
+  
+      at C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:178:66
+      at Array.forEach (<anonymous>)
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:178:7)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:183:1
+✖ P1-3 scope 관계: activeFace 가 observedFaces 밖·single 인데 면 2개·multi 인데 1개·빈 목록·중복 → 2 (4.9026ms)
+  AssertionError [ERR_ASSERTION]: #1: S3.fixed:pass S4.expected:pass(2) S5.lost:pass(0) S5.extras:pass(0) S5.presence.change:pass(0) S6.target:pass(2) S7.values.mismatch:pass(0)
+  
+  0 !== 2
+  
+      at C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:192:99
+      at Array.forEach (<anonymous>)
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:192:7)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:205:1
+✖ P1-3 표본 id·청크 key 누락·잘못된 자료형 → 예외 없이 2(그 행만 무효) (2.3149ms)
+  AssertionError [ERR_ASSERTION]: id 결함 보고: S3.fixed:pass S4.expected:pass(2) S5.lost:fail(1) S5.extras:pass(1) S5.presence.change:pass(0) S6.target:pass(1) S7.values.mismatch:pass(0)
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:209:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:215:1
+✖ P1-3 독립 실패 보존: face 누락(2) + 다른 행 NaN(1) + 행 소실(1) 동시 → 1, 모두 보고 (2.2914ms)
+  AssertionError [ERR_ASSERTION]: face 결함 보고: S2.chg.nonFinite:fail(1) S3.fixed:pass S4.expected:pass(2) S5.lost:fail(1) S5.extras:pass(0) S5.presence.change:pass(0) S6.target:notrun
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:218:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:220:1
+✖ P1-3 scope 누락 + 독립 NaN → 1(스키마 실패가 독립 검사를 가리지 않는다) (2.29ms)
+  TypeError: Cannot read properties of undefined (reading 'observedFaces')
+      at Object.compareObservations (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\lib\compare.js:86:26)
+      at samples (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:14:32)
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:222:13)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test\review-r1.test.js:224:1
+✖ P1-3 validateObservation 과 compareObservations 의 유효성 기준 일치: 위 변이는 둘 다 결함으로 본다 (3.3793ms)
+  AssertionError [ERR_ASSERTION]: #0 compareObservations 가 0: S3.fixed:pass S4.expected:pass(2) S5.lost:pass(0) S5.extras:pass(0) S5.presence.change:pass(0) S6.target:pass(2) S7.values.mismatch:pass(0)
+      at C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:234:40
+      at Array.forEach (<anonymous>)
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:230:8)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 0,
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:244:1
+✖ P1-4 P0 meshLocalHash 누락(한 행·전 행) → 2 (0.2867ms)
+  AssertionError [ERR_ASSERTION]: B1.access:pass B2.args:pass B3.world:pass B4.clearPost:pass B5.updateReturned:pass B6.formula:pass B6.counts:pass B7.objects:pass B8.repeat[0]:pass B8.repeat[1]:pass B8.repeat[2]:pass B8.determinism:pass
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:246:34)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:249:1
+✖ P1-4 P0 localToWorld 누락·길이·비유한·형 오류 → 2 (0.2583ms)
+  AssertionError [ERR_ASSERTION]: B1.access:pass B2.args:pass B3.world:pass B4.clearPost:pass B5.updateReturned:pass B6.formula:pass B6.counts:pass B7.objects:pass B8.repeat[0]:pass B8.repeat[1]:pass B8.repeat[2]:pass B8.determinism:pass
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:251:34)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:254:1
+✖ P1-4 P0 동일 복합 키 행 추가 → 2(개수를 맞춰도) (0.2479ms)
+  AssertionError [ERR_ASSERTION]: B1.access:pass B2.args:pass B3.world:pass B4.clearPost:pass B5.updateReturned:pass B6.formula:pass B6.counts:pass B7.objects:pass B8.repeat[0]:pass B8.repeat[1]:pass B8.repeat[2]:pass B8.determinism:pass
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:255:91)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:258:1
+✖ P1-4 P0 수집기 식별 정보·SHA 누락·무효 → 2(승인 불가) (0.2275ms)
+  AssertionError [ERR_ASSERTION]: B1.access:pass B2.args:pass B3.world:pass B4.clearPost:pass B5.updateReturned:pass B6.formula:pass B6.counts:pass B7.objects:pass B8.repeat[0]:pass B8.repeat[1]:pass B8.repeat[2]:pass B8.determinism:pass
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:260:34)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:263:1
+✖ P1-4 P0 예상 키·관찰 키·빌드 수가 모두 0 → 2(0=0=0 을 통과로 보지 않는다) (0.182ms)
+  AssertionError [ERR_ASSERTION]: B1.access:pass B2.args:pass B3.world:pass B4.clearPost:pass B5.updateReturned:pass B6.formula:pass B6.counts:pass B7.objects:pass B8.repeat[0]:pass B8.repeat[1]:pass B8.repeat[2]:pass B8.determinism:pass
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:265:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:269:1
+✖ P1-4 P0 full·low·undergroundArg 필수, 정점·인덱스 수 유효성 → 2 (0.1991ms)
+  AssertionError [ERR_ASSERTION]: full: B1.access:pass B2.args:pass B3.world:pass B4.clearPost:pass B5.updateReturned:pass B6.formula:pass B6.counts:pass B7.objects:pass B8.repeat[0]:pass B8.repeat[1]:pass B8.repeat[2]:pass B8.determinism:pass
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:270:113)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:273:1
+✖ P1-4 P0 모든 반복 기록이 같은 필수 증거를 빠뜨려도(해시 동일) 결정성 통과가 아니다 (0.1864ms)
+  AssertionError [ERR_ASSERTION]: B1.access:pass B2.args:pass B3.world:pass B4.clearPost:pass B5.updateReturned:pass B6.formula:pass B6.counts:pass B7.objects:pass B8.repeat[0]:pass B8.repeat[1]:pass B8.repeat[2]:pass B8.determinism:pass
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:276:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:278:1
+✖ P1-4 P0 반복 한 회의 증거 누락은 그 회차에만 기록되고 2 (0.1764ms)
+  AssertionError [ERR_ASSERTION]: B1.access:pass B2.args:pass B3.world:pass B4.clearPost:pass B5.updateReturned:pass B6.formula:pass B6.counts:pass B7.objects:pass B8.repeat[0]:pass B8.repeat[1]:pass B8.repeat[2]:pass B8.determinism:unverified
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:280:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:282:1
+✖ P1-4 P1 양쪽 모두 meshLocalHash·localToWorld 가 없으면 동일로 판정하지 않는다 → 2 (0.3919ms)
+  AssertionError [ERR_ASSERTION]: G0.clearPost:pass G1.countConsistency:pass G2.missingKeys:pass(0) G2.extraKeys:pass(0) G3.meshCollider:pass(0) G3.sharedMesh:pass(0) G3.emptyMesh:pass(0) G3.meshLocalHash:pass(0) G3.localToWorld:pass(0)
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:284:79)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:290:1
+✖ P1-4 P1 G7 필수 필드가 양쪽에서 모두 없으면 동일로 판정하지 않는다 → 2 (0.2301ms)
+  AssertionError [ERR_ASSERTION]: full: G0.clearPost:pass G1.countConsistency:pass G2.missingKeys:pass(0) G2.extraKeys:pass(0) G3.meshCollider:pass(0) G3.sharedMesh:pass(0) G3.emptyMesh:pass(0) G3.meshLocalHash:pass(0) G3.localToWorld:pass(0)
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:293:81)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:296:1
+✖ P1-4 P1 변경 후 쪽만 증거 누락 → 수집기 계약 위반 2(G 미실행), 기준선만 누락 → 2 (0.1799ms)
+  AssertionError [ERR_ASSERTION]: G0.clearPost:pass G1.countConsistency:pass G2.missingKeys:pass(0) G2.extraKeys:pass(0) G3.meshCollider:pass(0) G3.sharedMesh:pass(0) G3.emptyMesh:pass(0) G3.meshLocalHash:fail(1) G3.localToWorld:pass(0)
+  
+  1 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:298:75)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:301:1
+✖ P1-4 P1 수집기 SHA 양쪽 누락·한쪽 누락 → 2(undefined==undefined 를 같다고 하지 않는다) (0.1724ms)
+  AssertionError [ERR_ASSERTION]: G0.clearPost:pass G1.countConsistency:pass G2.missingKeys:pass(0) G2.extraKeys:pass(0) G3.meshCollider:pass(0) G3.sharedMesh:pass(0) G3.emptyMesh:pass(0) G3.meshLocalHash:pass(0) G3.localToWorld:pass(0)
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:303:84)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:307:1
+✖ P1-4 P1 변경 후 동일 복합 키 행 추가 → 원인 미확정 2(그 키 한정), 다른 키의 회귀 1 은 보존 (0.1484ms)
+  AssertionError [ERR_ASSERTION]: G0.clearPost:pass G1.countConsistency:pass G2.missingKeys:pass(0) G2.extraKeys:pass(0) G3.meshCollider:pass(0) G3.sharedMesh:pass(0) G3.emptyMesh:pass(0) G3.meshLocalHash:pass(0) G3.localToWorld:pass(0)
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:309:74)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\review-r1.test.js:312:1
+✖ P1-4 P1 기준선에 동일 복합 키 행이 있으면 기준선 무효 2 (0.1434ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\choi0\Desktop\Projects\UnityPluginTest\tools\a2\test\review-r1.test.js:314:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

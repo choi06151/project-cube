@@ -1,0 +1,4 @@
+﻿state-after-T1 Collision.cs=92e7b8d5e7f1d184 _collisionMode출현=7 GridPosition출현(DetailWorld.cs)=2
+expA-runtime-only Collision.cs=92e7b8d5e7f1d184 _collisionMode출현=7 GridPosition출현(DetailWorld.cs)=0
+expB-runtime-test-required Collision.cs=92e7b8d5e7f1d184 _collisionMode출현=7 GridPosition출현(DetailWorld.cs)=0
+repo Collision.cs=92e7b8d5e7f1d184

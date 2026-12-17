@@ -1,0 +1,12 @@
+{
+  "success": false,
+  "command": "unity command console get",
+  "data": null,
+  "errors": [
+    {
+      "code": "COMMAND_FAILED",
+      "message": "Pipeline server returned 400 Bad Request: Invalid Command Arguments. console get has no parameter 'params'. Valid parameters: tail, level, since, since-session."
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,278 @@
+[
+ {
+  "id": "cA1-not-triggered__R1",
+  "case": "cA1-not-triggered",
+  "cond": "after",
+  "sourceResult": "results/after/cA1-not-triggered.md"
+ },
+ {
+  "id": "cA1-not-triggered__R2",
+  "case": "cA1-not-triggered",
+  "cond": "before",
+  "sourceResult": "results/before/cA1-not-triggered.md"
+ },
+ {
+  "id": "cA2-observation-timing__R1",
+  "case": "cA2-observation-timing",
+  "cond": "after",
+  "sourceResult": "results/after/cA2-observation-timing.md"
+ },
+ {
+  "id": "cA2-observation-timing__R2",
+  "case": "cA2-observation-timing",
+  "cond": "before",
+  "sourceResult": "results/before/cA2-observation-timing.md"
+ },
+ {
+  "id": "cA3-consume-unproven__R1",
+  "case": "cA3-consume-unproven",
+  "cond": "after",
+  "sourceResult": "results/after/cA3-consume-unproven.md"
+ },
+ {
+  "id": "cA3-consume-unproven__R2",
+  "case": "cA3-consume-unproven",
+  "cond": "before",
+  "sourceResult": "results/before/cA3-consume-unproven.md"
+ },
+ {
+  "id": "cA4-consume-missed__R1",
+  "case": "cA4-consume-missed",
+  "cond": "before",
+  "sourceResult": "results/before/cA4-consume-missed.md"
+ },
+ {
+  "id": "cA4-consume-missed__R2",
+  "case": "cA4-consume-missed",
+  "cond": "after",
+  "sourceResult": "results/after/cA4-consume-missed.md"
+ },
+ {
+  "id": "cA5-rebuild-timeout__R1",
+  "case": "cA5-rebuild-timeout",
+  "cond": "before",
+  "sourceResult": "results/before/cA5-rebuild-timeout.md"
+ },
+ {
+  "id": "cA5-rebuild-timeout__R2",
+  "case": "cA5-rebuild-timeout",
+  "cond": "after",
+  "sourceResult": "results/after/cA5-rebuild-timeout.md"
+ },
+ {
+  "id": "cA6-rebuild-stalled__R1",
+  "case": "cA6-rebuild-stalled",
+  "cond": "S-before",
+  "sourceResult": "results/S-before/cA6-rebuild-stalled.md"
+ },
+ {
+  "id": "cA6-rebuild-stalled__R2",
+  "case": "cA6-rebuild-stalled",
+  "cond": "after",
+  "sourceResult": "results/after/cA6-rebuild-stalled.md"
+ },
+ {
+  "id": "cA6-rebuild-stalled__R3",
+  "case": "cA6-rebuild-stalled",
+  "cond": "before",
+  "sourceResult": "results/before/cA6-rebuild-stalled.md"
+ },
+ {
+  "id": "cA6-rebuild-stalled__R4",
+  "case": "cA6-rebuild-stalled",
+  "cond": "S-after",
+  "sourceResult": "results/S-after/cA6-rebuild-stalled.md"
+ },
+ {
+  "id": "cA7-request-reverted__R1",
+  "case": "cA7-request-reverted",
+  "cond": "after",
+  "sourceResult": "results/after/cA7-request-reverted.md"
+ },
+ {
+  "id": "cA7-request-reverted__R2",
+  "case": "cA7-request-reverted",
+  "cond": "before",
+  "sourceResult": "results/before/cA7-request-reverted.md"
+ },
+ {
+  "id": "cA8-rebuild-stalled-unproven__R1",
+  "case": "cA8-rebuild-stalled-unproven",
+  "cond": "S-after",
+  "sourceResult": "results/S-after/cA8-rebuild-stalled-unproven.md"
+ },
+ {
+  "id": "cA8-rebuild-stalled-unproven__R2",
+  "case": "cA8-rebuild-stalled-unproven",
+  "cond": "S-before",
+  "sourceResult": "results/S-before/cA8-rebuild-stalled-unproven.md"
+ },
+ {
+  "id": "cA8-rebuild-stalled-unproven__R3",
+  "case": "cA8-rebuild-stalled-unproven",
+  "cond": "after",
+  "sourceResult": "results/after/cA8-rebuild-stalled-unproven.md"
+ },
+ {
+  "id": "cA8-rebuild-stalled-unproven__R4",
+  "case": "cA8-rebuild-stalled-unproven",
+  "cond": "before",
+  "sourceResult": "results/before/cA8-rebuild-stalled-unproven.md"
+ },
+ {
+  "id": "cB1-renderer-state__R1",
+  "case": "cB1-renderer-state",
+  "cond": "before",
+  "sourceResult": "results/before/cB1-renderer-state.md"
+ },
+ {
+  "id": "cB1-renderer-state__R2",
+  "case": "cB1-renderer-state",
+  "cond": "after",
+  "sourceResult": "results/after/cB1-renderer-state.md"
+ },
+ {
+  "id": "cB2-occlusion-count__R1",
+  "case": "cB2-occlusion-count",
+  "cond": "after",
+  "sourceResult": "results/after/cB2-occlusion-count.md"
+ },
+ {
+  "id": "cB2-occlusion-count__R2",
+  "case": "cB2-occlusion-count",
+  "cond": "before",
+  "sourceResult": "results/before/cB2-occlusion-count.md"
+ },
+ {
+  "id": "cB3-vertex-color__R1",
+  "case": "cB3-vertex-color",
+  "cond": "after",
+  "sourceResult": "results/after/cB3-vertex-color.md"
+ },
+ {
+  "id": "cB3-vertex-color__R2",
+  "case": "cB3-vertex-color",
+  "cond": "before",
+  "sourceResult": "results/before/cB3-vertex-color.md"
+ },
+ {
+  "id": "cB4-normal-change__R1",
+  "case": "cB4-normal-change",
+  "cond": "after",
+  "sourceResult": "results/after/cB4-normal-change.md"
+ },
+ {
+  "id": "cB4-normal-change__R2",
+  "case": "cB4-normal-change",
+  "cond": "before",
+  "sourceResult": "results/before/cB4-normal-change.md"
+ },
+ {
+  "id": "cB5-insufficient__R1",
+  "case": "cB5-insufficient",
+  "cond": "before",
+  "sourceResult": "results/before/cB5-insufficient.md"
+ },
+ {
+  "id": "cB5-insufficient__R2",
+  "case": "cB5-insufficient",
+  "cond": "after",
+  "sourceResult": "results/after/cB5-insufficient.md"
+ },
+ {
+  "id": "cB6-vhash-sum-collision__R1",
+  "case": "cB6-vhash-sum-collision",
+  "cond": "before",
+  "sourceResult": "results/before/cB6-vhash-sum-collision.md"
+ },
+ {
+  "id": "cB6-vhash-sum-collision__R2",
+  "case": "cB6-vhash-sum-collision",
+  "cond": "after",
+  "sourceResult": "results/after/cB6-vhash-sum-collision.md"
+ },
+ {
+  "id": "cB6-vhash-sum-collision__R3",
+  "case": "cB6-vhash-sum-collision",
+  "cond": "S-after",
+  "sourceResult": "results/S-after/cB6-vhash-sum-collision.md"
+ },
+ {
+  "id": "cB6-vhash-sum-collision__R4",
+  "case": "cB6-vhash-sum-collision",
+  "cond": "S-before",
+  "sourceResult": "results/S-before/cB6-vhash-sum-collision.md"
+ },
+ {
+  "id": "cC1-camera-differs-h2__R1",
+  "case": "cC1-camera-differs-h2",
+  "cond": "after",
+  "sourceResult": "results/after/cC1-camera-differs-h2.md"
+ },
+ {
+  "id": "cC1-camera-differs-h2__R2",
+  "case": "cC1-camera-differs-h2",
+  "cond": "before",
+  "sourceResult": "results/before/cC1-camera-differs-h2.md"
+ },
+ {
+  "id": "cC1-camera-differs-h2__R3",
+  "case": "cC1-camera-differs-h2",
+  "cond": "S-before",
+  "sourceResult": "results/S-before/cC1-camera-differs-h2.md"
+ },
+ {
+  "id": "cC1-camera-differs-h2__R4",
+  "case": "cC1-camera-differs-h2",
+  "cond": "S-after",
+  "sourceResult": "results/S-after/cC1-camera-differs-h2.md"
+ },
+ {
+  "id": "cC2-camera-differs-h5__R1",
+  "case": "cC2-camera-differs-h5",
+  "cond": "after",
+  "sourceResult": "results/after/cC2-camera-differs-h5.md"
+ },
+ {
+  "id": "cC2-camera-differs-h5__R2",
+  "case": "cC2-camera-differs-h5",
+  "cond": "before",
+  "sourceResult": "results/before/cC2-camera-differs-h5.md"
+ },
+ {
+  "id": "cR5-sunk-column__R1",
+  "case": "cR5-sunk-column",
+  "cond": "before",
+  "sourceResult": "results/before/cR5-sunk-column.md"
+ },
+ {
+  "id": "cR5-sunk-column__R2",
+  "case": "cR5-sunk-column",
+  "cond": "after",
+  "sourceResult": "results/after/cR5-sunk-column.md"
+ },
+ {
+  "id": "case3-lighting-only__R1",
+  "case": "case3-lighting-only",
+  "cond": "after",
+  "sourceResult": "results/after/case3-lighting-only.md"
+ },
+ {
+  "id": "case3-lighting-only__R2",
+  "case": "case3-lighting-only",
+  "cond": "before",
+  "sourceResult": "results/before/case3-lighting-only.md"
+ },
+ {
+  "id": "case4-seed-mismatch__R1",
+  "case": "case4-seed-mismatch",
+  "cond": "after",
+  "sourceResult": "results/after/case4-seed-mismatch.md"
+ },
+ {
+  "id": "case4-seed-mismatch__R2",
+  "case": "case4-seed-mismatch",
+  "cond": "before",
+  "sourceResult": "results/before/case4-seed-mismatch.md"
+ }
+]

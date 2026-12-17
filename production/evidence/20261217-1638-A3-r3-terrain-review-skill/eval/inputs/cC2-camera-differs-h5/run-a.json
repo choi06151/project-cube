@@ -1,0 +1,95 @@
+{
+ "note": "SYNTHETIC illustrative data for evals. Not a real collection. Field names follow the real contract; values are made up.",
+ "run": "A",
+ "head": "f1db638b",
+ "seed": 1900592945,
+ "slot": 6,
+ "face": "0,0,-1",
+ "rotationHistory": [],
+ "anchor": {
+  "u": 731.5,
+  "v": 1762.5,
+  "feet": 2326
+ },
+ "cutaway": "set",
+ "chunksSettled": true,
+ "resolution": [
+  1920,
+  1080
+ ],
+ "camera": {
+  "pitch": 30,
+  "fov": 30,
+  "zoom": 12,
+  "pos": [
+   731.5,
+   561.96,
+   1762.5
+  ]
+ },
+ "samples": [
+  {
+   "id": "S1",
+   "faceId": "0,0,-1",
+   "presence": "present",
+   "coords": {
+    "display": [
+     365.75,
+     1162.5,
+     881.25
+    ],
+    "canonical": [
+     731.5,
+     2325,
+     1762.5
+    ]
+   },
+   "screen": [
+    960,
+    540
+   ]
+  },
+  {
+   "id": "S2",
+   "faceId": "0,0,-1",
+   "presence": "present",
+   "coords": {
+    "display": [
+     366.25,
+     1163,
+     881.25
+    ],
+    "canonical": [
+     732.5,
+     2326,
+     1762.5
+    ]
+   },
+   "screen": [
+    1010,
+    520
+   ]
+  },
+  {
+   "id": "S3",
+   "faceId": "0,0,-1",
+   "presence": "present",
+   "coords": {
+    "display": [
+     366.75,
+     1160,
+     881.25
+    ],
+    "canonical": [
+     733.5,
+     2320,
+     1762.5
+    ]
+   },
+   "screen": [
+    1060,
+    585
+   ]
+  }
+ ]
+}

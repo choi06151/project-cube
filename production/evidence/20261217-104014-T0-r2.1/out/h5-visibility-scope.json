@@ -1,0 +1,666 @@
+{
+ "concepts": [
+  "1 논리 표본 존재(logic 필드)",
+  "2 실제 청크 메시 존재(chunkExists)",
+  "3 메시-표본 거리(meshDist, 월드 유닛)",
+  "4 카메라 화면 범위(inFrustum, WorldToViewportPoint 기준)",
+  "5 기하학적 가림 수(geomOccluders, 카메라→표본 선분과 청크 메시 삼각형 교차; 셰이더 가림 제거·투명·다른 카메라는 반영하지 않음)",
+  "6 렌더러 활성·isVisible(소품·영웅만; isVisible 은 에디터 Scene 뷰 등 어떤 카메라에서든 보이면 true)",
+  "7 최종 게임 화면에서 식별(자동 측정 없음; 캡처를 사람이 열어 확인한 범위만)"
+ ],
+ "note": "이 표의 어떤 개수도 \"최종 화면에서 보이는 표본 수\"가 아니다. 4·5·6 은 서로 다른 질문이며 AND 로 합쳐도 7 의 대용이 되지 않는다(셰이더 가림 제거·반투명·다른 카메라 때문).",
+ "perState": [
+  {
+   "file": "r2b-A-entrance-natural-after.json",
+   "label": "r2b-A-entrance-natural-after",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 51,
+   "onMesh_dist0": 49,
+   "nearMesh_dist_le_0p5": 51,
+   "maxMeshDist": 0.25,
+   "inFrustum": 20,
+   "geomUnoccluded_all": 0,
+   "geomUnoccluded_andInFrustum": 0,
+   "geomOccludedBut_inFrustum": 18,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 0,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 1,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  },
+  {
+   "file": "r2b-A-entrance-natural-before.json",
+   "label": "r2b-A-entrance-natural-before",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 51,
+   "onMesh_dist0": 49,
+   "nearMesh_dist_le_0p5": 51,
+   "maxMeshDist": 0.25,
+   "inFrustum": 20,
+   "geomUnoccluded_all": 0,
+   "geomUnoccluded_andInFrustum": 0,
+   "geomOccludedBut_inFrustum": 18,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 0,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 1,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  },
+  {
+   "file": "r2b-B0-natural-on-after.json",
+   "label": "r2b-B0-natural-on-after",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 51,
+   "onMesh_dist0": 45,
+   "nearMesh_dist_le_0p5": 51,
+   "maxMeshDist": 0.354,
+   "inFrustum": 35,
+   "geomUnoccluded_all": 11,
+   "geomUnoccluded_andInFrustum": 10,
+   "geomOccludedBut_inFrustum": 24,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 3,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 4,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  },
+  {
+   "file": "r2b-B0-natural-on-before.json",
+   "label": "r2b-B0-natural-on-before",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 51,
+   "onMesh_dist0": 45,
+   "nearMesh_dist_le_0p5": 51,
+   "maxMeshDist": 0.354,
+   "inFrustum": 35,
+   "geomUnoccluded_all": 11,
+   "geomUnoccluded_andInFrustum": 10,
+   "geomOccludedBut_inFrustum": 24,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 3,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 4,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  },
+  {
+   "file": "r2b-B1-off-after.json",
+   "label": "r2b-B1-off-after",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 51,
+   "onMesh_dist0": 45,
+   "nearMesh_dist_le_0p5": 51,
+   "maxMeshDist": 0.354,
+   "inFrustum": 35,
+   "geomUnoccluded_all": 11,
+   "geomUnoccluded_andInFrustum": 10,
+   "geomOccludedBut_inFrustum": 24,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 3,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 4,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  },
+  {
+   "file": "r2b-B1-off-before.json",
+   "label": "r2b-B1-off-before",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 51,
+   "onMesh_dist0": 45,
+   "nearMesh_dist_le_0p5": 51,
+   "maxMeshDist": 0.354,
+   "inFrustum": 35,
+   "geomUnoccluded_all": 11,
+   "geomUnoccluded_andInFrustum": 10,
+   "geomOccludedBut_inFrustum": 24,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 3,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 4,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  },
+  {
+   "file": "r2b-B2-on-after.json",
+   "label": "r2b-B2-on-after",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 51,
+   "onMesh_dist0": 45,
+   "nearMesh_dist_le_0p5": 51,
+   "maxMeshDist": 0.354,
+   "inFrustum": 35,
+   "geomUnoccluded_all": 11,
+   "geomUnoccluded_andInFrustum": 10,
+   "geomOccludedBut_inFrustum": 24,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 3,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 4,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  },
+  {
+   "file": "r2b-B2-on-before.json",
+   "label": "r2b-B2-on-before",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 51,
+   "onMesh_dist0": 45,
+   "nearMesh_dist_le_0p5": 51,
+   "maxMeshDist": 0.354,
+   "inFrustum": 35,
+   "geomUnoccluded_all": 11,
+   "geomUnoccluded_andInFrustum": 10,
+   "geomOccludedBut_inFrustum": 24,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 3,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 4,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  },
+  {
+   "file": "r2b-B3-off-after.json",
+   "label": "r2b-B3-off-after",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 51,
+   "onMesh_dist0": 45,
+   "nearMesh_dist_le_0p5": 51,
+   "maxMeshDist": 0.354,
+   "inFrustum": 35,
+   "geomUnoccluded_all": 11,
+   "geomUnoccluded_andInFrustum": 10,
+   "geomOccludedBut_inFrustum": 24,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 3,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 4,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  },
+  {
+   "file": "r2b-B3-off-before.json",
+   "label": "r2b-B3-off-before",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 51,
+   "onMesh_dist0": 45,
+   "nearMesh_dist_le_0p5": 51,
+   "maxMeshDist": 0.354,
+   "inFrustum": 35,
+   "geomUnoccluded_all": 11,
+   "geomUnoccluded_andInFrustum": 10,
+   "geomOccludedBut_inFrustum": 24,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 3,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 4,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  },
+  {
+   "file": "r2b-C0-natural-on-after.json",
+   "label": "r2b-C0-natural-on-after",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 46,
+   "onMesh_dist0": 46,
+   "nearMesh_dist_le_0p5": 46,
+   "maxMeshDist": null,
+   "inFrustum": 7,
+   "geomUnoccluded_all": 6,
+   "geomUnoccluded_andInFrustum": 0,
+   "geomOccludedBut_inFrustum": 5,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 0,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 2,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  },
+  {
+   "file": "r2b-C0-natural-on-before.json",
+   "label": "r2b-C0-natural-on-before",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 46,
+   "onMesh_dist0": 46,
+   "nearMesh_dist_le_0p5": 46,
+   "maxMeshDist": null,
+   "inFrustum": 7,
+   "geomUnoccluded_all": 6,
+   "geomUnoccluded_andInFrustum": 0,
+   "geomOccludedBut_inFrustum": 5,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 0,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 2,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  },
+  {
+   "file": "r2b-C1-off-after.json",
+   "label": "r2b-C1-off-after",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 46,
+   "onMesh_dist0": 46,
+   "nearMesh_dist_le_0p5": 46,
+   "maxMeshDist": null,
+   "inFrustum": 7,
+   "geomUnoccluded_all": 6,
+   "geomUnoccluded_andInFrustum": 0,
+   "geomOccludedBut_inFrustum": 5,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 0,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 2,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  },
+  {
+   "file": "r2b-C1-off-before.json",
+   "label": "r2b-C1-off-before",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 46,
+   "onMesh_dist0": 46,
+   "nearMesh_dist_le_0p5": 46,
+   "maxMeshDist": null,
+   "inFrustum": 7,
+   "geomUnoccluded_all": 6,
+   "geomUnoccluded_andInFrustum": 0,
+   "geomOccludedBut_inFrustum": 5,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 0,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 2,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  },
+  {
+   "file": "r2b-C2-on-after.json",
+   "label": "r2b-C2-on-after",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 46,
+   "onMesh_dist0": 46,
+   "nearMesh_dist_le_0p5": 46,
+   "maxMeshDist": null,
+   "inFrustum": 7,
+   "geomUnoccluded_all": 6,
+   "geomUnoccluded_andInFrustum": 0,
+   "geomOccludedBut_inFrustum": 5,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 0,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 2,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  },
+  {
+   "file": "r2b-C2-on-before.json",
+   "label": "r2b-C2-on-before",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 46,
+   "onMesh_dist0": 46,
+   "nearMesh_dist_le_0p5": 46,
+   "maxMeshDist": null,
+   "inFrustum": 7,
+   "geomUnoccluded_all": 6,
+   "geomUnoccluded_andInFrustum": 0,
+   "geomOccludedBut_inFrustum": 5,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 0,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 2,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  },
+  {
+   "file": "r2b-C3-off-after.json",
+   "label": "r2b-C3-off-after",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 46,
+   "onMesh_dist0": 46,
+   "nearMesh_dist_le_0p5": 46,
+   "maxMeshDist": null,
+   "inFrustum": 7,
+   "geomUnoccluded_all": 6,
+   "geomUnoccluded_andInFrustum": 0,
+   "geomOccludedBut_inFrustum": 5,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 0,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 2,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  },
+  {
+   "file": "r2b-C3-off-before.json",
+   "label": "r2b-C3-off-before",
+   "samples": 51,
+   "logicalSamples": 51,
+   "chunkMeshExists": 46,
+   "onMesh_dist0": 46,
+   "nearMesh_dist_le_0p5": 46,
+   "maxMeshDist": null,
+   "inFrustum": 7,
+   "geomUnoccluded_all": 6,
+   "geomUnoccluded_andInFrustum": 0,
+   "geomOccludedBut_inFrustum": 5,
+   "props": 24,
+   "propsActive": 24,
+   "propsRendererEnabled": 24,
+   "propsIsVisible": 0,
+   "feet": {
+    "meshDist": 0,
+    "geomOccluders": 2,
+    "inFrustum": true
+   },
+   "heroRenderers": [
+    {
+     "name": "ShadowCaster",
+     "enabled": true,
+     "isVisible": true
+    },
+    {
+     "name": "Sprite",
+     "enabled": false,
+     "isVisible": false
+    }
+   ]
+  }
+ ],
+ "unitCheck": {
+  "sourceConstants": {
+   "DetailRefine": 2,
+   "BlockSize": "1f / DetailRefine",
+   "blockSizeWorldUnits": 0.5
+  },
+  "samplesChecked": 878,
+  "worldYStepBetween_h_and_hPlus1": {
+   "min": 0.5,
+   "max": 0.5
+  },
+  "kindsInB0": [
+   "feet-logical",
+   "cave-floor",
+   "surface-grid",
+   "far-terrain"
+  ],
+  "horizontalWorldPerLogicalU": [
+   0.5
+  ],
+  "interpretation": "논리 h 한 칸 = 월드 Y 0.5, 논리 u/v 한 칸 = 월드 X/Z 0.5. 1 월드 유닛 = 2 칸."
+ }
+}

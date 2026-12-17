@@ -1,0 +1,4 @@
+﻿HEAD(pre-T1) 57157282ff5b26a3  Assets/Game/Runtime/World/DetailSurface.cs
+HEAD(pre-T1) f6ee646081136f1f  Assets/02.Scripts/WorldSelect/DetailWorld.cs
+HEAD(pre-T1) 92e7b8d5e7f1d184  Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs
+HEAD(pre-T1) 249c6ef2983987bd  tools/required-tests.txt

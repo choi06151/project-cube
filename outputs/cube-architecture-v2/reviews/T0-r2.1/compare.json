@@ -1,0 +1,981 @@
+{
+ "description": "r2(보정 전) 대 r2.1(보정 후) 통계 비교. 단위 ms. median/p95/max 는 전환별 합계(n=20/방향) 또는 풀링한 프레임(n=프레임 수)의 분포.",
+ "sessions": {
+  "r2p1": {
+   "compare": {
+    "tag": "r2p1",
+    "units": {
+     "time": "ms(실시간, Time.unscaledDeltaTime·ProfilerRecorder Scripts 마커)",
+     "stats": "n=전환 횟수(전환별 합계의 분포) 또는 풀링한 프레임 수. median=중앙값, p95=선형 보간 95백분위"
+    },
+    "legacy": {
+     "OFF_to_ON": {
+      "requested": {
+       "median": 144,
+       "p95": 144,
+       "max": 144,
+       "n": 20
+      },
+      "applied": {
+       "median": 144,
+       "p95": 144,
+       "max": 144,
+       "n": 20
+      },
+      "appliedNear": {
+       "median": 9,
+       "p95": 9,
+       "max": 9,
+       "n": 20
+      },
+      "appliedFar": {
+       "median": 135,
+       "p95": 135,
+       "max": 135,
+       "n": 20
+      },
+      "generationMsPerTransition": {
+       "median": 760.63,
+       "p95": 776.367,
+       "max": 778.123,
+       "n": 20
+      },
+      "applyMsPerTransition": {
+       "median": 11.651,
+       "p95": 11.909,
+       "max": 12.13,
+       "n": 20
+      },
+      "frameMsActivityPooled": {
+       "median": 11.474,
+       "p95": 15.863,
+       "max": 31.086,
+       "n": 2281
+      },
+      "chunkWorkMsPerFramePooled": {
+       "median": 6.026,
+       "p95": 9.606,
+       "max": 14.048,
+       "n": 2281
+      },
+      "perChunkMs_medianOfMedians": {
+       "near": 6.05,
+       "far": 5.812
+      },
+      "perChunkMs_p95OfP95": {
+       "near": 7.696,
+       "far": 8.726
+      },
+      "lastApplyMs": {
+       "median": 1357.314,
+       "p95": 1412.602,
+       "max": 1664.451,
+       "n": 20
+      },
+      "settleMs": {
+       "median": 1348.436,
+       "p95": 1412.054,
+       "max": 1653.487,
+       "n": 20
+      },
+      "unallocatedMsPerTransition": {
+       "median": 2.165,
+       "p95": 4.943,
+       "max": 5.029,
+       "n": 20
+      },
+      "duplicateMsPerTransition": {
+       "median": 0,
+       "p95": 0,
+       "max": 0,
+       "n": 20
+      }
+     },
+     "ON_to_OFF": {
+      "requested": {
+       "median": 144,
+       "p95": 144,
+       "max": 144,
+       "n": 20
+      },
+      "applied": {
+       "median": 144,
+       "p95": 144,
+       "max": 144,
+       "n": 20
+      },
+      "appliedNear": {
+       "median": 9,
+       "p95": 9,
+       "max": 9,
+       "n": 20
+      },
+      "appliedFar": {
+       "median": 135,
+       "p95": 135,
+       "max": 135,
+       "n": 20
+      },
+      "generationMsPerTransition": {
+       "median": 761.016,
+       "p95": 774.963,
+       "max": 776.037,
+       "n": 20
+      },
+      "applyMsPerTransition": {
+       "median": 11.584,
+       "p95": 11.824,
+       "max": 11.974,
+       "n": 20
+      },
+      "frameMsActivityPooled": {
+       "median": 11.476,
+       "p95": 15.139,
+       "max": 27.986,
+       "n": 2270
+      },
+      "chunkWorkMsPerFramePooled": {
+       "median": 6.045,
+       "p95": 9.507,
+       "max": 13.557,
+       "n": 2270
+      },
+      "perChunkMs_medianOfMedians": {
+       "near": 6.107,
+       "far": 5.772
+      },
+      "perChunkMs_p95OfP95": {
+       "near": 8.064,
+       "far": 8.534
+      },
+      "lastApplyMs": {
+       "median": 1354.202,
+       "p95": 1387.827,
+       "max": 1410.242,
+       "n": 20
+      },
+      "settleMs": {
+       "median": 1344.908,
+       "p95": 1381.83,
+       "max": 1410.242,
+       "n": 20
+      },
+      "unallocatedMsPerTransition": {
+       "median": 2.26,
+       "p95": 4.973,
+       "max": 5.069,
+       "n": 20
+      },
+      "duplicateMsPerTransition": {
+       "median": 0,
+       "p95": 0,
+       "max": 0,
+       "n": 20
+      }
+     }
+    },
+    "r21": {
+     "OFF_to_ON": {
+      "requested": {
+       "median": 144,
+       "p95": 144,
+       "max": 144,
+       "n": 20
+      },
+      "applied": {
+       "median": 144,
+       "p95": 144,
+       "max": 144,
+       "n": 20
+      },
+      "appliedNear": {
+       "median": 9,
+       "p95": 9,
+       "max": 9,
+       "n": 20
+      },
+      "appliedFar": {
+       "median": 135,
+       "p95": 135,
+       "max": 135,
+       "n": 20
+      },
+      "generationMsPerTransition": {
+       "median": 760.63,
+       "p95": 776.367,
+       "max": 778.123,
+       "n": 20
+      },
+      "applyMsPerTransition": {
+       "median": 11.651,
+       "p95": 11.909,
+       "max": 12.13,
+       "n": 20
+      },
+      "frameMsActivityPooled": {
+       "median": 11.474,
+       "p95": 15.863,
+       "max": 31.086,
+       "n": 2281
+      },
+      "chunkWorkMsPerFramePooled": {
+       "median": 6.026,
+       "p95": 9.606,
+       "max": 14.048,
+       "n": 2281
+      },
+      "perChunkMs_medianOfMedians": {
+       "near": 6.153,
+       "far": 5.659
+      },
+      "perChunkMs_p95OfP95": {
+       "near": 8.868,
+       "far": 8.671
+      },
+      "lastApplyMs": {
+       "median": 1359.447,
+       "p95": 1418.63,
+       "max": 1666.461,
+       "n": 20
+      },
+      "settleMs": {
+       "median": 1354.265,
+       "p95": 1418.322,
+       "max": 1660.314,
+       "n": 20
+      },
+      "unallocatedMsPerTransition": {
+       "median": 0,
+       "p95": 0,
+       "max": 0,
+       "n": 20
+      },
+      "duplicateMsPerTransition": {
+       "median": 0,
+       "p95": 0,
+       "max": 0,
+       "n": 20
+      }
+     },
+     "ON_to_OFF": {
+      "requested": {
+       "median": 144,
+       "p95": 144,
+       "max": 144,
+       "n": 20
+      },
+      "applied": {
+       "median": 144,
+       "p95": 144,
+       "max": 144,
+       "n": 20
+      },
+      "appliedNear": {
+       "median": 9,
+       "p95": 9,
+       "max": 9,
+       "n": 20
+      },
+      "appliedFar": {
+       "median": 135,
+       "p95": 135,
+       "max": 135,
+       "n": 20
+      },
+      "generationMsPerTransition": {
+       "median": 761.016,
+       "p95": 774.963,
+       "max": 776.037,
+       "n": 20
+      },
+      "applyMsPerTransition": {
+       "median": 11.584,
+       "p95": 11.824,
+       "max": 11.974,
+       "n": 20
+      },
+      "frameMsActivityPooled": {
+       "median": 11.477,
+       "p95": 15.139,
+       "max": 27.986,
+       "n": 2270
+      },
+      "chunkWorkMsPerFramePooled": {
+       "median": 6.045,
+       "p95": 9.507,
+       "max": 13.557,
+       "n": 2270
+      },
+      "perChunkMs_medianOfMedians": {
+       "near": 6.13,
+       "far": 5.64
+      },
+      "perChunkMs_p95OfP95": {
+       "near": 9.209,
+       "far": 8.341
+      },
+      "lastApplyMs": {
+       "median": 1355.916,
+       "p95": 1390.588,
+       "max": 1414.905,
+       "n": 20
+      },
+      "settleMs": {
+       "median": 1351.853,
+       "p95": 1386.806,
+       "max": 1414.905,
+       "n": 20
+      },
+      "unallocatedMsPerTransition": {
+       "median": 0,
+       "p95": 0,
+       "max": 0,
+       "n": 20
+      },
+      "duplicateMsPerTransition": {
+       "median": 0,
+       "p95": 0,
+       "max": 0,
+       "n": 20
+      }
+     }
+    }
+   },
+   "preserveSummary": {
+    "transitions": 40,
+    "legacy": {
+     "unallocatedMsTotal": 120.65,
+     "perTransitionMedian": 2.206,
+     "duplicateMsTotal": 0,
+     "totalWorkMs": 30963.84
+    },
+    "r21": {
+     "unallocatedMsTotal": 0,
+     "duplicateMsTotal": 0,
+     "totalWorkMs": 30963.84
+    },
+    "maxAbsGenDiffPerTransition": 0,
+    "maxAbsApplyDiffPerTransition": 0,
+    "maxCarryInMs": 0,
+    "legacyMisattributedMsApprox": 19703.268,
+    "legacyAllocatableMs": 35649.291
+   },
+   "evTotals": {
+    "requests": 6624,
+    "applies": 6624,
+    "keyRemoved_Kminus": 0,
+    "keyAdded_Kplus": 0,
+    "sigAdded_Splus": 0,
+    "hiddenFinishFrames": 0,
+    "restartedKeys": 0,
+    "multiApplyFrames": 1421,
+    "multiKeyFrames": 5176,
+    "duplicateAppliesWithinTransition": 0
+   },
+   "sampleCheck": {
+    "warmupPhases": 6,
+    "warmupCycles": 3,
+    "measuredPhases": 40,
+    "measuredCyclesPerDirection": {
+     "OFF": 20,
+     "ON": 20
+    },
+    "expected": {
+     "warmupCycles": 3,
+     "measuredCycles": 20
+    },
+    "finishReason": "completed",
+    "hitMax": 0,
+    "frameIssues": {
+     "gaps": 0,
+     "dups": 0,
+     "backward": 0
+    },
+    "phasesWithAllExpected": true,
+    "phasesWithWorkMissingFrames": [
+     "m22-ON"
+    ],
+    "phasesWithDurationMissing": [
+     "m22-ON"
+    ]
+   },
+   "lag": {
+    "work": 1,
+    "dt": 1,
+    "workVerified": true,
+    "dtVerified": true,
+    "verified": true,
+    "detail": {
+     "mismatchByLag": {
+      "0": 223,
+      "1": 1,
+      "2": 223
+     },
+     "comparedFramesByLag": {
+      "0": 8662,
+      "1": 8661,
+      "2": 8660
+     },
+     "evidenceFrames": 5267,
+     "dtMarkerCorrByRowOffset": {
+      "0": 0.985,
+      "1": 0.89,
+      "-1": 0.891
+     },
+     "dtActiveMinusIdleByLag": {
+      "0": 7.69,
+      "1": 7.774,
+      "2": 7.618
+     }
+    }
+   },
+   "idle": {
+    "frames": 600,
+    "frameMs": {
+     "n": 600,
+     "min": 3.525,
+     "median": 4.104,
+     "mean": 4.164,
+     "p95": 4.832,
+     "p99": 5.226,
+     "max": 13.418,
+     "sd": 0.559
+    },
+    "streamNearbyFacesMs": {
+     "n": 600,
+     "min": 0.023,
+     "median": 0.027,
+     "mean": 0.028,
+     "p95": 0.037,
+     "p99": 0.039,
+     "max": 0.053,
+     "sd": 0.004
+    }
+   },
+   "conservation": {
+    "totalByMarker": [
+     35113.729,
+     10730.873,
+     21895.873,
+     2479.065,
+     345.067,
+     190.495,
+     36305.78,
+     55.189
+    ],
+    "attributedByMarker": [
+     35113.729,
+     10730.873,
+     21895.873,
+     2479.065,
+     345.067,
+     190.495,
+     36305.78,
+     55.189
+    ],
+    "orphanByMarker": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "ok": true,
+    "phaseSumGenMs": 35113.729,
+    "phaseSumApplyMs": 535.561,
+    "phaseSumEqualsAttributed": true
+   }
+  },
+  "r2p2": {
+   "compare": {
+    "tag": "r2p2",
+    "units": {
+     "time": "ms(실시간, Time.unscaledDeltaTime·ProfilerRecorder Scripts 마커)",
+     "stats": "n=전환 횟수(전환별 합계의 분포) 또는 풀링한 프레임 수. median=중앙값, p95=선형 보간 95백분위"
+    },
+    "legacy": {
+     "OFF_to_ON": {
+      "requested": {
+       "median": 144,
+       "p95": 144,
+       "max": 144,
+       "n": 20
+      },
+      "applied": {
+       "median": 144,
+       "p95": 144,
+       "max": 144,
+       "n": 20
+      },
+      "appliedNear": {
+       "median": 9,
+       "p95": 9,
+       "max": 9,
+       "n": 20
+      },
+      "appliedFar": {
+       "median": 135,
+       "p95": 135,
+       "max": 135,
+       "n": 20
+      },
+      "generationMsPerTransition": {
+       "median": 766.831,
+       "p95": 782.152,
+       "max": 791.936,
+       "n": 20
+      },
+      "applyMsPerTransition": {
+       "median": 11.596,
+       "p95": 12,
+       "max": 12.151,
+       "n": 20
+      },
+      "frameMsActivityPooled": {
+       "median": 11.428,
+       "p95": 14.855,
+       "max": 20.535,
+       "n": 2297
+      },
+      "chunkWorkMsPerFramePooled": {
+       "median": 6.042,
+       "p95": 9.448,
+       "max": 15.24,
+       "n": 2297
+      },
+      "perChunkMs_medianOfMedians": {
+       "near": 6.225,
+       "far": 5.961
+      },
+      "perChunkMs_p95OfP95": {
+       "near": 8.25,
+       "far": 8.553
+      },
+      "lastApplyMs": {
+       "median": 1366.014,
+       "p95": 1400.118,
+       "max": 1411.559,
+       "n": 20
+      },
+      "settleMs": {
+       "median": 1355.407,
+       "p95": 1399.554,
+       "max": 1400.276,
+       "n": 20
+      },
+      "unallocatedMsPerTransition": {
+       "median": 4.269,
+       "p95": 5.219,
+       "max": 5.255,
+       "n": 20
+      },
+      "duplicateMsPerTransition": {
+       "median": 0,
+       "p95": 0,
+       "max": 0,
+       "n": 20
+      }
+     },
+     "ON_to_OFF": {
+      "requested": {
+       "median": 144,
+       "p95": 144,
+       "max": 144,
+       "n": 20
+      },
+      "applied": {
+       "median": 144,
+       "p95": 144,
+       "max": 144,
+       "n": 20
+      },
+      "appliedNear": {
+       "median": 9,
+       "p95": 9,
+       "max": 9,
+       "n": 20
+      },
+      "appliedFar": {
+       "median": 135,
+       "p95": 135,
+       "max": 135,
+       "n": 20
+      },
+      "generationMsPerTransition": {
+       "median": 766.854,
+       "p95": 781.087,
+       "max": 783.132,
+       "n": 20
+      },
+      "applyMsPerTransition": {
+       "median": 11.488,
+       "p95": 12.103,
+       "max": 12.176,
+       "n": 20
+      },
+      "frameMsActivityPooled": {
+       "median": 11.406,
+       "p95": 15.562,
+       "max": 19.937,
+       "n": 2291
+      },
+      "chunkWorkMsPerFramePooled": {
+       "median": 6.023,
+       "p95": 9.634,
+       "max": 14.211,
+       "n": 2291
+      },
+      "perChunkMs_medianOfMedians": {
+       "near": 6.073,
+       "far": 5.907
+      },
+      "perChunkMs_p95OfP95": {
+       "near": 7.359,
+       "far": 8.608
+      },
+      "lastApplyMs": {
+       "median": 1352.63,
+       "p95": 1410.37,
+       "max": 1630.796,
+       "n": 20
+      },
+      "settleMs": {
+       "median": 1349.04,
+       "p95": 1409.643,
+       "max": 1616.258,
+       "n": 20
+      },
+      "unallocatedMsPerTransition": {
+       "median": 4.304,
+       "p95": 5.45,
+       "max": 5.978,
+       "n": 20
+      },
+      "duplicateMsPerTransition": {
+       "median": 0,
+       "p95": 0,
+       "max": 0,
+       "n": 20
+      }
+     }
+    },
+    "r21": {
+     "OFF_to_ON": {
+      "requested": {
+       "median": 144,
+       "p95": 144,
+       "max": 144,
+       "n": 20
+      },
+      "applied": {
+       "median": 144,
+       "p95": 144,
+       "max": 144,
+       "n": 20
+      },
+      "appliedNear": {
+       "median": 9,
+       "p95": 9,
+       "max": 9,
+       "n": 20
+      },
+      "appliedFar": {
+       "median": 135,
+       "p95": 135,
+       "max": 135,
+       "n": 20
+      },
+      "generationMsPerTransition": {
+       "median": 766.831,
+       "p95": 782.152,
+       "max": 791.936,
+       "n": 20
+      },
+      "applyMsPerTransition": {
+       "median": 11.596,
+       "p95": 12,
+       "max": 12.151,
+       "n": 20
+      },
+      "frameMsActivityPooled": {
+       "median": 11.428,
+       "p95": 14.855,
+       "max": 20.535,
+       "n": 2297
+      },
+      "chunkWorkMsPerFramePooled": {
+       "median": 6.042,
+       "p95": 9.448,
+       "max": 15.24,
+       "n": 2297
+      },
+      "perChunkMs_medianOfMedians": {
+       "near": 6.211,
+       "far": 5.722
+      },
+      "perChunkMs_p95OfP95": {
+       "near": 9.462,
+       "far": 8.43
+      },
+      "lastApplyMs": {
+       "median": 1368.41,
+       "p95": 1405.613,
+       "max": 1413.648,
+       "n": 20
+      },
+      "settleMs": {
+       "median": 1361.776,
+       "p95": 1405.289,
+       "max": 1407.175,
+       "n": 20
+      },
+      "unallocatedMsPerTransition": {
+       "median": 0,
+       "p95": 0,
+       "max": 0,
+       "n": 20
+      },
+      "duplicateMsPerTransition": {
+       "median": 0,
+       "p95": 0,
+       "max": 0,
+       "n": 20
+      }
+     },
+     "ON_to_OFF": {
+      "requested": {
+       "median": 144,
+       "p95": 144,
+       "max": 144,
+       "n": 20
+      },
+      "applied": {
+       "median": 144,
+       "p95": 144,
+       "max": 144,
+       "n": 20
+      },
+      "appliedNear": {
+       "median": 9,
+       "p95": 9,
+       "max": 9,
+       "n": 20
+      },
+      "appliedFar": {
+       "median": 135,
+       "p95": 135,
+       "max": 135,
+       "n": 20
+      },
+      "generationMsPerTransition": {
+       "median": 766.854,
+       "p95": 781.087,
+       "max": 783.132,
+       "n": 20
+      },
+      "applyMsPerTransition": {
+       "median": 11.488,
+       "p95": 12.103,
+       "max": 12.176,
+       "n": 20
+      },
+      "frameMsActivityPooled": {
+       "median": 11.408,
+       "p95": 15.562,
+       "max": 19.937,
+       "n": 2291
+      },
+      "chunkWorkMsPerFramePooled": {
+       "median": 6.023,
+       "p95": 9.634,
+       "max": 14.211,
+       "n": 2291
+      },
+      "perChunkMs_medianOfMedians": {
+       "near": 6.122,
+       "far": 5.736
+      },
+      "perChunkMs_p95OfP95": {
+       "near": 9.03,
+       "far": 8.435
+      },
+      "lastApplyMs": {
+       "median": 1358.351,
+       "p95": 1416.782,
+       "max": 1638.019,
+       "n": 20
+      },
+      "settleMs": {
+       "median": 1356.003,
+       "p95": 1416.239,
+       "max": 1627.155,
+       "n": 20
+      },
+      "unallocatedMsPerTransition": {
+       "median": 0,
+       "p95": 0,
+       "max": 0,
+       "n": 20
+      },
+      "duplicateMsPerTransition": {
+       "median": 0,
+       "p95": 0,
+       "max": 0,
+       "n": 20
+      }
+     }
+    }
+   },
+   "preserveSummary": {
+    "transitions": 40,
+    "legacy": {
+     "unallocatedMsTotal": 141.164,
+     "perTransitionMedian": 4.283,
+     "duplicateMsTotal": 0,
+     "totalWorkMs": 31152.129
+    },
+    "r21": {
+     "unallocatedMsTotal": 0,
+     "duplicateMsTotal": 0,
+     "totalWorkMs": 31152.128
+    },
+    "maxAbsGenDiffPerTransition": 0,
+    "maxAbsApplyDiffPerTransition": 0,
+    "maxCarryInMs": 0,
+    "legacyMisattributedMsApprox": 19771.724,
+    "legacyAllocatableMs": 35815.882
+   },
+   "evTotals": {
+    "requests": 6624,
+    "applies": 6624,
+    "keyRemoved_Kminus": 0,
+    "keyAdded_Kplus": 0,
+    "sigAdded_Splus": 0,
+    "hiddenFinishFrames": 0,
+    "restartedKeys": 0,
+    "multiApplyFrames": 1400,
+    "multiKeyFrames": 5196,
+    "duplicateAppliesWithinTransition": 0
+   },
+   "sampleCheck": {
+    "warmupPhases": 6,
+    "warmupCycles": 3,
+    "measuredPhases": 40,
+    "measuredCyclesPerDirection": {
+     "OFF": 20,
+     "ON": 20
+    },
+    "expected": {
+     "warmupCycles": 3,
+     "measuredCycles": 20
+    },
+    "finishReason": "completed",
+    "hitMax": 0,
+    "frameIssues": {
+     "gaps": 0,
+     "dups": 0,
+     "backward": 0
+    },
+    "phasesWithAllExpected": true,
+    "phasesWithWorkMissingFrames": [
+     "m22-ON"
+    ],
+    "phasesWithDurationMissing": [
+     "m22-ON"
+    ]
+   },
+   "lag": {
+    "work": 1,
+    "dt": 1,
+    "workVerified": true,
+    "dtVerified": true,
+    "verified": true,
+    "detail": {
+     "mismatchByLag": {
+      "0": 233,
+      "1": 1,
+      "2": 233
+     },
+     "comparedFramesByLag": {
+      "0": 8691,
+      "1": 8690,
+      "2": 8689
+     },
+     "evidenceFrames": 5293,
+     "dtMarkerCorrByRowOffset": {
+      "0": 0.985,
+      "1": 0.886,
+      "-1": 0.887
+     },
+     "dtActiveMinusIdleByLag": {
+      "0": 7.575,
+      "1": 7.667,
+      "2": 7.514
+     }
+    }
+   },
+   "idle": {
+    "frames": 600,
+    "frameMs": {
+     "n": 600,
+     "min": 3.46,
+     "median": 4.16,
+     "mean": 4.299,
+     "p95": 4.933,
+     "p99": 8.027,
+     "max": 17.498,
+     "sd": 0.868
+    },
+    "streamNearbyFacesMs": {
+     "n": 600,
+     "min": 0.023,
+     "median": 0.027,
+     "mean": 0.028,
+     "p95": 0.037,
+     "p99": 0.041,
+     "max": 0.05,
+     "sd": 0.004
+    }
+   },
+   "conservation": {
+    "totalByMarker": [
+     35282.596,
+     10774.308,
+     22010.177,
+     2490.819,
+     343.092,
+     190.194,
+     36475.694,
+     55.94
+    ],
+    "attributedByMarker": [
+     35282.596,
+     10774.308,
+     22010.177,
+     2490.819,
+     343.092,
+     190.194,
+     36475.694,
+     55.94
+    ],
+    "orphanByMarker": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "ok": true,
+    "phaseSumGenMs": 35282.596,
+    "phaseSumApplyMs": 533.287,
+    "phaseSumEqualsAttributed": true
+   }
+  }
+ }
+}

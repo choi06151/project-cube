@@ -1,0 +1,14 @@
+﻿{
+    "label":  "cornerLL-screen",
+    "before":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-2-edges/cornerLL-before-screen.png",
+    "after":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-2-edges/cornerLL-after-screen.png",
+    "width":  1280,
+    "height":  720,
+    "differingPixels":  526601,
+    "differingRatio":  0.57139865451388894,
+    "strongPixelsSumGt60":  8113,
+    "maxChannelDiff":  179,
+    "diffBox_x0y0x1y1":  "0,0,1279,719",
+    "beforeSha":  "c6904a0e83f57dd6",
+    "afterSha":  "33317fc68c51d24d"
+}

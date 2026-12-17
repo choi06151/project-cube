@@ -1,0 +1,7 @@
+< *./lib/collision.js
+> *./lib/collision.js
+< *./rules/required-tests.json
+> *./rules/required-tests.json
+< *./test/helpers/physical.js
+> *./test/helpers/physical.js
+> *./test/review-r3.test.js

@@ -1,0 +1,14 @@
+﻿{
+    "label":  "edgeLow-camera",
+    "before":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-2-edges/edgeLow-before-camera.png",
+    "after":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-2-edges/edgeLow-after-camera.png",
+    "width":  1280,
+    "height":  720,
+    "differingPixels":  20758,
+    "differingRatio":  0.022523871527777777,
+    "strongPixelsSumGt60":  767,
+    "maxChannelDiff":  133,
+    "diffBox_x0y0x1y1":  "0,0,1279,719",
+    "beforeSha":  "6633eccc71395c6c",
+    "afterSha":  "f1bbd827f5a36f8c"
+}

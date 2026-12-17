@@ -1,0 +1,170 @@
+{
+  "states": [
+    {
+      "file": "r2b-A-entrance-natural-before.json",
+      "ids": 51,
+      "coord": 51,
+      "noFloor": 0,
+      "vpOut": 31,
+      "occM1": 16,
+      "occM1_far": 16,
+      "occM1_noChunk": 0,
+      "occM1_other": 0,
+      "occGe0": 35,
+      "meshDistM1": 0
+    },
+    {
+      "file": "r2b-B0-natural-on-before.json",
+      "ids": 51,
+      "coord": 51,
+      "noFloor": 0,
+      "vpOut": 16,
+      "occM1": 16,
+      "occM1_far": 16,
+      "occM1_noChunk": 0,
+      "occM1_other": 0,
+      "occGe0": 35,
+      "meshDistM1": 0
+    },
+    {
+      "file": "r2b-B1-off-before.json",
+      "ids": 51,
+      "coord": 51,
+      "noFloor": 0,
+      "vpOut": 16,
+      "occM1": 16,
+      "occM1_far": 16,
+      "occM1_noChunk": 0,
+      "occM1_other": 0,
+      "occGe0": 35,
+      "meshDistM1": 0
+    },
+    {
+      "file": "r2b-B2-on-before.json",
+      "ids": 51,
+      "coord": 51,
+      "noFloor": 0,
+      "vpOut": 16,
+      "occM1": 16,
+      "occM1_far": 16,
+      "occM1_noChunk": 0,
+      "occM1_other": 0,
+      "occGe0": 35,
+      "meshDistM1": 0
+    },
+    {
+      "file": "r2b-B3-off-before.json",
+      "ids": 51,
+      "coord": 51,
+      "noFloor": 0,
+      "vpOut": 16,
+      "occM1": 16,
+      "occM1_far": 16,
+      "occM1_noChunk": 0,
+      "occM1_other": 0,
+      "occGe0": 35,
+      "meshDistM1": 0
+    },
+    {
+      "file": "r2b-C0-natural-on-before.json",
+      "ids": 51,
+      "coord": 46,
+      "noFloor": 5,
+      "vpOut": 39,
+      "occM1": 16,
+      "occM1_far": 16,
+      "occM1_noChunk": 0,
+      "occM1_other": 0,
+      "occGe0": 30,
+      "meshDistM1": 0
+    },
+    {
+      "file": "r2b-C1-off-before.json",
+      "ids": 51,
+      "coord": 46,
+      "noFloor": 5,
+      "vpOut": 39,
+      "occM1": 16,
+      "occM1_far": 16,
+      "occM1_noChunk": 0,
+      "occM1_other": 0,
+      "occGe0": 30,
+      "meshDistM1": 0
+    },
+    {
+      "file": "r2b-C2-on-before.json",
+      "ids": 51,
+      "coord": 46,
+      "noFloor": 5,
+      "vpOut": 39,
+      "occM1": 16,
+      "occM1_far": 16,
+      "occM1_noChunk": 0,
+      "occM1_other": 0,
+      "occGe0": 30,
+      "meshDistM1": 0
+    },
+    {
+      "file": "r2b-C3-off-before.json",
+      "ids": 51,
+      "coord": 46,
+      "noFloor": 5,
+      "vpOut": 39,
+      "occM1": 16,
+      "occM1_far": 16,
+      "occM1_noChunk": 0,
+      "occM1_other": 0,
+      "occGe0": 30,
+      "meshDistM1": 0
+    }
+  ],
+  "total": {
+    "ids": 459,
+    "coord": 439,
+    "noFloor": 20,
+    "vpOut": 251,
+    "vpZLe0": 9,
+    "vpXYout": 251,
+    "occM1": 144,
+    "occM1ByKind": {
+      "far-terrain": 144
+    },
+    "occM1Reason": {
+      "kind=far-terrain(수집기가 withOcc=false)": 144
+    },
+    "meshDistM1": 0,
+    "meshDistM1ByKind": {},
+    "frustumMismatch": 0,
+    "frustumTrue": 188,
+    "frustumFalse": 251,
+    "vpMin": [
+      -2.6864724159240723,
+      -1.0049999952316284,
+      -6.352837562561035
+    ],
+    "vpMax": [
+      3.0182342529296875,
+      7.016496181488037,
+      45.835472106933594
+    ],
+    "occRange": [
+      0,
+      11
+    ]
+  },
+  "compare": {
+    "externalClaim": {
+      "coord": 439,
+      "vpOut": 251,
+      "occM1": 144,
+      "frustumMismatch": 0
+    },
+    "got": {
+      "coord": 439,
+      "vpOut": 251,
+      "occM1": 144,
+      "frustumMismatch": 0
+    }
+  },
+  "schemaR22_rejects": 251
+}

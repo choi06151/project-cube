@@ -1,0 +1,24 @@
+{
+  "success": true,
+  "command": "command script eval",
+  "data": {
+    "command": "script eval",
+    "parameters": {
+      "file": "production/evidence/20261217-1912-T1-r3/scripts/hookcheck.cs"
+    },
+    "result": {
+      "hook": false,
+      "rec": false,
+      "rows": false,
+      "playing": false
+    },
+    "target": {
+      "host": "127.0.0.1",
+      "port": 7800,
+      "projectPath": "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest"
+    },
+    "success": true
+  },
+  "errors": [],
+  "warnings": []
+}

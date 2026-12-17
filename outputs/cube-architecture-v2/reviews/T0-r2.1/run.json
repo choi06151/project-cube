@@ -1,0 +1,29 @@
+{
+  "step": "T0",
+  "round": "r2.1",
+  "kind": "analysis-tooling-and-docs-only",
+  "date": "2026-12-17",
+  "head": "f1db638bfdc536956ff421202e99bebb823803fe",
+  "gameCodeBaseline": "c65e3333",
+  "r1EvidenceCommit": "967bb486",
+  "r2Evidence": "production/evidence/20261217-094105-T0-r2",
+  "r2EvidenceCommitted": false,
+  "unityRemeasured": false,
+  "unityBatchRerun": false,
+  "reason": "게임 코드·씬·설정 무변경(해시 동일). r2 원본으로 신뢰성 있는 보정이 가능했다(필요 정보 부족 없음)",
+  "inputs": [
+    {"tag": "r2p1", "file": "raw/r2p1-h7.json", "sha256": "c4ecbfbe6acc8fd334efba8ad0e10642e311da521218613435253a226d987639"},
+    {"tag": "r2p2", "file": "raw/r2p2-h7.json", "sha256": "8952f0e5c1908b95c25aab9016a1087da08752bc773567444220e676d1c70808"},
+    {"tag": "near-chunks", "file": "raw/r2b-B0-natural-on-before.json", "sha256": "8ce5ec9ce85fdcb9eb3ba4e3636ec74ab92e62a906c1b51956bf3c5b23592be3"}
+  ],
+  "sessions": {"r2p1": {"warmupCycles": 3, "measuredCycles": 20, "transitionsPerDirection": 20}, "r2p2": {"warmupCycles": 3, "measuredCycles": 20, "transitionsPerDirection": 20}},
+  "tooling": {"node": "v24.20.0", "selftest": {"fail": "selftest/logs/selftest-FAIL-legacy-r2.txt (pass 13 / fail 15, exit 1)", "pass": "selftest/logs/selftest-PASS-r21.txt (pass 36 / fail 0, exit 0)"}},
+  "unityDocs": "Unity 6000.3.22f1 Editor/Data/Managed/UnityEngine/UnityEngine.CoreModule.xml (ProfilerRecorderOptions, Time.unscaledDeltaTime, Application.onBeforeRender)",
+  "verdictSummary": {
+    "frameRelation": "pass", "markerAttribution": "pass(UpdateCave unverified, unused)", "analyzerSelfTest": "pass", "missingOrDuplicateTime": "pass",
+    "reanalysisConsistency": "pass", "measuredVsApproximate": "pass", "removalVsDiscard": "pass(direct discard measurement impossible, stated)",
+    "h5ScopeAndUnits": "pass", "docsConsistent": "pass", "preservation": "pass"
+  },
+  "notRun": ["tools/verify.ps1 -Batch (게임 코드 무변경: 기준선 유지)", "tools/verify-logic.ps1", "tools/check-view-compile.ps1", "Unity 재측정·재촬영", "Notion 현황 페이지"],
+  "externalReview": "pending"
+}

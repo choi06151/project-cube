@@ -1,0 +1,31 @@
+[10:06:38] 콘솔 작업 전: {"sampledUtc":"2026-12-17T01:06:37.7752289Z","ageMs":205,"compilationFailed":false,"compiling":false,"consoleErrors":0,"consoleWarnings":2,"consoleLogs":0,"seeded":true}
+[10:06:38] 재생 모드 재시작(개요 상태로 되돌리기 위해)
+[10:06:57] 기준점 A(실제 입구) 이동
+[10:07:06]   준비 완료: A 자연 상태(카메라 정지 포함) (frame 4736, 8.7s)
+[10:07:08]   묶음 r2b-A-entrance-natural: 스냅샷 frame 5039/5095, 캡처 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-r2\captures\r2b-A-entrance-natural.png, 렌더 기록 99건(보존 6)
+[10:07:08] 기준점 B(지붕 아래) 이동
+[10:07:20]   준비 완료: B 자연 ON(카메라 정지 포함) (frame 7354, 11.8s)
+[10:07:23]   묶음 r2b-B0-natural-on: 스냅샷 frame 7596/7648, 캡처 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-r2\captures\r2b-B0-natural-on.png, 렌더 기록 86건(보존 6)
+[10:07:23] 전환: B1-off
+[10:07:26]   준비 완료: B1-off (frame 8146, 3.2s)
+[10:07:29]   묶음 r2b-B1-off: 스냅샷 frame 8384/8436, 캡처 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-r2\captures\r2b-B1-off.png, 렌더 기록 88건(보존 6)
+[10:07:29] 전환: B2-on
+[10:07:32]   준비 완료: B2-on (frame 8891, 3.2s)
+[10:07:34]   묶음 r2b-B2-on: 스냅샷 frame 9122/9167, 캡처 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-r2\captures\r2b-B2-on.png, 렌더 기록 83건(보존 6)
+[10:07:34] 전환: B3-off
+[10:07:38]   준비 완료: B3-off (frame 9629, 3.2s)
+[10:07:40]   묶음 r2b-B3-off: 스냅샷 frame 9862/9914, 캡처 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-r2\captures\r2b-B3-off.png, 렌더 기록 87건(보존 6)
+[10:07:41] 보조 측정점 C: {"dist":2.502602,"u":704.5,"v":1763.5,"feet":2312,"torch":"(-243.21, 285.75, -542.45)","key":"(43, 109)"}
+[10:07:56]   준비 완료: C 자연 ON(카메라 정지 포함) (frame 12692, 14.6s)
+[10:07:58]   묶음 r2b-C0-natural-on: 스냅샷 frame 12948/12999, 캡처 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-r2\captures\r2b-C0-natural-on.png, 렌더 기록 84건(보존 6)
+[10:07:58] 전환: C1-off
+[10:08:01]   준비 완료: C1-off (frame 13499, 3.2s)
+[10:08:03]   묶음 r2b-C1-off: 스냅샷 frame 13740/13790, 캡처 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-r2\captures\r2b-C1-off.png, 렌더 기록 87건(보존 6)
+[10:08:03] 전환: C2-on
+[10:08:07]   준비 완료: C2-on (frame 14257, 3.1s)
+[10:08:09]   묶음 r2b-C2-on: 스냅샷 frame 14484/14534, 캡처 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-r2\captures\r2b-C2-on.png, 렌더 기록 83건(보존 6)
+[10:08:09] 전환: C3-off
+[10:08:12]   준비 완료: C3-off (frame 15014, 3.1s)
+[10:08:14]   묶음 r2b-C3-off: 스냅샷 frame 15264/15310, 캡처 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-r2\captures\r2b-C3-off.png, 렌더 기록 82건(보존 6)
+[10:08:15] 콘솔 작업 후: {"sampledUtc":"2026-12-17T01:08:14.9054551Z","ageMs":189,"compilationFailed":false,"compiling":false,"consoleErrors":0,"consoleWarnings":2,"consoleLogs":1,"seeded":true}
+[10:08:15] 완료. 다음: node analyze-visual.js / analyze-h7.js, overlay.ps1

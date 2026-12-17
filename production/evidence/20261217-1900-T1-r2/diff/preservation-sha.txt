@@ -1,0 +1,7 @@
+﻿6ad9833d25d166ed  Assets/Game/Runtime/World/DetailSurface.cs
+7855294033cdf08c  Assets/02.Scripts/WorldSelect/DetailWorld.cs
+92e7b8d5e7f1d184  Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs
+a3df8351ff2a49df  Assets/Game/Tests/EditMode/DetailSurfaceGridPositionTests.cs
+21cd520d22ea91e2  tools/required-tests.txt
+54906d32a42b0309  tools/collectors/screen-collector.cs
+60a92f5357dfde2d  tools/collectors/collision-collector.cs

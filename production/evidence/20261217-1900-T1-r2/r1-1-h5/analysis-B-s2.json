@@ -1,0 +1,819 @@
+{
+ "dir": "raw-B-s2",
+ "steps": {
+  "OFF1": {
+   "settledFrame": 179,
+   "frames": 250,
+   "ticks": 179,
+   "tsMin": 1,
+   "reverted": false,
+   "fin": {
+    "allStoredEqRecomputed": true,
+    "nearMatchesRequested": true,
+    "nearDistribution": {
+     "0": 144
+    }
+   },
+   "vsPrev": {
+    "common": 51,
+    "maxDisplay": 0,
+    "maxCanonical": 0,
+    "max": 0,
+    "worst": "",
+    "presenceChanges": [],
+    "onlyA": [],
+    "onlyB": []
+   },
+   "vsS0": {
+    "common": 51,
+    "maxDisplay": 0,
+    "maxCanonical": 0,
+    "max": 0,
+    "worst": "",
+    "presenceChanges": [],
+    "onlyA": [],
+    "onlyB": []
+   },
+   "setFrame": 5084
+  },
+  "ON": {
+   "settledFrame": 180,
+   "frames": 206,
+   "ticks": 180,
+   "tsMin": 1,
+   "reverted": false,
+   "fin": {
+    "allStoredEqRecomputed": true,
+    "nearMatchesRequested": true,
+    "nearDistribution": {
+     "1": 135,
+     "2": 9
+    }
+   },
+   "vsPrev": {
+    "common": 51,
+    "maxDisplay": 0,
+    "maxCanonical": 0,
+    "max": 0,
+    "worst": "",
+    "presenceChanges": [],
+    "onlyA": [],
+    "onlyB": []
+   },
+   "vsS0": {
+    "common": 51,
+    "maxDisplay": 0,
+    "maxCanonical": 0,
+    "max": 0,
+    "worst": "",
+    "presenceChanges": [],
+    "onlyA": [],
+    "onlyB": []
+   },
+   "setFrame": 5832
+  },
+  "OFF2": {
+   "settledFrame": 182,
+   "frames": 253,
+   "ticks": 182,
+   "tsMin": 1,
+   "reverted": false,
+   "fin": {
+    "allStoredEqRecomputed": true,
+    "nearMatchesRequested": true,
+    "nearDistribution": {
+     "0": 144
+    }
+   },
+   "vsPrev": {
+    "common": 51,
+    "maxDisplay": 0,
+    "maxCanonical": 0,
+    "max": 0,
+    "worst": "",
+    "presenceChanges": [],
+    "onlyA": [],
+    "onlyB": []
+   },
+   "vsS0": {
+    "common": 51,
+    "maxDisplay": 0,
+    "maxCanonical": 0,
+    "max": 0,
+    "worst": "",
+    "presenceChanges": [],
+    "onlyA": [],
+    "onlyB": []
+   },
+   "setFrame": 6543
+  },
+  "R": {
+   "settledFrame": 180,
+   "frames": 235,
+   "ticks": 180,
+   "tsMin": 1,
+   "reverted": false,
+   "fin": {
+    "allStoredEqRecomputed": true,
+    "nearMatchesRequested": true,
+    "nearDistribution": {
+     "1": 135,
+     "2": 9
+    }
+   },
+   "vsPrev": {
+    "common": 51,
+    "maxDisplay": 0,
+    "maxCanonical": 0,
+    "max": 0,
+    "worst": "",
+    "presenceChanges": [],
+    "onlyA": [],
+    "onlyB": []
+   },
+   "vsS0": {
+    "common": 51,
+    "maxDisplay": 0,
+    "maxCanonical": 0,
+    "max": 0,
+    "worst": "",
+    "presenceChanges": [],
+    "onlyA": [],
+    "onlyB": []
+   },
+   "setFrame": 7307
+  }
+ },
+ "judge": {
+  "OFF1": {
+   "run": {
+    "trigger": {
+     "E": 144,
+     "caveChangedAtSet": true,
+     "valueChangedBySet": true
+    },
+    "env": {
+     "ticksAdvanced": 179,
+     "minTicks": 60,
+     "timeScale": 1,
+     "paused": false,
+     "tickLiveness": "notProven"
+    },
+    "hold": {
+     "reverted": false,
+     "frames": 250
+    },
+    "restore": {
+     "ok": true
+    },
+    "deadlineFrames": 1200,
+    "settledFrame": 179,
+    "final": {
+     "allStoredEqRecomputed": true,
+     "nearMatchesRequested": true
+    },
+    "trace": "(30 rows)",
+    "preserved": {
+     "maxDiff": 0
+    }
+   },
+   "verdict": {
+    "checks": [
+     {
+      "id": "O2.environment",
+      "status": "pass",
+      "reason": "",
+      "n": null
+     },
+     {
+      "id": "C1.hold",
+      "status": "pass",
+      "reason": "",
+      "n": 250
+     },
+     {
+      "id": "C2a.trigger",
+      "status": "pass",
+      "reason": "",
+      "n": 144
+     },
+     {
+      "id": "C2b.consume",
+      "status": "pass",
+      "reason": "",
+      "n": null
+     },
+     {
+      "id": "C3.preserve",
+      "status": "pass",
+      "reason": "표본 최대 차",
+      "n": 0
+     },
+     {
+      "id": "R.restore",
+      "status": "pass",
+      "reason": "",
+      "n": null
+     }
+    ],
+    "exit": 0,
+    "executed": 6,
+    "notRun": [],
+    "failedIds": [],
+    "note": ""
+   }
+  },
+  "ON": {
+   "run": {
+    "trigger": {
+     "E": 144,
+     "caveChangedAtSet": true,
+     "valueChangedBySet": true
+    },
+    "env": {
+     "ticksAdvanced": 180,
+     "minTicks": 60,
+     "timeScale": 1,
+     "paused": false,
+     "tickLiveness": "notProven"
+    },
+    "hold": {
+     "reverted": false,
+     "frames": 206
+    },
+    "restore": {
+     "ok": true
+    },
+    "deadlineFrames": 1200,
+    "settledFrame": 180,
+    "final": {
+     "allStoredEqRecomputed": true,
+     "nearMatchesRequested": true
+    },
+    "trace": "(30 rows)",
+    "preserved": {
+     "maxDiff": 0
+    }
+   },
+   "verdict": {
+    "checks": [
+     {
+      "id": "O2.environment",
+      "status": "pass",
+      "reason": "",
+      "n": null
+     },
+     {
+      "id": "C1.hold",
+      "status": "pass",
+      "reason": "",
+      "n": 206
+     },
+     {
+      "id": "C2a.trigger",
+      "status": "pass",
+      "reason": "",
+      "n": 144
+     },
+     {
+      "id": "C2b.consume",
+      "status": "pass",
+      "reason": "",
+      "n": null
+     },
+     {
+      "id": "C3.preserve",
+      "status": "pass",
+      "reason": "표본 최대 차",
+      "n": 0
+     },
+     {
+      "id": "R.restore",
+      "status": "pass",
+      "reason": "",
+      "n": null
+     }
+    ],
+    "exit": 0,
+    "executed": 6,
+    "notRun": [],
+    "failedIds": [],
+    "note": ""
+   }
+  },
+  "OFF2": {
+   "run": {
+    "trigger": {
+     "E": 144,
+     "caveChangedAtSet": true,
+     "valueChangedBySet": true
+    },
+    "env": {
+     "ticksAdvanced": 182,
+     "minTicks": 60,
+     "timeScale": 1,
+     "paused": false,
+     "tickLiveness": "notProven"
+    },
+    "hold": {
+     "reverted": false,
+     "frames": 253
+    },
+    "restore": {
+     "ok": true
+    },
+    "deadlineFrames": 1200,
+    "settledFrame": 182,
+    "final": {
+     "allStoredEqRecomputed": true,
+     "nearMatchesRequested": true
+    },
+    "trace": "(30 rows)",
+    "preserved": {
+     "maxDiff": 0
+    }
+   },
+   "verdict": {
+    "checks": [
+     {
+      "id": "O2.environment",
+      "status": "pass",
+      "reason": "",
+      "n": null
+     },
+     {
+      "id": "C1.hold",
+      "status": "pass",
+      "reason": "",
+      "n": 253
+     },
+     {
+      "id": "C2a.trigger",
+      "status": "pass",
+      "reason": "",
+      "n": 144
+     },
+     {
+      "id": "C2b.consume",
+      "status": "pass",
+      "reason": "",
+      "n": null
+     },
+     {
+      "id": "C3.preserve",
+      "status": "pass",
+      "reason": "표본 최대 차",
+      "n": 0
+     },
+     {
+      "id": "R.restore",
+      "status": "pass",
+      "reason": "",
+      "n": null
+     }
+    ],
+    "exit": 0,
+    "executed": 6,
+    "notRun": [],
+    "failedIds": [],
+    "note": ""
+   }
+  },
+  "R": {
+   "run": {
+    "trigger": {
+     "E": 144,
+     "caveChangedAtSet": true,
+     "valueChangedBySet": true
+    },
+    "env": {
+     "ticksAdvanced": 180,
+     "minTicks": 60,
+     "timeScale": 1,
+     "paused": false,
+     "tickLiveness": "notProven"
+    },
+    "hold": {
+     "reverted": false,
+     "frames": 235
+    },
+    "restore": {
+     "ok": true
+    },
+    "deadlineFrames": 1200,
+    "settledFrame": 180,
+    "final": {
+     "allStoredEqRecomputed": true,
+     "nearMatchesRequested": true
+    },
+    "trace": "(30 rows)",
+    "preserved": {
+     "maxDiff": 0
+    }
+   },
+   "verdict": {
+    "checks": [
+     {
+      "id": "O2.environment",
+      "status": "pass",
+      "reason": "",
+      "n": null
+     },
+     {
+      "id": "C1.hold",
+      "status": "pass",
+      "reason": "",
+      "n": 235
+     },
+     {
+      "id": "C2a.trigger",
+      "status": "pass",
+      "reason": "",
+      "n": 144
+     },
+     {
+      "id": "C2b.consume",
+      "status": "pass",
+      "reason": "",
+      "n": null
+     },
+     {
+      "id": "C3.preserve",
+      "status": "pass",
+      "reason": "표본 최대 차",
+      "n": 0
+     },
+     {
+      "id": "R.restore",
+      "status": "pass",
+      "reason": "",
+      "n": null
+     }
+    ],
+    "exit": 0,
+    "executed": 6,
+    "notRun": [],
+    "failedIds": [],
+    "note": ""
+   }
+  }
+ },
+ "notes": [],
+ "conditions": {
+  "S0": {
+   "sameId": true,
+   "samePos": true,
+   "viewSame": true,
+   "projSame": true,
+   "resSame": true,
+   "ready": {
+    "jobActive": false,
+    "jobKey": "",
+    "pendingList": 0,
+    "caveChanged": false,
+    "signatureMinus1": 0,
+    "streamRemaining": 0,
+    "buildingCave": false,
+    "chunkCount": 144
+   }
+  },
+  "OFF1": {
+   "sameId": true,
+   "samePos": true,
+   "viewSame": true,
+   "projSame": true,
+   "resSame": true,
+   "ready": {
+    "jobActive": false,
+    "jobKey": "",
+    "pendingList": 0,
+    "caveChanged": false,
+    "signatureMinus1": 0,
+    "streamRemaining": 0,
+    "buildingCave": false,
+    "chunkCount": 144
+   }
+  },
+  "ON": {
+   "sameId": true,
+   "samePos": true,
+   "viewSame": false,
+   "projSame": true,
+   "resSame": true,
+   "ready": {
+    "jobActive": false,
+    "jobKey": "",
+    "pendingList": 0,
+    "caveChanged": false,
+    "signatureMinus1": 0,
+    "streamRemaining": 0,
+    "buildingCave": false,
+    "chunkCount": 144
+   }
+  },
+  "OFF2": {
+   "sameId": true,
+   "samePos": true,
+   "viewSame": false,
+   "projSame": true,
+   "resSame": true,
+   "ready": {
+    "jobActive": false,
+    "jobKey": "",
+    "pendingList": 0,
+    "caveChanged": false,
+    "signatureMinus1": 0,
+    "streamRemaining": 0,
+    "buildingCave": false,
+    "chunkCount": 144
+   }
+  },
+  "R": {
+   "sameId": true,
+   "samePos": true,
+   "viewSame": false,
+   "projSame": true,
+   "resSame": true,
+   "ready": {
+    "jobActive": false,
+    "jobKey": "",
+    "pendingList": 0,
+    "caveChanged": false,
+    "signatureMinus1": 0,
+    "streamRemaining": 0,
+    "buildingCave": false,
+    "chunkCount": 144
+   }
+  }
+ },
+ "conditionsAllMatch": false,
+ "pairMaxAllStates": 0,
+ "groups": {
+  "feet(발 위치)": {
+   "count": 1,
+   "maxDisplay": 0,
+   "maxCanonical": 0,
+   "presenceChanges": [],
+   "missing": []
+  },
+  "cave-floor(굴 바닥)": {
+   "count": 9,
+   "maxDisplay": 0,
+   "maxCanonical": 0,
+   "presenceChanges": [],
+   "missing": []
+  },
+  "ground(항상 보이는 바닥 c±)": {
+   "count": 25,
+   "maxDisplay": 0,
+   "maxCanonical": 0,
+   "presenceChanges": [],
+   "missing": []
+  },
+  "far-terrain(먼 능선)": {
+   "count": 16,
+   "maxDisplay": 0,
+   "maxCanonical": 0,
+   "presenceChanges": [],
+   "missing": []
+  }
+ },
+ "compareObservations": {
+  "OFF1": {
+   "exit": 0,
+   "notPass": []
+  },
+  "ON": {
+   "exit": 0,
+   "notPass": []
+  },
+  "OFF2": {
+   "exit": 0,
+   "notPass": []
+  },
+  "R": {
+   "exit": 0,
+   "notPass": []
+  }
+ },
+ "props": {
+  "S0": {
+   "total": 94,
+   "common": 24,
+   "onlyS0": 0,
+   "onlyStep": 0,
+   "maxPosDiff": 0
+  },
+  "OFF1": {
+   "total": 94,
+   "common": 24,
+   "onlyS0": 0,
+   "onlyStep": 0,
+   "maxPosDiff": 0
+  },
+  "ON": {
+   "total": 94,
+   "common": 24,
+   "onlyS0": 0,
+   "onlyStep": 0,
+   "maxPosDiff": 0
+  },
+  "OFF2": {
+   "total": 94,
+   "common": 24,
+   "onlyS0": 0,
+   "onlyStep": 0,
+   "maxPosDiff": 0
+  },
+  "R": {
+   "total": 94,
+   "common": 24,
+   "onlyS0": 0,
+   "onlyStep": 0,
+   "maxPosDiff": 0
+  }
+ },
+ "hero": {
+  "S0": {
+   "player": [
+    -228.25,
+    550.02001953125,
+    287.2501220703125
+   ],
+   "grounded": true,
+   "maxHeroStep": 0,
+   "maxCamStep": 0,
+   "maxFocusStep": 0,
+   "ungroundedFrames": 0,
+   "rows": 125,
+   "shownFeetRange": [
+    2326.0400390625,
+    2326.0400390625
+   ]
+  },
+  "OFF1": {
+   "player": [
+    -228.25,
+    550.02001953125,
+    287.2501220703125
+   ],
+   "grounded": true,
+   "maxHeroStep": 0,
+   "maxCamStep": 0,
+   "maxFocusStep": 0,
+   "ungroundedFrames": 0,
+   "rows": 250,
+   "shownFeetRange": [
+    2326.0400390625,
+    2326.0400390625
+   ]
+  },
+  "ON": {
+   "player": [
+    -228.25,
+    550.02001953125,
+    287.2501220703125
+   ],
+   "grounded": true,
+   "maxHeroStep": 0,
+   "maxCamStep": 0.0000699245558922705,
+   "maxFocusStep": 0.0000699245558922705,
+   "ungroundedFrames": 0,
+   "rows": 206,
+   "shownFeetRange": [
+    2326.0400390625,
+    2326.0400390625
+   ]
+  },
+  "OFF2": {
+   "player": [
+    -228.25,
+    550.02001953125,
+    287.2501220703125
+   ],
+   "grounded": true,
+   "maxHeroStep": 0,
+   "maxCamStep": 0.00007475249459177179,
+   "maxFocusStep": 0.0000699245558922705,
+   "ungroundedFrames": 0,
+   "rows": 253,
+   "shownFeetRange": [
+    2326.0400390625,
+    2326.0400390625
+   ]
+  },
+  "R": {
+   "player": [
+    -228.25,
+    550.02001953125,
+    287.2501220703125
+   ],
+   "grounded": true,
+   "maxHeroStep": 0,
+   "maxCamStep": 0,
+   "maxFocusStep": 0,
+   "ungroundedFrames": 0,
+   "rows": 235,
+   "shownFeetRange": [
+    2326.0400390625,
+    2326.0400390625
+   ]
+  }
+ },
+ "playerWorldMaxPairDiff": 0,
+ "roof": {
+  "S0": {
+   "cutawayNull": false,
+   "near": {
+    "1": 135,
+    "2": 9
+   },
+   "blend": 1,
+   "gtCave": 1,
+   "roofTint": [
+    0.22097504138946533,
+    0.2931094169616699,
+    0.2199999988079071
+   ],
+   "fullHashChanged": 0,
+   "vhashChanged": 0,
+   "l2wChanged": 0,
+   "matChanged": 0,
+   "disabled": 0
+  },
+  "OFF1": {
+   "cutawayNull": true,
+   "near": {
+    "0": 144
+   },
+   "blend": 0,
+   "gtCave": 1,
+   "roofTint": [
+    0.22097504138946533,
+    0.2931094169616699,
+    0.2199999988079071
+   ],
+   "fullHashChanged": 0,
+   "vhashChanged": 0,
+   "l2wChanged": 0,
+   "matChanged": 0,
+   "disabled": 0
+  },
+  "ON": {
+   "cutawayNull": false,
+   "near": {
+    "1": 135,
+    "2": 9
+   },
+   "blend": 1,
+   "gtCave": 1,
+   "roofTint": [
+    0.22097504138946533,
+    0.2931094169616699,
+    0.2199999988079071
+   ],
+   "fullHashChanged": 0,
+   "vhashChanged": 0,
+   "l2wChanged": 0,
+   "matChanged": 0,
+   "disabled": 0
+  },
+  "OFF2": {
+   "cutawayNull": true,
+   "near": {
+    "0": 144
+   },
+   "blend": 0,
+   "gtCave": 1,
+   "roofTint": [
+    0.22097504138946533,
+    0.2931094169616699,
+    0.2199999988079071
+   ],
+   "fullHashChanged": 0,
+   "vhashChanged": 0,
+   "l2wChanged": 0,
+   "matChanged": 0,
+   "disabled": 0
+  },
+  "R": {
+   "cutawayNull": false,
+   "near": {
+    "1": 135,
+    "2": 9
+   },
+   "blend": 1,
+   "gtCave": 1,
+   "roofTint": [
+    0.22097504138946533,
+    0.2931094169616699,
+    0.2199999988079071
+   ],
+   "fullHashChanged": 0,
+   "vhashChanged": 0,
+   "l2wChanged": 0,
+   "matChanged": 0,
+   "disabled": 0
+  }
+ }
+}

@@ -1,0 +1,14 @@
+sprite-gen pre=3570 post=3570 diffLines=0 IDENTICAL
+game pre=6431 post=6431 diffLines=0 IDENTICAL
+tools pre=431 post=431 diffLines=0 IDENTICAL
+docs-harness-arch pre=14 post=14 diffLines=0 IDENTICAL
+existing-evidence pre=6643 post=6643 diffLines=0 IDENTICAL
+plan pre=159 post=159 diffLines=0 IDENTICAL
+git HEAD: f1db638bfdc536956ff421202e99bebb823803fe
+--- git status for game/tools/sprite-gen paths (changed vs HEAD):
+?? tools/a2/
+?? tools/check-a2.ps1
+?? tools/collectors/
+(end; empty above = no change/untracked in these paths)
+--- new untracked under .agents:
+?? .agents/skills/cube-terrain-review/

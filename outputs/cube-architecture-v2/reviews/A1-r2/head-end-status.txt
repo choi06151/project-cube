@@ -1,0 +1,26 @@
+HEAD f1db638bfdc536956ff421202e99bebb823803fe
+working-tree changes in Assets/ProjectSettings/Packages:
+0
+ M docs/architecture.md
+ M outputs/cube-architecture-v2/CUBE-architecture-v2.md
+ M production/architecture-v2-progress.md
+ M production/state.md
+--- 신규 미추적(이번 작업):
+docs/architecture-v2-a1-r2.md
+docs/architecture-v2-a1-target.md
+docs/architecture-v2-a1.md
+production/evidence/20261217-112328-A1-r2/anchors.txt
+production/evidence/20261217-112328-A1-r2/callgraph.js
+production/evidence/20261217-112328-A1-r2/cg.err
+production/evidence/20261217-112328-A1-r2/collisionmode-usages.txt
+production/evidence/20261217-112328-A1-r2/game-tree-hash-end.txt
+production/evidence/20261217-112328-A1-r2/game-tree-hash-start.txt
+production/evidence/20261217-112328-A1-r2/head-end-status.txt
+production/evidence/20261217-112328-A1-r2/head-start.txt
+production/evidence/20261217-112328-A1-r2/r1-docs-preserved/architecture-v2-a1-target.md
+production/evidence/20261217-112328-A1-r2/r1-docs-preserved/architecture-v2-a1.md
+production/evidence/20261217-112328-A1-r2/r1-docs-preserved/architecture.md
+production/evidence/20261217-112328-A1-r2/r1-docs-preserved/hashes.txt
+production/evidence/20261217-112328-A1-r2/self-check-anchors.txt
+production/evidence/20261217-112328-A1-r2/self-check-symbols.txt
+production/evidence/20261217-112328-A1-r2/toposition-classified.json

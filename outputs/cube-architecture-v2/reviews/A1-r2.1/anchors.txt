@@ -1,0 +1,20 @@
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|69|IsArrivalReady
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|529|public bool InCave => _cutaway != null
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|535|public bool CaveSeeThrough => _covered || _cutaway != null
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|760|_world.UpdateCollision(_u, _v, _covered
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|789|_covered = _surface.IsCovered
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|792|_world.UpdateCollision(_u, _v, _covered
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|974|private bool InCaveSpace
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|990|if (!_motor.Grounded)
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|996|_covered = InCaveSpace
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|1018|DiffersFrom
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|543|h += _surface.HeightAt(Mathf.FloorToInt(u), Mathf.FloorToInt(v)) - _gridReference;
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|518|private int _gridReference
+Assets/Game/Runtime/World/DetailSurface.cs|237|public int HeightAt(int u, int v)
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|16|CollisionLayer = 2
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|46|public int CollisionBuilds
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|248|public void ClearCollision
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|169|public void UpdateCollision
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|308|new GameObject($"Collision
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|310|AddComponent<MeshCollider>
+tools/verify.ps1|152|Where-Object { $_ -and -not $_.StartsWith('#') }

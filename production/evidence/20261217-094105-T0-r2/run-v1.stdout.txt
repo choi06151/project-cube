@@ -1,0 +1,111 @@
+[10:00:13] 콘솔 작업 전: {"sampledUtc":"2026-12-17T01:00:13.0302395Z","ageMs":124,"compilationFailed":false,"compiling":false,"consoleErrors":0,"consoleWarnings":2,"consoleLogs":0,"seeded":true}
+[10:00:13] 재생 모드 재시작(개요 상태로 되돌리기 위해)
+[10:00:32] 기준점 A(실제 입구) 이동
+[10:00:41]   준비 완료: A 자연 상태(카메라 정지 포함) (frame 4909, 9.0s)
+[10:00:43]   묶음 v1-A-entrance-natural: 스냅샷 frame 5201/5238, 캡처 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-r2\captures\v1-A-entrance-natural.png, 렌더 기록 79건(보존 5)
+[10:00:43] 기준점 B(지붕 아래) 이동
+[10:00:54]   준비 완료: B 자연 ON(카메라 정지 포함) (frame 7293, 10.6s)
+[10:00:56]   묶음 v1-B0-natural-on: 스냅샷 frame 7539/7572, 캡처 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-r2\captures\v1-B0-natural-on.png, 렌더 기록 67건(보존 5)
+[10:00:56] 전환: B1-off
+[10:01:00]   준비 완료: B1-off (frame 8046, 3.1s)
+[10:01:02]   묶음 v1-B1-off: 스냅샷 frame 8287/8313, 캡처 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-r2\captures\v1-B1-off.png, 렌더 기록 64건(보존 5)
+[10:01:02] 전환: B2-on
+[10:01:05]   준비 완료: B2-on (frame 8772, 3.1s)
+[10:01:07]   묶음 v1-B2-on: 스냅샷 frame 8998/9031, 캡처 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-r2\captures\v1-B2-on.png, 렌더 기록 67건(보존 5)
+[10:01:07] 전환: B3-off
+[10:01:11]   준비 완료: B3-off (frame 9507, 3.1s)
+[10:01:13]   묶음 v1-B3-off: 스냅샷 frame 9727/9758, 캡처 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-r2\captures\v1-B3-off.png, 렌더 기록 68건(보존 5)
+[10:01:13] 콘솔 작업 후: {"sampledUtc":"2026-12-17T01:01:13.5871774Z","ageMs":247,"compilationFailed":false,"compiling":false,"consoleErrors":0,"consoleWarnings":2,"consoleLogs":1,"seeded":true}
+ConvertFrom-Json : 잘못된 개체가 전달되었습니다. ':' 또는 '}'가 필요합니다. (563): {
+  "success": true,
+  "command": "command console get",
+  "data": {
+    "command": "console get",
+    "parameters": {
+      "tail": 30
+    },
+    "result": {
+      "entries": [
+        {
+          "seq": 1818,
+          "timestampUtc": "2026-12-17T01:00:30.1622661Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ?쁆raytail_HeroSprite??has _TexelSize / _ST texture properties which are not supported by
+ 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.??,
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Rende
+r (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.P
+layer.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlaye
+r.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.Pl
+ayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombat
+Controller.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Came
+ra,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:Update
+ZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect
+.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 1819,
+          "timestampUtc": "2026-12-17T01:00:30.1846097Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ?쁆raytail_HeroXRay??has _TexelSize / _ST texture properties which are not supported by 2
+D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.??,
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXR
+ay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:
+Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/
+HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewControl
+ler.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 1820,
+          "timestampUtc": "2026-12-17T01:00:44.259295Z",
+          "level": "log",
+          "logType": "Log",
+          "message": "Reduced additional punctual light shadows resolution by 8 to make 12 shadow maps fit in the 1024x
+1024 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of 
+shadow maps active in the same frame",
+          "stackTrace": "UnityEngine.Rendering.RenderPipelineManager:DoRenderLoop_Internal (UnityEngine.Rendering.Rende
+rPipelineAsset,intptr,UnityEngine.Object,Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle)\n",
+          "seeded": false
+        }
+      ],
+      "cursor": 1820,
+      "session": "bb3f1ac2742a44eab73202f588ce0a33",
+      "returned": 3,
+      "dropped": false,
+      "reset": false,
+      "counts": {
+        "error": 0,
+        "warn": 2,
+        "log": 1
+      },
+      "groundTruth": {
+        "sampledUtc": "2026-12-17T01:01:13.8407866Z",
+        "ageMs": 80,
+        "compilationFailed": false,
+        "compiling": false,
+        "consoleErrors": 0,
+        "consoleWarnings": 2,
+        "consoleLogs": 1,
+        "seeded": true
+      }
+    },
+    "target": {
+      "host": "127.0.0.1",
+      "port": 7800,
+      "projectPath": "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest"
+    },
+    "success": true
+  },
+  "errors": [],
+  "warnings": []
+}
+위치 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-r2\scripts\run-r2.ps1:28 문자:2
+1
++     return ($text | ConvertFrom-Json)
++                     ~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [ConvertFrom-Json], ArgumentException
+    + FullyQualifiedErrorId : System.ArgumentException,Microsoft.PowerShell.Commands.ConvertFromJsonCommand
+ 

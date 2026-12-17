@@ -1,0 +1,127 @@
+{
+  "fullHash": {
+    "H1": "D4516B102CEB59FF",
+    "H1_negzero_to_poszero": "63B65E24ACEB59FF",
+    "H1_vertex_order_swapped": "18073C70ABFB0ED4",
+    "H1_color_changed": "33324CCB866047CA",
+    "H1_no_normals_no_uv": "29707A3E145C0F6F"
+  },
+  "vhash": {
+    "H1": "124627.92210388184",
+    "exactA": "91.125",
+    "exactB": "91.125"
+  },
+  "meshLocalHash": {
+    "C1": "107E4E6AC285A77B",
+    "C1_index_big": "00057305E1F6287A",
+    "C1_vertex_changed": "084B3F78F985A77B"
+  },
+  "subMeshRangesHash": {
+    "S1": "F981C7B6508AB5E7",
+    "S1_swapped": "CB98E01F6F5FE7E7",
+    "S1_negBase": "CE0BE33153D6DA9C",
+    "S1_one": "CBCBAC99EFFA4740"
+  },
+  "nums": [
+    {
+      "text": "1",
+      "f32bits": 1065353216,
+      "inf": false
+    },
+    {
+      "text": "1.0",
+      "f32bits": 1065353216,
+      "inf": false
+    },
+    {
+      "text": "1E0",
+      "f32bits": 1065353216,
+      "inf": false
+    },
+    {
+      "text": "1e0",
+      "f32bits": 1065353216,
+      "inf": false
+    },
+    {
+      "text": "10e-1",
+      "f32bits": 1065353216,
+      "inf": false
+    },
+    {
+      "text": "0.1",
+      "f32bits": 1036831949,
+      "inf": false
+    },
+    {
+      "text": "0.10000000149011612",
+      "f32bits": 1036831949,
+      "inf": false
+    },
+    {
+      "text": "1.00000012",
+      "f32bits": 1065353217,
+      "inf": false
+    },
+    {
+      "text": "1.0000001192092896",
+      "f32bits": 1065353217,
+      "inf": false
+    },
+    {
+      "text": "-0",
+      "f32bits": -2147483648,
+      "inf": false
+    },
+    {
+      "text": "0",
+      "f32bits": 0,
+      "inf": false
+    },
+    {
+      "text": "0.0",
+      "f32bits": 0,
+      "inf": false
+    },
+    {
+      "text": "1e39",
+      "f32bits": null,
+      "inf": true
+    },
+    {
+      "text": "16777217",
+      "f32bits": 1266679808,
+      "inf": false
+    },
+    {
+      "text": "3.4028235e38",
+      "f32bits": 2139095039,
+      "inf": false
+    },
+    {
+      "text": "3.5e38",
+      "f32bits": null,
+      "inf": true
+    },
+    {
+      "text": "1.401298464324817e-45",
+      "f32bits": 1,
+      "inf": false
+    },
+    {
+      "text": "2147483647",
+      "f32bits": 1325400064,
+      "inf": false
+    },
+    {
+      "text": "2147483648",
+      "f32bits": 1325400064,
+      "inf": false
+    },
+    {
+      "text": "1.5",
+      "f32bits": 1069547520,
+      "inf": false
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+ "note": "SYNTHETIC illustrative data for evals. Not a real collection. Field names follow the real contract; values are made up.",
+ "head": "f1db638b",
+ "collectorSha256": "same-as-baseline",
+ "seed": 1900592945,
+ "slot": 6,
+ "face": "0,0,-1",
+ "request": {
+  "state": "forcedOn",
+  "valueBeforeSet": "null",
+  "valueAfterSet": "nonNull"
+ },
+ "held": {
+  "frames": 11,
+  "reverted": true
+ },
+ "environment": {
+  "ticksAdvanced": 240,
+  "minTicks": 60,
+  "timeScale": 1,
+  "paused": false
+ },
+ "atSet": {
+  "E": 57,
+  "caveChangedAtSet": true
+ },
+ "stabilization": {
+  "deadlineFrames": 600,
+  "stabilized": false,
+  "framesRun": 11
+ },
+ "finalChunks": {
+  "count": 144,
+  "storedNotEqualRecomputed": 57,
+  "nearMatchesRequested": false
+ },
+ "last30": {
+  "caveChanged": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
+  "remainingWork": [57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57]
+ },
+ "tickLiveness": "proven",
+ "restore": {
+  "restored": true
+ }
+}

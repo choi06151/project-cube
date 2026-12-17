@@ -1,0 +1,32 @@
+﻿{
+    "runTag":  "v1",
+    "startedLocal":  "2026-12-17 10:00:12",
+    "projectPath":  "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest",
+    "head":  "f1db638bfdc536956ff421202e99bebb823803fe",
+    "gameCodeBaseline":  "c65e3333",
+    "entrance":  {
+                     "feet":  2326,
+                     "v":  1762.51733,
+                     "u":  732.634644
+                 },
+    "belowRoof":  {
+                      "feet":  2326,
+                      "v":  1762.5,
+                      "u":  731.5
+                  },
+    "seed":  1900592945,
+    "slot":  6,
+    "entryDirection":  [
+                           0,
+                           0,
+                           -1
+                       ],
+    "viewHalfHeight":  6.4,
+    "capture":  "1280x720 source=camera",
+    "params":  {
+                   "stableFrames":  60,
+                   "cycles":  20,
+                   "warmup":  3,
+                   "idleFrames":  600
+               }
+}

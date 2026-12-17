@@ -1,0 +1,14 @@
+﻿{
+    "label":  "cornerLL noise(before vs before)",
+    "before":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-2-edges/superseded-before-v1/cornerLL-before-camera.png",
+    "after":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-2-edges/cornerLL-before-camera.png",
+    "width":  1280,
+    "height":  720,
+    "differingPixels":  493103,
+    "differingRatio":  0.53505099826388891,
+    "strongPixelsSumGt60":  1165,
+    "maxChannelDiff":  128,
+    "diffBox_x0y0x1y1":  "0,58,1279,719",
+    "beforeSha":  "1c5500071a6bf485",
+    "afterSha":  "0b5030b7f5f62966"
+}

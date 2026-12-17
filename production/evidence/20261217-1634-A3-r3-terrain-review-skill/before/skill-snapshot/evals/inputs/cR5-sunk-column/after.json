@@ -1,0 +1,60 @@
+{
+ "note": "SYNTHETIC illustrative data for evals. Not a real collection. Field names follow the real contract; values are made up.",
+ "schema": "observation/1",
+ "collection": {
+  "status": "ok",
+  "complete": true,
+  "errors": []
+ },
+ "seed": 1900592945,
+ "slotId": 6,
+ "scope": {
+  "mode": "single",
+  "observedFaces": ["0,0,-1"],
+  "activeFace": "0,0,-1"
+ },
+ "face": {
+  "normal": [0, 0, -1]
+ },
+ "anchor": {
+  "u": 731.5,
+  "v": 1762.5,
+  "feet": 2326
+ },
+ "samples": [
+  {
+   "id": "entrance",
+   "faceId": "0,0,-1",
+   "presence": "present",
+   "logic": {
+    "u": 732.635,
+    "v": 1762.517,
+    "h": 2326,
+    "column": [732, 1762],
+    "sunk": 7,
+    "surfaceH": 2333
+   },
+   "coords": {
+    "display": [366.3175, 1163, 881.2585],
+    "canonical": [732.635, 2319, 1762.517]
+   }
+  },
+  {
+   "id": "feet",
+   "faceId": "0,0,-1",
+   "presence": "present",
+   "logic": {
+    "u": 731.5,
+    "v": 1762.5,
+    "h": 2326,
+    "column": [731, 1762],
+    "sunk": 0,
+    "surfaceH": 2326
+   },
+   "coords": {
+    "display": [365.75, 1163, 881.25],
+    "canonical": [731.5, 2326, 1762.5]
+   }
+  }
+ ]
+}

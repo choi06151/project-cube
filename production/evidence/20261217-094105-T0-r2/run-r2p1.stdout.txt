@@ -1,0 +1,7 @@
+[10:14:58] 콘솔 작업 전: {"sampledUtc":"2026-12-17T01:14:58.4689754Z","ageMs":76,"compilationFailed":false,"compiling":false,"consoleErrors":0,"consoleWarnings":0,"consoleLogs":0,"seeded":true}
+[10:14:58] 재생 모드 재시작(개요 상태로 되돌리기 위해)
+[10:15:26]   준비 완료: H7 시작 전 B 자연 ON (frame 4727, 8.6s)
+[10:15:26] H7 측정 시작: 예열 3, 측정 20, 기준 600 프레임
+[10:16:47] H7 측정 완료: C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-r2\raw\r2p1-h7.json ; 상태 done:completed:14300
+[10:16:47] 콘솔 작업 후: {"sampledUtc":"2026-12-17T01:16:47.8532518Z","ageMs":16,"compilationFailed":false,"compiling":false,"consoleErrors":0,"consoleWarnings":2,"consoleLogs":1,"seeded":true}
+[10:16:47] 완료. 다음: node analyze-visual.js / analyze-h7.js, overlay.ps1

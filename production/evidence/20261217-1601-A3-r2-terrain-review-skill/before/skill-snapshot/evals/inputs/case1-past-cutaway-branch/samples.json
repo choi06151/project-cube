@@ -1,0 +1,16 @@
+{
+  "note": "SYNTHETIC illustrative log for evals; seed/slot/face are the real T0 values, numbers are illustrative.",
+  "conditions": {"seed": 1900592945, "slot": 6, "face": "0,0,-1", "feetHeight": 2326, "resolution": [1920, 1080]},
+  "camera": {"before": {"pitch": 30, "fov": 30, "zoom": 12.0, "pos": [731.5, 561.96, 1762.5]},
+             "after":  {"pitch": 30, "fov": 30, "zoom": 12.0, "pos": [731.5, 561.96, 1762.5]}},
+  "stateBefore": {"cutaway": "null", "caveChanged": false},
+  "stateAfter":  {"cutaway": "set", "caveChanged": true},
+  "columns": [
+    {"id": "c1", "u": 730, "v": 1760, "surfaceH": 2330, "displayY_before": 1165.00, "displayY_after": 1164.62},
+    {"id": "c2", "u": 731, "v": 1760, "surfaceH": 2334, "displayY_before": 1165.00, "displayY_after": 1166.62},
+    {"id": "c3", "u": 732, "v": 1760, "surfaceH": 2338, "displayY_before": 1165.00, "displayY_after": 1168.62},
+    {"id": "c4", "u": 733, "v": 1760, "surfaceH": 2326, "displayY_before": 1165.00, "displayY_after": 1162.62}
+  ],
+  "chunks": {"count": 144, "signatureChangedAtTransition": 144},
+  "observation": "top-surface cells of columns with different surfaceH sit at the same display height before, and at different heights after."
+}

@@ -1,0 +1,7 @@
+# 이번(r2)에 실제로 연 자료
+소스: Assets/02.Scripts/WorldSelect/DetailWorld.cs(ToPosition·AddColumn·가드 읽기), DetailWorld.Collision.cs, DetailWorld.CaveDecor/Clumps/Litter/PropShadow/SetPieces.cs(가드), DetailWorld.ChunkVoxels.cs(호출처),
+      SlotExplorer.cs(UpdateCave·Begin/AdvanceCaveBuild·TryShowNearbyCave·InCaveSpace), SlotExplorer.Faces.cs(CreateFaceContext·SetActiveFace·TryChangeFace), SlotExplorer.Ground.cs(ToPosition 호출),
+      Assets/Game/Runtime/World/CaveMap.cs, CaveCutaway.cs, asmdef(PixelPipeline.*)
+T0: r1 probe.cs·run.json·compare.json·sample-a-off-settled.json, r2 scripts/*.cs(00~60,_q1,_q2)·run.json·compare.json·raw/*-before·ring·env·overlay.json, r2.1 run.json·compare.json·out/h5-visibility-scope·h7-r21·alignment
+하네스: tools/lib/Judge-TestResult.ps1, tools/fixtures/results/expectations.csv, tools/required-tests.txt, tools/verify.ps1(245행), docs/harness/verification.md
+도구: callgraph.js(정적 도달성, 과대 근사·선언 2곳 누락 → 수동 보정), doc-patch-scripts/(문서 문자열 치환 기록)

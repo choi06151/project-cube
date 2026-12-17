@@ -1,0 +1,43 @@
+# T1-d 정적 확인 (HEAD+작업 트리)
+## ToPosition 본문
+        public Vector3 ToPosition(float u, float h, float v)
+        {
+            // 굴 안팎을 가리지 않고 항상 공통 격자로 놓는다(디렉터 2026-12-16 "항상 격자 모드로 통일"). 굴에 들어설 때 지형 배치가
+            // 바뀌어 화면이 튀던 것을 없앤다. 기준은 모든 면이 같은 값(면 너비)이라 모서리에서도 어긋나지 않는다. PROVISIONAL(확정 아님).
+            // 충돌 빌드 중에는 물리(정규) 좌표를 그대로 쓴다. 화면 분기의 산식은 DetailSurface.GridPosition 이 갖는다(T1).
+            SurfaceVector3 position = _collisionMode
+                ? _surface.WorldPosition(u, h, v)
+                : _surface.GridPosition(u, h, v, _gridReference);
+            return new Vector3(position.X * BlockSize, position.Y * BlockSize, position.Z * BlockSize);
+        }
+
+## GridPosition 호출처(Assets, 테스트 제외)
+Assets/02.Scripts/WorldSelect/DetailWorld.cs:543:                : _surface.GridPosition(u, h, v, _gridReference);
+Assets/Game/Runtime/World/DetailSurface.cs:309:        public SurfaceVector3 GridPosition(float u, float height, float v, int reference)
+
+## GridPosition 호출처(테스트)
+Assets/Game/Tests/EditMode/DetailSurfaceGridPositionTests.cs
+
+## 충돌 경로(DetailWorld.Collision.cs)의 화면 API 사용 여부
+362:            Vector3 center = ToPosition(u + (width * 0.5f), ground + (height * 0.5f), v + (width * 0.5f));
+430:                    ToPosition(u + (0.5f * scale), height + (0.2f * scale), v + (0.5f * scale)),
+443:                ToPosition(u + (0.5f * PropScale), height + (0.6f * scale), v + (0.5f * PropScale)),
+
+## _collisionMode 읽기/쓰기 수(변경 전 12/2 기대)
+15
+## 변경 전 대비 _collisionMode 줄
+Assets/02.Scripts/WorldSelect/DetailWorld.CaveDecor.cs:18:            if (_collisionMode)
+Assets/02.Scripts/WorldSelect/DetailWorld.Clumps.cs:20:            if (_collisionMode || _biomes == null || _lookProfile
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs:261:            _collisionMode = true;
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs:331:                _collisionMode = false;
+Assets/02.Scripts/WorldSelect/DetailWorld.cs:323:        private bool _collisionMode;
+Assets/02.Scripts/WorldSelect/DetailWorld.cs:541:            SurfaceVector3 position = _collisionMode
+Assets/02.Scripts/WorldSelect/DetailWorld.cs:1226:            if (cave == null || _collisionMode)
+Assets/02.Scripts/WorldSelect/DetailWorld.cs:1285:            return _cutaway != null && !_collisionMode && _cutaway.IsN
+Assets/02.Scripts/WorldSelect/DetailWorld.cs:1514:                if (readsVoxels && !_collisionMode && h > voxels.Low &
+Assets/02.Scripts/WorldSelect/DetailWorld.cs:1601:            if (_collisionMode)
+Assets/02.Scripts/WorldSelect/DetailWorld.cs:1699:            if (_collisionMode)
+Assets/02.Scripts/WorldSelect/DetailWorld.Litter.cs:16:            if (_collisionMode || _biomes == null || _lookProfile
+Assets/02.Scripts/WorldSelect/DetailWorld.PropShadow.cs:15:            if (_collisionMode || _lookProfile == null || !_l
+Assets/02.Scripts/WorldSelect/DetailWorld.SetPieces.cs:93:            if (_collisionMode || !TryPlanSetPiece(u, v, out B
+Assets/02.Scripts/WorldSelect/DetailWorld.SetPieces.cs:126:                if (_collisionMode && (sy < CollisionMinHeigh

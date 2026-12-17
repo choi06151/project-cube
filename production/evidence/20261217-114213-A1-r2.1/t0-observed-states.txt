@@ -1,0 +1,14 @@
+r2b-A-entrance-natural covered=true inCave=false worldCutawayNull=true explorerCutawayNull=true collisionMode=false cam=1920x1080 screen=1920x1080 pinned=true u=732.635 feet=2326
+r2b-B0-natural-on covered=true inCave=true worldCutawayNull=false explorerCutawayNull=false collisionMode=false cam=1920x1080 screen=1920x1080 pinned=true u=731.500 feet=2326
+r2b-B1-off covered=true inCave=true worldCutawayNull=true explorerCutawayNull=false collisionMode=false cam=1920x1080 screen=1920x1080 pinned=true u=731.500 feet=2326
+r2b-B2-on covered=true inCave=true worldCutawayNull=false explorerCutawayNull=false collisionMode=false cam=1920x1080 screen=1920x1080 pinned=true u=731.500 feet=2326
+r2b-B3-off covered=true inCave=true worldCutawayNull=true explorerCutawayNull=false collisionMode=false cam=1920x1080 screen=1920x1080 pinned=true u=731.500 feet=2326
+r2b-C0-natural-on covered=true inCave=true worldCutawayNull=false explorerCutawayNull=false collisionMode=false cam=1920x1080 screen=1920x1080 pinned=true u=704.500 feet=2312
+r2b-C1-off covered=true inCave=true worldCutawayNull=true explorerCutawayNull=false collisionMode=false cam=1920x1080 screen=1920x1080 pinned=true u=704.500 feet=2312
+r2b-C2-on covered=true inCave=true worldCutawayNull=false explorerCutawayNull=false collisionMode=false cam=1920x1080 screen=1920x1080 pinned=true u=704.500 feet=2312
+r2b-C3-off covered=true inCave=true worldCutawayNull=true explorerCutawayNull=false collisionMode=false cam=1920x1080 screen=1920x1080 pinned=true u=704.500 feet=2312
+v1-A-entrance-natural covered=true inCave=false worldCutawayNull=true explorerCutawayNull=true collisionMode=false cam=1920x1080 screen=1920x1080 pinned=true u=732.635 feet=2326
+v1-B0-natural-on covered=true inCave=true worldCutawayNull=false explorerCutawayNull=false collisionMode=false cam=1920x1080 screen=1920x1080 pinned=true u=731.500 feet=2326
+v1-B1-off covered=true inCave=true worldCutawayNull=true explorerCutawayNull=false collisionMode=false cam=1920x1080 screen=1920x1080 pinned=true u=731.500 feet=2326
+v1-B2-on covered=true inCave=true worldCutawayNull=false explorerCutawayNull=false collisionMode=false cam=1920x1080 screen=1920x1080 pinned=true u=731.500 feet=2326
+v1-B3-off covered=true inCave=true worldCutawayNull=true explorerCutawayNull=false collisionMode=false cam=1920x1080 screen=1920x1080 pinned=true u=731.500 feet=2326

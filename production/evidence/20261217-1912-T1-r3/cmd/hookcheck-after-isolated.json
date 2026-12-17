@@ -1,0 +1,12 @@
+{
+  "success": false,
+  "command": "unity command script eval",
+  "data": null,
+  "errors": [
+    {
+      "code": "COMMAND_FAILED",
+      "message": "Pipeline server returned 400 Bad Request: Parameter Validation Failed. INVALID_COMMAND_ARGS: Bad Request. File not found: C:\\Users\\choi0\\AppData\\Local\\cube-t1r3\\UnityPluginTest-T1r3\\production/evidence/20261217-1912-T1-r3/scripts/hookcheck.cs"
+    }
+  ],
+  "warnings": []
+}

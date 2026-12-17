@@ -1,0 +1,45 @@
+{
+ "note": "SYNTHETIC illustrative data for evals. Not a real collection. Field names follow the real contract; values are made up.",
+ "conditions": {
+  "head": "f1db638b",
+  "seed": 1900592945,
+  "slot": 6,
+  "face": "0,0,-1",
+  "camera": {
+   "pitch": 30,
+   "fov": 30,
+   "zoom": 12,
+   "pos": [731.5, 561.96, 1762.5]
+  },
+  "resolution": [1920, 1080],
+  "chunksSettled": true,
+  "collectorSha256": "same-as-baseline"
+ },
+ "lighting": {
+  "status": "notCollected",
+  "reason": "rawRef not attached"
+ },
+ "chunk": {
+  "key": "45,110",
+  "vertexCount": 8124,
+  "vhash": 9123456.25,
+  "fullHash": "A1B2C3D4E5F60718",
+  "localToWorld": "identity",
+  "subMeshRangesHash": "5C0DE1A2B3F40617",
+  "materials": ["CUBE/Comparison/VoxelDioramaGraytail", "Universal Render Pipeline/Lit"],
+  "rendererEnabled": true,
+  "active": true
+ },
+ "sample": {
+  "id": "S1",
+  "faceId": "0,0,-1",
+  "presence": "present",
+  "display": [365.75, 1162.5, 881.25],
+  "canonical": [731.5, 2325, 1762.5],
+  "inFrustum": true,
+  "meshDist": 0,
+  "geomOccluders": {
+   "status": "notMeasured"
+  }
+ }
+}

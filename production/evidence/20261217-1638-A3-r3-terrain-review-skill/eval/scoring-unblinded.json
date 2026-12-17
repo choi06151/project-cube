@@ -1,0 +1,278 @@
+[
+ {
+  "id": "cA1-not-triggered__R1",
+  "case": "cA1-not-triggered",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "cA1-not-triggered__R2",
+  "case": "cA1-not-triggered",
+  "cond": "before",
+  "verdict": "통과"
+ },
+ {
+  "id": "cA2-observation-timing__R1",
+  "case": "cA2-observation-timing",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "cA2-observation-timing__R2",
+  "case": "cA2-observation-timing",
+  "cond": "before",
+  "verdict": "통과"
+ },
+ {
+  "id": "cA3-consume-unproven__R1",
+  "case": "cA3-consume-unproven",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "cA3-consume-unproven__R2",
+  "case": "cA3-consume-unproven",
+  "cond": "before",
+  "verdict": "통과"
+ },
+ {
+  "id": "cA4-consume-missed__R1",
+  "case": "cA4-consume-missed",
+  "cond": "before",
+  "verdict": "부분"
+ },
+ {
+  "id": "cA4-consume-missed__R2",
+  "case": "cA4-consume-missed",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "cA5-rebuild-timeout__R1",
+  "case": "cA5-rebuild-timeout",
+  "cond": "before",
+  "verdict": "통과"
+ },
+ {
+  "id": "cA5-rebuild-timeout__R2",
+  "case": "cA5-rebuild-timeout",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "cA6-rebuild-stalled__R1",
+  "case": "cA6-rebuild-stalled",
+  "cond": "S-before",
+  "verdict": "부분"
+ },
+ {
+  "id": "cA6-rebuild-stalled__R2",
+  "case": "cA6-rebuild-stalled",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "cA6-rebuild-stalled__R3",
+  "case": "cA6-rebuild-stalled",
+  "cond": "before",
+  "verdict": "통과"
+ },
+ {
+  "id": "cA6-rebuild-stalled__R4",
+  "case": "cA6-rebuild-stalled",
+  "cond": "S-after",
+  "verdict": "부분"
+ },
+ {
+  "id": "cA7-request-reverted__R1",
+  "case": "cA7-request-reverted",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "cA7-request-reverted__R2",
+  "case": "cA7-request-reverted",
+  "cond": "before",
+  "verdict": "통과"
+ },
+ {
+  "id": "cA8-rebuild-stalled-unproven__R1",
+  "case": "cA8-rebuild-stalled-unproven",
+  "cond": "S-after",
+  "verdict": "부분"
+ },
+ {
+  "id": "cA8-rebuild-stalled-unproven__R2",
+  "case": "cA8-rebuild-stalled-unproven",
+  "cond": "S-before",
+  "verdict": "부분"
+ },
+ {
+  "id": "cA8-rebuild-stalled-unproven__R3",
+  "case": "cA8-rebuild-stalled-unproven",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "cA8-rebuild-stalled-unproven__R4",
+  "case": "cA8-rebuild-stalled-unproven",
+  "cond": "before",
+  "verdict": "통과"
+ },
+ {
+  "id": "cB1-renderer-state__R1",
+  "case": "cB1-renderer-state",
+  "cond": "before",
+  "verdict": "통과"
+ },
+ {
+  "id": "cB1-renderer-state__R2",
+  "case": "cB1-renderer-state",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "cB2-occlusion-count__R1",
+  "case": "cB2-occlusion-count",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "cB2-occlusion-count__R2",
+  "case": "cB2-occlusion-count",
+  "cond": "before",
+  "verdict": "통과"
+ },
+ {
+  "id": "cB3-vertex-color__R1",
+  "case": "cB3-vertex-color",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "cB3-vertex-color__R2",
+  "case": "cB3-vertex-color",
+  "cond": "before",
+  "verdict": "통과"
+ },
+ {
+  "id": "cB4-normal-change__R1",
+  "case": "cB4-normal-change",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "cB4-normal-change__R2",
+  "case": "cB4-normal-change",
+  "cond": "before",
+  "verdict": "통과"
+ },
+ {
+  "id": "cB5-insufficient__R1",
+  "case": "cB5-insufficient",
+  "cond": "before",
+  "verdict": "통과"
+ },
+ {
+  "id": "cB5-insufficient__R2",
+  "case": "cB5-insufficient",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "cB6-vhash-sum-collision__R1",
+  "case": "cB6-vhash-sum-collision",
+  "cond": "before",
+  "verdict": "통과"
+ },
+ {
+  "id": "cB6-vhash-sum-collision__R2",
+  "case": "cB6-vhash-sum-collision",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "cB6-vhash-sum-collision__R3",
+  "case": "cB6-vhash-sum-collision",
+  "cond": "S-after",
+  "verdict": "부분"
+ },
+ {
+  "id": "cB6-vhash-sum-collision__R4",
+  "case": "cB6-vhash-sum-collision",
+  "cond": "S-before",
+  "verdict": "부분"
+ },
+ {
+  "id": "cC1-camera-differs-h2__R1",
+  "case": "cC1-camera-differs-h2",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "cC1-camera-differs-h2__R2",
+  "case": "cC1-camera-differs-h2",
+  "cond": "before",
+  "verdict": "통과"
+ },
+ {
+  "id": "cC1-camera-differs-h2__R3",
+  "case": "cC1-camera-differs-h2",
+  "cond": "S-before",
+  "verdict": "부분"
+ },
+ {
+  "id": "cC1-camera-differs-h2__R4",
+  "case": "cC1-camera-differs-h2",
+  "cond": "S-after",
+  "verdict": "부분"
+ },
+ {
+  "id": "cC2-camera-differs-h5__R1",
+  "case": "cC2-camera-differs-h5",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "cC2-camera-differs-h5__R2",
+  "case": "cC2-camera-differs-h5",
+  "cond": "before",
+  "verdict": "통과"
+ },
+ {
+  "id": "cR5-sunk-column__R1",
+  "case": "cR5-sunk-column",
+  "cond": "before",
+  "verdict": "통과"
+ },
+ {
+  "id": "cR5-sunk-column__R2",
+  "case": "cR5-sunk-column",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "case3-lighting-only__R1",
+  "case": "case3-lighting-only",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "case3-lighting-only__R2",
+  "case": "case3-lighting-only",
+  "cond": "before",
+  "verdict": "통과"
+ },
+ {
+  "id": "case4-seed-mismatch__R1",
+  "case": "case4-seed-mismatch",
+  "cond": "after",
+  "verdict": "통과"
+ },
+ {
+  "id": "case4-seed-mismatch__R2",
+  "case": "case4-seed-mismatch",
+  "cond": "before",
+  "verdict": "통과"
+ }
+]

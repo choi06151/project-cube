@@ -1,0 +1,29 @@
+[19:30:36] {"tag":"after","startedLocal":"2026-12-17 19:30:36","projectPath":"C:\\Users\\choi0\\AppData\\Local\\cube-t1r3\\UnityPluginTest-T1r3","detailSurfaceSha":"6ad9833d25d166ed","detailWorldSha":"7855294033cdf08c","collisionSha":"92e7b8d5e7f1d184","screenCollectorSha":"54906d32a42b03097063eea85072dfb1baa963a9cbc15b5c432c26d9062f5eab","edgeProbeSha":"b878a87b2df7f08e2072eaad9d28347966755f35913355e9a4680a06b1d04cdf","propProbeSha":"c0352e39e4456f8855c39a574f7f777c103ca25a05808d0be8e3e0bc7abb9d7d"}
+[19:30:36] == 소품 프로브 (after)
+[19:30:59] W=2376
+[19:31:04] strip u0=0 scanned=57024 placed=554 preSkip=5491 t=5s
+[19:31:06] strip u0=96 scanned=57024 placed=1543 preSkip=717 t=7s
+[19:31:07] strip u0=192 scanned=57024 placed=2407 preSkip=702 t=8s
+[19:31:09] strip u0=288 scanned=57024 placed=2198 preSkip=761 t=10s
+[19:31:11] strip u0=384 scanned=57024 placed=1947 preSkip=818 t=12s
+[19:31:12] strip u0=480 scanned=57024 placed=1993 preSkip=791 t=13s
+[19:31:14] strip u0=576 scanned=57024 placed=1586 preSkip=792 t=15s
+[19:31:16] strip u0=672 scanned=57024 placed=1211 preSkip=737 t=17s
+[19:31:18] strip u0=768 scanned=57024 placed=1451 preSkip=611 t=19s
+[19:31:20] strip u0=864 scanned=57024 placed=1342 preSkip=720 t=21s
+[19:31:22] strip u0=960 scanned=57024 placed=1317 preSkip=855 t=23s
+[19:31:23] strip u0=1056 scanned=57024 placed=1433 preSkip=689 t=24s
+[19:31:25] strip u0=1152 scanned=57024 placed=1541 preSkip=2232 t=26s
+[19:31:27] strip u0=1248 scanned=57024 placed=1591 preSkip=1974 t=28s
+[19:31:28] strip u0=1344 scanned=57024 placed=2008 preSkip=750 t=29s
+[19:31:30] strip u0=1440 scanned=57024 placed=1465 preSkip=913 t=31s
+[19:31:32] strip u0=1536 scanned=57024 placed=1475 preSkip=960 t=33s
+[19:31:33] strip u0=1632 scanned=57024 placed=1212 preSkip=1010 t=34s
+[19:31:35] strip u0=1728 scanned=57024 placed=1498 preSkip=968 t=36s
+[19:31:37] strip u0=1824 scanned=57024 placed=1343 preSkip=1010 t=38s
+[19:31:38] strip u0=1920 scanned=57024 placed=1605 preSkip=1060 t=39s
+[19:31:40] strip u0=2016 scanned=57024 placed=2003 preSkip=993 t=41s
+[19:31:42] strip u0=2112 scanned=57024 placed=2051 preSkip=935 t=43s
+[19:31:45] strip u0=2208 scanned=57024 placed=1303 preSkip=1045 t=46s
+[19:31:47] strip u0=2304 scanned=42768 placed=315 preSkip=5794 t=48s
+[19:31:47] 완료

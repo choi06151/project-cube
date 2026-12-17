@@ -1,0 +1,69 @@
+{
+  "success": true,
+  "command": "command console get",
+  "data": {
+    "command": "console get",
+    "parameters": {
+      "tail": 60
+    },
+    "result": {
+      "entries": [
+        {
+          "seq": 1830,
+          "timestampUtc": "2026-12-17T01:15:15.4805544Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ?쁆raytail_HeroSprite??has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.??,
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 1831,
+          "timestampUtc": "2026-12-17T01:15:15.5031351Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ?쁆raytail_HeroXRay??has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.??,
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 1832,
+          "timestampUtc": "2026-12-17T01:15:18.2016767Z",
+          "level": "log",
+          "logType": "Log",
+          "message": "Reduced additional punctual light shadows resolution by 8 to make 12 shadow maps fit in the 1024x1024 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame",
+          "stackTrace": "UnityEngine.Rendering.RenderPipelineManager:DoRenderLoop_Internal (UnityEngine.Rendering.RenderPipelineAsset,intptr,UnityEngine.Object,Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle)\n",
+          "seeded": false
+        }
+      ],
+      "cursor": 1832,
+      "session": "bb3f1ac2742a44eab73202f588ce0a33",
+      "returned": 3,
+      "dropped": false,
+      "reset": false,
+      "counts": {
+        "error": 0,
+        "warn": 2,
+        "log": 1
+      },
+      "groundTruth": {
+        "sampledUtc": "2026-12-17T01:16:47.8532518Z",
+        "ageMs": 90,
+        "compilationFailed": false,
+        "compiling": false,
+        "consoleErrors": 0,
+        "consoleWarnings": 2,
+        "consoleLogs": 1,
+        "seeded": true
+      }
+    },
+    "target": {
+      "host": "127.0.0.1",
+      "port": 7800,
+      "projectPath": "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest"
+    },
+    "success": true
+  },
+  "errors": [],
+  "warnings": []
+}

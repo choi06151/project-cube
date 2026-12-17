@@ -1,0 +1,18 @@
+﻿{
+    "point":  "B",
+    "tag":  "s1",
+    "startedLocal":  "2026-12-17 18:30:02",
+    "head":  "f1db638bfdc536956ff421202e99bebb823803fe",
+    "position":  {
+                     "feet":  2326,
+                     "v":  1762.5,
+                     "u":  731.5
+                 },
+    "screenCollectorSha":  "54906d32a42b03097063eea85072dfb1baa963a9cbc15b5c432c26d9062f5eab",
+    "hookSha":  "201c2a63e3fdbd729b5f642228ea64007629be4763af96f8920b6ea8655302bd",
+    "switchSha":  "53ede429c91c27f14ed638d523f45527e3e07207b330895df226aaac8c7e2704",
+    "querySha":  "74ab4c60cb27e88243c46e8c8bec70e4db3d8633c5b1bab23232b6c33ad88c67",
+    "detailSurfaceSha":  "6ad9833d25d166edff449b5ded2625d29fb9c7bdf4bede26baddac1a50a89c05",
+    "detailWorldSha":  "7855294033cdf08c52f7b972360b862e1dba87191986eddb64d552a06231c036",
+    "slotExplorerSha":  "cd17f72382ec4ba0c9e29b4167d08a3b6e6c301cbea3326e8f04e2357f1714df"
+}

@@ -1,0 +1,5 @@
+f1db638bfdc536956ff421202e99bebb823803fe
+ M production/architecture-v2-progress.md
+ M production/state.md
+f6ee646081136f1f *Assets/02.Scripts/WorldSelect/DetailWorld.cs
+d2a191e4bb9d2ff0 *Assets/Game/Runtime/World/SlotScale.cs

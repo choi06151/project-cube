@@ -1,0 +1,12 @@
+scrambled(ForSeed.Start) face=0 normal=(-1, 0, 0) heightMatch=15/25 sunkMatch=11/25 width=2376
+scrambled(ForSeed.Start) face=1 normal=(1, 0, 0) heightMatch=0/25 sunkMatch=11/25 width=2376
+scrambled(ForSeed.Start) face=2 normal=(0, -1, 0) heightMatch=4/25 sunkMatch=11/25 width=2376
+scrambled(ForSeed.Start) face=3 normal=(0, 1, 0) heightMatch=4/25 sunkMatch=11/25 width=2376
+scrambled(ForSeed.Start) face=4 normal=(0, 0, -1) heightMatch=1/25 sunkMatch=11/25 width=2376
+scrambled(ForSeed.Start) face=5 normal=(0, 0, 1) heightMatch=0/25 sunkMatch=11/25 width=2376
+completed(initial) face=0 normal=(-1, 0, 0) heightMatch=0/25 sunkMatch=11/25 width=2376
+completed(initial) face=1 normal=(1, 0, 0) heightMatch=0/25 sunkMatch=11/25 width=2376
+completed(initial) face=2 normal=(0, -1, 0) heightMatch=0/25 sunkMatch=11/25 width=2376
+completed(initial) face=3 normal=(0, 1, 0) heightMatch=0/25 sunkMatch=11/25 width=2376
+completed(initial) face=4 normal=(0, 0, -1) heightMatch=25/25 sunkMatch=25/25 width=2376
+completed(initial) face=5 normal=(0, 0, 1) heightMatch=0/25 sunkMatch=11/25 width=2376

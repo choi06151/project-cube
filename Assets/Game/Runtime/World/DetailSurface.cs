@@ -301,6 +301,18 @@ namespace CUBE.World
         }
 
         /// <summary>
+        /// 화면 배치용 좌표: 열마다 자기 지면에 붙이는 대신 모든 열이 공통 기준 높이(<paramref name="reference"/>)를 함께 쓰도록
+        /// 높이를 보정한 뒤 <see cref="WorldPosition"/> 으로 옮긴다. 물리(정규) 좌표는 <see cref="WorldPosition"/> 그대로다.
+        /// 연산 순서를 보존한다: <c>height += (HeightAt - reference)</c> 의 괄호 안은 정수 뺄셈이고, float 에서
+        /// <c>(height + HeightAt) - reference</c> 와 비트가 다르다.
+        /// </summary>
+        public SurfaceVector3 GridPosition(float u, float height, float v, int reference)
+        {
+            height += HeightAt((int)Math.Floor(u), (int)Math.Floor(v)) - reference;
+            return WorldPosition(u, height, v);
+        }
+
+        /// <summary>
         /// 화면에 보이는 연속 지면의 높이(블록, 면 기준면에서 바깥 방향). 윗면은 이 높이에 그려지므로, 눈에 보이는 턱을 찾을 때는
         /// 열 높이(<see cref="HeightAt"/>)가 아니라 이 값을 읽는다(둥근 면의 투영 때문에 둘의 턱 위치가 몇 칸씩 어긋난다).
         /// </summary>

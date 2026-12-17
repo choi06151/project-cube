@@ -1,0 +1,5 @@
+f1db638bfdc536956ff421202e99bebb823803fe
+main
+f1db638b Merge architecture v2 handoff sheets into main
+6c18482a docs: record T0 review status and cross-machine resume steps in architecture sheets
+6546052d Merge branch 'choi06151/기획'

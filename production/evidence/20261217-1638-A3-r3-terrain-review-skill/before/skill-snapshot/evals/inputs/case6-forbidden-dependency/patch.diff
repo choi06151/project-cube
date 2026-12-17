@@ -1,0 +1,44 @@
+diff --git a/Assets/02.Scripts/WorldSelect/CUBE.WorldSelect.asmdef b/Assets/02.Scripts/WorldSelect/CUBE.WorldSelect.asmdef
+--- a/Assets/02.Scripts/WorldSelect/CUBE.WorldSelect.asmdef
++++ b/Assets/02.Scripts/WorldSelect/CUBE.WorldSelect.asmdef
+@@ -3,6 +3,7 @@
+   "rootNamespace": "CUBE.WorldSelect",
+   "references": [
+     "CUBE.Runtime",
+     "CUBE.Shared",
++    "CUBE.Integrated",
+     "Unity.InputSystem"
+   ],
+diff --git a/Assets/Game/Runtime/World/GridPlacement.cs b/Assets/Game/Runtime/World/GridPlacement.cs
+new file mode 100644
+--- /dev/null
++++ b/Assets/Game/Runtime/World/GridPlacement.cs
+@@ -0,0 +1,22 @@
++using UnityEngine;
++
++namespace CUBE.World
++{
++    public static class GridPlacement
++    {
++        /// <summary>화면 배치 높이. 굴 단면이 켜져 있으면 공통 기준 높이를 쓴다.</summary>
++        public static float DisplayHeight(float h, int columnHeight, int gridReference, bool cutawayActive)
++        {
++            int column = Mathf.FloorToInt(h);
++            if (!cutawayActive)
++            {
++                return h;
++            }
++
++            return h + (columnHeight - gridReference);
++        }
++    }
++}
+diff --git a/Assets/02.Scripts/WorldSelect/DetailWorld.cs b/Assets/02.Scripts/WorldSelect/DetailWorld.cs
+--- a/Assets/02.Scripts/WorldSelect/DetailWorld.cs
++++ b/Assets/02.Scripts/WorldSelect/DetailWorld.cs
+@@ -540,7 +540,7 @@
+             if (!_collisionMode)
+             {
+-                h += _surface.HeightAt(Mathf.FloorToInt(u), Mathf.FloorToInt(v)) - _gridReference;
++                h = GridPlacement.DisplayHeight(h, _surface.HeightAt(Mathf.FloorToInt(u), Mathf.FloorToInt(v)), _gridReference, _cutaway != null);
+             }

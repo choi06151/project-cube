@@ -1,0 +1,104 @@
+﻿{
+    "frame":  4423,
+    "collisionMode":  false,
+    "W":  2376,
+    "u":  259.5,
+    "v":  305.5,
+    "feet":  2352,
+    "shownFeet":  2352.04,
+    "column":  [
+                   259,
+                   305
+               ],
+    "H":  2352,
+    "sunk":  0,
+    "isSunk":  false,
+    "inEdgeBand":  false,
+    "unfilteredH":  2352,
+    "neighbors3x3":  [
+                         {
+                             "du":  -1,
+                             "dv":  -1,
+                             "H":  2352,
+                             "sunk":  0
+                         },
+                         {
+                             "du":  0,
+                             "dv":  -1,
+                             "H":  2352,
+                             "sunk":  0
+                         },
+                         {
+                             "du":  1,
+                             "dv":  -1,
+                             "H":  2352,
+                             "sunk":  0
+                         },
+                         {
+                             "du":  -1,
+                             "dv":  0,
+                             "H":  2352,
+                             "sunk":  0
+                         },
+                         {
+                             "du":  0,
+                             "dv":  0,
+                             "H":  2352,
+                             "sunk":  0
+                         },
+                         {
+                             "du":  1,
+                             "dv":  0,
+                             "H":  2352,
+                             "sunk":  0
+                         },
+                         {
+                             "du":  -1,
+                             "dv":  1,
+                             "H":  2352,
+                             "sunk":  0
+                         },
+                         {
+                             "du":  0,
+                             "dv":  1,
+                             "H":  2352,
+                             "sunk":  0
+                         },
+                         {
+                             "du":  1,
+                             "dv":  1,
+                             "H":  2352,
+                             "sunk":  0
+                         }
+                     ],
+    "displayFeet":  "[-464.25,-441.25,-570.02]",
+    "canonicalFeet":  "[-464.25,-441.25,-582.02]",
+    "displayColumnTop":  "[-464.25,-441.25,-570]",
+    "canonicalColumnTop":  "[-464.25,-441.25,-582]",
+    "displayMinusCanonicalFeet":  "[0,0,12]",
+    "explorerGroundPoint":  "[-464.25,570.0001,-441.249969]",
+    "trySurfaceGroundPoint":  "[-464.25,570.0001,-441.249969]",
+    "playerWorld":  "[-464.25,570.020142,-441.25]",
+    "grounded":  true,
+    "covered":  false,
+    "inCave":  false,
+    "displayChunkKey":  [
+                            16,
+                            19
+                        ],
+    "hasDispChunk":  true,
+    "dispRendererEnabled":  true,
+    "dispChunkVerts":  1516,
+    "displayChunkCount":  144,
+    "collisionChunkCount":  25,
+    "collisionObjects":  25,
+    "displaySurfaceHitFeetRelBlocks":  0.1802978515625,
+    "displayMeshesTested":  1,
+    "displayTrisTested":  758,
+    "physicalSurfaceHitFeetRelBlocks":  -0.0394287109375,
+    "collMeshesTested":  1,
+    "collTrisTested":  904,
+    "note":  "표시/물리 표면 상대 높이는 발 위치에서 -up 광선이 닿은 가장 높은 삼각형의 발 대비 상대 높이(블록). null=히트 없음(그 구획에 삼각형 없음).",
+    "cam":  "-478.423859,581.962341,-455.423676",
+    "time":  0
+}

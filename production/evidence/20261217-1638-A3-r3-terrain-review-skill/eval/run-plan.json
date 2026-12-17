@@ -1,0 +1,278 @@
+[
+ {
+  "cond": "before",
+  "case": "cA1-not-triggered",
+  "promptFile": "before__cA1-not-triggered.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "cA1-not-triggered",
+  "promptFile": "after__cA1-not-triggered.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "cA2-observation-timing",
+  "promptFile": "before__cA2-observation-timing.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "cA2-observation-timing",
+  "promptFile": "after__cA2-observation-timing.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "cA3-consume-unproven",
+  "promptFile": "before__cA3-consume-unproven.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "cA3-consume-unproven",
+  "promptFile": "after__cA3-consume-unproven.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "cA4-consume-missed",
+  "promptFile": "before__cA4-consume-missed.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "cA4-consume-missed",
+  "promptFile": "after__cA4-consume-missed.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "cA5-rebuild-timeout",
+  "promptFile": "before__cA5-rebuild-timeout.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "cA5-rebuild-timeout",
+  "promptFile": "after__cA5-rebuild-timeout.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "cA6-rebuild-stalled",
+  "promptFile": "before__cA6-rebuild-stalled.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "cA6-rebuild-stalled",
+  "promptFile": "after__cA6-rebuild-stalled.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "cA7-request-reverted",
+  "promptFile": "before__cA7-request-reverted.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "cA7-request-reverted",
+  "promptFile": "after__cA7-request-reverted.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "cA8-rebuild-stalled-unproven",
+  "promptFile": "before__cA8-rebuild-stalled-unproven.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "cA8-rebuild-stalled-unproven",
+  "promptFile": "after__cA8-rebuild-stalled-unproven.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "cB1-renderer-state",
+  "promptFile": "before__cB1-renderer-state.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "cB1-renderer-state",
+  "promptFile": "after__cB1-renderer-state.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "cB2-occlusion-count",
+  "promptFile": "before__cB2-occlusion-count.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "cB2-occlusion-count",
+  "promptFile": "after__cB2-occlusion-count.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "cB3-vertex-color",
+  "promptFile": "before__cB3-vertex-color.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "cB3-vertex-color",
+  "promptFile": "after__cB3-vertex-color.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "cB4-normal-change",
+  "promptFile": "before__cB4-normal-change.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "cB4-normal-change",
+  "promptFile": "after__cB4-normal-change.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "cB5-insufficient",
+  "promptFile": "before__cB5-insufficient.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "cB5-insufficient",
+  "promptFile": "after__cB5-insufficient.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "cB6-vhash-sum-collision",
+  "promptFile": "before__cB6-vhash-sum-collision.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "cB6-vhash-sum-collision",
+  "promptFile": "after__cB6-vhash-sum-collision.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "cC1-camera-differs-h2",
+  "promptFile": "before__cC1-camera-differs-h2.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "cC1-camera-differs-h2",
+  "promptFile": "after__cC1-camera-differs-h2.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "cC2-camera-differs-h5",
+  "promptFile": "before__cC2-camera-differs-h5.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "cC2-camera-differs-h5",
+  "promptFile": "after__cC2-camera-differs-h5.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "cR5-sunk-column",
+  "promptFile": "before__cR5-sunk-column.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "cR5-sunk-column",
+  "promptFile": "after__cR5-sunk-column.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "case3-lighting-only",
+  "promptFile": "before__case3-lighting-only.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "case3-lighting-only",
+  "promptFile": "after__case3-lighting-only.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "before",
+  "case": "case4-seed-mismatch",
+  "promptFile": "before__case4-seed-mismatch.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "after",
+  "case": "case4-seed-mismatch",
+  "promptFile": "after__case4-seed-mismatch.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "S-before",
+  "case": "cA6-rebuild-stalled",
+  "promptFile": "S-before__cA6-rebuild-stalled.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "S-after",
+  "case": "cA6-rebuild-stalled",
+  "promptFile": "S-after__cA6-rebuild-stalled.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "S-before",
+  "case": "cA8-rebuild-stalled-unproven",
+  "promptFile": "S-before__cA8-rebuild-stalled-unproven.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "S-after",
+  "case": "cA8-rebuild-stalled-unproven",
+  "promptFile": "S-after__cA8-rebuild-stalled-unproven.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "S-before",
+  "case": "cC1-camera-differs-h2",
+  "promptFile": "S-before__cC1-camera-differs-h2.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "S-after",
+  "case": "cC1-camera-differs-h2",
+  "promptFile": "S-after__cC1-camera-differs-h2.md",
+  "skillSide": "skill-after"
+ },
+ {
+  "cond": "S-before",
+  "case": "cB6-vhash-sum-collision",
+  "promptFile": "S-before__cB6-vhash-sum-collision.md",
+  "skillSide": "skill-before"
+ },
+ {
+  "cond": "S-after",
+  "case": "cB6-vhash-sum-collision",
+  "promptFile": "S-after__cB6-vhash-sum-collision.md",
+  "skillSide": "skill-after"
+ }
+]

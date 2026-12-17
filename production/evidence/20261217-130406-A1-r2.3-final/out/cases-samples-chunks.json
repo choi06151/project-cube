@@ -1,0 +1,1555 @@
+[
+ {
+  "id": "R1",
+  "group": "R",
+  "desc": "51 → 정상 수집 0개(완료 표지 있음)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.lost:fail(51)",
+   "S6.target:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "R2",
+  "group": "R",
+  "desc": "51 → 완전히 다른 ID 51개",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.lost:fail(51)",
+   "S6.target:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "R3",
+  "group": "R",
+  "desc": "51 → 필수 ID 1개 누락",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.lost:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "R4",
+  "group": "R",
+  "desc": "기준선 0 → 변경 후 0(정상 수집)",
+  "expect": 3,
+  "got": 3,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S4.expected:nosample"
+  ],
+  "note": ""
+ },
+ {
+  "id": "R10",
+  "group": "R",
+  "desc": "기준선 0 → 변경 후 51(새 ID 는 비교 대상 아님)",
+  "expect": 3,
+  "got": 3,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S4.expected:nosample"
+  ],
+  "note": ""
+ },
+ {
+  "id": "R5",
+  "group": "R",
+  "desc": "51 → 변경 후 수집기 예외·출력 없음",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S1.chg:unverified"
+  ],
+  "note": ""
+ },
+ {
+  "id": "R5b",
+  "group": "R",
+  "desc": "기준선 수집 실패 → 51",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S1.base:unverified"
+  ],
+  "note": ""
+ },
+ {
+  "id": "R6",
+  "group": "R",
+  "desc": "동일 ID → 고정 조건 불일치(seed)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "R6b",
+  "group": "R",
+  "desc": "고정 조건 불일치 + ID 1개 소실(독립 실패는 덮이지 않음)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S5.lost:fail(1)",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "R6c",
+  "group": "R",
+  "desc": "고정 조건 불일치 + 바닥→noFloor(존재 *상태*는 지형 의존)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S5.presence.fixedMismatch:incomparable(1)",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "R7",
+  "group": "R",
+  "desc": "동일 ID → 변경 후 같은 (면,ID) 중복",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.dup:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "R7b",
+  "group": "R",
+  "desc": "기준선 쪽 중복 ID(기준선 무효, 그 키만)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.base.dup:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "R8",
+  "group": "R",
+  "desc": "변경 후 NaN 좌표",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.nonFinite:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "R8b",
+  "group": "R",
+  "desc": "기준선 Infinity 좌표(기준선 무효)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.base.nonFinite:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "R9a",
+  "group": "R",
+  "desc": "허용된 의도적 변경(허용 키·필드만)",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [],
+  "note": "allow: 키 ·c0_0 의 coords.display"
+ },
+ {
+  "id": "R9b",
+  "group": "R",
+  "desc": "허용 목록 밖 변경",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S7.values.mismatch:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "R0",
+  "group": "R",
+  "desc": "정상: 동일 51 → 51",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [],
+  "note": ""
+ },
+ {
+  "id": "R0b",
+  "group": "R",
+  "desc": "좌표 변조(값 하나)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S7.values.mismatch:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "N1",
+  "group": "N",
+  "desc": "정상 바닥 → 정상 바닥, 좌표 동일(A·B 51)",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [],
+  "note": ""
+ },
+ {
+  "id": "N2",
+  "group": "N",
+  "desc": "noFloor → noFloor(C0: 46+5)",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [],
+  "note": ""
+ },
+ {
+  "id": "N3",
+  "group": "N",
+  "desc": "정상 바닥 → noFloor",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.presence.change:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "N4",
+  "group": "N",
+  "desc": "noFloor → 정상 바닥",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.presence.change:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "N5",
+  "group": "N",
+  "desc": "noFloor 필수 ID 자체 소실",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.lost:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "N6",
+  "group": "N",
+  "desc": "수집기 오류: present 행의 좌표 필드 누락(표시 없음)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.fieldMissing:unverified(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "N8",
+  "group": "N",
+  "desc": "전체 표본이 noFloor(값 비교 대상 0)",
+  "expect": 3,
+  "got": 3,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S6.target:nosample"
+  ],
+  "note": ""
+ },
+ {
+  "id": "N9a",
+  "group": "N",
+  "desc": "noFloor 행이 좌표를 가짐(변경 후)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.noFloorHasCoords:unverified(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "N9b",
+  "group": "N",
+  "desc": "noFloor 행이 좌표를 가짐(기준선)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.base.noFloorHasCoords:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "N10",
+  "group": "N",
+  "desc": "추가 ID(기준선에 없던 정상 행)는 기록만",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [],
+  "note": ""
+ },
+ {
+  "id": "N10b",
+  "group": "N",
+  "desc": "추가 ID 에 NaN(자체 유효성은 판정)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.nonFinite:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "N10c",
+  "group": "N",
+  "desc": "추가 ID 가 중복",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.dup:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "N10d",
+  "group": "N",
+  "desc": "추가 ID 의 필드 누락(수집기 결함)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.fieldMissing:unverified(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "N12",
+  "group": "N",
+  "desc": "noFloor 사유가 column → mapAbsent(굴 지도 소실, 고정 조건 일치)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.map.change:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "N13",
+  "group": "N",
+  "desc": "noFloor 사유 unknown(기존 원본에서 지도 존재 입증 불가)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.noFloorReason.unconfirmed:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "N14",
+  "group": "N",
+  "desc": "noFloor 사유 mapIncomplete(지도 전개 중 관찰)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.noFloorReason.unconfirmed:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "P_pp_fix",
+  "group": "P",
+  "desc": "presence present → present (고정 조건 일치)",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [],
+  "note": ""
+ },
+ {
+  "id": "P_pp_mis",
+  "group": "P",
+  "desc": "presence present → present (고정 조건 불일치)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "P_pn_fix",
+  "group": "P",
+  "desc": "presence present → noFloor (고정 조건 일치)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.presence.change:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "P_pn_mis",
+  "group": "P",
+  "desc": "presence present → noFloor (고정 조건 불일치)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S5.presence.fixedMismatch:incomparable(1)",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "P_pn_fix",
+  "group": "P",
+  "desc": "presence present → notCollected (고정 조건 일치)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.presence.notCollected:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "P_pn_mis",
+  "group": "P",
+  "desc": "presence present → notCollected (고정 조건 불일치)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S5.presence.notCollected:incomparable(1)",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "P_np_fix",
+  "group": "P",
+  "desc": "presence noFloor → present (고정 조건 일치)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.presence.change:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "P_np_mis",
+  "group": "P",
+  "desc": "presence noFloor → present (고정 조건 불일치)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S5.presence.fixedMismatch:incomparable(1)",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "P_nn_fix",
+  "group": "P",
+  "desc": "presence noFloor → noFloor (고정 조건 일치)",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [],
+  "note": ""
+ },
+ {
+  "id": "P_nn_mis",
+  "group": "P",
+  "desc": "presence noFloor → noFloor (고정 조건 불일치)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "P_nn_fix",
+  "group": "P",
+  "desc": "presence noFloor → notCollected (고정 조건 일치)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.presence.notCollected:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "P_nn_mis",
+  "group": "P",
+  "desc": "presence noFloor → notCollected (고정 조건 불일치)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S5.presence.notCollected:incomparable(1)",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "P_np_fix",
+  "group": "P",
+  "desc": "presence notCollected → present (고정 조건 일치)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.presence.notCollected:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "P_np_mis",
+  "group": "P",
+  "desc": "presence notCollected → present (고정 조건 불일치)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S5.presence.notCollected:incomparable(1)",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "P_nn_fix",
+  "group": "P",
+  "desc": "presence notCollected → noFloor (고정 조건 일치)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.presence.notCollected:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "P_nn_mis",
+  "group": "P",
+  "desc": "presence notCollected → noFloor (고정 조건 불일치)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S5.presence.notCollected:incomparable(1)",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "P_nn_fix",
+  "group": "P",
+  "desc": "presence notCollected → notCollected (고정 조건 일치)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.presence.notCollected:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "P_nn_mis",
+  "group": "P",
+  "desc": "presence notCollected → notCollected (고정 조건 불일치)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S5.presence.notCollected:incomparable(1)",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "P_lost",
+  "group": "P",
+  "desc": "notCollected 행이 변경 후 소실(ID 소실은 presence 와 독립)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.lost:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "F_value_value",
+  "group": "F",
+  "desc": "좌표 필드 value → value",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [],
+  "note": ""
+ },
+ {
+  "id": "F_value_marker",
+  "group": "F",
+  "desc": "좌표 필드 value → marker",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S7.values.fieldIncomparable:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "F_value_missing",
+  "group": "F",
+  "desc": "좌표 필드 value → missing",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.fieldMissing:unverified(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "F_marker_value",
+  "group": "F",
+  "desc": "좌표 필드 marker → value",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S7.values.fieldIncomparable:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "F_marker_marker",
+  "group": "F",
+  "desc": "좌표 필드 marker → marker",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S7.values.fieldIncomparable:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "F_marker_missing",
+  "group": "F",
+  "desc": "좌표 필드 marker → missing",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.fieldMissing:unverified(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "F_missing_value",
+  "group": "F",
+  "desc": "좌표 필드 missing → value",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.base.fieldMissing:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "F_missing_marker",
+  "group": "F",
+  "desc": "좌표 필드 missing → marker",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.base.fieldMissing:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "F_missing_missing",
+  "group": "F",
+  "desc": "좌표 필드 missing → missing",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.fieldMissing:unverified(1)",
+   "S2.base.fieldMissing:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "F_diff",
+  "group": "F",
+  "desc": "좌표 필드 값이 다름(허용 밖)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S7.values.mismatch:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "I1",
+  "group": "I",
+  "desc": "외부 반례 1: ID 1개 소실 + 남은 행의 좌표 필드 누락(기존 2 → 1)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.fieldMissing:unverified(1)",
+   "S5.lost:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "I2",
+  "group": "I",
+  "desc": "외부 반례 2: 기준선 0개 → 변경 후 같은 ID 2개(기존 3 → 1)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.dup:fail(1)",
+   "S4.expected:nosample"
+  ],
+  "note": ""
+ },
+ {
+  "id": "I3",
+  "group": "I",
+  "desc": "기준선 0개 + 변경 후 수집 실패(3 > 2, 둘 다 보고)",
+  "expect": 3,
+  "got": 3,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S1.chg:unverified",
+   "S4.expected:nosample"
+  ],
+  "note": ""
+ },
+ {
+  "id": "I4",
+  "group": "I",
+  "desc": "기준선 수집 실패 + 변경 후 자체 중복(변경 후 쪽 독립 검사는 실행)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S1.base:unverified",
+   "S2.chg.dup:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "I5",
+  "group": "I",
+  "desc": "기준선 중복 + 변경 후 그 외 ID 소실",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.base.dup:incomparable(1)",
+   "S5.lost:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "I6",
+  "group": "I",
+  "desc": "기준선 NaN + 변경 후 소실",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.base.nonFinite:incomparable(1)",
+   "S5.lost:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "I7",
+  "group": "I",
+  "desc": "복합 결함: 소실 + 변경 후 NaN + notCollected + 필드 누락 + 값 변경 + 고정 조건 일치",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.fieldMissing:unverified(1)",
+   "S2.chg.nonFinite:fail(1)",
+   "S5.lost:fail(1)",
+   "S5.presence.notCollected:incomparable(1)",
+   "S7.values.mismatch:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "I8",
+  "group": "I",
+  "desc": "복합 결함이지만 실패가 없으면 2: notCollected + 필드 누락 + 고정 조건 일치",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.fieldMissing:unverified(1)",
+   "S5.presence.notCollected:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "I9",
+  "group": "I",
+  "desc": "모두 단일 결함이 서로 덮지 않음: 소실 1 + 기준선 오염(중복) 2 + 변경 후 필드 누락 2",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.fieldMissing:unverified(1)",
+   "S2.base.dup:incomparable(1)",
+   "S5.lost:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "FA1",
+  "group": "FA",
+  "desc": "단일 면 계획 A → 단일 면 계획 B(활성 면이 바뀜, 같은 ID·viewUp)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S5.scope:incomparable(51)",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "FA2",
+  "group": "FA",
+  "desc": "다중 면 계획 {A,B}: 면 A 행이 모두 소실, 면 B 의 같은 키만 남음",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.lost:fail(51)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "FA3",
+  "group": "FA",
+  "desc": "다중 면 계획 {A,B}: 활성 면만 A→B, 모든 행 존재",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "FA4",
+  "group": "FA",
+  "desc": "다중 면 {A,B} → 활성 면 A 의 행 1개만 소실 + 활성 면 변경(독립 실패 보존)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S5.lost:fail(1)",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "FA5",
+  "group": "FA",
+  "desc": "다중 면 기준선 {A,B} → 단일 면 {B}(면 A 는 관찰 범위 밖)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S5.scope:incomparable(51)",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "FA6",
+  "group": "FA",
+  "desc": "같은 ID 가 서로 다른 면에 있어도 복합 키라 중복이 아님",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [],
+  "note": ""
+ },
+ {
+  "id": "FA7",
+  "group": "FA",
+  "desc": "변경 후 일부 행의 faceId 미수집(소유 면 미확정): 그 ID 의 소실 판단 불가",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.faceMissing:unverified(1)",
+   "S5.unresolved:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "FA8",
+  "group": "FA",
+  "desc": "변경 후 일부 행이 관찰 범위에 없는 면 소유(잘못된 소유 면)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.wrongOwner:unverified(1)",
+   "S5.unresolved:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "FA9",
+  "group": "FA",
+  "desc": "면 소유가 미확정이어도 다른 ID 의 실제 소실은 보존",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.faceMissing:unverified(1)",
+   "S5.lost:fail(1)",
+   "S5.unresolved:incomparable(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "FA10",
+  "group": "FA",
+  "desc": "변경 후 활성 면 미수집(면 동일성 확인 불가)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "FA11",
+  "group": "FA",
+  "desc": "복합 키 + noFloor: 면 B 에서만 바닥→noFloor(다면 계획)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.presence.change:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "V1",
+  "group": "V",
+  "desc": "정상: 실제 T0 에서 viewport 가 [0,1] 밖인 표본(C0 다수)이 스키마를 통과",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [],
+  "note": ""
+ },
+ {
+  "id": "V2",
+  "group": "V",
+  "desc": "카메라 뒤(z≤0) 실제 표본 B0/far40_5가 정상",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [],
+  "note": ""
+ },
+ {
+  "id": "V3",
+  "group": "V",
+  "desc": "geomOccluders 원본 센티널 −1 이 observation/1 에 그대로 들어옴",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.schema:unverified(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "V4",
+  "group": "V",
+  "desc": "geomOccluders 미측정 마커 vs 실제 0(구분)",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [],
+  "note": "값 필드가 아니라 가시성 스키마만 검사: 둘 다 유효"
+ },
+ {
+  "id": "V5",
+  "group": "V",
+  "desc": "inFrustum 이 viewport 재계산과 불일치",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.schema:unverified(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "V6",
+  "group": "V",
+  "desc": "viewport 에 NaN",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.nonFinite:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "V7",
+  "group": "V",
+  "desc": "meshDist 센티널 −1",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S2.chg.schema:unverified(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "M0",
+  "group": "M",
+  "desc": "정상: 합성 4필드 포함 같은 청크 144",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [],
+  "note": ""
+ },
+ {
+  "id": "M1",
+  "group": "M",
+  "desc": "정점 하나 변경(fullHash·vhash 다름)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S7.values.mismatch:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "M2",
+  "group": "M",
+  "desc": "vhash 만 같고 fullHash 다름(vhash 대체 금지)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S7.values.mismatch:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "M3",
+  "group": "M",
+  "desc": "로컬 메시 같음, localToWorld 만 변경(fullHash 는 변환을 못 봄, vhash 다름)",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S7.values.mismatch:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "M4",
+  "group": "M",
+  "desc": "서브메시 구간만 변경",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S7.values.mismatch:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "M5",
+  "group": "M",
+  "desc": "재질 순서·이름만 변경",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S7.values.mismatch:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "M6",
+  "group": "M",
+  "desc": "같은 키·같은 해시지만 다른 면(단일 면 계획)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S3.fixed:incomparable",
+   "S5.scope:incomparable(144)",
+   "S7.values:notrun"
+  ],
+  "note": ""
+ },
+ {
+  "id": "M7",
+  "group": "M",
+  "desc": "vhash 정합성 모순(네 요소 같은데 vhash 다름)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S7.vhashContradiction:unverified(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "M8",
+  "group": "M",
+  "desc": "T0 기준선(localToWorld·subMeshRangesHash 미수집) vs 새 수집기: 새 필드는 비교 불가",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S7.values.fieldIncomparable:incomparable(288)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "M9",
+  "group": "M",
+  "desc": "T0 기준선과 비교하되 T0 호환 필드 집합만 사용",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [],
+  "note": ""
+ },
+ {
+  "id": "M10",
+  "group": "M",
+  "desc": "청크 키 하나 소실",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S5.lost:fail(1)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "M11",
+  "group": "M",
+  "desc": "미수집 vs 실패 공존: M8 형 + fullHash 변경",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "S7.values.mismatch:fail(1)",
+   "S7.values.fieldIncomparable:incomparable(288)"
+  ],
+  "note": ""
+ },
+ {
+  "id": "OV1",
+  "group": "OV",
+  "desc": "실제 C0 오버레이 46개 = present ID 46개",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "OV1.idSet:pass",
+   "OV2.pixel:pass"
+  ],
+  "note": ""
+ },
+ {
+  "id": "OV2",
+  "group": "OV",
+  "desc": "C0 오버레이가 noFloor ID 를 포함(도구 오류)",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "OV1.idSet:unverified",
+   "OV2.pixel:pass"
+  ],
+  "note": ""
+ },
+ {
+  "id": "OV3",
+  "group": "OV",
+  "desc": "C0 오버레이가 present ID 를 빠뜨림",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "OV1.idSet:unverified",
+   "OV2.pixel:pass"
+  ],
+  "note": ""
+ },
+ {
+  "id": "OV4",
+  "group": "OV",
+  "desc": "실제 A 오버레이 51개",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "OV1.idSet:pass",
+   "OV2.pixel:pass"
+  ],
+  "note": ""
+ },
+ {
+  "id": "OV5",
+  "group": "OV",
+  "desc": "하단 원점으로 뒤집힌 py",
+  "expect": 2,
+  "got": 2,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "OV1.idSet:pass",
+   "OV2.pixel:unverified"
+  ],
+  "note": ""
+ },
+ {
+  "id": "CV1",
+  "group": "CV",
+  "desc": "변환기가 T0 면을 법선 (0,0,−1)로 채움(viewUp 아님)",
+  "expect": 0,
+  "got": 0,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [],
+  "note": ""
+ },
+ {
+  "id": "CV2",
+  "group": "CV",
+  "desc": "변환기가 viewUp(0,1,0)을 face 로 복사",
+  "expect": 1,
+  "got": 1,
+  "ok": true,
+  "missingHas": [],
+  "presentNot": [],
+  "checks": [
+   "CV1.viewUpNotFace:fail"
+  ],
+  "note": ""
+ }
+]

@@ -1,0 +1,14 @@
+﻿{
+    "label":  "edgeLow-screen",
+    "before":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-2-edges/edgeLow-before-screen.png",
+    "after":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-2-edges/edgeLow-after-screen.png",
+    "width":  1280,
+    "height":  720,
+    "differingPixels":  34486,
+    "differingRatio":  0.037419704861111111,
+    "strongPixelsSumGt60":  977,
+    "maxChannelDiff":  187,
+    "diffBox_x0y0x1y1":  "0,0,1279,719",
+    "beforeSha":  "8547985fec9f29e0",
+    "afterSha":  "78ecc889a8e161b3"
+}

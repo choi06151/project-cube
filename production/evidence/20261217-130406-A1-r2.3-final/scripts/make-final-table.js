@@ -1,0 +1,34 @@
+// final-verdict-table.md 생성: noFloor 판정표(축별), 충돌 F2 표, 변경 전후 비교, 회귀 수치. 사용: node make-final-table.js <새 증거 폴더>
+'use strict';
+const fs = require('fs'), path = require('path'); const root = process.argv[2];
+const rd = f => JSON.parse(fs.readFileSync(path.join(root, 'out', f), 'utf8'));
+const after = rd('nofloor-final-after.json'), before = rd('nofloor-final-before-r2.3.json'), col = rd('collision-final.json'), sum = rd('verdict-summary.json'), bp = rd('b-class-probes.json');
+const EXP = JSON.parse(fs.readFileSync(path.join(root, 'fixtures', 'nofloor-final-expected.json'), 'utf8'));
+const L = ['# A1 r2.3 최종 판정표 (설계 검증, A2 실행이 아님)', ''];
+L.push(`기대값은 계약 규칙에서 손으로 도출했다(\`fixtures/nofloor-final-expected.json\`, 엔진 출력 복사 아님). 입력은 실제 T0 B0 관찰(51 표본 중 \`c0_0\` 행을 변이)이며 충돌은 계약 필드를 가진 합성 입력이다.`, '');
+L.push('## 1. noFloor·지도 상태 (A1-F1)', '', `정정 엔진: 종료 코드 ${after.total}행 중 불일치 **${after.bad}**, 축 판정 ${after.axes.length}행 중 불일치 **${after.axes.filter(a => !a.ok).length}**. r2.3 엔진에 같은 입력: 계약 행 ${before.rows.filter(r => r.group !== 'AL').length}행 중 불일치 **${before.rows.filter(r => !r.ok && r.group !== 'AL').length}**(허용 목록 AL ${before.rows.filter(r => !r.ok && r.group === 'AL').length}행은 r2.3 엔진에 기능이 없어 별도).`, '');
+L.push('### 1.1 외부 반례 (r2.3 엔진 vs 정정)', '', '| # | 기준선 → 변경 후 | r2.3 엔진 | 정정 | 기대 |', '|---|---|---:|---:|---:|');
+const byB = Object.fromEntries(before.rows.map(r => [r.id, r])), byA = Object.fromEntries(after.rows.map(r => [r.id, r]));
+const NAME = { P: 'present', col: 'noFloor·column', abs: 'noFloor·mapAbsent', inc: 'noFloor·mapIncomplete', unk: 'noFloor·unknown', NC: 'notCollected', L: '행 소실' };
+for (const x of EXP.externalCounterexamples) L.push(`| ${x.id} | ${NAME[x.base]} → ${NAME[x.chg]} | ${byB[x.id].got} | ${byA[x.id].got} | ${x.expectExit} |`);
+const rev = before.rows.filter(r => !r.ok && r.group === 'NF' && r.mode !== 'iso' && r.id.endsWith('_eq'));
+L.push('', `같은 결함이 반대 방향에도 있었다(외부 지적에는 없음): ${rev.map(r => `${NAME[r.base]}→${NAME[r.chg]}(r2.3: ${r.got}, 기대 ${r.expect})`).join(', ')}.`, '');
+L.push('### 1.2 최종 판정표: 종료 코드와 축 (고정 조건 일치, 정상 표본이 함께 비교된 관찰)', '', '지도 = 지도 존재 상태 판정, ID = 행·ID 판정, 좌표 = 바닥 좌표 비교, 미실행 = 그 행에서 실행하지 않은 것과 원인.', '');
+L.push('| 기준선 → 변경 후 | 지도 | ID·존재 | 좌표 | 미실행·원인 | 종료(고정 일치) | 종료(고정 불일치) | 종료(단일 행) | 근거 검사 |', '|---|---|---|---|---|---:|---:|---:|---|');
+const MAPK = { 'same-present': '유지(있음)', 'same-absent': '유지(없음)', lost: '소실', created: '생성', unconfirmed: '미확정', 'n/a': '판정 안 함' };
+const COORD = { compare: '비교', 'n/a': '대상 아님', unverifiable: '비교 불가' };
+EXP.baseStates.forEach((b, i) => EXP.chgStates.forEach((c, j) => {
+  const ax = after.axes.find(a => a.base === b && a.chg === c);
+  const idv = ax.id === 'lost' ? '**소실 1**' : (ax.presence === 'notCollected' ? '행 있음(상태 미수집 2)' : ax.presence === 'floor-change' ? '행 있음·바닥 변화' : ax.presence === 'map-change' ? '행 있음·지도 변화' : ax.presence === 'unconfirmed' ? '행 있음·사유 미확정' : '행 있음');
+  const nr = ax.check === 'S5.lost' ? '좌표 비교 미실행(행 없음)' : (ax.coord === 'compare' ? '없음' : ax.status === 'fail' ? '좌표 비교 미실행(선행 실패 1)' : ax.status === 'incomparable' ? '좌표 비교 미실행(비교 불가)' : '좌표 대상 아님(정상 사유)');
+  L.push(`| ${NAME[b]} → ${NAME[c]} | ${MAPK[ax.map]} | ${idv} | ${COORD[ax.coord]} | ${nr} | **${EXP.exitContextEqual[i][j]}** | ${EXP.exitContextMismatch[i][j]} | ${EXP.exitIsolatedEqual[i][j]} | \`${ax.check}\` |`);
+}));
+L.push('', '### 1.3 허용 목록', '', '| # | 기준선 → 변경 후 | 허용 | 기대 | 실제 |', '|---|---|---|---:|---:|');
+for (const x of EXP.allowList) L.push(`| ${x.id} | ${NAME[x.base]} → ${NAME[x.chg]} | ${x.allowed ? '예' : '아니오'} | ${x.expectExit} | ${byA[x.id].got} |`);
+L.push('', '## 2. 충돌 "빌드 증가 0" (A1-F2)', '', `참조 엔진 변경 없음. ${col.total}행 중 불일치 **${col.bad}**.`, '', '| # | 단계 | 상황 | 기대 | 실제 | 일치 | 비정상 검사 |', '|---|---|---|---:|---:|---|---|');
+for (const r of col.rows) L.push(`| ${r.id} | ${r.phase} | ${r.desc} | ${r.expect} | ${r.got} | ${r.ok ? '✅' : '❌'} | ${r.checks.join(' ')} |`);
+L.push('', '## 3. 기존 회귀 (정정 엔진 + 정정 스크립트로 재실행)', '', `판정 행렬 ${sum.total}행 중 일치 ${sum.ok}, 불일치 ${sum.bad}. 그룹별: ${Object.entries(sum.groups).map(([g, v]) => `${g} ${v.ok}/${v.rows}`).join(', ')}. 우선순위 32건은 \`out/priority-check.txt\`. **기존 픽스처 중 바뀐 것은 N12 의 \`has\` 검사 ID 하나**(\`S5.noFloorReason:fail\` → \`S5.map.change:fail\`, 기대 종료 코드 1 은 그대로).`, '');
+L.push('## 4. B류(참조 엔진이 정본을 아직 모르는 항목) — A2 이관', '', '| # | 상황 | 기대 | 참조 엔진 현재 | 일치 |', '|---|---|---:|---:|---|');
+for (const p of bp) L.push(`| ${p.id} | ${p.desc} | ${p.expect} | ${p.got} | ${p.engineMatches ? '✅' : '엔진 미구현(HO 항목)'} |`);
+fs.writeFileSync(path.join(root, 'final-verdict-table.md'), L.join('\n'));
+console.log('written');

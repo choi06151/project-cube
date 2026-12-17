@@ -1,0 +1,22 @@
+단계=after
+OK   기대=0 실제=0 | P1-A 정상 기준선(변경 없음)
+OK   기대=1 실제=1 | P1-A 정수 low 0→16 변경
+OK   기대=2 실제=2 | P1-B 한 구획 meshLocalHash 누락
+OK   기대=1 실제=1 | P1-B sharedMesh=null
+OK   기대=1 실제=1 | P1-B sharedMesh=null + 해시 없음
+OK   기대=1 실제=1 | P1-B 한 구획 해시 누락 + 다른 구획 해시 변경
+OK   기대=2 실제=2 | P1-C readable 필드 누락
+OK   기대=2 실제=2 | P1-C hasCollider 필드 누락
+OK   기대=2 실제=2 | P1-C sharedMesh 필드 누락
+OK   기대=1 실제=1 | P1-C vertexCount 변경(4→8)
+OK   기대=1 실제=1 | P1-C indexCount 변경(6→12)
+OK   기대=2 실제=2 | P2-A expected.formulaKeys 문자열(P0)
+OK   기대=2 실제=2 | P1-5 hold.frames=1
+OK   기대=2 실제=2 | P1-5 trigger.E=-1
+OK   기대=2 실제=2 | P1-5 final.nearMatchesRequested="false"(문자열)
+OK   기대=2 실제=2 | P1-5 preserved.maxDiff="abc"
+OK   기대=2 실제=2 | P2-2 오버레이 px 누락
+OK   기대=2 실제=2 | P2-2 관찰 viewport 누락
+OK   기대=0 실제=0 | P2-3 정상 +Y 면(번호 3, 법선 0,1,0)
+OK   기대=0 실제=0 | P2-1 CLI fx-pass,fx-notrun
+일치 20/20

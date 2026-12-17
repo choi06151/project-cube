@@ -535,15 +535,12 @@ namespace CUBE.WorldSelect
 
         public Vector3 ToPosition(float u, float h, float v)
         {
-            if (!_collisionMode)
-            {
-                // 굴 안팎을 가리지 않고 항상 공통 격자로 놓는다(디렉터 2026-12-16 "항상 격자 모드로 통일"). 굴에 들어설 때 지형 배치가
-                // 바뀌어 화면이 튀던 것을 없앤다. 기준은 모든 면이 같은 값(면 너비)이라 모서리에서도 어긋나지 않는다. PROVISIONAL(확정 아님).
-                // WorldPosition 은 (h - 그 열의 지면 높이)를 법선 방향으로 잰다. 지면 높이를 더해 상쇄하면 (h - 공통 기준)이 된다.
-                h += _surface.HeightAt(Mathf.FloorToInt(u), Mathf.FloorToInt(v)) - _gridReference;
-            }
-
-            SurfaceVector3 position = _surface.WorldPosition(u, h, v);
+            // 굴 안팎을 가리지 않고 항상 공통 격자로 놓는다(디렉터 2026-12-16 "항상 격자 모드로 통일"). 굴에 들어설 때 지형 배치가
+            // 바뀌어 화면이 튀던 것을 없앤다. 기준은 모든 면이 같은 값(면 너비)이라 모서리에서도 어긋나지 않는다. PROVISIONAL(확정 아님).
+            // 충돌 빌드 중에는 물리(정규) 좌표를 그대로 쓴다. 화면 분기의 산식은 DetailSurface.GridPosition 이 갖는다(T1).
+            SurfaceVector3 position = _collisionMode
+                ? _surface.WorldPosition(u, h, v)
+                : _surface.GridPosition(u, h, v, _gridReference);
             return new Vector3(position.X * BlockSize, position.Y * BlockSize, position.Z * BlockSize);
         }
 

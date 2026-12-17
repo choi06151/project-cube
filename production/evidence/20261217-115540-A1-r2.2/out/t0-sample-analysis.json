@@ -1,0 +1,1011 @@
+{
+ "r2b": {
+  "A-entrance-natural": {
+   "idCount": 51,
+   "uniqueIds": 51,
+   "noFloor": 0,
+   "noFloorIds": [],
+   "coordCount": 51,
+   "withCanonical": 51,
+   "withViewport": 51,
+   "withLogic": 51,
+   "noFloorNoDisplay": 0,
+   "kinds": {
+    "feet-logical": 1,
+    "cave-floor": 9,
+    "surface-grid": 25,
+    "far-terrain": 16
+   },
+   "fieldPresence": {
+    "id": 51,
+    "kind": 51,
+    "logic": 51,
+    "canonical": 51,
+    "display": 51,
+    "displayH1": 51,
+    "world": 51,
+    "worldH1": 51,
+    "chunk": 51,
+    "chunkExists": 51,
+    "meshDist": 51,
+    "meshDistH1": 51,
+    "meshNearest": 51,
+    "viewport": 51,
+    "inFrustum": 51,
+    "geomOccluders": 51
+   },
+   "overlayProjected": 51,
+   "overlayIdsEqualCoordIds": true
+  },
+  "B0-natural-on": {
+   "idCount": 51,
+   "uniqueIds": 51,
+   "noFloor": 0,
+   "noFloorIds": [],
+   "coordCount": 51,
+   "withCanonical": 51,
+   "withViewport": 51,
+   "withLogic": 51,
+   "noFloorNoDisplay": 0,
+   "kinds": {
+    "feet-logical": 1,
+    "cave-floor": 9,
+    "surface-grid": 25,
+    "far-terrain": 16
+   },
+   "fieldPresence": {
+    "id": 51,
+    "kind": 51,
+    "logic": 51,
+    "canonical": 51,
+    "display": 51,
+    "displayH1": 51,
+    "world": 51,
+    "worldH1": 51,
+    "chunk": 51,
+    "chunkExists": 51,
+    "meshDist": 51,
+    "meshDistH1": 51,
+    "meshNearest": 51,
+    "viewport": 51,
+    "inFrustum": 51,
+    "geomOccluders": 51
+   },
+   "overlayProjected": 51,
+   "overlayIdsEqualCoordIds": true
+  },
+  "B1-off": {
+   "idCount": 51,
+   "uniqueIds": 51,
+   "noFloor": 0,
+   "noFloorIds": [],
+   "coordCount": 51,
+   "withCanonical": 51,
+   "withViewport": 51,
+   "withLogic": 51,
+   "noFloorNoDisplay": 0,
+   "kinds": {
+    "feet-logical": 1,
+    "cave-floor": 9,
+    "surface-grid": 25,
+    "far-terrain": 16
+   },
+   "fieldPresence": {
+    "id": 51,
+    "kind": 51,
+    "logic": 51,
+    "canonical": 51,
+    "display": 51,
+    "displayH1": 51,
+    "world": 51,
+    "worldH1": 51,
+    "chunk": 51,
+    "chunkExists": 51,
+    "meshDist": 51,
+    "meshDistH1": 51,
+    "meshNearest": 51,
+    "viewport": 51,
+    "inFrustum": 51,
+    "geomOccluders": 51
+   },
+   "overlayProjected": 51,
+   "overlayIdsEqualCoordIds": true
+  },
+  "B2-on": {
+   "idCount": 51,
+   "uniqueIds": 51,
+   "noFloor": 0,
+   "noFloorIds": [],
+   "coordCount": 51,
+   "withCanonical": 51,
+   "withViewport": 51,
+   "withLogic": 51,
+   "noFloorNoDisplay": 0,
+   "kinds": {
+    "feet-logical": 1,
+    "cave-floor": 9,
+    "surface-grid": 25,
+    "far-terrain": 16
+   },
+   "fieldPresence": {
+    "id": 51,
+    "kind": 51,
+    "logic": 51,
+    "canonical": 51,
+    "display": 51,
+    "displayH1": 51,
+    "world": 51,
+    "worldH1": 51,
+    "chunk": 51,
+    "chunkExists": 51,
+    "meshDist": 51,
+    "meshDistH1": 51,
+    "meshNearest": 51,
+    "viewport": 51,
+    "inFrustum": 51,
+    "geomOccluders": 51
+   },
+   "overlayProjected": 51,
+   "overlayIdsEqualCoordIds": true
+  },
+  "B3-off": {
+   "idCount": 51,
+   "uniqueIds": 51,
+   "noFloor": 0,
+   "noFloorIds": [],
+   "coordCount": 51,
+   "withCanonical": 51,
+   "withViewport": 51,
+   "withLogic": 51,
+   "noFloorNoDisplay": 0,
+   "kinds": {
+    "feet-logical": 1,
+    "cave-floor": 9,
+    "surface-grid": 25,
+    "far-terrain": 16
+   },
+   "fieldPresence": {
+    "id": 51,
+    "kind": 51,
+    "logic": 51,
+    "canonical": 51,
+    "display": 51,
+    "displayH1": 51,
+    "world": 51,
+    "worldH1": 51,
+    "chunk": 51,
+    "chunkExists": 51,
+    "meshDist": 51,
+    "meshDistH1": 51,
+    "meshNearest": 51,
+    "viewport": 51,
+    "inFrustum": 51,
+    "geomOccluders": 51
+   },
+   "overlayProjected": 51,
+   "overlayIdsEqualCoordIds": true
+  },
+  "C0-natural-on": {
+   "idCount": 51,
+   "uniqueIds": 51,
+   "noFloor": 5,
+   "noFloorIds": [
+    "cave-2_2",
+    "cave0_2",
+    "cave2_-2",
+    "cave2_0",
+    "cave2_2"
+   ],
+   "coordCount": 46,
+   "withCanonical": 46,
+   "withViewport": 46,
+   "withLogic": 51,
+   "noFloorNoDisplay": 5,
+   "kinds": {
+    "feet-logical": 1,
+    "cave-floor": 9,
+    "surface-grid": 25,
+    "far-terrain": 16
+   },
+   "fieldPresence": {
+    "id": 51,
+    "kind": 51,
+    "logic": 51,
+    "canonical": 46,
+    "display": 46,
+    "displayH1": 46,
+    "world": 46,
+    "worldH1": 46,
+    "chunk": 46,
+    "chunkExists": 46,
+    "meshDist": 46,
+    "meshDistH1": 46,
+    "meshNearest": 46,
+    "viewport": 46,
+    "inFrustum": 46,
+    "geomOccluders": 46,
+    "noFloor": 5
+   },
+   "overlayProjected": 46,
+   "overlayIdsEqualCoordIds": true
+  },
+  "C1-off": {
+   "idCount": 51,
+   "uniqueIds": 51,
+   "noFloor": 5,
+   "noFloorIds": [
+    "cave-2_2",
+    "cave0_2",
+    "cave2_-2",
+    "cave2_0",
+    "cave2_2"
+   ],
+   "coordCount": 46,
+   "withCanonical": 46,
+   "withViewport": 46,
+   "withLogic": 51,
+   "noFloorNoDisplay": 5,
+   "kinds": {
+    "feet-logical": 1,
+    "cave-floor": 9,
+    "surface-grid": 25,
+    "far-terrain": 16
+   },
+   "fieldPresence": {
+    "id": 51,
+    "kind": 51,
+    "logic": 51,
+    "canonical": 46,
+    "display": 46,
+    "displayH1": 46,
+    "world": 46,
+    "worldH1": 46,
+    "chunk": 46,
+    "chunkExists": 46,
+    "meshDist": 46,
+    "meshDistH1": 46,
+    "meshNearest": 46,
+    "viewport": 46,
+    "inFrustum": 46,
+    "geomOccluders": 46,
+    "noFloor": 5
+   },
+   "overlayProjected": 46,
+   "overlayIdsEqualCoordIds": true
+  },
+  "C2-on": {
+   "idCount": 51,
+   "uniqueIds": 51,
+   "noFloor": 5,
+   "noFloorIds": [
+    "cave-2_2",
+    "cave0_2",
+    "cave2_-2",
+    "cave2_0",
+    "cave2_2"
+   ],
+   "coordCount": 46,
+   "withCanonical": 46,
+   "withViewport": 46,
+   "withLogic": 51,
+   "noFloorNoDisplay": 5,
+   "kinds": {
+    "feet-logical": 1,
+    "cave-floor": 9,
+    "surface-grid": 25,
+    "far-terrain": 16
+   },
+   "fieldPresence": {
+    "id": 51,
+    "kind": 51,
+    "logic": 51,
+    "canonical": 46,
+    "display": 46,
+    "displayH1": 46,
+    "world": 46,
+    "worldH1": 46,
+    "chunk": 46,
+    "chunkExists": 46,
+    "meshDist": 46,
+    "meshDistH1": 46,
+    "meshNearest": 46,
+    "viewport": 46,
+    "inFrustum": 46,
+    "geomOccluders": 46,
+    "noFloor": 5
+   },
+   "overlayProjected": 46,
+   "overlayIdsEqualCoordIds": true
+  },
+  "C3-off": {
+   "idCount": 51,
+   "uniqueIds": 51,
+   "noFloor": 5,
+   "noFloorIds": [
+    "cave-2_2",
+    "cave0_2",
+    "cave2_-2",
+    "cave2_0",
+    "cave2_2"
+   ],
+   "coordCount": 46,
+   "withCanonical": 46,
+   "withViewport": 46,
+   "withLogic": 51,
+   "noFloorNoDisplay": 5,
+   "kinds": {
+    "feet-logical": 1,
+    "cave-floor": 9,
+    "surface-grid": 25,
+    "far-terrain": 16
+   },
+   "fieldPresence": {
+    "id": 51,
+    "kind": 51,
+    "logic": 51,
+    "canonical": 46,
+    "display": 46,
+    "displayH1": 46,
+    "world": 46,
+    "worldH1": 46,
+    "chunk": 46,
+    "chunkExists": 46,
+    "meshDist": 46,
+    "meshDistH1": 46,
+    "meshNearest": 46,
+    "viewport": 46,
+    "inFrustum": 46,
+    "geomOccluders": 46,
+    "noFloor": 5
+   },
+   "overlayProjected": 46,
+   "overlayIdsEqualCoordIds": true
+  }
+ },
+ "v1": {
+  "A-entrance-natural": {
+   "idCount": 51,
+   "uniqueIds": 51,
+   "noFloor": 0,
+   "noFloorIds": [],
+   "coordCount": 51,
+   "withCanonical": 51,
+   "withViewport": 51,
+   "withLogic": 51,
+   "noFloorNoDisplay": 0,
+   "kinds": {
+    "feet-logical": 1,
+    "cave-floor": 9,
+    "surface-grid": 25,
+    "far-terrain": 16
+   },
+   "fieldPresence": {
+    "id": 51,
+    "kind": 51,
+    "logic": 51,
+    "canonical": 51,
+    "display": 51,
+    "displayH1": 51,
+    "world": 51,
+    "worldH1": 51,
+    "chunk": 51,
+    "chunkExists": 51,
+    "meshDist": 51,
+    "meshDistH1": 51,
+    "meshNearest": 51,
+    "viewport": 51,
+    "inFrustum": 51,
+    "geomOccluders": 51
+   }
+  },
+  "B0-natural-on": {
+   "idCount": 51,
+   "uniqueIds": 51,
+   "noFloor": 0,
+   "noFloorIds": [],
+   "coordCount": 51,
+   "withCanonical": 51,
+   "withViewport": 51,
+   "withLogic": 51,
+   "noFloorNoDisplay": 0,
+   "kinds": {
+    "feet-logical": 1,
+    "cave-floor": 9,
+    "surface-grid": 25,
+    "far-terrain": 16
+   },
+   "fieldPresence": {
+    "id": 51,
+    "kind": 51,
+    "logic": 51,
+    "canonical": 51,
+    "display": 51,
+    "displayH1": 51,
+    "world": 51,
+    "worldH1": 51,
+    "chunk": 51,
+    "chunkExists": 51,
+    "meshDist": 51,
+    "meshDistH1": 51,
+    "meshNearest": 51,
+    "viewport": 51,
+    "inFrustum": 51,
+    "geomOccluders": 51
+   }
+  },
+  "B1-off": {
+   "idCount": 51,
+   "uniqueIds": 51,
+   "noFloor": 0,
+   "noFloorIds": [],
+   "coordCount": 51,
+   "withCanonical": 51,
+   "withViewport": 51,
+   "withLogic": 51,
+   "noFloorNoDisplay": 0,
+   "kinds": {
+    "feet-logical": 1,
+    "cave-floor": 9,
+    "surface-grid": 25,
+    "far-terrain": 16
+   },
+   "fieldPresence": {
+    "id": 51,
+    "kind": 51,
+    "logic": 51,
+    "canonical": 51,
+    "display": 51,
+    "displayH1": 51,
+    "world": 51,
+    "worldH1": 51,
+    "chunk": 51,
+    "chunkExists": 51,
+    "meshDist": 51,
+    "meshDistH1": 51,
+    "meshNearest": 51,
+    "viewport": 51,
+    "inFrustum": 51,
+    "geomOccluders": 51
+   }
+  },
+  "B2-on": {
+   "idCount": 51,
+   "uniqueIds": 51,
+   "noFloor": 0,
+   "noFloorIds": [],
+   "coordCount": 51,
+   "withCanonical": 51,
+   "withViewport": 51,
+   "withLogic": 51,
+   "noFloorNoDisplay": 0,
+   "kinds": {
+    "feet-logical": 1,
+    "cave-floor": 9,
+    "surface-grid": 25,
+    "far-terrain": 16
+   },
+   "fieldPresence": {
+    "id": 51,
+    "kind": 51,
+    "logic": 51,
+    "canonical": 51,
+    "display": 51,
+    "displayH1": 51,
+    "world": 51,
+    "worldH1": 51,
+    "chunk": 51,
+    "chunkExists": 51,
+    "meshDist": 51,
+    "meshDistH1": 51,
+    "meshNearest": 51,
+    "viewport": 51,
+    "inFrustum": 51,
+    "geomOccluders": 51
+   }
+  },
+  "B3-off": {
+   "idCount": 51,
+   "uniqueIds": 51,
+   "noFloor": 0,
+   "noFloorIds": [],
+   "coordCount": 51,
+   "withCanonical": 51,
+   "withViewport": 51,
+   "withLogic": 51,
+   "noFloorNoDisplay": 0,
+   "kinds": {
+    "feet-logical": 1,
+    "cave-floor": 9,
+    "surface-grid": 25,
+    "far-terrain": 16
+   },
+   "fieldPresence": {
+    "id": 51,
+    "kind": 51,
+    "logic": 51,
+    "canonical": 51,
+    "display": 51,
+    "displayH1": 51,
+    "world": 51,
+    "worldH1": 51,
+    "chunk": 51,
+    "chunkExists": 51,
+    "meshDist": 51,
+    "meshDistH1": 51,
+    "meshNearest": 51,
+    "viewport": 51,
+    "inFrustum": 51,
+    "geomOccluders": 51
+   }
+  }
+ },
+ "totals": {
+  "r2bStates": 9,
+  "idsPerState": [
+   51
+  ],
+  "noFloorTotal": 20,
+  "coordTotal": 439,
+  "overlayTotal": 439,
+  "v1IdCount": [
+   51,
+   51,
+   51,
+   51,
+   51
+  ],
+  "v1NoFloor": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "v1Coord": [
+   51,
+   51,
+   51,
+   51,
+   51
+  ],
+  "allStatesSameIdOrder": 1
+ },
+ "noFloorIdsByState": {
+  "A-entrance-natural": [],
+  "B0-natural-on": [],
+  "B1-off": [],
+  "B2-on": [],
+  "B3-off": [],
+  "C0-natural-on": [
+   "cave-2_2",
+   "cave0_2",
+   "cave2_-2",
+   "cave2_0",
+   "cave2_2"
+  ],
+  "C1-off": [
+   "cave-2_2",
+   "cave0_2",
+   "cave2_-2",
+   "cave2_0",
+   "cave2_2"
+  ],
+  "C2-on": [
+   "cave-2_2",
+   "cave0_2",
+   "cave2_-2",
+   "cave2_0",
+   "cave2_2"
+  ],
+  "C3-off": [
+   "cave-2_2",
+   "cave0_2",
+   "cave2_-2",
+   "cave2_0",
+   "cave2_2"
+  ]
+ },
+ "r1": {
+  "a-off-settled": {
+   "samples": 25,
+   "uniqueIds": 25,
+   "noFloor": 0,
+   "signatures": "object",
+   "chunkCount": 144,
+   "faceUp": [
+    0,
+    1.00000012,
+    1.1920929e-7
+   ],
+   "sampleFields": [
+    "id",
+    "u",
+    "v",
+    "h",
+    "screen",
+    "screenH1",
+    "canonical",
+    "sunk"
+   ]
+  },
+  "a-off-switch": {
+   "samples": 25,
+   "uniqueIds": 25,
+   "noFloor": 0,
+   "signatures": "object",
+   "chunkCount": 144,
+   "faceUp": [
+    0,
+    1.00000012,
+    1.1920929e-7
+   ],
+   "sampleFields": [
+    "id",
+    "u",
+    "v",
+    "h",
+    "screen",
+    "screenH1",
+    "canonical",
+    "sunk"
+   ]
+  },
+  "b-on-settled": {
+   "samples": 25,
+   "uniqueIds": 25,
+   "noFloor": 0,
+   "signatures": "object",
+   "chunkCount": 144,
+   "faceUp": [
+    0,
+    1.00000012,
+    1.1920929e-7
+   ],
+   "sampleFields": [
+    "id",
+    "u",
+    "v",
+    "h",
+    "screen",
+    "screenH1",
+    "canonical",
+    "sunk"
+   ]
+  },
+  "b-on-switch": {
+   "samples": 25,
+   "uniqueIds": 25,
+   "noFloor": 0,
+   "signatures": "object",
+   "chunkCount": 144,
+   "faceUp": [
+    0,
+    1.00000012,
+    1.1920929e-7
+   ],
+   "sampleFields": [
+    "id",
+    "u",
+    "v",
+    "h",
+    "screen",
+    "screenH1",
+    "canonical",
+    "sunk"
+   ]
+  },
+  "c-off-settled": {
+   "samples": 25,
+   "uniqueIds": 25,
+   "noFloor": 0,
+   "signatures": "object",
+   "chunkCount": 144,
+   "faceUp": [
+    0,
+    1.00000012,
+    1.1920929e-7
+   ],
+   "sampleFields": [
+    "id",
+    "u",
+    "v",
+    "h",
+    "screen",
+    "screenH1",
+    "canonical",
+    "sunk"
+   ]
+  },
+  "c-off-switch": {
+   "samples": 25,
+   "uniqueIds": 25,
+   "noFloor": 0,
+   "signatures": "object",
+   "chunkCount": 144,
+   "faceUp": [
+    0,
+    1.00000012,
+    1.1920929e-7
+   ],
+   "sampleFields": [
+    "id",
+    "u",
+    "v",
+    "h",
+    "screen",
+    "screenH1",
+    "canonical",
+    "sunk"
+   ]
+  }
+ },
+ "faceUpDistinctR2": {
+  "[0,1.0000001192092896,1.1920928955078125e-7]": 28
+ },
+ "faceUpDistinctR1": {
+  "[0,1.00000012,1.1920929e-7]": 6
+ },
+ "overlay": {
+  "states": {
+   "A-entrance-natural": {
+    "width": 1280,
+    "height": 720,
+    "aspect": 1.7777777777777777,
+    "count": 51,
+    "exactRoundMatch": 51,
+    "within005": 51,
+    "maxDx": 0.04924926757814774,
+    "maxDy": 0.04787597656252274,
+    "inFrustumMismatch": 0,
+    "pyEqualsBottomLeftOrigin": 0,
+    "pyEqualsTopLeftOrigin": 51
+   },
+   "B0-natural-on": {
+    "width": 1280,
+    "height": 720,
+    "aspect": 1.7777777777777777,
+    "count": 51,
+    "exactRoundMatch": 51,
+    "within005": 51,
+    "maxDx": 0.049774169921875,
+    "maxDy": 0.04959030151371735,
+    "inFrustumMismatch": 0,
+    "pyEqualsBottomLeftOrigin": 0,
+    "pyEqualsTopLeftOrigin": 51
+   },
+   "B1-off": {
+    "width": 1280,
+    "height": 720,
+    "aspect": 1.7777777777777777,
+    "count": 51,
+    "exactRoundMatch": 51,
+    "within005": 51,
+    "maxDx": 0.049774169921875,
+    "maxDy": 0.04959030151371735,
+    "inFrustumMismatch": 0,
+    "pyEqualsBottomLeftOrigin": 0,
+    "pyEqualsTopLeftOrigin": 51
+   },
+   "B2-on": {
+    "width": 1280,
+    "height": 720,
+    "aspect": 1.7777777777777777,
+    "count": 51,
+    "exactRoundMatch": 51,
+    "within005": 51,
+    "maxDx": 0.049774169921875,
+    "maxDy": 0.04959030151371735,
+    "inFrustumMismatch": 0,
+    "pyEqualsBottomLeftOrigin": 0,
+    "pyEqualsTopLeftOrigin": 51
+   },
+   "B3-off": {
+    "width": 1280,
+    "height": 720,
+    "aspect": 1.7777777777777777,
+    "count": 51,
+    "exactRoundMatch": 51,
+    "within005": 51,
+    "maxDx": 0.049774169921875,
+    "maxDy": 0.04959030151371735,
+    "inFrustumMismatch": 0,
+    "pyEqualsBottomLeftOrigin": 0,
+    "pyEqualsTopLeftOrigin": 51
+   },
+   "C0-natural-on": {
+    "width": 1280,
+    "height": 720,
+    "aspect": 1.7777777777777777,
+    "count": 46,
+    "exactRoundMatch": 46,
+    "within005": 46,
+    "maxDx": 0.04895782470703125,
+    "maxDy": 0.04988212585448082,
+    "inFrustumMismatch": 0,
+    "pyEqualsBottomLeftOrigin": 0,
+    "pyEqualsTopLeftOrigin": 46
+   },
+   "C1-off": {
+    "width": 1280,
+    "height": 720,
+    "aspect": 1.7777777777777777,
+    "count": 46,
+    "exactRoundMatch": 46,
+    "within005": 46,
+    "maxDx": 0.04895782470703125,
+    "maxDy": 0.04988212585448082,
+    "inFrustumMismatch": 0,
+    "pyEqualsBottomLeftOrigin": 0,
+    "pyEqualsTopLeftOrigin": 46
+   },
+   "C2-on": {
+    "width": 1280,
+    "height": 720,
+    "aspect": 1.7777777777777777,
+    "count": 46,
+    "exactRoundMatch": 46,
+    "within005": 46,
+    "maxDx": 0.04895782470703125,
+    "maxDy": 0.04988212585448082,
+    "inFrustumMismatch": 0,
+    "pyEqualsBottomLeftOrigin": 0,
+    "pyEqualsTopLeftOrigin": 46
+   },
+   "C3-off": {
+    "width": 1280,
+    "height": 720,
+    "aspect": 1.7777777777777777,
+    "count": 46,
+    "exactRoundMatch": 46,
+    "within005": 46,
+    "maxDx": 0.04895782470703125,
+    "maxDy": 0.04988212585448082,
+    "inFrustumMismatch": 0,
+    "pyEqualsBottomLeftOrigin": 0,
+    "pyEqualsTopLeftOrigin": 46
+   }
+  },
+  "summary": {
+   "overlayCoordsTotal": 439,
+   "exactRoundMatch": 439,
+   "within005": 439,
+   "mismatchBeyond005": 0,
+   "maxDx": 0.049774169921875,
+   "maxDy": 0.04988212585448082,
+   "inFrustumMismatch": 0
+  },
+  "aspect": {
+   "snapshot": [
+    1920,
+    1080
+   ],
+   "image": [
+    1280,
+    720
+   ],
+   "same": true
+  }
+ },
+ "chunk": {
+  "fieldList": [
+   "key",
+   "storedSig",
+   "recomputedSig",
+   "near",
+   "passage",
+   "nearByCutaway",
+   "goId",
+   "meshId",
+   "verts",
+   "tris",
+   "vhash",
+   "fullHash",
+   "materials",
+   "subMeshes",
+   "rendererEnabled",
+   "active",
+   "boundsCenter",
+   "boundsSize"
+  ],
+  "count": 144,
+  "materialsExample": "CUBE/Comparison/VoxelDioramaGraytail|CUBE/Comparison/VoxelDioramaGraytail|CUBE/Comparison/VoxelDioramaGraytail|CUBE/Comparison/VoxelDioramaGraytail",
+  "subMeshesDistinct": [
+   4,
+   3,
+   5,
+   6,
+   8,
+   9,
+   14,
+   11,
+   12,
+   13,
+   10,
+   19,
+   18,
+   7,
+   26,
+   21,
+   23,
+   15,
+   16,
+   32,
+   30,
+   27,
+   17
+  ],
+  "noMeshChunks": 0,
+  "nearHistogram": {
+   "1": 135,
+   "2": 9
+  },
+  "passageHistogram": {
+   "0": 127,
+   "2755445": 1,
+   "3438397": 1,
+   "6812867": 1,
+   "9555069": 1,
+   "9736383": 1,
+   "11680899": 1,
+   "17324207": 1,
+   "17910341": 1,
+   "17942773": 1,
+   "20214853": 1,
+   "23537693": 1,
+   "23948459": 1,
+   "26066169": 1,
+   "26551109": 1,
+   "31049779": 1,
+   "32018013": 1,
+   "32850397": 1
+  }
+ },
+ "hashCrossStates": {
+  "chunkPairsCompared": 4704,
+  "bothEqual": 4444,
+  "vhashEqualFullDifferent": 0,
+  "vhashDifferentFullEqual": 0,
+  "bothDifferent": 260,
+  "examples": []
+ },
+ "vhashCollisionWithinState": 0,
+ "serialization": {
+  "camPosDoubleEqual": 0,
+  "camPosFloat32Equal": 0,
+  "camPosN": 3,
+  "faceUpDoubleEqual": 1,
+  "faceUpFloat32Equal": 3,
+  "faceUpN": 3,
+  "focusDoubleEqual": 1,
+  "focusFloat32Equal": 3,
+  "focusN": 3,
+  "example": {
+   "r1FaceUp": [
+    0,
+    1.00000012,
+    1.1920929e-7
+   ],
+   "r2FaceUp": [
+    0,
+    1.0000001192092896,
+    1.1920928955078125e-7
+   ],
+   "r1CamPos": [
+    -242.423981,
+    561.962341,
+    273.076141
+   ],
+   "r2CamPos": [
+    -242.4239501953125,
+    561.9622802734375,
+    273.0762023925781
+   ]
+  },
+  "sampleScreenVsDisplay": {
+   "components": 75,
+   "doubleEqual": 75,
+   "float32Equal": 75,
+   "idsCommon": 25
+  }
+ }
+}

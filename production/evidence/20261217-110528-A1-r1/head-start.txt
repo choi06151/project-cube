@@ -1,0 +1,97 @@
+date: 2026-12-17 11:05 KST (local)
+HEAD: f1db638bfdc536956ff421202e99bebb823803fe
+branch: main
+game-code base: c65e3333 (T0 기준), T0 r2 실행 HEAD: f1db638b
+f1db638b Merge architecture v2 handoff sheets into main
+6c18482a docs: record T0 review status and cross-machine resume steps in architecture sheets
+6546052d Merge branch 'choi06151/기획'
+ecc73e7d Merge branch 'choi06151/클린-아키텍쳐-리펙토링'
+0b3effbe docs(evidence): add logic verification evidence for implementation merge
+
+## git status --short (시작 시점, 전체)
+ M outputs/cube-architecture-v2/CUBE-architecture-v2.md
+ M production/architecture-v2-progress.md
+ M production/state.md
+?? outputs/cube-architecture-v2/reviews/T0-r2.1/
+?? outputs/cube-architecture-v2/reviews/T0-r2/
+?? production/evidence/20261215-182500-logic-cave-mouth-probe/
+?? production/evidence/20261215-183046-logic-cave-mouth-probe2/
+?? production/evidence/20261215-183558-logic-bowl-pass/
+?? production/evidence/20261215-184800-logic-bowl2-pass/
+?? production/evidence/20261215-184946-logic-bowl3/
+?? production/evidence/20261215-185127-logic-bowl3-pass/
+?? production/evidence/20261215-185335-logic-bowl4/
+?? production/evidence/20261215-185520-logic-bowl5/
+?? production/evidence/20261215-190208-logic-sunk-pass/
+?? production/evidence/20261215-190353-logic-probe/
+?? production/evidence/20261215-cave-mouth/05-near-mouth-later.png
+?? production/evidence/20261215-cave-mouth/06-state.png
+?? production/evidence/20261215-cave-mouth/07-state.png
+?? production/evidence/20261215-cave-mouth/08-state.png
+?? production/evidence/20261215-cave-mouth/09-state.png
+?? production/evidence/20261215-cave-mouth/10-a.png
+?? production/evidence/20261215-cave-mouth/10-b.png
+?? production/evidence/20261215-cave-mouth/10-c.png
+?? production/evidence/20261215-cave-mouth/11-a.png
+?? production/evidence/20261215-cave-mouth/11-b.png
+?? production/evidence/20261215-cave-mouth/11-c.png
+?? production/evidence/20261215-cave-mouth/11-d.png
+?? production/evidence/20261215-cave-mouth/11-e.png
+?? production/evidence/20261215-cave-mouth/11-f.png
+?? production/evidence/20261215-cave-mouth/12-a.png
+?? production/evidence/20261215-cave-mouth/12-b.png
+?? production/evidence/20261215-cave-mouth/12-c.png
+?? production/evidence/20261215-cave-mouth/13-a.png
+?? production/evidence/20261215-cave-mouth/13-b.png
+?? production/evidence/20261215-cave-mouth/14-a.png
+?? production/evidence/20261215-cave-mouth/14-b.png
+?? production/evidence/20261215-cave-mouth/15-a.png
+?? production/evidence/20261215-cave-mouth/15-b.png
+?? production/evidence/20261215-cave-mouth/16-a.png
+?? production/evidence/20261215-cave-mouth/16-b.png
+?? production/evidence/20261215-cave-mouth/16-c.png
+?? production/evidence/20261215-cave-mouth/17-a.png
+?? production/evidence/20261215-cave-mouth/17-b.png
+?? production/evidence/20261215-cave-mouth/18-a.png
+?? production/evidence/20261215-cave-mouth/18-b.png
+?? production/evidence/20261215-cave-mouth/19-a.png
+?? production/evidence/20261215-cave-mouth/19-b.png
+?? production/evidence/20261215-cave-mouth/20-a.png
+?? production/evidence/20261215-cave-mouth/20-b.png
+?? production/evidence/20261215-cave-mouth/21-a.png
+?? production/evidence/20261215-cave-mouth/22-a.png
+?? production/evidence/20261215-cave-mouth/22-b.png
+?? production/evidence/20261215-cave-mouth/30-a.png
+?? production/evidence/20261215-cave-mouth/30-b.png
+?? production/evidence/20261215-cave-mouth/31-mouth0.png
+?? production/evidence/20261215-cave-mouth/31-x.png
+?? production/evidence/20261215-cave-mouth/32-mouth4.png
+?? production/evidence/20261215-cave-mouth/32-x.png
+?? production/evidence/20261215-cave-mouth/40-a.png
+?? production/evidence/20261215-cave-mouth/40-b.png
+?? production/evidence/20261215-cave-mouth/41-mouth0.png
+?? production/evidence/20261215-cave-mouth/41-x.png
+?? production/evidence/20261215-cave-mouth/50-a.png
+?? production/evidence/20261215-cave-mouth/50-b.png
+?? production/evidence/20261215-cave-mouth/51-mouth0.png
+?? production/evidence/20261215-cave-mouth/51-x.png
+?? production/evidence/20261215-cave-mouth/60-a.png
+?? production/evidence/20261215-cave-mouth/60-b.png
+?? production/evidence/20261215-cave-mouth/61-mouth0.png
+?? production/evidence/20261215-cave-mouth/61-x.png
+?? production/evidence/20261215-cave-mouth/62-x.png
+?? production/evidence/20261215-cave-mouth/63-x.png
+?? production/evidence/20261215-cave-mouth/70-a.png
+?? production/evidence/20261215-cave-mouth/70-b.png
+?? production/evidence/20261215-cave-mouth/70-d.png
+?? production/evidence/20261215-cave-mouth/71-a.png
+?? production/evidence/20261215-cave-mouth/71-b.png
+?? production/evidence/20261215-cave-mouth/72-x.png
+?? production/evidence/20261215-cave-mouth/73-dark4.png
+?? production/evidence/20261215-cave-mouth/73-x.png
+?? production/evidence/20261215-cave-mouth/74-x.png
+?? production/evidence/20261217-094105-T0-r2/
+?? production/evidence/20261217-094146-logic-T0-r2/
+?? production/evidence/20261217-102427-T0-r2/
+?? production/evidence/20261217-104014-T0-r2.1/
+?? production/evidence/20261217-110528-A1-r1/

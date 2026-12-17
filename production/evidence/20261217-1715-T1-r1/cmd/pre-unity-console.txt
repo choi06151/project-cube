@@ -1,0 +1,1 @@
+console(pre, MCP, 2026-12-17T08:22Z): errors 0 warnings 2 logs 0 (groundTruth); cumulative counts error6 warn39 log15; compiling=false

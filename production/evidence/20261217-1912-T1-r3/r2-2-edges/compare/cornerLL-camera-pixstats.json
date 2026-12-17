@@ -1,0 +1,14 @@
+﻿{
+    "label":  "cornerLL-camera",
+    "before":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-2-edges/cornerLL-before-camera.png",
+    "after":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-2-edges/cornerLL-after-camera.png",
+    "width":  1280,
+    "height":  720,
+    "differingPixels":  495294,
+    "differingRatio":  0.53742838541666671,
+    "strongPixelsSumGt60":  2815,
+    "maxChannelDiff":  128,
+    "diffBox_x0y0x1y1":  "0,58,1279,719",
+    "beforeSha":  "0b5030b7f5f62966",
+    "afterSha":  "a4e1f7d4c4f4b7cb"
+}

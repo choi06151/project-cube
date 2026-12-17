@@ -1,0 +1,402 @@
+{
+  "success": true,
+  "command": "command console get",
+  "data": {
+    "command": "console get",
+    "parameters": {
+      "tail": 40
+    },
+    "result": {
+      "entries": [
+        {
+          "seq": 50,
+          "timestampUtc": "2026-12-17T10:30:54.0420806Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 51,
+          "timestampUtc": "2026-12-17T10:32:40.4054962Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroSprite’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 52,
+          "timestampUtc": "2026-12-17T10:32:40.4277476Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 53,
+          "timestampUtc": "2026-12-17T10:33:06.128287Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroSprite’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 54,
+          "timestampUtc": "2026-12-17T10:33:06.1531364Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 55,
+          "timestampUtc": "2026-12-17T10:33:32.8399974Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroSprite’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 56,
+          "timestampUtc": "2026-12-17T10:33:32.8668057Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 57,
+          "timestampUtc": "2026-12-17T10:33:59.9790759Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroSprite’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 58,
+          "timestampUtc": "2026-12-17T10:34:00.0066139Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 59,
+          "timestampUtc": "2026-12-17T10:34:02.6585891Z",
+          "level": "log",
+          "logType": "Log",
+          "message": "Reduced additional punctual light shadows resolution by 8 to make 6 shadow maps fit in the 1024x1024 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame",
+          "stackTrace": "UnityEngine.Rendering.RenderPipelineManager:DoRenderLoop_Internal (UnityEngine.Rendering.RenderPipelineAsset,intptr,UnityEngine.Object,Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle)\n",
+          "seeded": false
+        },
+        {
+          "seq": 60,
+          "timestampUtc": "2026-12-17T10:34:02.8703411Z",
+          "level": "log",
+          "logType": "Log",
+          "message": "Reduced additional punctual light shadows resolution by 8 to make 12 shadow maps fit in the 1024x1024 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame",
+          "stackTrace": "UnityEngine.Rendering.RenderPipelineManager:DoRenderLoop_Internal (UnityEngine.Rendering.RenderPipelineAsset,intptr,UnityEngine.Object,Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle)\n",
+          "seeded": false
+        },
+        {
+          "seq": 61,
+          "timestampUtc": "2026-12-17T10:34:02.9228485Z",
+          "level": "log",
+          "logType": "Log",
+          "message": "Reduced additional punctual light shadows resolution by 8 to make 6 shadow maps fit in the 1024x1024 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame",
+          "stackTrace": "UnityEngine.Rendering.RenderPipelineManager:DoRenderLoop_Internal (UnityEngine.Rendering.RenderPipelineAsset,intptr,UnityEngine.Object,Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle)\n",
+          "seeded": false
+        },
+        {
+          "seq": 62,
+          "timestampUtc": "2026-12-17T10:34:09.5866638Z",
+          "level": "log",
+          "logType": "Log",
+          "message": "Reduced additional punctual light shadows resolution by 8 to make 12 shadow maps fit in the 1024x1024 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame",
+          "stackTrace": "UnityEngine.Camera:Render ()\nUnity.Pipeline.Editor.Commands.Capture.CaptureCommands:EncodeCameraToPng (UnityEngine.Camera,int,int,bool,bool&) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Commands/Capture/CaptureCommands.cs:614)\nUnity.Pipeline.Editor.Commands.Capture.CaptureCommands/<>c__DisplayClass3_0:<CaptureGameView>b__0 (int,int) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Commands/Capture/CaptureCommands.cs:87)\nUnity.Pipeline.Editor.Commands.Capture.CaptureCommands:Capture (System.Func`3<int, int, byte[]>,string,int,int,string,bool,int) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Commands/Capture/CaptureCommands.cs:490)\nUnity.Pipeline.Editor.Commands.Capture.CaptureCommands:CaptureGameView (int,int,string,string,bool,int,string,string) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Commands/Capture/CaptureCommands.cs:87)\nUnity.Pipeline.Editor.Commands.Capture.CaptureCommands:GameView (Unity.Pipeline.Commands.CommandContext,int,int,string,string,bool,int,string,string) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Commands/Capture/CaptureCommands.cs:45)\nSystem.Reflection.MethodBase:Invoke (object,object[])\nUnity.Pipeline.Commands.DefaultCommandQueue:InvokeDirect (Unity.Pipeline.Commands.CommandExecutionContext,Unity.Pipeline.Commands.CommandInfo,object[]) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/CommandExecution/CommandQueue/DefaultCommandQueue.cs:646)\nUnity.Pipeline.Commands.DefaultCommandQueue/<>c__DisplayClass21_0:<Invoke>b__2 () (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/CommandExecution/CommandQueue/DefaultCommandQueue.cs:542)\nUnity.Pipeline.Threading.Dispatcher/WorkItem`1<object>:ExecuteCore () (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/Dispatcher.cs:342)\nUnity.Pipeline.Threading.Dispatcher/WorkItem:Execute () (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/Dispatcher.cs:285)\nUnity.Pipeline.Threading.Dispatcher:ProcessWorkQueue (int) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/Dispatcher.cs:251)\nUnity.Pipeline.Threading.Dispatcher:ProcessWorkQueue () (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/Dispatcher.cs:266)\nUnityEditor.EditorApplication:Internal_CallUpdateFunctions ()\n",
+          "seeded": false
+        },
+        {
+          "seq": 63,
+          "timestampUtc": "2026-12-17T10:34:27.257235Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroSprite’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 64,
+          "timestampUtc": "2026-12-17T10:34:27.2814671Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 65,
+          "timestampUtc": "2026-12-17T10:34:54.7358151Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroSprite’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 66,
+          "timestampUtc": "2026-12-17T10:34:54.759493Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 67,
+          "timestampUtc": "2026-12-17T10:35:21.5902483Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroSprite’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 68,
+          "timestampUtc": "2026-12-17T10:35:21.6136415Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 69,
+          "timestampUtc": "2026-12-17T10:35:47.6817061Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Assets\\02.Scripts\\WorldSelect\\WorldSelectHud.cs(136,29): warning CS0067: The event 'WorldSelectHud.NewGameClicked' is never used",
+          "stackTrace": "",
+          "seeded": false
+        },
+        {
+          "seq": 70,
+          "timestampUtc": "2026-12-17T10:35:47.6827111Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Assets\\02.Scripts\\WorldSelect\\WorldSelectHud.cs(142,29): warning CS0067: The event 'WorldSelectHud.ConfirmClicked' is never used",
+          "stackTrace": "",
+          "seeded": false
+        },
+        {
+          "seq": 71,
+          "timestampUtc": "2026-12-17T10:35:47.6827111Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Assets\\02.Scripts\\WorldSelect\\WorldSelectHud.cs(133,29): warning CS0067: The event 'WorldSelectHud.ResetSeedClicked' is never used",
+          "stackTrace": "",
+          "seeded": false
+        },
+        {
+          "seq": 72,
+          "timestampUtc": "2026-12-17T10:35:47.6827111Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Assets\\02.Scripts\\WorldSelect\\WorldSelectHud.cs(139,29): warning CS0067: The event 'WorldSelectHud.BackClicked' is never used",
+          "stackTrace": "",
+          "seeded": false
+        },
+        {
+          "seq": 73,
+          "timestampUtc": "2026-12-17T10:35:47.6827111Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Assets\\02.Scripts\\WorldSelect\\DetailWorld.MeadowPlaces.cs(27,22): warning CS0414: The field 'DetailWorld._placeCornersReady' is assigned but its value is never used",
+          "stackTrace": "",
+          "seeded": false
+        },
+        {
+          "seq": 74,
+          "timestampUtc": "2026-12-17T10:36:09.5612409Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroSprite’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 75,
+          "timestampUtc": "2026-12-17T10:36:09.6092818Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 76,
+          "timestampUtc": "2026-12-17T10:36:36.831891Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroSprite’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 77,
+          "timestampUtc": "2026-12-17T10:36:36.8546513Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 78,
+          "timestampUtc": "2026-12-17T10:37:03.64484Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroSprite’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 79,
+          "timestampUtc": "2026-12-17T10:37:03.667348Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 80,
+          "timestampUtc": "2026-12-17T10:37:06.2912845Z",
+          "level": "log",
+          "logType": "Log",
+          "message": "Reduced additional punctual light shadows resolution by 8 to make 6 shadow maps fit in the 1024x1024 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame",
+          "stackTrace": "UnityEngine.Rendering.RenderPipelineManager:DoRenderLoop_Internal (UnityEngine.Rendering.RenderPipelineAsset,intptr,UnityEngine.Object,Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle)\n",
+          "seeded": false
+        },
+        {
+          "seq": 81,
+          "timestampUtc": "2026-12-17T10:37:06.508349Z",
+          "level": "log",
+          "logType": "Log",
+          "message": "Reduced additional punctual light shadows resolution by 8 to make 12 shadow maps fit in the 1024x1024 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame",
+          "stackTrace": "UnityEngine.Rendering.RenderPipelineManager:DoRenderLoop_Internal (UnityEngine.Rendering.RenderPipelineAsset,intptr,UnityEngine.Object,Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle)\n",
+          "seeded": false
+        },
+        {
+          "seq": 82,
+          "timestampUtc": "2026-12-17T10:37:06.5597108Z",
+          "level": "log",
+          "logType": "Log",
+          "message": "Reduced additional punctual light shadows resolution by 8 to make 6 shadow maps fit in the 1024x1024 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame",
+          "stackTrace": "UnityEngine.Rendering.RenderPipelineManager:DoRenderLoop_Internal (UnityEngine.Rendering.RenderPipelineAsset,intptr,UnityEngine.Object,Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle)\n",
+          "seeded": false
+        },
+        {
+          "seq": 83,
+          "timestampUtc": "2026-12-17T10:37:13.0840449Z",
+          "level": "log",
+          "logType": "Log",
+          "message": "Reduced additional punctual light shadows resolution by 8 to make 12 shadow maps fit in the 1024x1024 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame",
+          "stackTrace": "UnityEngine.Camera:Render ()\nUnity.Pipeline.Editor.Commands.Capture.CaptureCommands:EncodeCameraToPng (UnityEngine.Camera,int,int,bool,bool&) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Commands/Capture/CaptureCommands.cs:614)\nUnity.Pipeline.Editor.Commands.Capture.CaptureCommands/<>c__DisplayClass3_0:<CaptureGameView>b__0 (int,int) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Commands/Capture/CaptureCommands.cs:87)\nUnity.Pipeline.Editor.Commands.Capture.CaptureCommands:Capture (System.Func`3<int, int, byte[]>,string,int,int,string,bool,int) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Commands/Capture/CaptureCommands.cs:490)\nUnity.Pipeline.Editor.Commands.Capture.CaptureCommands:CaptureGameView (int,int,string,string,bool,int,string,string) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Commands/Capture/CaptureCommands.cs:87)\nUnity.Pipeline.Editor.Commands.Capture.CaptureCommands:GameView (Unity.Pipeline.Commands.CommandContext,int,int,string,string,bool,int,string,string) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Commands/Capture/CaptureCommands.cs:45)\nSystem.Reflection.MethodBase:Invoke (object,object[])\nUnity.Pipeline.Commands.DefaultCommandQueue:InvokeDirect (Unity.Pipeline.Commands.CommandExecutionContext,Unity.Pipeline.Commands.CommandInfo,object[]) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/CommandExecution/CommandQueue/DefaultCommandQueue.cs:646)\nUnity.Pipeline.Commands.DefaultCommandQueue/<>c__DisplayClass21_0:<Invoke>b__2 () (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/CommandExecution/CommandQueue/DefaultCommandQueue.cs:542)\nUnity.Pipeline.Threading.Dispatcher/WorkItem`1<object>:ExecuteCore () (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/Dispatcher.cs:342)\nUnity.Pipeline.Threading.Dispatcher/WorkItem:Execute () (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/Dispatcher.cs:285)\nUnity.Pipeline.Threading.Dispatcher:ProcessWorkQueue (int) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/Dispatcher.cs:251)\nUnity.Pipeline.Threading.Dispatcher:ProcessWorkQueue () (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/Dispatcher.cs:266)\nUnityEditor.EditorApplication:Internal_CallUpdateFunctions ()\n",
+          "seeded": false
+        },
+        {
+          "seq": 84,
+          "timestampUtc": "2026-12-17T10:37:30.5356652Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroSprite’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 85,
+          "timestampUtc": "2026-12-17T10:37:30.558165Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 86,
+          "timestampUtc": "2026-12-17T10:37:57.461885Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroSprite’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 87,
+          "timestampUtc": "2026-12-17T10:37:57.4834031Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 88,
+          "timestampUtc": "2026-12-17T10:38:24.2018218Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroSprite’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 89,
+          "timestampUtc": "2026-12-17T10:38:24.2248784Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        }
+      ],
+      "cursor": 89,
+      "session": "c87448806830461f9ca0427b1145b4ef",
+      "returned": 40,
+      "dropped": false,
+      "reset": false,
+      "counts": {
+        "error": 0,
+        "warn": 81,
+        "log": 8
+      },
+      "groundTruth": {
+        "sampledUtc": "2026-12-17T10:39:11.7726511Z",
+        "ageMs": 236,
+        "compilationFailed": false,
+        "compiling": false,
+        "consoleErrors": 0,
+        "consoleWarnings": 2,
+        "consoleLogs": 0,
+        "seeded": true
+      }
+    },
+    "target": {
+      "host": "127.0.0.1",
+      "port": 7801,
+      "projectPath": "C:\\Users\\choi0\\AppData\\Local\\cube-t1r3\\UnityPluginTest-T1r3"
+    },
+    "success": true
+  },
+  "errors": [],
+  "warnings": []
+}

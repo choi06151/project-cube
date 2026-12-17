@@ -1,0 +1,10 @@
+PASS bom: 모든 tools\*.ps1 이 UTF-8 BOM
+  fx-pass         기대=0 실제=0 OK
+  fx-fail         기대=1 실제=1 OK
+  fx-incomparable 기대=2 실제=2 OK
+  fx-unverified   기대=2 실제=2 OK
+  fx-nosample     기대=3 실제=3 OK
+  fx-notrun       기대=2 실제=2 OK
+  bom                      exit=0
+  selftest-fixtures        exit=0
+A2 합산 종료 코드 0 (0 통과, 1 실패, 2 비교 불가·미검증·미발동, 3 표본 없음). 증거: C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-152443-A2-run

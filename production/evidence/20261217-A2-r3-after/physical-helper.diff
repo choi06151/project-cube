@@ -1,0 +1,28 @@
+--- production/evidence/20261217-A2-r3-pre/orig/physical.js	2026-12-17 14:49:00.310742100 +0900
++++ tools/a2/test/helpers/physical.js	2026-12-17 14:50:23.332857800 +0900
+@@ -2,6 +2,7 @@
+ 'use strict';
+ const fs = require('node:fs');
+ const path = require('node:path');
++const crypto = require('node:crypto');
+ const FX = JSON.parse(fs.readFileSync(path.join(__dirname, '../../fixtures/a1/collision-cutaway-fixtures.json'), 'utf8'));
+ const FINAL = JSON.parse(fs.readFileSync(path.join(__dirname, '../../fixtures/a1/collision-final-a1.json'), 'utf8'));
+ const clone = (o) => JSON.parse(JSON.stringify(o));
+@@ -11,7 +12,10 @@
+ // r2(P1-A): 게임의 CollisionChunk.Full 은 bool, Low 는 int 다(DetailWorld.Collision.cs). 지하 경로(UpdateCollision underground=true)는 full=true, low=max(0, ...)>=0 이고
+ // 지상 경로(underground=false)는 full=false, low=-1 이다. 픽스처 기본(args.underground=true)은 지하 경로이므로 low=0 을 쓴다(유효한 다른 지하 값 예: 16 = 8*Refine(2)).
+ const CAVE_LOW = 0, CAVE_LOW_OTHER = 16, SURFACE_LOW = -1;
+-const colRun = (mut) => { const r = clone(FX.collisionBaseRun); r.rows.forEach((x) => { x.full = true; x.low = CAVE_LOW; x.undergroundArg = true; }); if (mut) mut(r); return r; };
++// r3(P2-1): 수집기 파일 SHA-256 은 64자리 16진수다. 픽스처 JSON(A1 원본)의 'sha-A' 는 보존하고 합성 실행 기록에서만 결정적인 유효 값으로 바꾼다.
++const SHA_A = crypto.createHash('sha256').update('cube-a2-synthetic-collector-A').digest('hex');
++const SHA_B = crypto.createHash('sha256').update('cube-a2-synthetic-collector-B').digest('hex');
++const colRun = (mut) => { const r = clone(FX.collisionBaseRun); r.collector = { sha: SHA_A }; r.rows.forEach((x) => { x.full = true; x.low = CAVE_LOW; x.undergroundArg = true; }); if (mut) mut(r); return r; };
+ /** 지상 경로 합성 기록: args.underground=false, full=false, low=-1, undergroundArg=false. 키는 지상 반경 2(5x5) 중 일부를 예상 키 집합으로 쓴다. */
+ const surfRun = (mut) => {
+   const r = colRun(); r.args.underground = false; r.expected.underground = false;
+@@ -31,4 +35,4 @@
+   CB9: [(r) => { r.rows[0].count = 2; }, null], CB10: [(r) => { r.rows[1].hasCollider = false; }, null], CB11: [(r) => { r.rows[1].sharedMesh = 'null'; }, null],
+   CB12: [(r) => { r.rows[1].vertexCount = 0; r.rows[1].indexCount = 0; }, null], CB13: [(r) => { r.rows[1].readable = false; }, null],
+ };
+-module.exports = { FX, FINAL, clone, trace, stuck, CAVE_LOW, CAVE_LOW_OTHER, SURFACE_LOW, surfRun, colRun, cutRun, reps, fromSrc, CB_MUT };
++module.exports = { SHA_A, SHA_B, FX, FINAL, clone, trace, stuck, CAVE_LOW, CAVE_LOW_OTHER, SURFACE_LOW, surfRun, colRun, cutRun, reps, fromSrc, CB_MUT };

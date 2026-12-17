@@ -1,0 +1,14 @@
+﻿{
+    "label":  "propSunk",
+    "before":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-1-props/captures/propSunk-before-camera.png",
+    "after":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-1-props/captures/propSunk-after-camera.png",
+    "width":  1280,
+    "height":  720,
+    "differingPixels":  228770,
+    "differingRatio":  0.24823133680555556,
+    "strongPixelsSumGt60":  1297,
+    "maxChannelDiff":  194,
+    "diffBox_x0y0x1y1":  "0,0,1279,719",
+    "beforeSha":  "c7f68f8a57643664",
+    "afterSha":  "33c3416c175f25db"
+}

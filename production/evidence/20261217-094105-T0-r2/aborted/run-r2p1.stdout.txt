@@ -1,0 +1,4 @@
+[10:08:22] 콘솔 작업 전: {"sampledUtc":"2026-12-17T01:08:22.7368011Z","ageMs":78,"compilationFailed":false,"compiling":false,"consoleErrors":0,"consoleWarnings":0,"consoleLogs":0,"seeded":true}
+[10:08:22] 재생 모드 재시작(개요 상태로 되돌리기 위해)
+[10:08:51]   준비 완료: H7 시작 전 B 자연 ON (frame 4636, 9.4s)
+[10:08:51] H7 측정 시작: 예열 3, 측정 20, 기준 600 프레임

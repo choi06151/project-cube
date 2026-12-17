@@ -1,0 +1,3 @@
+[verify-logic] PASS  total=1454 passed=1454 failed=0 notRun=0 requiredMissingOrFailed=0
+[verify-logic] 증거: C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-145622-logic-A2-r3  (Unity 테스트 러너 결과가 아님)
+EXITCODE=0

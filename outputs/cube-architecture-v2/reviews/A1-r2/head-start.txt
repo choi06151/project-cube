@@ -1,0 +1,35 @@
+f1db638bfdc536956ff421202e99bebb823803fe
+main
+ M docs/architecture.md
+ M outputs/cube-architecture-v2/CUBE-architecture-v2.md
+ M production/architecture-v2-progress.md
+ M production/state.md
+docs/architecture-v2-a1-target.md
+docs/architecture-v2-a1.md
+outputs/cube-architecture-v2/reviews/A1-r1/README.md
+outputs/cube-architecture-v2/reviews/A1-r1/architecture-v2-a1-target.md
+outputs/cube-architecture-v2/reviews/A1-r1/architecture-v2-a1.md
+outputs/cube-architecture-v2/reviews/A1-r1/asmdef-refs.txt
+outputs/cube-architecture-v2/reviews/A1-r1/doc-changes.md
+outputs/cube-architecture-v2/reviews/A1-r1/game-tree-hash-start.txt
+outputs/cube-architecture-v2/reviews/A1-r1/git-evidence-status.md
+outputs/cube-architecture-v2/reviews/A1-r1/head-end-status.txt
+outputs/cube-architecture-v2/reviews/A1-r1/head-start.txt
+outputs/cube-architecture-v2/reviews/A1-r1/investigated-files.txt
+outputs/cube-architecture-v2/reviews/A1-r1/review.md
+outputs/cube-architecture-v2/reviews/A1-r1/self-check-anchors.txt
+outputs/cube-architecture-v2/reviews/A1-r1/self-check-links.txt
+production/evidence/20261217-110528-A1-r1/README.md
+production/evidence/20261217-110528-A1-r1/anchors.txt
+production/evidence/20261217-110528-A1-r1/asmdef-refs.txt
+production/evidence/20261217-110528-A1-r1/callsites.txt
+production/evidence/20261217-110528-A1-r1/doc-changes.md
+production/evidence/20261217-110528-A1-r1/game-tree-hash-start.txt
+production/evidence/20261217-110528-A1-r1/git-evidence-status.md
+production/evidence/20261217-110528-A1-r1/head-end-status.txt
+production/evidence/20261217-110528-A1-r1/head-start.txt
+production/evidence/20261217-110528-A1-r1/investigated-files.txt
+production/evidence/20261217-110528-A1-r1/review.md
+production/evidence/20261217-110528-A1-r1/self-check-anchors.txt
+production/evidence/20261217-110528-A1-r1/self-check-links.txt
+production/evidence/20261217-110528-A1-r1/toposition-callers.txt

@@ -1,0 +1,14 @@
+﻿{
+    "label":  "edgeHigh noise(before vs before)",
+    "before":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-2-edges/superseded-before-v1/edgeHigh-before-camera.png",
+    "after":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-2-edges/edgeHigh-before-camera.png",
+    "width":  1280,
+    "height":  720,
+    "differingPixels":  14816,
+    "differingRatio":  0.01607638888888889,
+    "strongPixelsSumGt60":  1466,
+    "maxChannelDiff":  150,
+    "diffBox_x0y0x1y1":  "0,0,1279,719",
+    "beforeSha":  "65dcaf4c4ecd889a",
+    "afterSha":  "226895a08adc45b1"
+}

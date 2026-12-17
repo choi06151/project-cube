@@ -1,0 +1,3 @@
+?? Assets/03.Art/Candidates.meta
+?? Assets/03.Art/Candidates/
+?? Assets/Game/Tests/EditMode/DetailSurfaceGridPositionTests.cs

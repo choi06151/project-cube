@@ -1,0 +1,13 @@
+﻿[18:38:13] 시작 안정: {"frame":4759,"stable":true,"blend":1,"target":1,"minus1":0,"pending":0,"grounded":true,"covered":true,"inCave":true,"worldCutawayNull":false,"explorerCutawayNull":false,"timeScale":1,"cam":"-242.4241,561.9629,273.076172,0.239117622,0.369643837,-0.0990457758,0.892399132","follow":"-227.797516,550.0203,287.702759"}
+[18:38:13] 훅 설치: {"installed":true,"frame":4858,"markers":["SlotExplorer.StreamNearbyFaces","SlotExplorer.UpdateCave"]}
+[18:38:14] S0: 자연 상태(설정 없음)
+[18:38:14] S0 안정화: {"frame":5093,"rows":235,"stableRun":235,"timeScale":1} wall=0.11s
+[18:38:17] OFF1 설정: {"MODE":"off","frame":5640,"rowIndexAtSet":783,"beforeNull":false,"afterNull":true,"valueChangedBySet":true,"caveChangedBefore":false,"caveChangedAtSet":true,"E":144,"chunkCount":144,"timeScale":1,"explorerCutawayNull":false}
+[18:38:19] OFF1 안정화: {"frame":5863,"rows":1006,"stableRun":101,"timeScale":1} wall=1.16s
+[18:38:22] ON 설정: {"MODE":"on","frame":6404,"rowIndexAtSet":1548,"beforeNull":true,"afterNull":false,"valueChangedBySet":true,"caveChangedBefore":false,"caveChangedAtSet":true,"E":144,"chunkCount":144,"timeScale":1,"explorerCutawayNull":false}
+[18:38:24] ON 안정화: {"frame":6626,"rows":1770,"stableRun":104,"timeScale":1} wall=1.19s
+[18:38:27] OFF2 설정: {"MODE":"off","frame":7146,"rowIndexAtSet":2291,"beforeNull":false,"afterNull":true,"valueChangedBySet":true,"caveChangedBefore":false,"caveChangedAtSet":true,"E":144,"chunkCount":144,"timeScale":1,"explorerCutawayNull":false}
+[18:38:30] OFF2 안정화: {"frame":7378,"rows":2523,"stableRun":113,"timeScale":1} wall=1.19s
+[18:38:33] R 설정: {"MODE":"on","frame":7887,"rowIndexAtSet":3033,"beforeNull":true,"afterNull":false,"valueChangedBySet":true,"caveChangedBefore":false,"caveChangedAtSet":true,"E":144,"chunkCount":144,"timeScale":1,"explorerCutawayNull":false}
+[18:38:35] R 안정화: {"frame":8113,"rows":3259,"stableRun":104,"timeScale":1} wall=1.16s
+[18:38:38] 완료

@@ -1,0 +1,20 @@
+﻿{
+    "tag":  "B-K1",
+    "point":  "B",
+    "kind":  "Collision",
+    "session":  "K1",
+    "startedLocal":  "2026-12-17 15:14:57",
+    "head":  "f1db638bfdc536956ff421202e99bebb823803fe",
+    "seed":  1900592945,
+    "slot":  6,
+    "face":  "0,0,-1",
+    "position":  {
+                     "feet":  2326,
+                     "v":  1762.5,
+                     "u":  731.5
+                 },
+    "cycles":  4,
+    "screenRepeats":  3,
+    "collisionCollectorSha":  "60a92f5357dfde2dec6310988cb2dd698fb8c023dd8d1def5f7b73ed4dc4eaa6",
+    "screenCollectorSha":  "54906d32a42b03097063eea85072dfb1baa963a9cbc15b5c432c26d9062f5eab"
+}

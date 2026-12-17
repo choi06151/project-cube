@@ -1,0 +1,14 @@
+﻿{
+    "label":  "propEdgeAdj",
+    "before":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-1-props/captures/propEdgeAdj-before-camera.png",
+    "after":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-1-props/captures/propEdgeAdj-after-camera.png",
+    "width":  1280,
+    "height":  720,
+    "differingPixels":  399274,
+    "differingRatio":  0.43324001736111112,
+    "strongPixelsSumGt60":  286,
+    "maxChannelDiff":  128,
+    "diffBox_x0y0x1y1":  "0,0,1279,719",
+    "beforeSha":  "d16e2ee58eb02673",
+    "afterSha":  "c4dd834641b1e060"
+}

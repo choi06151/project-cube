@@ -1,0 +1,19 @@
+﻿{
+    "a":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-094105-T0-r2/scripts/../captures/v1-B0-natural-on.png",
+    "b":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-094105-T0-r2/scripts/../captures/v1-B2-on.png",
+    "width":  1280,
+    "height":  720,
+    "pixels":  921600,
+    "changedPixels":  661542,
+    "over8":  91556,
+    "over32":  74567,
+    "maxChannelDiff":  236,
+    "meanAbsDiff":  5.29245,
+    "changedBox":  [
+                       0,
+                       0,
+                       1279,
+                       719
+                   ],
+    "diffImage":  "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest\\production\\evidence\\20261217-094105-T0-r2\\captures\\overlay\\v1-B0-natural-on-vs-B2-on-diff.png"
+}

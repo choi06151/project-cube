@@ -1,0 +1,18 @@
+sprite-gen: 3570 files
+game: 6431 files
+tools: 431 files
+docs-harness-arch: 14 files
+Get-FileHash : 'C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-1542-A3-terrain-review-ski
+ll\post\hash.console.txt' 파일을 읽을 수 없습니다. 'C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence
+\20261217-1542-A3-terrain-review-skill\post\hash.console.txt' 파일은 다른 프로세스에서 사용 중이므로 프로세스에서 액세
+스할 수 없습니다.
+위치 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-1542-A3-terrain-review-skill\post\has
+h.ps1:5 문자:235
++ ... t { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash,  ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ReadError: (C:\Users\choi0\...ash.console.txt:PSObject) [Write-Error], WriteErrorExcepti 
+   on
+    + FullyQualifiedErrorId : FileReadError,Get-FileHash
+ 
+existing-evidence: 6702 files
+plan: 159 files

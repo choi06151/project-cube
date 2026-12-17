@@ -1,0 +1,31 @@
+﻿
+Case                              Result Status     Counts    Exit Why
+----                              ------ ------     ------    ---- ---
+pass-editor-open                  OK     PASS       2/2/0/0/0    0    
+pass-editor-absent-batch          OK     PASS       2/2/0/0/0    0    
+pass-editor-absent-interactive    OK     PASS       2/2/0/0/0    2    
+pass-mcp-wrongproject-batch       OK     PASS       2/2/0/0/0    0    
+pass-mcp-wrongproject-interactive OK     PASS       2/2/0/0/0    2    
+fail                              OK     FAIL       2/1/1/0/0    1    
+fail-editor-absent-batch          OK     FAIL       2/1/1/0/0    1    
+zero-tests                        OK     NO_TESTS   0/0/0/0/0    3    
+all-skipped                       OK     INCOMPLETE 2/0/0/0/2    2    
+all-inconclusive                  OK     INCOMPLETE 1/0/0/1/0    2    
+partial-pass                      OK     INCOMPLETE 3/1/0/1/1    2    
+broken-xml                        OK     FAIL                    1    
+broken-root                       OK     FAIL                    1    
+inconsistent-counts               OK     FAIL       2/2/0/0/0    1    
+missing-xml-compile-error         OK     FAIL                    1    
+unity-crash-no-xml                OK     FAIL                    1    
+unity-abnormal-exit-with-pass-xml OK     FAIL       2/2/0/0/0    1    
+timeout                           OK     FAIL                    1    
+required-missing                  OK     FAIL       2/2/0/0/0    1    
+required-present                  OK     PASS       2/2/0/0/0    0    
+required-skipped                  OK     FAIL       3/1/0/1/1    1    
+
+
+
+[verify] judge fixtures: cases=21 ok=21 mismatch=0
+[verify] exit=0 (0=모든 픽스처 판정이 기대와 일치, 1=불일치) 증거: C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-145523-judge
+
+EXITCODE=0

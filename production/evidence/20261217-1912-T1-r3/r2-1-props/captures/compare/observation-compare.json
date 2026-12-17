@@ -1,0 +1,136 @@
+{
+ "propNormal": {
+  "chunks": [
+   144,
+   144
+  ],
+  "chunkBad": [],
+  "samples": [
+   51,
+   51
+  ],
+  "sampleBad": [],
+  "viewportMaxDiff": 0.011796951293945312,
+  "viewportPairs": 42,
+  "props": [
+   24,
+   24
+  ],
+  "propBad": [],
+  "propViewportMaxDiff": 0.583251953125,
+  "cameraBitSame": false,
+  "cameraMaxNumDiff": 0.0009765625
+ },
+ "propEdgeOver": {
+  "chunks": [
+   84,
+   84
+  ],
+  "chunkBad": [],
+  "samples": [
+   45,
+   45
+  ],
+  "sampleBad": [],
+  "viewportMaxDiff": 0.0001220703125,
+  "viewportPairs": 36,
+  "props": [
+   18,
+   18
+  ],
+  "propBad": [],
+  "propViewportMaxDiff": 0.0001220703125,
+  "cameraBitSame": false,
+  "cameraMaxNumDiff": 0.000030517578125
+ },
+ "propEdgeAdj": {
+  "chunks": [
+   72,
+   72
+  ],
+  "chunkBad": [],
+  "samples": [
+   45,
+   45
+  ],
+  "sampleBad": [
+   "feet.logic"
+  ],
+  "viewportMaxDiff": 0.00164031982421875,
+  "viewportPairs": 36,
+  "props": [
+   24,
+   24
+  ],
+  "propBad": [],
+  "propViewportMaxDiff": 0.00545501708984375,
+  "cameraBitSame": false,
+  "cameraMaxNumDiff": 0.000244140625
+ },
+ "propSunk": {
+  "chunks": [
+   144,
+   144
+  ],
+  "chunkBad": [],
+  "samples": [
+   51,
+   51
+  ],
+  "sampleBad": [],
+  "viewportMaxDiff": 0.00017523765563964844,
+  "viewportPairs": 42,
+  "props": [
+   24,
+   24
+  ],
+  "propBad": [],
+  "propViewportMaxDiff": 0.0002460479736328125,
+  "cameraBitSame": false,
+  "cameraMaxNumDiff": 0.0001220703125
+ },
+ "propFloat": {
+  "chunks": [
+   132,
+   132
+  ],
+  "chunkBad": [],
+  "samples": [
+   51,
+   51
+  ],
+  "sampleBad": [],
+  "viewportMaxDiff": 0.0002689361572265625,
+  "viewportPairs": 42,
+  "props": [
+   24,
+   24
+  ],
+  "propBad": [],
+  "propViewportMaxDiff": 0.0001392364501953125,
+  "cameraBitSame": false,
+  "cameraMaxNumDiff": 0.000091552734375
+ },
+ "propBuried": {
+  "chunks": [
+   121,
+   121
+  ],
+  "chunkBad": [],
+  "samples": [
+   51,
+   51
+  ],
+  "sampleBad": [],
+  "viewportMaxDiff": 0,
+  "viewportPairs": 42,
+  "props": [
+   24,
+   24
+  ],
+  "propBad": [],
+  "propViewportMaxDiff": 0,
+  "cameraBitSame": false,
+  "cameraMaxNumDiff": 0.00000762939453125
+ }
+}

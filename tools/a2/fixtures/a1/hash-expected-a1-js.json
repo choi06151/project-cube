@@ -1,0 +1,224 @@
+{
+ "fullHash": {
+  "H1": "D4516B102CEB59FF",
+  "H1_negzero_to_poszero": "63B65E24ACEB59FF",
+  "H1_vertex_order_swapped": "18073C70ABFB0ED4",
+  "H1_color_changed": "33324CCB866047CA",
+  "H1_no_normals_no_uv": "29707A3E145C0F6F"
+ },
+ "vhash": {
+  "H1": 124627.92210388184,
+  "exactA": 91.125,
+  "exactB": 91.125
+ },
+ "meshLocalHash": {
+  "C1": "107E4E6AC285A77B",
+  "C1_index_big": "00057305E1F6287A",
+  "C1_vertex_changed": "084B3F78F985A77B"
+ },
+ "subMeshRangesHash": {
+  "S1": "F981C7B6508AB5E7",
+  "S1_swapped": "CB98E01F6F5FE7E7",
+  "S1_negBase": "CE0BE33153D6DA9C",
+  "S1_one": "CBCBAC99EFFA4740"
+ },
+ "nums": [
+  {
+   "text": "1",
+   "double": 1,
+   "f32": 1,
+   "f32bits": 1065353216,
+   "rawBits": 1065353216,
+   "negZeroIn": false,
+   "int": 1
+  },
+  {
+   "text": "1.0",
+   "double": 1,
+   "f32": 1,
+   "f32bits": 1065353216,
+   "rawBits": 1065353216,
+   "negZeroIn": false,
+   "int": 1
+  },
+  {
+   "text": "1E0",
+   "double": 1,
+   "f32": 1,
+   "f32bits": 1065353216,
+   "rawBits": 1065353216,
+   "negZeroIn": false,
+   "int": 1
+  },
+  {
+   "text": "1e0",
+   "double": 1,
+   "f32": 1,
+   "f32bits": 1065353216,
+   "rawBits": 1065353216,
+   "negZeroIn": false,
+   "int": 1
+  },
+  {
+   "text": "10e-1",
+   "double": 1,
+   "f32": 1,
+   "f32bits": 1065353216,
+   "rawBits": 1065353216,
+   "negZeroIn": false,
+   "int": 1
+  },
+  {
+   "text": "0.1",
+   "double": 0.1,
+   "f32": 0.10000000149011612,
+   "f32bits": 1036831949,
+   "rawBits": 1036831949,
+   "negZeroIn": false,
+   "int": "type"
+  },
+  {
+   "text": "0.10000000149011612",
+   "double": 0.10000000149011612,
+   "f32": 0.10000000149011612,
+   "f32bits": 1036831949,
+   "rawBits": 1036831949,
+   "negZeroIn": false,
+   "int": "type"
+  },
+  {
+   "text": "1.00000012",
+   "double": 1.00000012,
+   "f32": 1.0000001192092896,
+   "f32bits": 1065353217,
+   "rawBits": 1065353217,
+   "negZeroIn": false,
+   "int": "type"
+  },
+  {
+   "text": "1.0000001192092896",
+   "double": 1.0000001192092896,
+   "f32": 1.0000001192092896,
+   "f32bits": 1065353217,
+   "rawBits": 1065353217,
+   "negZeroIn": false,
+   "int": "type"
+  },
+  {
+   "text": "-0",
+   "double": 0,
+   "f32": 0,
+   "f32bits": 0,
+   "rawBits": -2147483648,
+   "negZeroIn": true,
+   "int": 0
+  },
+  {
+   "text": "0",
+   "double": 0,
+   "f32": 0,
+   "f32bits": 0,
+   "rawBits": 0,
+   "negZeroIn": false,
+   "int": 0
+  },
+  {
+   "text": "0.0",
+   "double": 0,
+   "f32": 0,
+   "f32bits": 0,
+   "rawBits": 0,
+   "negZeroIn": false,
+   "int": 0
+  },
+  {
+   "text": "1e39",
+   "double": 1e+39,
+   "f32": "range",
+   "f32bits": null,
+   "rawBits": null,
+   "negZeroIn": false,
+   "int": "range"
+  },
+  {
+   "text": "16777217",
+   "double": 16777217,
+   "f32": 16777216,
+   "f32bits": 1266679808,
+   "rawBits": 1266679808,
+   "negZeroIn": false,
+   "int": 16777217
+  },
+  {
+   "text": "3.4028235e38",
+   "double": 3.4028235e+38,
+   "f32": 3.4028234663852886e+38,
+   "f32bits": 2139095039,
+   "rawBits": 2139095039,
+   "negZeroIn": false,
+   "int": "range"
+  },
+  {
+   "text": "3.5e38",
+   "double": 3.5e+38,
+   "f32": "range",
+   "f32bits": null,
+   "rawBits": null,
+   "negZeroIn": false,
+   "int": "range"
+  },
+  {
+   "text": "1.401298464324817e-45",
+   "double": 1.401298464324817e-45,
+   "f32": 1.401298464324817e-45,
+   "f32bits": 1,
+   "rawBits": 1,
+   "negZeroIn": false,
+   "int": "type"
+  },
+  {
+   "text": "2147483647",
+   "double": 2147483647,
+   "f32": 2147483648,
+   "f32bits": 1325400064,
+   "rawBits": 1325400064,
+   "negZeroIn": false,
+   "int": 2147483647
+  },
+  {
+   "text": "2147483648",
+   "double": 2147483648,
+   "f32": 2147483648,
+   "f32bits": 1325400064,
+   "rawBits": 1325400064,
+   "negZeroIn": false,
+   "int": "range"
+  },
+  {
+   "text": "1.5",
+   "double": 1.5,
+   "f32": 1.5,
+   "f32bits": 1069547520,
+   "rawBits": 1069547520,
+   "negZeroIn": false,
+   "int": "type"
+  }
+ ],
+ "fnvSanity": [
+  {
+   "what": "standard FNV-1a64(\"a\")",
+   "got": "AF63DC4C8601EC8C",
+   "expected": "AF63DC4C8601EC8C"
+  },
+  {
+   "what": "contract mix(OFFSET, 0x61)",
+   "got": "44BD8AD473CD9906",
+   "note": "표준 오프셋·바이트 단위와 다름"
+  },
+  {
+   "what": "contract mix(STD_OFFSET, 0x61)",
+   "got": "AF63DC4C8601EC8C",
+   "note": "시작값만 표준이면 같다(워드=1바이트일 때)"
+  }
+ ]
+}

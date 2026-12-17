@@ -1,0 +1,7 @@
+﻿pre-T1 기준 사본 SHA: DetailSurface.cs.orig=57157282ff5b26a31280314673798ceb55cd857610d4521e93734a919f53fa69 DetailWorld.cs.orig=f6ee646081136f1ff551bf0731180dbe09e38aadea96d2fcf7e5f190422eea49
+HEAD:tools/required-tests.txt(원본 바이트가 아니라 git show 재저장본) SHA=02723776dade5afb26f9b5dcb960f82755b9dbb956ae35d4cfed4fa30ac83bda
+== 대조군 state-after-T1: 런타임 SHA 6ad9833d25d166edff449b5ded2625d29fb9c7bdf4bede26baddac1a50a89c05 / 7855294033cdf08c52f7b972360b862e1dba87191986eddb64d552a06231c036, 테스트 존재=True
+== 실험 A 복원 후 SHA: 57157282ff5b26a31280314673798ceb55cd857610d4521e93734a919f53fa69 / f6ee646081136f1ff551bf0731180dbe09e38aadea96d2fcf7e5f190422eea49  (기대=orig 와 동일: True / True)
+   GridPosition 참조: 
+   required-tests 의 GridPosition 줄 수: 6
+== 실험 B 복원 후 SHA: 57157282ff5b26a31280314673798ceb55cd857610d4521e93734a919f53fa69 / f6ee646081136f1ff551bf0731180dbe09e38aadea96d2fcf7e5f190422eea49, 테스트 존재=False, required GridPosition 줄=0

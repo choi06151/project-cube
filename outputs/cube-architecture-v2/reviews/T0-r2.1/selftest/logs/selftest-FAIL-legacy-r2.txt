@@ -1,0 +1,17 @@
+selftest: module=..\scripts\h7-legacy-r2.js pass=13 fail=15
+  FAIL 1 키 총비용(생성9+적용0.1): 기대 9.1 / 실제 6
+  FAIL 1 미배분: 기대 0 / 실제 3.1
+  FAIL 1 정확(단일 키 프레임만): 기대 true / 실제 undefined
+  FAIL 3 한 프레임 여러 청크: 예외 Cannot read properties of undefined (reading 'totalMs')
+  FAIL 4 키 총: 기대 15.1 / 실제 12
+  FAIL 4 정확: 기대 true / 실제 undefined
+  FAIL 4 미배분: 기대 0 / 실제 3.1
+  FAIL 5 마지막 적용까지(f40+f41 길이): 기대 30 / 실제 11
+  FAIL 5 안정화까지(마지막 불안정 프레임 f40 의 길이): 기대 10 / 실제 1
+  FAIL 7 프레임 누락·중복: 예외 Cannot read properties of undefined (reading 'gaps')
+  FAIL 8 P1 생성(5+5+4): 기대 14 / 실제 10
+  FAIL 8 P2 생성: 기대 0 / 실제 4
+  FAIL 8 P2 이월 입력: 기대 4.1 / 실제 undefined
+  FAIL 8 키 1,1: 기대 14.1 / 실제 10
+  FAIL 10 lag1: 기대 1 / 실제 0
+exit=1

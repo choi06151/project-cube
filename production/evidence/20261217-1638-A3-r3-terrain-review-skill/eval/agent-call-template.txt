@@ -1,0 +1,5 @@
+Agent 호출 인자(실행 시 사용한 그대로; {FILE}만 치환):
+  subagent_type: general-purpose / model: sonnet / run_in_background: true
+  description: "eval {COND} {CASE}"
+  prompt: "파일 `C:\Users\choi0\AppData\Local\Temp\claude\ec42e044209f4e7d\f8806d32-cc65-48b2-8f81-8016938b32c4\scratchpad\prompts\{FILE}`을 Read로 열어 그 안의 지시를 그대로 따른다. 다른 작업은 하지 않는다."
+평가 에이전트가 받은 실질 지시는 {FILE}의 내용(= prompts-delivered/{FILE}, SHA256은 prompts-delivered.sha256)이다.

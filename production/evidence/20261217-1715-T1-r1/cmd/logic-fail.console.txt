@@ -1,0 +1,6 @@
+[verify-logic] FAIL  total=1460 passed=1456 failed=4 notRun=0 requiredMissingOrFailed=0
+  FAIL GridPosition_FloatOrderCounterexample_MatchesOldOrder_AndTheWrongOrderWouldDiffer
+  FAIL GridPosition_AllFacesAndPoints_AreBitIdenticalToTheOldDisplayFormula(777,2)
+  FAIL GridPosition_AllFacesAndPoints_AreBitIdenticalToTheOldDisplayFormula(12345,2)
+  FAIL GridPosition_AllFacesAndPoints_AreBitIdenticalToTheOldDisplayFormula(12345,1)
+[verify-logic] 증거: C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-171530-logic-T1-fail-wrongorder  (Unity 테스트 러너 결과가 아님)

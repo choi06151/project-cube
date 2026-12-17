@@ -1,0 +1,32 @@
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|536|public Vector3 ToPosition
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|538|if (!_collisionMode)
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|1229|_collisionMode
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|1288|_collisionMode
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|1517|_collisionMode
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|1604|_collisionMode
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|1702|_collisionMode
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|1705|AddBoulderCollision(
+Assets/02.Scripts/WorldSelect/DetailWorld.CaveDecor.cs|18|_collisionMode
+Assets/02.Scripts/WorldSelect/DetailWorld.Clumps.cs|20|_collisionMode
+Assets/02.Scripts/WorldSelect/DetailWorld.Litter.cs|16|_collisionMode
+Assets/02.Scripts/WorldSelect/DetailWorld.PropShadow.cs|15|_collisionMode
+Assets/02.Scripts/WorldSelect/DetailWorld.SetPieces.cs|93|_collisionMode
+Assets/02.Scripts/WorldSelect/DetailWorld.SetPieces.cs|126|_collisionMode
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|261|_collisionMode = true
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|279|AddColumn(builder, voxels, u, v);
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|331|_collisionMode = false
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|789|_covered
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|974|private bool InCaveSpace
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|982|private void UpdateCave
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|1018|DiffersFrom
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|1047|BeginCaveBuild
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|1050|_buildingCave = map
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|1057|private void AdvanceCaveBuild
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|1076|_world.Cave = _buildingCave
+Assets/02.Scripts/WorldSelect/SlotExplorer.Faces.cs|128|private FaceContext CreateFaceContext
+Assets/02.Scripts/WorldSelect/SlotExplorer.Faces.cs|150|private void SetActiveFace
+Assets/Game/Runtime/World/CaveMap.cs|38|_isCovered
+Assets/Game/Runtime/World/CaveMap.cs|45|public CaveMap(
+Assets/Game/Runtime/World/CaveMap.cs|62|_walker = walker
+Assets/Game/Runtime/World/CaveCutaway.cs|43|public bool DiffersFrom
+tools/verify.ps1|245|$platform = if ($PlayMode)

@@ -1,0 +1,2 @@
+﻿[verify-logic] 결과 파일이 없다 (빌드 실패 가능): C:\Users\choi0\AppData\Local\Temp\claude\ec42e044209f4e7d\795854cf-fa37-4bf7-9391-07cc748c2446\scratchpad\t1f\expA-runtime-only\production\evidence\20261217-182154-logic-restoreA\dotnet-test.log
+exit=2

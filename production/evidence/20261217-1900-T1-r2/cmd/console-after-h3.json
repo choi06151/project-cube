@@ -1,0 +1,223 @@
+﻿{
+  "success": true,
+  "command": "command console get",
+  "data": {
+    "command": "console get",
+    "parameters": {
+      "tail": 20
+    },
+    "result": {
+      "entries": [
+        {
+          "seq": 6275,
+          "timestampUtc": "2026-12-17T09:31:30.5225323Z",
+          "level": "error",
+          "logType": "Exception",
+          "message": "MissingReferenceException: The object of type 'UnityEngine.Transform' has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+          "stackTrace": "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Transform.get_position () (at <2e73e675e85540d691359a460c857383>:0)\nScript.<<Initialize>>b__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean&)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6276,
+          "timestampUtc": "2026-12-17T09:31:30.5285565Z",
+          "level": "error",
+          "logType": "Exception",
+          "message": "MissingReferenceException: The object of type 'UnityEngine.Transform' has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+          "stackTrace": "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Transform.get_position () (at <2e73e675e85540d691359a460c857383>:0)\nScript.<<Initialize>>b__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean&)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6277,
+          "timestampUtc": "2026-12-17T09:31:30.5330774Z",
+          "level": "error",
+          "logType": "Exception",
+          "message": "MissingReferenceException: The object of type 'UnityEngine.Transform' has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+          "stackTrace": "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Transform.get_position () (at <2e73e675e85540d691359a460c857383>:0)\nScript.<<Initialize>>b__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean&)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6278,
+          "timestampUtc": "2026-12-17T09:31:30.5379393Z",
+          "level": "error",
+          "logType": "Exception",
+          "message": "MissingReferenceException: The object of type 'UnityEngine.Transform' has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+          "stackTrace": "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Transform.get_position () (at <2e73e675e85540d691359a460c857383>:0)\nScript.<<Initialize>>b__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean&)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6279,
+          "timestampUtc": "2026-12-17T09:31:30.5424667Z",
+          "level": "error",
+          "logType": "Exception",
+          "message": "MissingReferenceException: The object of type 'UnityEngine.Transform' has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+          "stackTrace": "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Transform.get_position () (at <2e73e675e85540d691359a460c857383>:0)\nScript.<<Initialize>>b__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean&)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6280,
+          "timestampUtc": "2026-12-17T09:31:30.5479306Z",
+          "level": "error",
+          "logType": "Exception",
+          "message": "MissingReferenceException: The object of type 'UnityEngine.Transform' has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+          "stackTrace": "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Transform.get_position () (at <2e73e675e85540d691359a460c857383>:0)\nScript.<<Initialize>>b__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean&)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6281,
+          "timestampUtc": "2026-12-17T09:31:30.5524786Z",
+          "level": "error",
+          "logType": "Exception",
+          "message": "MissingReferenceException: The object of type 'UnityEngine.Transform' has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object.",
+          "stackTrace": "UnityEngine.Object+MarshalledUnityObject.TryThrowEditorNullExceptionObject (UnityEngine.Object unityObj, System.String parameterName) (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Transform.get_position () (at <2e73e675e85540d691359a460c857383>:0)\nScript.<<Initialize>>b__0_1 () (at eval.cs:52)\nUnityEngine.BeforeRenderHelper.Invoke () (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.Application.InvokeOnBeforeRender () (at <2e73e675e85540d691359a460c857383>:0)\nUnityEngine.GUIUtility:ProcessEvent(Int32, IntPtr, Boolean&)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6282,
+          "timestampUtc": "2026-12-17T09:33:33.4097975Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroSprite’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6283,
+          "timestampUtc": "2026-12-17T09:33:33.4317882Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6284,
+          "timestampUtc": "2026-12-17T09:33:35.8892366Z",
+          "level": "log",
+          "logType": "Log",
+          "message": "Reduced additional punctual light shadows resolution by 8 to make 6 shadow maps fit in the 1024x1024 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame",
+          "stackTrace": "UnityEngine.Rendering.RenderPipelineManager:DoRenderLoop_Internal (UnityEngine.Rendering.RenderPipelineAsset,intptr,UnityEngine.Object,Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6285,
+          "timestampUtc": "2026-12-17T09:33:35.9190419Z",
+          "level": "log",
+          "logType": "Log",
+          "message": "Reduced additional punctual light shadows resolution by 8 to make 12 shadow maps fit in the 1024x1024 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame",
+          "stackTrace": "UnityEngine.Rendering.RenderPipelineManager:DoRenderLoop_Internal (UnityEngine.Rendering.RenderPipelineAsset,intptr,UnityEngine.Object,Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6286,
+          "timestampUtc": "2026-12-17T09:38:00.6926402Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroSprite’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6287,
+          "timestampUtc": "2026-12-17T09:38:00.7270427Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6288,
+          "timestampUtc": "2026-12-17T09:38:03.1024226Z",
+          "level": "log",
+          "logType": "Log",
+          "message": "Reduced additional punctual light shadows resolution by 8 to make 12 shadow maps fit in the 1024x1024 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame",
+          "stackTrace": "UnityEngine.Rendering.RenderPipelineManager:DoRenderLoop_Internal (UnityEngine.Rendering.RenderPipelineAsset,intptr,UnityEngine.Object,Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6289,
+          "timestampUtc": "2026-12-17T09:38:59.9240254Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroSprite’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6290,
+          "timestampUtc": "2026-12-17T09:38:59.9462345Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6291,
+          "timestampUtc": "2026-12-17T09:39:02.3630817Z",
+          "level": "log",
+          "logType": "Log",
+          "message": "Reduced additional punctual light shadows resolution by 8 to make 6 shadow maps fit in the 1024x1024 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame",
+          "stackTrace": "UnityEngine.Rendering.RenderPipelineManager:DoRenderLoop_Internal (UnityEngine.Rendering.RenderPipelineAsset,intptr,UnityEngine.Object,Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6292,
+          "timestampUtc": "2026-12-17T09:39:02.4195752Z",
+          "level": "log",
+          "logType": "Log",
+          "message": "Reduced additional punctual light shadows resolution by 8 to make 12 shadow maps fit in the 1024x1024 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame",
+          "stackTrace": "UnityEngine.Rendering.RenderPipelineManager:DoRenderLoop_Internal (UnityEngine.Rendering.RenderPipelineAsset,intptr,UnityEngine.Object,Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6293,
+          "timestampUtc": "2026-12-17T09:56:51.5145373Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroSprite’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Integrated.DetailPlayer:Render (UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:522)\nCUBE.Integrated.DetailPlayer:Tick (CUBE.Player.PlayerInput,single,CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera) (at Assets/02.Scripts/Integrated/DetailPlayer.cs:323)\nCUBE.Integrated.IntegratedCombatController:TickExplorationMode (CUBE.WorldSelect.SlotExplorer,CUBE.Player.PlayerInput,UnityEngine.InputSystem.Keyboard,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:570)\nCUBE.Integrated.IntegratedCombatController:TickSlot (CUBE.WorldSelect.SlotExplorer,UnityEngine.Camera,single) (at Assets/02.Scripts/Integrated/IntegratedCombatController.cs:251)\nCUBE.WorldSelect.WorldSelectView:UpdateZoomMode (UnityEngine.InputSystem.Keyboard) (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:655)\nCUBE.WorldSelect.WorldSelectView:Update () (at Assets/02.Scripts/WorldSelect/WorldSelectView.cs:298)\n",
+          "seeded": false
+        },
+        {
+          "seq": 6294,
+          "timestampUtc": "2026-12-17T09:56:51.5510144Z",
+          "level": "warn",
+          "logType": "Warning",
+          "message": "Material ‘Graytail_HeroXRay’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled for 2D Renderers using this Material.”",
+          "stackTrace": "UnityEngine.SpriteRenderer:set_sprite (UnityEngine.Sprite)\nCUBE.Art.HeroDepthOcclusion:SyncXRay (UnityEngine.SpriteRenderer,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:220)\nCUBE.Art.HeroDepthOcclusion:Tick (UnityEngine.Camera,UnityEngine.Vector3,bool,bool,CUBE.WorldSelect.BillboardFocus,bool) (at Assets/03.Art/Runtime/HeroDepthOcclusion.cs:125)\nCUBE.Art.DioramaPreviewController:Update () (at Assets/03.Art/Runtime/DioramaPreviewController.cs:199)\n",
+          "seeded": false
+        }
+      ],
+      "cursor": 6294,
+      "session": "bb3f1ac2742a44eab73202f588ce0a33",
+      "returned": 20,
+      "dropped": false,
+      "reset": false,
+      "counts": {
+        "error": 1984,
+        "warn": 10,
+        "log": 6
+      },
+      "groundTruth": {
+        "sampledUtc": "2026-12-17T09:58:38.824Z",
+        "ageMs": 231,
+        "compilationFailed": false,
+        "compiling": false,
+        "consoleErrors": 0,
+        "consoleWarnings": 2,
+        "consoleLogs": 0,
+        "seeded": true
+      }
+    },
+    "target": {
+      "host": "127.0.0.1",
+      "port": 7800,
+      "projectPath": "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest"
+    },
+    "success": true
+  },
+  "errors": [],
+  "warnings": []
+}
+

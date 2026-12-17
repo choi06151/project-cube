@@ -1,0 +1,3 @@
+fx-v1-correct: judge exit=0 rows 9→9 meshLocalHash differing=0/9 notPass=-
+fx-v2-sabotage: judge exit=1 rows 9→9 meshLocalHash differing=9/9 notPass=G3.meshLocalHash:fail,G3.low:fail
+  e.g. 44,109:17BEA101ACF1DEC7→D9A315102A095EC7 | 44,110:4743DC433C5733F3→4F7F6B0FEE62B3F3 | 44,111:EA0A5A13DF291E3F→A42A578447351E3F

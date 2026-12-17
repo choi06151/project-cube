@@ -1,0 +1,43 @@
+[19:28:29] {"tag":"before","startedLocal":"2026-12-17 19:28:29","projectPath":"C:\\Users\\choi0\\AppData\\Local\\cube-t1r3\\UnityPluginTest-T1r3","detailSurfaceSha":"57157282ff5b26a3","detailWorldSha":"f6ee646081136f1f","collisionSha":"92e7b8d5e7f1d184","screenCollectorSha":"54906d32a42b03097063eea85072dfb1baa963a9cbc15b5c432c26d9062f5eab","edgeProbeSha":"b878a87b2df7f08e2072eaad9d28347966755f35913355e9a4680a06b1d04cdf","propProbeSha":"f5fe2ab316e6f649324a5e82bba4378d4f577a45c86c2c0c30201d17c95bdd66"}
+[19:28:29] == 소품 프로브 (before)
+[19:28:52] W=2376
+unity 실패(6): script eval --file C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-1912-T1-r3
+\r2-1-props\run-tmp-before\014-prop-probe.cs --timeout 600
+{
+  "success": false,
+  "command": "unity command script eval",
+  "data": null,
+  "errors": [
+    {
+      "code": "COMMAND_FAILED",
+      "message": "Pipeline server returned 400 Bad Request: Command Execution Failed. line 99, col 15: warning CS0219: 
+The variable 'minU' is assigned but its value is never used\nCOMPILATION_ERROR: Compilation Failed: 1 error(s)\nline 10
+3, col 84: error CS0117: 'BitConverter' does not contain a definition for 'SingleToUInt32Bits'"
+    }
+  ],
+  "warnings": []
+}
+위치 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-1912-T1-r3\scripts\r3-session.ps1:24 문자
+:32
++ ...  if ($LASTEXITCODE -ne 0) { throw "unity 실패($LASTEXITCODE): $a`n$t" }
++                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (unity 실패(6): sc...nings": []
+}
+:String) [], RuntimeException
+    + FullyQualifiedErrorId : unity 실패(6): script eval --file C:\Users\choi0\Desktop\Projects\UnityPluginTest\producti 
+   on\evidence\20261217-1912-T1-r3\r2-1-props\run-tmp-before\014-prop-probe.cs --timeout 600
+{
+  "success": false,
+  "command": "unity command script eval",
+  "data": null,
+  "errors": [
+    {
+      "code": "COMMAND_FAILED",
+          "message": "Pipeline server returned 400 Bad Request: Command Execution Failed. line 99, col 15: warning CS0 
+   219: The variable 'minU' is assigned but its value is never used\nCOMPILATION_ERROR: Compilation Failed: 1 error(s  
+  )\nline 103, col 84: error CS0117: 'BitConverter' does not contain a definition for 'SingleToUInt32Bits'"
+    }
+  ],
+  "warnings": []
+}
+ 

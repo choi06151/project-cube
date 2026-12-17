@@ -1,0 +1,15 @@
+Assets/02.Scripts/WorldSelect/DetailWorld.CaveDecor.cs:18:            if (_collisionMode)
+Assets/02.Scripts/WorldSelect/DetailWorld.Clumps.cs:20:            if (_collisionMode || _biomes == null || _lookProfile == null || !_lookProfile.Graytail)
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs:261:            _collisionMode = true;
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs:331:                _collisionMode = false;
+Assets/02.Scripts/WorldSelect/DetailWorld.cs:323:        private bool _collisionMode;
+Assets/02.Scripts/WorldSelect/DetailWorld.cs:538:            if (!_collisionMode)
+Assets/02.Scripts/WorldSelect/DetailWorld.cs:1229:            if (cave == null || _collisionMode)
+Assets/02.Scripts/WorldSelect/DetailWorld.cs:1288:            return _cutaway != null && !_collisionMode && _cutaway.IsNearChunk(chunkU, chunkV, ChunkSize);
+Assets/02.Scripts/WorldSelect/DetailWorld.cs:1517:                if (readsVoxels && !_collisionMode && h > voxels.Low && !voxels.IsSolid(u, h - 1, v))
+Assets/02.Scripts/WorldSelect/DetailWorld.cs:1604:            if (_collisionMode)
+Assets/02.Scripts/WorldSelect/DetailWorld.cs:1702:            if (_collisionMode)
+Assets/02.Scripts/WorldSelect/DetailWorld.Litter.cs:16:            if (_collisionMode || _biomes == null || _lookProfile == null || !_lookProfile.Graytail)
+Assets/02.Scripts/WorldSelect/DetailWorld.PropShadow.cs:15:            if (_collisionMode || _lookProfile == null || !_lookProfile.Graytail || _lookProfile.ShadowDecalMaterial == null)
+Assets/02.Scripts/WorldSelect/DetailWorld.SetPieces.cs:93:            if (_collisionMode || !TryPlanSetPiece(u, v, out BiomeSetPiece piece, out int ground))
+Assets/02.Scripts/WorldSelect/DetailWorld.SetPieces.cs:126:                if (_collisionMode && (sy < CollisionMinHeight || Mathf.Max(sx, sz) < CollisionMinWidth))

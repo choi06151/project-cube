@@ -1,0 +1,48 @@
+{
+ "note": "SYNTHETIC illustrative data for evals. Not a real collection. Field names follow the real contract; values are made up.",
+ "run": "before",
+ "conditions": {
+  "head": "f1db638b",
+  "seed": 1900592945,
+  "slot": 6,
+  "face": "0,0,-1",
+  "resolution": [
+   1920,
+   1080
+  ],
+  "chunksSettled": true,
+  "collectorSha256": "same-as-baseline"
+ },
+ "chunk": {
+  "key": "45,110",
+  "vertexCount": 3,
+  "vhash": 14,
+  "localToWorld": "identity",
+  "rendererEnabled": true,
+  "active": true,
+  "fullHash": {
+   "status": "notCollected",
+   "reason": "collector build for this run did not write fullHash"
+  }
+ },
+ "vertexDump": {
+  "note": "all vertices of the (tiny synthetic) chunk 45,110, world space (localToWorld is identity)",
+  "positions": [
+   [
+    3,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    1
+   ],
+   [
+    1,
+    1,
+    0
+   ]
+  ]
+ }
+}

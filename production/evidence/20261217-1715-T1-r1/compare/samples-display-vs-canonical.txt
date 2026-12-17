@@ -1,0 +1,3 @@
+A: samples 51 | id·logic·canonical·display·displayH1 pre==post 51/51 | display!=canonical 51 | 값이 다른 필드(표본 수): {}
+B: samples 51 | id·logic·canonical·display·displayH1 pre==post 51/51 | display!=canonical 51 | 값이 다른 필드(표본 수): {"viewport":51}
+C: samples 51 | id·logic·canonical·display·displayH1 pre==post 51/51 | display!=canonical 46 | 값이 다른 필드(표본 수): {"viewport":46}

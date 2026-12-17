@@ -1,4 +1,4 @@
-# 코드 구조 (2026-12-08 개편 3단계, 2026-12-13 asmdef 분리 반영)
+# 코드 구조 (2026-12-08 개편 3단계, 2026-12-13 asmdef 분리 반영, 2026-12-17 A1 r1·r2 의존 설계 절 추가)
 
 게임 코드는 **계산(엔진 무관)** 과 **화면(Unity)** 으로 나눈다. 계산은 테스트가 먼저(`AGENTS.md` §3.0), 화면은 캡처로 확인한다.
 
@@ -25,6 +25,26 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 - `tools\check-view-compile.ps1` 은 Runtime~Integrated 를 Unity 없이 컴파일한다. Art·Workshop 은 URP API 를 써서 스텁으로 빌드하지 못하므로 Unity 재컴파일로만 확인된다.
 - 작업장은 실제 게임과 같은 전투 본체를 안에서 조립하므로 `Integrated`·`Art` 의 `AssemblyInfo.cs` 가 `InternalsVisibleTo("CUBE.Workshop")` 로 내부 타입을 보여 준다. 다른 어셈블리에 내부 타입이 필요하면 공개로 올리고 XML 문서 주석을 단다.
 - 게임 코드는 `tools/`나 AI 도구에 의존하지 않는다(`AGENTS.md` §3).
+- **위 도식은 계층 순서이며 asmdef 직접 참조 목록과 다르다**(A1 r1 정정, 2026-12-17). 실제 직접 참조: `Shared` 는 어떤 어셈블리도 참조하지 않는다(Runtime 도 참조하지 않는다). `PlayerView` 는 Runtime·InputSystem 만, `WorldSelect` 는 Runtime·Shared·InputSystem 만 참조한다. 어셈블리별 직접 참조·금지 참조·근거·검증 방법은 [`architecture-v2-a1.md` §2.1](architecture-v2-a1.md)이 정본이다.
+- `WorldSelect` 의 `AssemblyInfo.cs` 는 `InternalsVisibleTo("CUBE.CombatView")` 로 내부 타입을 보여 준다(`Integrated`·`Art` 의 Workshop 공개와 별개).
+
+## 지형·탐험 아키텍처 개편 v2 — 현재(AS-IS)와 목표(TO-BE) 구분 (A1 r1→r2→r2.1→r2.2→r2.3→r2.3 최종 정정, 2026-12-17)
+> 이 절은 **요약과 길잡이**다. 상세 근거는 아래 두 문서와 `production/evidence/20261217-110528-A1-r1/`에 있다. **목표(TO-BE)는 외부 검토 전의 설계 후보이며 구현된 구조가 아니다.** 계획 원본: `outputs/cube-architecture-v2/CUBE-architecture-v2.md`.
+
+| 문서 | 내용 |
+|---|---|
+| [`architecture-v2-a1.md`](architecture-v2-a1.md) (1부, **현재 구조**) | 어셈블리 참조표(11개 asmdef, 이름 기반 참조 전부 확인), 주요 타입 책임, 호출·프레임 순서·데이터 흐름 다이어그램, 발견한 결합 C1~C9, 상태 읽기·쓰기표, 객체 수명·자원 소유권, 좌표계 8종과 데이터 계약 |
+| [`architecture-v2-a1-r2.md`](architecture-v2-a1-r2.md) (3부, **r1·r2·r2.1 외부 검토 대응·정정(현재 r2.3 최종 정정), 같은 주제는 3부가 정본**) | T1 화면/물리 경계의 중간 상태와 회귀 방어, `_collisionMode` 전수 표(쓰기 2·읽기 12)와 제거 후보 비교, T0 수집기 의존성·전환·단면 강제 계약, 동굴 지도 빌드의 면별 소유권·수명, `observation/1` 완전 계약(필드 12속성, 해시·직렬화), 면 식별(`faceId`≠`faceUp`), `noFloor` 존재·지도 상태(판정 순서 §5.3.2.2), 독립 검사 S1~S8, 검사 목록 A2-1~33(최소 구현 목록·이관 항목 §5.6.1), 상태 관찰 의미 구분, 충돌 수집기 접근·결정성 12항목, 단면 3조건(요청 유지·소비·보존), 결정 항목 재분류, 문서 정정 18건 |
+| [`architecture-v2-a1-target.md`](architecture-v2-a1-target.md) (2부, **목표 후보**) | 목표 구조, SOLID 대조, 신규 추상화 검토표(채택 5·조사 2·보류 5), 이동하지 않을 코드, 확장 사례 영향, T1~T5 전환·추적표, A2 자동 검사 요구사항, 미결정·위험 |
+| [`harness/a2-checks.md`](harness/a2-checks.md) (**A2 검증 하네스 현황**) | `tools\check-a2.ps1`·`tools\a2`(게임 런타임과 분리, Assets 밖) 의 A2-1~33 검사별 구현·적용 단계 표와 HO-01~33 이관 추적. T1 전 실제 수집기(`tools\collectors`, 검증 전용)와 변경 전 기준선(HO-22~27)은 a2-checks.md §6. 정적 아키텍처 규칙은 `tools\a2\rules\architecture-rules.json`(어셈블리 허용 참조가 바뀌면 같이 고친다) |
+
+**현재 구조에서 확인된 핵심(요약)**
+- 의존 방향은 이미 올바르다: `Runtime`(`noEngineReferences`, UnityEngine 0건) ← `WorldSelect` ← `CombatView`/`Integrated` ← `Art` ← `Workshop`. 역참조·순환 없음. WorldSelect→Integrated/Art/Workshop 참조 0건. 전투 연결은 `ISlotDetailExtension`(WorldSelect 정의, Integrated 구현, 씬 직렬화 연결).
+- 화면 좌표와 물리(정규) 좌표는 같은 `DetailSurface.WorldPosition` 산식에 **다른 높이 입력**을 넣은 다른 연산이다. `DetailWorld.ToPosition` 은 `_collisionMode` 플래그가 켜져 있을 때만 정규 좌표를 돌려주므로 이름 하나가 두 계약을 겸한다(읽기 12곳·6파일).
+- `SlotExplorer._covered` 하나가 충돌 준비·투시 힌트·로딩 판정 세 역할을 맡고, 동굴 단면 상태는 `SlotExplorer` 와 `DetailWorld` 에 이중 보관된다.
+- 청크 서명은 가림 상태(cutaway 유무)를 입력에 포함한다(T0 실측: 전환마다 서명 144개 변경, 메시 내용 변경 0).
+
+**목표 후보(요약, 외부 검토 대기)**: 새 asmdef·계층 없음. T1 화면 배치 산식을 `DetailSurface` 메서드로, T1 화면 산식은 `h + (HeightAt − reference)` 연산 순서 보존 + 충돌 수집기·기준선 선행, T2 `_collisionMode` **필드 제거**(용도를 호출 경로에서 명시; 범위 객체는 임시 수단일 뿐 완료 아님), T3 `_covered` 3분리·동굴 상태 한 곳 소유·판정 순수 로직 후보, T4 서명 입력 분리, T5 카메라 설정 1개.
 
 ## CUBE.Runtime (계산)
 | 파일 | 하는 일 |

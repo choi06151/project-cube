@@ -1,0 +1,14 @@
+﻿{
+    "label":  "propBuried",
+    "before":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-1-props/captures/propBuried-before-camera.png",
+    "after":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-1-props/captures/propBuried-after-camera.png",
+    "width":  1280,
+    "height":  720,
+    "differingPixels":  62816,
+    "differingRatio":  0.068159722222222219,
+    "strongPixelsSumGt60":  299,
+    "maxChannelDiff":  148,
+    "diffBox_x0y0x1y1":  "0,0,1279,719",
+    "beforeSha":  "f17f9889b9b13264",
+    "afterSha":  "ff9718e274f666bb"
+}

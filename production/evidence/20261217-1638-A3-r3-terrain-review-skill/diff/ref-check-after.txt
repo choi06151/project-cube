@@ -1,0 +1,4 @@
+MISSING-PATH .agents\skills\cube-terrain-review\references\diagnosis.md DetailWorld.Collision.cs
+MISSING-PATH .agents\skills\cube-terrain-review\references\diagnosis.md SlotExplorer.Ground.cs
+MISSING-PATH .agents\skills\cube-terrain-review\references\lessons.md collectors-as-run/SHA256SUMS.txt
+files=7 pathOK=44 sectionOK=54 problems=3

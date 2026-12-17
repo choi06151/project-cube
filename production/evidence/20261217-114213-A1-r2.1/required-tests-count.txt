@@ -1,0 +1,6 @@
+﻿verify.ps1:152 방식(Get-Content -Encoding UTF8, Trim, 빈 줄·# 제외)
+전체 줄 수=548
+유효 케이스=546
+중복 제거=546
+주석/빈 줄=2
+bash grep -vE '^\s*(#|$)' 단순 집계=547 (첫 줄이 BOM(EF BB BF)+# 주석이라 '^\s*#'에 안 걸려 포함됨 → r2의 547 오류 원인)

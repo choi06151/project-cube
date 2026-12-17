@@ -1,0 +1,98 @@
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|212|public DetailWorld(
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|215|_gridReference = surface.Width
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|323|private bool _collisionMode
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|324|private CaveMap _cave
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|325|private CaveCutaway _cutaway
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|326|private bool _caveChanged
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|330|public void SetLookProfile
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|495|public CaveMap Cave
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|506|public CaveCutaway Cutaway
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|518|private int _gridReference
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|530|public Vector3 ToColumnPosition
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|536|public Vector3 ToPosition
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|538|if (!_collisionMode)
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|543|_gridReference
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|550|private MeshBasis BasisAt
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|593|public int CountUnbuiltChunks
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|624|public int Stream
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|632|if (_caveChanged)
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|757|public void Dispose
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|759|_job = null
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|763|SetUndergroundLighting(false)
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|793|private static void DestroyChunk
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|826|private sealed class ChunkJob
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|841|private ChunkJob BeginChunk
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|950|private GameObject FinishChunk
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|1213|private int SignatureOf
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|1226|private int PassageSignatureOf
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|1280|public void NotifyCaveGrown
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|1286|private bool ReadsCaveVoxels
+Assets/02.Scripts/WorldSelect/DetailWorld.cs|1373|private void AddColumn
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|55|public Vector3 ToCanonical
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|108|public void ProjectCanonical
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|156|public bool HasUsableCollision
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|169|public void UpdateCollision
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|248|public void ClearCollision
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|258|private void BuildCollisionChunk
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|261|_collisionMode = true
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|331|_collisionMode = false
+Assets/02.Scripts/WorldSelect/DetailWorld.Collision.cs|342|private static void DestroyCollisionChunk
+Assets/02.Scripts/WorldSelect/DetailWorld.Underground.cs|14|public void UpdateUnderground
+Assets/02.Scripts/WorldSelect/DetailWorld.Underground.cs|17|float target = _cutaway
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|69|IsArrivalReady
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|138|private bool _covered
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|154|private CaveCutaway _cutaway
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|222|LocalFocus
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|243|public Vector3 CameraFocus
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|535|CaveSeeThrough
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|584|public bool TrySetPosition
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|589|ProjectCanonical
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|642|public void Tick
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|660|private void UpdateCameraLift
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|680|private void StepPhysics
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|716|private void SyncFromMotor
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|756|private void UpdateCollisionStreaming
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|787|private void TeleportMotor
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|789|_covered = _surface.IsCovered
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|974|private bool InCaveSpace
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|982|private void UpdateCave
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|990|if (!_motor.Grounded)
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|996|_covered = InCaveSpace
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|1047|private void BeginCaveBuild
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|1057|private void AdvanceCaveBuild
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|1085|private bool TryShowNearbyCave
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|1125|private void ReadInput
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs|1154|private void Place
+Assets/02.Scripts/WorldSelect/SlotExplorer.Faces.cs|67|private void StreamNearbyFaces
+Assets/02.Scripts/WorldSelect/SlotExplorer.Faces.cs|128|private FaceContext CreateFaceContext
+Assets/02.Scripts/WorldSelect/SlotExplorer.Faces.cs|132|new DetailWorld(
+Assets/02.Scripts/WorldSelect/SlotExplorer.Faces.cs|150|private void SetActiveFace
+Assets/02.Scripts/WorldSelect/SlotExplorer.Faces.cs|228|public bool TryChangeFace
+Assets/02.Scripts/WorldSelect/SlotExplorer.Ground.cs|199|public Vector3 SnapToGround
+Assets/02.Scripts/WorldSelect/SlotExplorer.Ground.cs|203|ProjectCanonical
+Assets/02.Scripts/WorldSelect/WorldSelectView.cs|9|public interface ISlotDetailExtension
+Assets/02.Scripts/WorldSelect/WorldSelectView.cs|179|private void Start
+Assets/02.Scripts/WorldSelect/WorldSelectView.cs|188|new WorldSelectCamera
+Assets/02.Scripts/WorldSelect/WorldSelectView.cs|230|_explorer?.Dispose
+Assets/02.Scripts/WorldSelect/WorldSelectView.cs|263|private void Update
+Assets/02.Scripts/WorldSelect/WorldSelectView.cs|554|private void EnterSlot
+Assets/02.Scripts/WorldSelect/WorldSelectView.cs|623|private void UpdateZoomMode
+Assets/02.Scripts/WorldSelect/WorldSelectView.cs|746|_explorer.Dispose
+Assets/02.Scripts/WorldSelect/WorldSelectView.cs|756|private void ChangeFaceAtBoundary
+Assets/02.Scripts/WorldSelect/WorldSelectCamera.cs|24|LagCatchUpRate = 5f
+Assets/02.Scripts/WorldSelect/WorldSelectCamera.cs|114|public void AdvanceDetail
+Assets/02.Scripts/WorldSelect/WorldSelectCamera.cs|165|target is not SlotExplorer
+Assets/02.Scripts/Integrated/IntegratedCombatController.cs|21|ISlotDetailExtension
+Assets/02.Scripts/Integrated/IntegratedCombatController.cs|172|public void EnterSlot
+Assets/02.Scripts/Editor/IntegratedCombatSceneBuilder.cs|74|SetDetailExtension
+Assets/03.Art/Runtime/DioramaPreviewController.cs|132|private void Update
+Assets/03.Art/Runtime/DioramaPreviewController.cs|182|explorer.InCave
+Assets/Game/Runtime/World/DetailSurface.cs|98|public bool IsCovered
+Assets/Game/Runtime/World/DetailSurface.cs|237|public int HeightAt
+Assets/Game/Runtime/World/DetailSurface.cs|292|public SurfaceVector3 WorldPosition
+Assets/Game/Runtime/World/DetailSurface.cs|338|public int SunkDepthAt
+Assets/Game/Runtime/World/CaveCutaway.cs|23|public CaveCutaway(
+Assets/Game/Runtime/World/CaveCutaway.cs|35|public bool IsNearChunk
+Assets/Game/Runtime/World/CaveCutaway.cs|43|public bool DiffersFrom
+Assets/Game/Runtime/World/CaveMap.cs|115|public int? FloorAt
+Assets/Game/Runtime/World/SlotScale.cs|22|DetailRefine = 2

@@ -1,0 +1,3078 @@
+{
+ "points": {
+  "A": {
+   "p0": {
+    "K1": {
+     "exit": 0,
+     "executed": 18,
+     "checks": [
+      {
+       "id": "B0.collector",
+       "status": "pass",
+       "reason": "수집기 식별(sha)",
+       "n": null
+      },
+      {
+       "id": "B6.expectedKeys",
+       "status": "pass",
+       "reason": "예상 키 집합·개수 필드 유효",
+       "n": null
+      },
+      {
+       "id": "B6.duplicateKeys",
+       "status": "pass",
+       "reason": "복합 키 유일",
+       "n": null
+      },
+      {
+       "id": "B7.evidence",
+       "status": "pass",
+       "reason": "meshLocalHash·localToWorld·G7 인자(full·low=정수·undergroundArg)·정점/인덱스 수 유효",
+       "n": null
+      },
+      {
+       "id": "B7.g7Reachable",
+       "status": "pass",
+       "reason": "빌드 인자가 실제 생성 경로(지상 -1/지하 ≥0)와 일치",
+       "n": null
+      },
+      {
+       "id": "B1.access",
+       "status": "pass",
+       "reason": "접근 경로(읽기 전용 리플렉션) 해석",
+       "n": null
+      },
+      {
+       "id": "B2.args",
+       "status": "pass",
+       "reason": "수집 인자 = 게임 강제 경로 인자(underground=_covered, budget=64, ms=0)",
+       "n": null
+      },
+      {
+       "id": "B3.world",
+       "status": "pass",
+       "reason": "대상 월드·면 일치",
+       "n": null
+      },
+      {
+       "id": "B4.clearPost",
+       "status": "pass",
+       "reason": "Clear 직후 공개 CollisionChunkCount=0(깨끗한 출발)",
+       "n": null
+      },
+      {
+       "id": "B5.updateReturned",
+       "status": "pass",
+       "reason": "UpdateCollision 이 예외 없이 반환",
+       "n": null
+      },
+      {
+       "id": "B6.formula",
+       "status": "pass",
+       "reason": "관찰 키 = 산식 키",
+       "n": null
+      },
+      {
+       "id": "B6.counts",
+       "status": "pass",
+       "reason": "키 수 = 공개 개수 = 빌드 증가 = 내부 사전 개수",
+       "n": null
+      },
+      {
+       "id": "B7.objects",
+       "status": "pass",
+       "reason": "구획마다 객체 1·MeshCollider·sharedMesh·읽기 가능·정점/인덱스>0(인덱스%3=0)",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[0]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[1]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[2]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.collectorSha",
+       "status": "pass",
+       "reason": "기준 실행·반복 모두 같은 수집기 SHA-256",
+       "n": null
+      },
+      {
+       "id": "B8.determinism",
+       "status": "pass",
+       "reason": "같은 HEAD 3회 키·meshLocalHash·localToWorld 동일",
+       "n": null
+      }
+     ],
+     "table": [
+      {
+       "b": "B1 접근 경로 해석",
+       "ids": [
+        "B1.access"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B1.access:pass(접근 경로(읽기 전용 리플렉션) 해석)"
+       ]
+      },
+      {
+       "b": "B2 인자=게임 강제 경로",
+       "ids": [
+        "B2.args"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B2.args:pass(수집 인자 = 게임 강제 경로 인자(underground=_covered, budget=64, ms=0))"
+       ]
+      },
+      {
+       "b": "B3 대상 월드·면",
+       "ids": [
+        "B3.world"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B3.world:pass(대상 월드·면 일치)"
+       ]
+      },
+      {
+       "b": "B4 Clear 직후 개수 0",
+       "ids": [
+        "B4.clearPost"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B4.clearPost:pass(Clear 직후 공개 CollisionChunkCount=0(깨끗한 출발))"
+       ]
+      },
+      {
+       "b": "B5 UpdateCollision 정상 반환",
+       "ids": [
+        "B5.updateReturned"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B5.updateReturned:pass(UpdateCollision 이 예외 없이 반환)"
+       ]
+      },
+      {
+       "b": "B6 키 집합·개수 일치",
+       "ids": [
+        "B6.formula",
+        "B6.counts",
+        "B6.expectedKeys",
+        "B6.duplicateKeys"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B6.formula:pass(관찰 키 = 산식 키)",
+        "B6.counts:pass(키 수 = 공개 개수 = 빌드 증가 = 내부 사전 개수)",
+        "B6.expectedKeys:pass(예상 키 집합·개수 필드 유효)",
+        "B6.duplicateKeys:pass(복합 키 유일)"
+       ]
+      },
+      {
+       "b": "B7 객체·Collider·메시·증거",
+       "ids": [
+        "B0.collector",
+        "B7.objects",
+        "B7.evidence",
+        "B7.g7Reachable"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B0.collector:pass(수집기 식별(sha))",
+        "B7.objects:pass(구획마다 객체 1·MeshCollider·sharedMesh·읽기 가능·정점/인덱스>0(인덱스%3=0))",
+        "B7.evidence:pass(meshLocalHash·localToWorld·G7 인자(full·low=정수·undergroundArg)·정점/인덱스 수 유효)",
+        "B7.g7Reachable:pass(빌드 인자가 실제 생성 경로(지상 -1/지하 ≥0)와 일치)"
+       ]
+      },
+      {
+       "b": "B8 3회 결정성",
+       "ids": [
+        "B8.determinism",
+        "B8.collectorSha",
+        "B8.repeat[0]",
+        "B8.repeat[1]",
+        "B8.repeat[2]"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B8.determinism:pass(같은 HEAD 3회 키·meshLocalHash·localToWorld 동일)",
+        "B8.collectorSha:pass(기준 실행·반복 모두 같은 수집기 SHA-256)",
+        "B8.repeat[0]:pass",
+        "B8.repeat[1]:pass",
+        "B8.repeat[2]:pass"
+       ]
+      }
+     ]
+    },
+    "K2": {
+     "exit": 0,
+     "executed": 18,
+     "checks": [
+      {
+       "id": "B0.collector",
+       "status": "pass",
+       "reason": "수집기 식별(sha)",
+       "n": null
+      },
+      {
+       "id": "B6.expectedKeys",
+       "status": "pass",
+       "reason": "예상 키 집합·개수 필드 유효",
+       "n": null
+      },
+      {
+       "id": "B6.duplicateKeys",
+       "status": "pass",
+       "reason": "복합 키 유일",
+       "n": null
+      },
+      {
+       "id": "B7.evidence",
+       "status": "pass",
+       "reason": "meshLocalHash·localToWorld·G7 인자(full·low=정수·undergroundArg)·정점/인덱스 수 유효",
+       "n": null
+      },
+      {
+       "id": "B7.g7Reachable",
+       "status": "pass",
+       "reason": "빌드 인자가 실제 생성 경로(지상 -1/지하 ≥0)와 일치",
+       "n": null
+      },
+      {
+       "id": "B1.access",
+       "status": "pass",
+       "reason": "접근 경로(읽기 전용 리플렉션) 해석",
+       "n": null
+      },
+      {
+       "id": "B2.args",
+       "status": "pass",
+       "reason": "수집 인자 = 게임 강제 경로 인자(underground=_covered, budget=64, ms=0)",
+       "n": null
+      },
+      {
+       "id": "B3.world",
+       "status": "pass",
+       "reason": "대상 월드·면 일치",
+       "n": null
+      },
+      {
+       "id": "B4.clearPost",
+       "status": "pass",
+       "reason": "Clear 직후 공개 CollisionChunkCount=0(깨끗한 출발)",
+       "n": null
+      },
+      {
+       "id": "B5.updateReturned",
+       "status": "pass",
+       "reason": "UpdateCollision 이 예외 없이 반환",
+       "n": null
+      },
+      {
+       "id": "B6.formula",
+       "status": "pass",
+       "reason": "관찰 키 = 산식 키",
+       "n": null
+      },
+      {
+       "id": "B6.counts",
+       "status": "pass",
+       "reason": "키 수 = 공개 개수 = 빌드 증가 = 내부 사전 개수",
+       "n": null
+      },
+      {
+       "id": "B7.objects",
+       "status": "pass",
+       "reason": "구획마다 객체 1·MeshCollider·sharedMesh·읽기 가능·정점/인덱스>0(인덱스%3=0)",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[0]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[1]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[2]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.collectorSha",
+       "status": "pass",
+       "reason": "기준 실행·반복 모두 같은 수집기 SHA-256",
+       "n": null
+      },
+      {
+       "id": "B8.determinism",
+       "status": "pass",
+       "reason": "같은 HEAD 3회 키·meshLocalHash·localToWorld 동일",
+       "n": null
+      }
+     ],
+     "table": [
+      {
+       "b": "B1 접근 경로 해석",
+       "ids": [
+        "B1.access"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B1.access:pass(접근 경로(읽기 전용 리플렉션) 해석)"
+       ]
+      },
+      {
+       "b": "B2 인자=게임 강제 경로",
+       "ids": [
+        "B2.args"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B2.args:pass(수집 인자 = 게임 강제 경로 인자(underground=_covered, budget=64, ms=0))"
+       ]
+      },
+      {
+       "b": "B3 대상 월드·면",
+       "ids": [
+        "B3.world"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B3.world:pass(대상 월드·면 일치)"
+       ]
+      },
+      {
+       "b": "B4 Clear 직후 개수 0",
+       "ids": [
+        "B4.clearPost"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B4.clearPost:pass(Clear 직후 공개 CollisionChunkCount=0(깨끗한 출발))"
+       ]
+      },
+      {
+       "b": "B5 UpdateCollision 정상 반환",
+       "ids": [
+        "B5.updateReturned"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B5.updateReturned:pass(UpdateCollision 이 예외 없이 반환)"
+       ]
+      },
+      {
+       "b": "B6 키 집합·개수 일치",
+       "ids": [
+        "B6.formula",
+        "B6.counts",
+        "B6.expectedKeys",
+        "B6.duplicateKeys"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B6.formula:pass(관찰 키 = 산식 키)",
+        "B6.counts:pass(키 수 = 공개 개수 = 빌드 증가 = 내부 사전 개수)",
+        "B6.expectedKeys:pass(예상 키 집합·개수 필드 유효)",
+        "B6.duplicateKeys:pass(복합 키 유일)"
+       ]
+      },
+      {
+       "b": "B7 객체·Collider·메시·증거",
+       "ids": [
+        "B0.collector",
+        "B7.objects",
+        "B7.evidence",
+        "B7.g7Reachable"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B0.collector:pass(수집기 식별(sha))",
+        "B7.objects:pass(구획마다 객체 1·MeshCollider·sharedMesh·읽기 가능·정점/인덱스>0(인덱스%3=0))",
+        "B7.evidence:pass(meshLocalHash·localToWorld·G7 인자(full·low=정수·undergroundArg)·정점/인덱스 수 유효)",
+        "B7.g7Reachable:pass(빌드 인자가 실제 생성 경로(지상 -1/지하 ≥0)와 일치)"
+       ]
+      },
+      {
+       "b": "B8 3회 결정성",
+       "ids": [
+        "B8.determinism",
+        "B8.collectorSha",
+        "B8.repeat[0]",
+        "B8.repeat[1]",
+        "B8.repeat[2]"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B8.determinism:pass(같은 HEAD 3회 키·meshLocalHash·localToWorld 동일)",
+        "B8.collectorSha:pass(기준 실행·반복 모두 같은 수집기 SHA-256)",
+        "B8.repeat[0]:pass",
+        "B8.repeat[1]:pass",
+        "B8.repeat[2]:pass"
+       ]
+      }
+     ]
+    }
+   },
+   "determinism": {
+    "intraK1": [],
+    "intraK2": [],
+    "crossK1K2": [],
+    "naturalVsForcedK1": [],
+    "naturalVsForcedK2": []
+   },
+   "selfCompare": {
+    "exit": 0,
+    "executed": 11,
+    "bad": []
+   },
+   "natural": {
+    "sameAcrossSessions": true,
+    "naturalKeysEqualFormula": true,
+    "lowMatchesSourceFormula": true,
+    "low": 2288,
+    "gameConstants": {
+     "CaveCollisionDepth": 28,
+     "CaveCollisionBucket": 16,
+     "SurfaceCollisionRadius": 2,
+     "CaveCollisionRadius": 1,
+     "ChunkSize": 16,
+     "Refine": 2
+    }
+   },
+   "hashCrossCheck": {
+    "ok": 9,
+    "bad": []
+   },
+   "screen": {
+    "chunks": 144,
+    "intra": true,
+    "cross": true,
+    "observationValid": true,
+    "defects": [],
+    "chunkCompareExits": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "sampleCompareExits": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "distinctLocalToWorld": 1,
+    "distinctSubMeshRangesHash": 144
+   },
+   "t0Preservation": {
+    "chunkExit": 0,
+    "sampleExit": 0,
+    "notPass": []
+   }
+  },
+  "B": {
+   "p0": {
+    "K1": {
+     "exit": 0,
+     "executed": 18,
+     "checks": [
+      {
+       "id": "B0.collector",
+       "status": "pass",
+       "reason": "수집기 식별(sha)",
+       "n": null
+      },
+      {
+       "id": "B6.expectedKeys",
+       "status": "pass",
+       "reason": "예상 키 집합·개수 필드 유효",
+       "n": null
+      },
+      {
+       "id": "B6.duplicateKeys",
+       "status": "pass",
+       "reason": "복합 키 유일",
+       "n": null
+      },
+      {
+       "id": "B7.evidence",
+       "status": "pass",
+       "reason": "meshLocalHash·localToWorld·G7 인자(full·low=정수·undergroundArg)·정점/인덱스 수 유효",
+       "n": null
+      },
+      {
+       "id": "B7.g7Reachable",
+       "status": "pass",
+       "reason": "빌드 인자가 실제 생성 경로(지상 -1/지하 ≥0)와 일치",
+       "n": null
+      },
+      {
+       "id": "B1.access",
+       "status": "pass",
+       "reason": "접근 경로(읽기 전용 리플렉션) 해석",
+       "n": null
+      },
+      {
+       "id": "B2.args",
+       "status": "pass",
+       "reason": "수집 인자 = 게임 강제 경로 인자(underground=_covered, budget=64, ms=0)",
+       "n": null
+      },
+      {
+       "id": "B3.world",
+       "status": "pass",
+       "reason": "대상 월드·면 일치",
+       "n": null
+      },
+      {
+       "id": "B4.clearPost",
+       "status": "pass",
+       "reason": "Clear 직후 공개 CollisionChunkCount=0(깨끗한 출발)",
+       "n": null
+      },
+      {
+       "id": "B5.updateReturned",
+       "status": "pass",
+       "reason": "UpdateCollision 이 예외 없이 반환",
+       "n": null
+      },
+      {
+       "id": "B6.formula",
+       "status": "pass",
+       "reason": "관찰 키 = 산식 키",
+       "n": null
+      },
+      {
+       "id": "B6.counts",
+       "status": "pass",
+       "reason": "키 수 = 공개 개수 = 빌드 증가 = 내부 사전 개수",
+       "n": null
+      },
+      {
+       "id": "B7.objects",
+       "status": "pass",
+       "reason": "구획마다 객체 1·MeshCollider·sharedMesh·읽기 가능·정점/인덱스>0(인덱스%3=0)",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[0]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[1]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[2]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.collectorSha",
+       "status": "pass",
+       "reason": "기준 실행·반복 모두 같은 수집기 SHA-256",
+       "n": null
+      },
+      {
+       "id": "B8.determinism",
+       "status": "pass",
+       "reason": "같은 HEAD 3회 키·meshLocalHash·localToWorld 동일",
+       "n": null
+      }
+     ],
+     "table": [
+      {
+       "b": "B1 접근 경로 해석",
+       "ids": [
+        "B1.access"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B1.access:pass(접근 경로(읽기 전용 리플렉션) 해석)"
+       ]
+      },
+      {
+       "b": "B2 인자=게임 강제 경로",
+       "ids": [
+        "B2.args"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B2.args:pass(수집 인자 = 게임 강제 경로 인자(underground=_covered, budget=64, ms=0))"
+       ]
+      },
+      {
+       "b": "B3 대상 월드·면",
+       "ids": [
+        "B3.world"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B3.world:pass(대상 월드·면 일치)"
+       ]
+      },
+      {
+       "b": "B4 Clear 직후 개수 0",
+       "ids": [
+        "B4.clearPost"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B4.clearPost:pass(Clear 직후 공개 CollisionChunkCount=0(깨끗한 출발))"
+       ]
+      },
+      {
+       "b": "B5 UpdateCollision 정상 반환",
+       "ids": [
+        "B5.updateReturned"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B5.updateReturned:pass(UpdateCollision 이 예외 없이 반환)"
+       ]
+      },
+      {
+       "b": "B6 키 집합·개수 일치",
+       "ids": [
+        "B6.formula",
+        "B6.counts",
+        "B6.expectedKeys",
+        "B6.duplicateKeys"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B6.formula:pass(관찰 키 = 산식 키)",
+        "B6.counts:pass(키 수 = 공개 개수 = 빌드 증가 = 내부 사전 개수)",
+        "B6.expectedKeys:pass(예상 키 집합·개수 필드 유효)",
+        "B6.duplicateKeys:pass(복합 키 유일)"
+       ]
+      },
+      {
+       "b": "B7 객체·Collider·메시·증거",
+       "ids": [
+        "B0.collector",
+        "B7.objects",
+        "B7.evidence",
+        "B7.g7Reachable"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B0.collector:pass(수집기 식별(sha))",
+        "B7.objects:pass(구획마다 객체 1·MeshCollider·sharedMesh·읽기 가능·정점/인덱스>0(인덱스%3=0))",
+        "B7.evidence:pass(meshLocalHash·localToWorld·G7 인자(full·low=정수·undergroundArg)·정점/인덱스 수 유효)",
+        "B7.g7Reachable:pass(빌드 인자가 실제 생성 경로(지상 -1/지하 ≥0)와 일치)"
+       ]
+      },
+      {
+       "b": "B8 3회 결정성",
+       "ids": [
+        "B8.determinism",
+        "B8.collectorSha",
+        "B8.repeat[0]",
+        "B8.repeat[1]",
+        "B8.repeat[2]"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B8.determinism:pass(같은 HEAD 3회 키·meshLocalHash·localToWorld 동일)",
+        "B8.collectorSha:pass(기준 실행·반복 모두 같은 수집기 SHA-256)",
+        "B8.repeat[0]:pass",
+        "B8.repeat[1]:pass",
+        "B8.repeat[2]:pass"
+       ]
+      }
+     ]
+    },
+    "K2": {
+     "exit": 0,
+     "executed": 18,
+     "checks": [
+      {
+       "id": "B0.collector",
+       "status": "pass",
+       "reason": "수집기 식별(sha)",
+       "n": null
+      },
+      {
+       "id": "B6.expectedKeys",
+       "status": "pass",
+       "reason": "예상 키 집합·개수 필드 유효",
+       "n": null
+      },
+      {
+       "id": "B6.duplicateKeys",
+       "status": "pass",
+       "reason": "복합 키 유일",
+       "n": null
+      },
+      {
+       "id": "B7.evidence",
+       "status": "pass",
+       "reason": "meshLocalHash·localToWorld·G7 인자(full·low=정수·undergroundArg)·정점/인덱스 수 유효",
+       "n": null
+      },
+      {
+       "id": "B7.g7Reachable",
+       "status": "pass",
+       "reason": "빌드 인자가 실제 생성 경로(지상 -1/지하 ≥0)와 일치",
+       "n": null
+      },
+      {
+       "id": "B1.access",
+       "status": "pass",
+       "reason": "접근 경로(읽기 전용 리플렉션) 해석",
+       "n": null
+      },
+      {
+       "id": "B2.args",
+       "status": "pass",
+       "reason": "수집 인자 = 게임 강제 경로 인자(underground=_covered, budget=64, ms=0)",
+       "n": null
+      },
+      {
+       "id": "B3.world",
+       "status": "pass",
+       "reason": "대상 월드·면 일치",
+       "n": null
+      },
+      {
+       "id": "B4.clearPost",
+       "status": "pass",
+       "reason": "Clear 직후 공개 CollisionChunkCount=0(깨끗한 출발)",
+       "n": null
+      },
+      {
+       "id": "B5.updateReturned",
+       "status": "pass",
+       "reason": "UpdateCollision 이 예외 없이 반환",
+       "n": null
+      },
+      {
+       "id": "B6.formula",
+       "status": "pass",
+       "reason": "관찰 키 = 산식 키",
+       "n": null
+      },
+      {
+       "id": "B6.counts",
+       "status": "pass",
+       "reason": "키 수 = 공개 개수 = 빌드 증가 = 내부 사전 개수",
+       "n": null
+      },
+      {
+       "id": "B7.objects",
+       "status": "pass",
+       "reason": "구획마다 객체 1·MeshCollider·sharedMesh·읽기 가능·정점/인덱스>0(인덱스%3=0)",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[0]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[1]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[2]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.collectorSha",
+       "status": "pass",
+       "reason": "기준 실행·반복 모두 같은 수집기 SHA-256",
+       "n": null
+      },
+      {
+       "id": "B8.determinism",
+       "status": "pass",
+       "reason": "같은 HEAD 3회 키·meshLocalHash·localToWorld 동일",
+       "n": null
+      }
+     ],
+     "table": [
+      {
+       "b": "B1 접근 경로 해석",
+       "ids": [
+        "B1.access"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B1.access:pass(접근 경로(읽기 전용 리플렉션) 해석)"
+       ]
+      },
+      {
+       "b": "B2 인자=게임 강제 경로",
+       "ids": [
+        "B2.args"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B2.args:pass(수집 인자 = 게임 강제 경로 인자(underground=_covered, budget=64, ms=0))"
+       ]
+      },
+      {
+       "b": "B3 대상 월드·면",
+       "ids": [
+        "B3.world"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B3.world:pass(대상 월드·면 일치)"
+       ]
+      },
+      {
+       "b": "B4 Clear 직후 개수 0",
+       "ids": [
+        "B4.clearPost"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B4.clearPost:pass(Clear 직후 공개 CollisionChunkCount=0(깨끗한 출발))"
+       ]
+      },
+      {
+       "b": "B5 UpdateCollision 정상 반환",
+       "ids": [
+        "B5.updateReturned"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B5.updateReturned:pass(UpdateCollision 이 예외 없이 반환)"
+       ]
+      },
+      {
+       "b": "B6 키 집합·개수 일치",
+       "ids": [
+        "B6.formula",
+        "B6.counts",
+        "B6.expectedKeys",
+        "B6.duplicateKeys"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B6.formula:pass(관찰 키 = 산식 키)",
+        "B6.counts:pass(키 수 = 공개 개수 = 빌드 증가 = 내부 사전 개수)",
+        "B6.expectedKeys:pass(예상 키 집합·개수 필드 유효)",
+        "B6.duplicateKeys:pass(복합 키 유일)"
+       ]
+      },
+      {
+       "b": "B7 객체·Collider·메시·증거",
+       "ids": [
+        "B0.collector",
+        "B7.objects",
+        "B7.evidence",
+        "B7.g7Reachable"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B0.collector:pass(수집기 식별(sha))",
+        "B7.objects:pass(구획마다 객체 1·MeshCollider·sharedMesh·읽기 가능·정점/인덱스>0(인덱스%3=0))",
+        "B7.evidence:pass(meshLocalHash·localToWorld·G7 인자(full·low=정수·undergroundArg)·정점/인덱스 수 유효)",
+        "B7.g7Reachable:pass(빌드 인자가 실제 생성 경로(지상 -1/지하 ≥0)와 일치)"
+       ]
+      },
+      {
+       "b": "B8 3회 결정성",
+       "ids": [
+        "B8.determinism",
+        "B8.collectorSha",
+        "B8.repeat[0]",
+        "B8.repeat[1]",
+        "B8.repeat[2]"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B8.determinism:pass(같은 HEAD 3회 키·meshLocalHash·localToWorld 동일)",
+        "B8.collectorSha:pass(기준 실행·반복 모두 같은 수집기 SHA-256)",
+        "B8.repeat[0]:pass",
+        "B8.repeat[1]:pass",
+        "B8.repeat[2]:pass"
+       ]
+      }
+     ]
+    }
+   },
+   "determinism": {
+    "intraK1": [],
+    "intraK2": [],
+    "crossK1K2": [],
+    "naturalVsForcedK1": [],
+    "naturalVsForcedK2": []
+   },
+   "selfCompare": {
+    "exit": 0,
+    "executed": 11,
+    "bad": []
+   },
+   "natural": {
+    "sameAcrossSessions": true,
+    "naturalKeysEqualFormula": true,
+    "lowMatchesSourceFormula": true,
+    "low": 2288,
+    "gameConstants": {
+     "CaveCollisionDepth": 28,
+     "CaveCollisionBucket": 16,
+     "SurfaceCollisionRadius": 2,
+     "CaveCollisionRadius": 1,
+     "ChunkSize": 16,
+     "Refine": 2
+    }
+   },
+   "hashCrossCheck": {
+    "ok": 9,
+    "bad": []
+   },
+   "screen": {
+    "chunks": 144,
+    "intra": true,
+    "cross": true,
+    "observationValid": true,
+    "defects": [],
+    "chunkCompareExits": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "sampleCompareExits": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "distinctLocalToWorld": 1,
+    "distinctSubMeshRangesHash": 144
+   },
+   "t0Preservation": {
+    "chunkExit": 0,
+    "sampleExit": 0,
+    "notPass": []
+   }
+  },
+  "C": {
+   "p0": {
+    "K1": {
+     "exit": 0,
+     "executed": 18,
+     "checks": [
+      {
+       "id": "B0.collector",
+       "status": "pass",
+       "reason": "수집기 식별(sha)",
+       "n": null
+      },
+      {
+       "id": "B6.expectedKeys",
+       "status": "pass",
+       "reason": "예상 키 집합·개수 필드 유효",
+       "n": null
+      },
+      {
+       "id": "B6.duplicateKeys",
+       "status": "pass",
+       "reason": "복합 키 유일",
+       "n": null
+      },
+      {
+       "id": "B7.evidence",
+       "status": "pass",
+       "reason": "meshLocalHash·localToWorld·G7 인자(full·low=정수·undergroundArg)·정점/인덱스 수 유효",
+       "n": null
+      },
+      {
+       "id": "B7.g7Reachable",
+       "status": "pass",
+       "reason": "빌드 인자가 실제 생성 경로(지상 -1/지하 ≥0)와 일치",
+       "n": null
+      },
+      {
+       "id": "B1.access",
+       "status": "pass",
+       "reason": "접근 경로(읽기 전용 리플렉션) 해석",
+       "n": null
+      },
+      {
+       "id": "B2.args",
+       "status": "pass",
+       "reason": "수집 인자 = 게임 강제 경로 인자(underground=_covered, budget=64, ms=0)",
+       "n": null
+      },
+      {
+       "id": "B3.world",
+       "status": "pass",
+       "reason": "대상 월드·면 일치",
+       "n": null
+      },
+      {
+       "id": "B4.clearPost",
+       "status": "pass",
+       "reason": "Clear 직후 공개 CollisionChunkCount=0(깨끗한 출발)",
+       "n": null
+      },
+      {
+       "id": "B5.updateReturned",
+       "status": "pass",
+       "reason": "UpdateCollision 이 예외 없이 반환",
+       "n": null
+      },
+      {
+       "id": "B6.formula",
+       "status": "pass",
+       "reason": "관찰 키 = 산식 키",
+       "n": null
+      },
+      {
+       "id": "B6.counts",
+       "status": "pass",
+       "reason": "키 수 = 공개 개수 = 빌드 증가 = 내부 사전 개수",
+       "n": null
+      },
+      {
+       "id": "B7.objects",
+       "status": "pass",
+       "reason": "구획마다 객체 1·MeshCollider·sharedMesh·읽기 가능·정점/인덱스>0(인덱스%3=0)",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[0]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[1]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[2]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.collectorSha",
+       "status": "pass",
+       "reason": "기준 실행·반복 모두 같은 수집기 SHA-256",
+       "n": null
+      },
+      {
+       "id": "B8.determinism",
+       "status": "pass",
+       "reason": "같은 HEAD 3회 키·meshLocalHash·localToWorld 동일",
+       "n": null
+      }
+     ],
+     "table": [
+      {
+       "b": "B1 접근 경로 해석",
+       "ids": [
+        "B1.access"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B1.access:pass(접근 경로(읽기 전용 리플렉션) 해석)"
+       ]
+      },
+      {
+       "b": "B2 인자=게임 강제 경로",
+       "ids": [
+        "B2.args"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B2.args:pass(수집 인자 = 게임 강제 경로 인자(underground=_covered, budget=64, ms=0))"
+       ]
+      },
+      {
+       "b": "B3 대상 월드·면",
+       "ids": [
+        "B3.world"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B3.world:pass(대상 월드·면 일치)"
+       ]
+      },
+      {
+       "b": "B4 Clear 직후 개수 0",
+       "ids": [
+        "B4.clearPost"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B4.clearPost:pass(Clear 직후 공개 CollisionChunkCount=0(깨끗한 출발))"
+       ]
+      },
+      {
+       "b": "B5 UpdateCollision 정상 반환",
+       "ids": [
+        "B5.updateReturned"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B5.updateReturned:pass(UpdateCollision 이 예외 없이 반환)"
+       ]
+      },
+      {
+       "b": "B6 키 집합·개수 일치",
+       "ids": [
+        "B6.formula",
+        "B6.counts",
+        "B6.expectedKeys",
+        "B6.duplicateKeys"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B6.formula:pass(관찰 키 = 산식 키)",
+        "B6.counts:pass(키 수 = 공개 개수 = 빌드 증가 = 내부 사전 개수)",
+        "B6.expectedKeys:pass(예상 키 집합·개수 필드 유효)",
+        "B6.duplicateKeys:pass(복합 키 유일)"
+       ]
+      },
+      {
+       "b": "B7 객체·Collider·메시·증거",
+       "ids": [
+        "B0.collector",
+        "B7.objects",
+        "B7.evidence",
+        "B7.g7Reachable"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B0.collector:pass(수집기 식별(sha))",
+        "B7.objects:pass(구획마다 객체 1·MeshCollider·sharedMesh·읽기 가능·정점/인덱스>0(인덱스%3=0))",
+        "B7.evidence:pass(meshLocalHash·localToWorld·G7 인자(full·low=정수·undergroundArg)·정점/인덱스 수 유효)",
+        "B7.g7Reachable:pass(빌드 인자가 실제 생성 경로(지상 -1/지하 ≥0)와 일치)"
+       ]
+      },
+      {
+       "b": "B8 3회 결정성",
+       "ids": [
+        "B8.determinism",
+        "B8.collectorSha",
+        "B8.repeat[0]",
+        "B8.repeat[1]",
+        "B8.repeat[2]"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B8.determinism:pass(같은 HEAD 3회 키·meshLocalHash·localToWorld 동일)",
+        "B8.collectorSha:pass(기준 실행·반복 모두 같은 수집기 SHA-256)",
+        "B8.repeat[0]:pass",
+        "B8.repeat[1]:pass",
+        "B8.repeat[2]:pass"
+       ]
+      }
+     ]
+    },
+    "K2": {
+     "exit": 0,
+     "executed": 18,
+     "checks": [
+      {
+       "id": "B0.collector",
+       "status": "pass",
+       "reason": "수집기 식별(sha)",
+       "n": null
+      },
+      {
+       "id": "B6.expectedKeys",
+       "status": "pass",
+       "reason": "예상 키 집합·개수 필드 유효",
+       "n": null
+      },
+      {
+       "id": "B6.duplicateKeys",
+       "status": "pass",
+       "reason": "복합 키 유일",
+       "n": null
+      },
+      {
+       "id": "B7.evidence",
+       "status": "pass",
+       "reason": "meshLocalHash·localToWorld·G7 인자(full·low=정수·undergroundArg)·정점/인덱스 수 유효",
+       "n": null
+      },
+      {
+       "id": "B7.g7Reachable",
+       "status": "pass",
+       "reason": "빌드 인자가 실제 생성 경로(지상 -1/지하 ≥0)와 일치",
+       "n": null
+      },
+      {
+       "id": "B1.access",
+       "status": "pass",
+       "reason": "접근 경로(읽기 전용 리플렉션) 해석",
+       "n": null
+      },
+      {
+       "id": "B2.args",
+       "status": "pass",
+       "reason": "수집 인자 = 게임 강제 경로 인자(underground=_covered, budget=64, ms=0)",
+       "n": null
+      },
+      {
+       "id": "B3.world",
+       "status": "pass",
+       "reason": "대상 월드·면 일치",
+       "n": null
+      },
+      {
+       "id": "B4.clearPost",
+       "status": "pass",
+       "reason": "Clear 직후 공개 CollisionChunkCount=0(깨끗한 출발)",
+       "n": null
+      },
+      {
+       "id": "B5.updateReturned",
+       "status": "pass",
+       "reason": "UpdateCollision 이 예외 없이 반환",
+       "n": null
+      },
+      {
+       "id": "B6.formula",
+       "status": "pass",
+       "reason": "관찰 키 = 산식 키",
+       "n": null
+      },
+      {
+       "id": "B6.counts",
+       "status": "pass",
+       "reason": "키 수 = 공개 개수 = 빌드 증가 = 내부 사전 개수",
+       "n": null
+      },
+      {
+       "id": "B7.objects",
+       "status": "pass",
+       "reason": "구획마다 객체 1·MeshCollider·sharedMesh·읽기 가능·정점/인덱스>0(인덱스%3=0)",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[0]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[1]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.repeat[2]",
+       "status": "pass",
+       "reason": "",
+       "n": null
+      },
+      {
+       "id": "B8.collectorSha",
+       "status": "pass",
+       "reason": "기준 실행·반복 모두 같은 수집기 SHA-256",
+       "n": null
+      },
+      {
+       "id": "B8.determinism",
+       "status": "pass",
+       "reason": "같은 HEAD 3회 키·meshLocalHash·localToWorld 동일",
+       "n": null
+      }
+     ],
+     "table": [
+      {
+       "b": "B1 접근 경로 해석",
+       "ids": [
+        "B1.access"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B1.access:pass(접근 경로(읽기 전용 리플렉션) 해석)"
+       ]
+      },
+      {
+       "b": "B2 인자=게임 강제 경로",
+       "ids": [
+        "B2.args"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B2.args:pass(수집 인자 = 게임 강제 경로 인자(underground=_covered, budget=64, ms=0))"
+       ]
+      },
+      {
+       "b": "B3 대상 월드·면",
+       "ids": [
+        "B3.world"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B3.world:pass(대상 월드·면 일치)"
+       ]
+      },
+      {
+       "b": "B4 Clear 직후 개수 0",
+       "ids": [
+        "B4.clearPost"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B4.clearPost:pass(Clear 직후 공개 CollisionChunkCount=0(깨끗한 출발))"
+       ]
+      },
+      {
+       "b": "B5 UpdateCollision 정상 반환",
+       "ids": [
+        "B5.updateReturned"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B5.updateReturned:pass(UpdateCollision 이 예외 없이 반환)"
+       ]
+      },
+      {
+       "b": "B6 키 집합·개수 일치",
+       "ids": [
+        "B6.formula",
+        "B6.counts",
+        "B6.expectedKeys",
+        "B6.duplicateKeys"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B6.formula:pass(관찰 키 = 산식 키)",
+        "B6.counts:pass(키 수 = 공개 개수 = 빌드 증가 = 내부 사전 개수)",
+        "B6.expectedKeys:pass(예상 키 집합·개수 필드 유효)",
+        "B6.duplicateKeys:pass(복합 키 유일)"
+       ]
+      },
+      {
+       "b": "B7 객체·Collider·메시·증거",
+       "ids": [
+        "B0.collector",
+        "B7.objects",
+        "B7.evidence",
+        "B7.g7Reachable"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B0.collector:pass(수집기 식별(sha))",
+        "B7.objects:pass(구획마다 객체 1·MeshCollider·sharedMesh·읽기 가능·정점/인덱스>0(인덱스%3=0))",
+        "B7.evidence:pass(meshLocalHash·localToWorld·G7 인자(full·low=정수·undergroundArg)·정점/인덱스 수 유효)",
+        "B7.g7Reachable:pass(빌드 인자가 실제 생성 경로(지상 -1/지하 ≥0)와 일치)"
+       ]
+      },
+      {
+       "b": "B8 3회 결정성",
+       "ids": [
+        "B8.determinism",
+        "B8.collectorSha",
+        "B8.repeat[0]",
+        "B8.repeat[1]",
+        "B8.repeat[2]"
+       ],
+       "verdict": "PASS",
+       "pass": true,
+       "reasons": [
+        "B8.determinism:pass(같은 HEAD 3회 키·meshLocalHash·localToWorld 동일)",
+        "B8.collectorSha:pass(기준 실행·반복 모두 같은 수집기 SHA-256)",
+        "B8.repeat[0]:pass",
+        "B8.repeat[1]:pass",
+        "B8.repeat[2]:pass"
+       ]
+      }
+     ]
+    }
+   },
+   "determinism": {
+    "intraK1": [],
+    "intraK2": [],
+    "crossK1K2": [],
+    "naturalVsForcedK1": [],
+    "naturalVsForcedK2": []
+   },
+   "selfCompare": {
+    "exit": 0,
+    "executed": 11,
+    "bad": []
+   },
+   "natural": {
+    "sameAcrossSessions": true,
+    "naturalKeysEqualFormula": true,
+    "lowMatchesSourceFormula": true,
+    "low": 2272,
+    "gameConstants": {
+     "CaveCollisionDepth": 28,
+     "CaveCollisionBucket": 16,
+     "SurfaceCollisionRadius": 2,
+     "CaveCollisionRadius": 1,
+     "ChunkSize": 16,
+     "Refine": 2
+    }
+   },
+   "hashCrossCheck": {
+    "ok": 9,
+    "bad": []
+   },
+   "screen": {
+    "chunks": 144,
+    "intra": true,
+    "cross": true,
+    "observationValid": true,
+    "defects": [],
+    "chunkCompareExits": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "sampleCompareExits": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "distinctLocalToWorld": 1,
+    "distinctSubMeshRangesHash": 144
+   },
+   "t0Preservation": {
+    "chunkExit": 0,
+    "sampleExit": 0,
+    "notPass": []
+   }
+  }
+ },
+ "counterexamples": [
+  {
+   "id": "CX01",
+   "point": "A",
+   "desc": "meshLocalHash 1자리 변경",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.meshLocalHash:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX01",
+   "point": "B",
+   "desc": "meshLocalHash 1자리 변경",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.meshLocalHash:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX01",
+   "point": "C",
+   "desc": "meshLocalHash 1자리 변경",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.meshLocalHash:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX02",
+   "point": "A",
+   "desc": "localToWorld 회전 성분 1개 변경",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.localToWorld:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX02",
+   "point": "B",
+   "desc": "localToWorld 회전 성분 1개 변경",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.localToWorld:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX02",
+   "point": "C",
+   "desc": "localToWorld 회전 성분 1개 변경",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.localToWorld:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX03",
+   "point": "A",
+   "desc": "localToWorld 이동 성분(m03) 변경",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.localToWorld:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX03",
+   "point": "B",
+   "desc": "localToWorld 이동 성분(m03) 변경",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.localToWorld:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX03",
+   "point": "C",
+   "desc": "localToWorld 이동 성분(m03) 변경",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.localToWorld:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX04",
+   "point": "A",
+   "desc": "full 반전",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.full:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX04",
+   "point": "B",
+   "desc": "full 반전",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.full:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX04",
+   "point": "C",
+   "desc": "full 반전",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.full:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX05",
+   "point": "A",
+   "desc": "low +16",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.low:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX05",
+   "point": "B",
+   "desc": "low +16",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.low:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX05",
+   "point": "C",
+   "desc": "low +16",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.low:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX06",
+   "point": "A",
+   "desc": "undergroundArg 반전",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.undergroundArg:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX06",
+   "point": "B",
+   "desc": "undergroundArg 반전",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.undergroundArg:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX06",
+   "point": "C",
+   "desc": "undergroundArg 반전",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.undergroundArg:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX07",
+   "point": "A",
+   "desc": "vertexCount +1",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.vertexCount:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX07",
+   "point": "B",
+   "desc": "vertexCount +1",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.vertexCount:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX07",
+   "point": "C",
+   "desc": "vertexCount +1",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.vertexCount:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX08",
+   "point": "A",
+   "desc": "indexCount +3",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.indexCount:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX08",
+   "point": "B",
+   "desc": "indexCount +3",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.indexCount:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX08",
+   "point": "C",
+   "desc": "indexCount +3",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.indexCount:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX09",
+   "point": "A",
+   "desc": "구획 1개 소실(개수 필드도 일관되게 감소)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G2.missingKeys:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX09",
+   "point": "B",
+   "desc": "구획 1개 소실(개수 필드도 일관되게 감소)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G2.missingKeys:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX09",
+   "point": "C",
+   "desc": "구획 1개 소실(개수 필드도 일관되게 감소)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G2.missingKeys:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX10",
+   "point": "A",
+   "desc": "구획 1개만 소실(개수 필드는 그대로: 불일치)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "G1.countConsistency:unattributed=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX10",
+   "point": "B",
+   "desc": "구획 1개만 소실(개수 필드는 그대로: 불일치)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "G1.countConsistency:unattributed=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX10",
+   "point": "C",
+   "desc": "구획 1개만 소실(개수 필드는 그대로: 불일치)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "G1.countConsistency:unattributed=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX11",
+   "point": "A",
+   "desc": "추가 구획(개수 일관)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G2.extraKeys:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX11",
+   "point": "B",
+   "desc": "추가 구획(개수 일관)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G2.extraKeys:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX11",
+   "point": "C",
+   "desc": "추가 구획(개수 일관)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G2.extraKeys:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX12",
+   "point": "A",
+   "desc": "MeshCollider 없음(hasCollider=false)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.meshCollider:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX12",
+   "point": "B",
+   "desc": "MeshCollider 없음(hasCollider=false)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.meshCollider:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX12",
+   "point": "C",
+   "desc": "MeshCollider 없음(hasCollider=false)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.meshCollider:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX13",
+   "point": "A",
+   "desc": "sharedMesh=null",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.sharedMesh:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX13",
+   "point": "B",
+   "desc": "sharedMesh=null",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.sharedMesh:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX13",
+   "point": "C",
+   "desc": "sharedMesh=null",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.sharedMesh:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX14",
+   "point": "A",
+   "desc": "빈 메시(정점·인덱스 0)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.emptyMesh:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX14",
+   "point": "B",
+   "desc": "빈 메시(정점·인덱스 0)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.emptyMesh:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX14",
+   "point": "C",
+   "desc": "빈 메시(정점·인덱스 0)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G3.emptyMesh:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX15",
+   "point": "A",
+   "desc": "같은 키 행 중복(C7)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C7.duplicateAfterFilter:unattributed=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX15",
+   "point": "B",
+   "desc": "같은 키 행 중복(C7)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C7.duplicateAfterFilter:unattributed=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX15",
+   "point": "C",
+   "desc": "같은 키 행 중복(C7)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C7.duplicateAfterFilter:unattributed=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX16",
+   "point": "A",
+   "desc": "수집기 SHA-256 다름(유효 형식)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C1.collectorSha:unverified=true",
+    "G.*:notrun=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX16",
+   "point": "B",
+   "desc": "수집기 SHA-256 다름(유효 형식)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C1.collectorSha:unverified=true",
+    "G.*:notrun=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX16",
+   "point": "C",
+   "desc": "수집기 SHA-256 다름(유효 형식)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C1.collectorSha:unverified=true",
+    "G.*:notrun=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX17",
+   "point": "A",
+   "desc": "수집 인자 budget=32",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C3.args:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX17",
+   "point": "B",
+   "desc": "수집 인자 budget=32",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C3.args:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX17",
+   "point": "C",
+   "desc": "수집 인자 budget=32",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C3.args:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX18",
+   "point": "A",
+   "desc": "updateReturned=false",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C5.updateReturned:untriggered=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX18",
+   "point": "B",
+   "desc": "updateReturned=false",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C5.updateReturned:untriggered=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX18",
+   "point": "C",
+   "desc": "updateReturned=false",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C5.updateReturned:untriggered=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX19",
+   "point": "A",
+   "desc": "대상 월드·면 불일치",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C4.world:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX19",
+   "point": "B",
+   "desc": "대상 월드·면 불일치",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C4.world:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX19",
+   "point": "C",
+   "desc": "대상 월드·면 불일치",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C4.world:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX20",
+   "point": "A",
+   "desc": "메시 읽기 불가(readable=false)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C6.readable:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX20",
+   "point": "B",
+   "desc": "메시 읽기 불가(readable=false)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C6.readable:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX20",
+   "point": "C",
+   "desc": "메시 읽기 불가(readable=false)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C6.readable:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX21",
+   "point": "A",
+   "desc": "필수 증거 누락(meshLocalHash 필드 삭제)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C8.rowEvidence:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX21",
+   "point": "B",
+   "desc": "필수 증거 누락(meshLocalHash 필드 삭제)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C8.rowEvidence:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX21",
+   "point": "C",
+   "desc": "필수 증거 누락(meshLocalHash 필드 삭제)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "C8.rowEvidence:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX22",
+   "point": "A",
+   "desc": "필수 증거 누락 + 다른 구획 독립 회귀 동시(localToWorld)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "C8.rowEvidence:unverified=true",
+    "G3.localToWorld:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX22",
+   "point": "B",
+   "desc": "필수 증거 누락 + 다른 구획 독립 회귀 동시(localToWorld)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "C8.rowEvidence:unverified=true",
+    "G3.localToWorld:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX22",
+   "point": "C",
+   "desc": "필수 증거 누락 + 다른 구획 독립 회귀 동시(localToWorld)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "C8.rowEvidence:unverified=true",
+    "G3.localToWorld:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX23",
+   "point": "A",
+   "desc": "필수 증거 누락 + 다른 구획 meshLocalHash 변경 동시",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "C8.rowEvidence:unverified=true",
+    "G3.meshLocalHash:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX23",
+   "point": "B",
+   "desc": "필수 증거 누락 + 다른 구획 meshLocalHash 변경 동시",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "C8.rowEvidence:unverified=true",
+    "G3.meshLocalHash:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX23",
+   "point": "C",
+   "desc": "필수 증거 누락 + 다른 구획 meshLocalHash 변경 동시",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "C8.rowEvidence:unverified=true",
+    "G3.meshLocalHash:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX24",
+   "point": "A",
+   "desc": "Clear 직후 개수≠0",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G0.clearPost:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX24",
+   "point": "B",
+   "desc": "Clear 직후 개수≠0",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G0.clearPost:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX24",
+   "point": "C",
+   "desc": "Clear 직후 개수≠0",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "G0.clearPost:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX25",
+   "point": "A",
+   "desc": "필수 증거 누락 + 독립 회귀가 같은 키(해시 필드 삭제 vs 해시 변경은 한 필드에서 공존 불가: 누락이 우선)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "C8.rowEvidence:unverified=true",
+    "G3.meshLocalHash:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX25",
+   "point": "B",
+   "desc": "필수 증거 누락 + 독립 회귀가 같은 키(해시 필드 삭제 vs 해시 변경은 한 필드에서 공존 불가: 누락이 우선)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "C8.rowEvidence:unverified=true",
+    "G3.meshLocalHash:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "CX25",
+   "point": "C",
+   "desc": "필수 증거 누락 + 독립 회귀가 같은 키(해시 필드 삭제 vs 해시 변경은 한 필드에서 공존 불가: 누락이 우선)",
+   "expect": 1,
+   "got": 1,
+   "mustHave": [
+    "C8.rowEvidence:unverified=true",
+    "G3.meshLocalHash:fail=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX01",
+   "point": "A",
+   "desc": "P0: 반복 3회차 meshLocalHash 변경(결정성 위반)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B8.determinism:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX01",
+   "point": "B",
+   "desc": "P0: 반복 3회차 meshLocalHash 변경(결정성 위반)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B8.determinism:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX01",
+   "point": "C",
+   "desc": "P0: 반복 3회차 meshLocalHash 변경(결정성 위반)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B8.determinism:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX02",
+   "point": "A",
+   "desc": "P0: 반복 2회차 수집기 SHA 다름",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B8.collectorSha:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX02",
+   "point": "B",
+   "desc": "P0: 반복 2회차 수집기 SHA 다름",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B8.collectorSha:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX02",
+   "point": "C",
+   "desc": "P0: 반복 2회차 수집기 SHA 다름",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B8.collectorSha:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX03",
+   "point": "A",
+   "desc": "P0: 공개 개수 불일치(buildsDelta -1)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B6.counts:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX03",
+   "point": "B",
+   "desc": "P0: 공개 개수 불일치(buildsDelta -1)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B6.counts:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX03",
+   "point": "C",
+   "desc": "P0: 공개 개수 불일치(buildsDelta -1)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B6.counts:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX04",
+   "point": "A",
+   "desc": "P0: Clear 직후 개수 1",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B4.clearPost:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX04",
+   "point": "B",
+   "desc": "P0: Clear 직후 개수 1",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B4.clearPost:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX04",
+   "point": "C",
+   "desc": "P0: Clear 직후 개수 1",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B4.clearPost:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX05",
+   "point": "A",
+   "desc": "P0: 산식 키 1개 누락",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B6.formula:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX05",
+   "point": "B",
+   "desc": "P0: 산식 키 1개 누락",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B6.formula:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX05",
+   "point": "C",
+   "desc": "P0: 산식 키 1개 누락",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B6.formula:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX06",
+   "point": "A",
+   "desc": "P0: low=1(게임 생성식으로 도달 불가)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B7.g7Reachable:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX06",
+   "point": "B",
+   "desc": "P0: low=1(게임 생성식으로 도달 불가)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B7.g7Reachable:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX06",
+   "point": "C",
+   "desc": "P0: low=1(게임 생성식으로 도달 불가)",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B7.g7Reachable:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX07",
+   "point": "A",
+   "desc": "P0: 같은 키 행 중복",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B6.duplicateKeys:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX07",
+   "point": "B",
+   "desc": "P0: 같은 키 행 중복",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B6.duplicateKeys:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX07",
+   "point": "C",
+   "desc": "P0: 같은 키 행 중복",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B6.duplicateKeys:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX08",
+   "point": "A",
+   "desc": "P0: 반복 2회만",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B8.determinism:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX08",
+   "point": "B",
+   "desc": "P0: 반복 2회만",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B8.determinism:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX08",
+   "point": "C",
+   "desc": "P0: 반복 2회만",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B8.determinism:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX09",
+   "point": "A",
+   "desc": "P0: 수집 인자 underground 반전",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B2.args:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX09",
+   "point": "B",
+   "desc": "P0: 수집 인자 underground 반전",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B2.args:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX09",
+   "point": "C",
+   "desc": "P0: 수집 인자 underground 반전",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B2.args:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX10",
+   "point": "A",
+   "desc": "P0: UpdateCollision 반환 미확인",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B5.updateReturned:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX10",
+   "point": "B",
+   "desc": "P0: UpdateCollision 반환 미확인",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B5.updateReturned:unverified=true"
+   ],
+   "ok": true
+  },
+  {
+   "id": "PX10",
+   "point": "C",
+   "desc": "P0: UpdateCollision 반환 미확인",
+   "expect": 2,
+   "got": 2,
+   "mustHave": [
+    "B5.updateReturned:unverified=true"
+   ],
+   "ok": true
+  }
+ ],
+ "screenCounterexamples": [
+  {
+   "id": "SX01",
+   "point": "A",
+   "desc": "청크 localToWorld 이동 성분 변경",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S7.values.mismatch:fail=true"
+   ]
+  },
+  {
+   "id": "SX01",
+   "point": "B",
+   "desc": "청크 localToWorld 이동 성분 변경",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S7.values.mismatch:fail=true"
+   ]
+  },
+  {
+   "id": "SX01",
+   "point": "C",
+   "desc": "청크 localToWorld 이동 성분 변경",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S7.values.mismatch:fail=true"
+   ]
+  },
+  {
+   "id": "SX02",
+   "point": "A",
+   "desc": "청크 localToWorld 회전 성분 변경(1e-3)",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S7.values.mismatch:fail=true"
+   ]
+  },
+  {
+   "id": "SX02",
+   "point": "B",
+   "desc": "청크 localToWorld 회전 성분 변경(1e-3)",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S7.values.mismatch:fail=true"
+   ]
+  },
+  {
+   "id": "SX02",
+   "point": "C",
+   "desc": "청크 localToWorld 회전 성분 변경(1e-3)",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S7.values.mismatch:fail=true"
+   ]
+  },
+  {
+   "id": "SX03",
+   "point": "A",
+   "desc": "청크 subMeshRangesHash 변경",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S7.values.mismatch:fail=true"
+   ]
+  },
+  {
+   "id": "SX03",
+   "point": "B",
+   "desc": "청크 subMeshRangesHash 변경",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S7.values.mismatch:fail=true"
+   ]
+  },
+  {
+   "id": "SX03",
+   "point": "C",
+   "desc": "청크 subMeshRangesHash 변경",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S7.values.mismatch:fail=true"
+   ]
+  },
+  {
+   "id": "SX04",
+   "point": "A",
+   "desc": "fullHash 변경",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S7.values.mismatch:fail=true"
+   ]
+  },
+  {
+   "id": "SX04",
+   "point": "B",
+   "desc": "fullHash 변경",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S7.values.mismatch:fail=true"
+   ]
+  },
+  {
+   "id": "SX04",
+   "point": "C",
+   "desc": "fullHash 변경",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S7.values.mismatch:fail=true"
+   ]
+  },
+  {
+   "id": "SX05",
+   "point": "A",
+   "desc": "vhash 만 변경(나머지 동등 4요소 동일: 수집기 모순)",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "mustHave": [
+    "S7.vhashContradiction:unverified=true"
+   ]
+  },
+  {
+   "id": "SX05",
+   "point": "B",
+   "desc": "vhash 만 변경(나머지 동등 4요소 동일: 수집기 모순)",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "mustHave": [
+    "S7.vhashContradiction:unverified=true"
+   ]
+  },
+  {
+   "id": "SX05",
+   "point": "C",
+   "desc": "vhash 만 변경(나머지 동등 4요소 동일: 수집기 모순)",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "mustHave": [
+    "S7.vhashContradiction:unverified=true"
+   ]
+  },
+  {
+   "id": "SX06",
+   "point": "A",
+   "desc": "localToWorld 명시 미수집 마커",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "mustHave": [
+    "S7.values.fieldIncomparable:incomparable=true"
+   ]
+  },
+  {
+   "id": "SX06",
+   "point": "B",
+   "desc": "localToWorld 명시 미수집 마커",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "mustHave": [
+    "S7.values.fieldIncomparable:incomparable=true"
+   ]
+  },
+  {
+   "id": "SX06",
+   "point": "C",
+   "desc": "localToWorld 명시 미수집 마커",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "mustHave": [
+    "S7.values.fieldIncomparable:incomparable=true"
+   ]
+  },
+  {
+   "id": "SX07",
+   "point": "A",
+   "desc": "subMeshRangesHash 필드 삭제(수집기 계약 위반)",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "mustHave": [
+    "S2.chg.fieldMissing:unverified=true"
+   ]
+  },
+  {
+   "id": "SX07",
+   "point": "B",
+   "desc": "subMeshRangesHash 필드 삭제(수집기 계약 위반)",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "mustHave": [
+    "S2.chg.fieldMissing:unverified=true"
+   ]
+  },
+  {
+   "id": "SX07",
+   "point": "C",
+   "desc": "subMeshRangesHash 필드 삭제(수집기 계약 위반)",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "mustHave": [
+    "S2.chg.fieldMissing:unverified=true"
+   ]
+  },
+  {
+   "id": "SX08",
+   "point": "A",
+   "desc": "localToWorld 에 비유한 값(\"NaN\")",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S2.chg.nonFinite:fail=true"
+   ]
+  },
+  {
+   "id": "SX08",
+   "point": "B",
+   "desc": "localToWorld 에 비유한 값(\"NaN\")",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S2.chg.nonFinite:fail=true"
+   ]
+  },
+  {
+   "id": "SX08",
+   "point": "C",
+   "desc": "localToWorld 에 비유한 값(\"NaN\")",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S2.chg.nonFinite:fail=true"
+   ]
+  },
+  {
+   "id": "SX09",
+   "point": "A",
+   "desc": "청크 소실",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S5.lost:fail=true"
+   ]
+  },
+  {
+   "id": "SX09",
+   "point": "B",
+   "desc": "청크 소실",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S5.lost:fail=true"
+   ]
+  },
+  {
+   "id": "SX09",
+   "point": "C",
+   "desc": "청크 소실",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S5.lost:fail=true"
+   ]
+  },
+  {
+   "id": "SX10",
+   "point": "A",
+   "desc": "필수 증거 누락 + 독립 회귀 동시(한 청크 subMeshRangesHash 삭제 + 다른 청크 localToWorld 변경)",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S2.chg.fieldMissing:unverified=true",
+    "S7.values.mismatch:fail=true"
+   ]
+  },
+  {
+   "id": "SX10",
+   "point": "B",
+   "desc": "필수 증거 누락 + 독립 회귀 동시(한 청크 subMeshRangesHash 삭제 + 다른 청크 localToWorld 변경)",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S2.chg.fieldMissing:unverified=true",
+    "S7.values.mismatch:fail=true"
+   ]
+  },
+  {
+   "id": "SX10",
+   "point": "C",
+   "desc": "필수 증거 누락 + 독립 회귀 동시(한 청크 subMeshRangesHash 삭제 + 다른 청크 localToWorld 변경)",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S2.chg.fieldMissing:unverified=true",
+    "S7.values.mismatch:fail=true"
+   ]
+  },
+  {
+   "id": "SX11",
+   "point": "A",
+   "desc": "서브메시 구성(subMeshCount) 변경",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S7.values.mismatch:fail=true"
+   ]
+  },
+  {
+   "id": "SX11",
+   "point": "B",
+   "desc": "서브메시 구성(subMeshCount) 변경",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S7.values.mismatch:fail=true"
+   ]
+  },
+  {
+   "id": "SX11",
+   "point": "C",
+   "desc": "서브메시 구성(subMeshCount) 변경",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "mustHave": [
+    "S7.values.mismatch:fail=true"
+   ]
+  }
+ ],
+ "collectorSha": {
+  "files": 54,
+  "mismatches": 0,
+  "collision": "60a92f5357dfde2dec6310988cb2dd698fb8c023dd8d1def5f7b73ed4dc4eaa6",
+  "screen": "54906d32a42b03097063eea85072dfb1baa963a9cbc15b5c432c26d9062f5eab"
+ },
+ "issues": []
+}

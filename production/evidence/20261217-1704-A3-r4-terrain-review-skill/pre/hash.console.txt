@@ -1,0 +1,24 @@
+Set-Content : 'C:\Users\Set-Content : 'C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-1704-A3-r4-terrain-review-s
+kill\pre\hashes-game.sha256' 파일은 다른 프로세스에서 사용 중이므로 프로세스에서 액세스할 수 없습니다.
+위치 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-1704-A3-r4-terrain-review-skill\pre\h
+ash.ps1:6 문자:12
++   $lines | Set-Content -Encoding utf8 $o
++            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : WriteError: (C:\Users\choi0\...hes-game.sha256:String) [Set-Content], IOException
+    + FullyQualifiedErrorId : GetContentWriterIOError,Microsoft.PowerShelgame: 6435 files
+tools: 431 files
+docs-harness-arch: 14 files
+Set-Content : 'C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-1704-A3-r4-terrain-review-s
+kill\pre\hashes-existing-evidence.sha256' 파일은 다른 프로세스에서 사용 중이므로 프로세스에서 액세스할 수 없습니다.
+위치 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-1704-A3-r4-terrain-review-skill\pre\h
+ash.ps1:6 문자:12
++   $lines | Set-Content -Encoding utf8 $o
++            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Set-Content], IOException
+    + FullyQualifiedErrorId : System.IO.IOException,Microsoft.PowerShell.Commands.SetContentCommand
+ 
+existing-evidence: 7450 files
+plan: 159 files
+: 14 files
+existing-evidence: 7450 files
+plan: 159 files

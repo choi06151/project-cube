@@ -1,0 +1,528 @@
+﻿{
+    "image":  "captures/r2b-A-entrance-natural.png",
+    "snapshot":  "raw/r2b-A-entrance-natural-before.json",
+    "width":  1280,
+    "height":  720,
+    "projected":  [
+                      {
+                          "id":  "feet",
+                          "kind":  "feet-logical",
+                          "px":  640.0,
+                          "py":  379.4,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "cave-2_-2",
+                          "kind":  "cave-floor",
+                          "px":  637.1,
+                          "py":  99.1,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "cave-2_0",
+                          "kind":  "cave-floor",
+                          "px":  589.0,
+                          "py":  58.5,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "cave-2_2",
+                          "kind":  "cave-floor",
+                          "px":  543.6,
+                          "py":  40.1,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "cave0_-2",
+                          "kind":  "cave-floor",
+                          "px":  679.8,
+                          "py":  380.3,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "cave0_0",
+                          "kind":  "cave-floor",
+                          "px":  637.6,
+                          "py":  381.0,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "cave0_2",
+                          "kind":  "cave-floor",
+                          "px":  597.5,
+                          "py":  336.0,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "cave2_-2",
+                          "kind":  "cave-floor",
+                          "px":  722.7,
+                          "py":  277.6,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "cave2_0",
+                          "kind":  "cave-floor",
+                          "px":  679.1,
+                          "py":  259.1,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "cave2_2",
+                          "kind":  "cave-floor",
+                          "px":  637.6,
+                          "py":  241.5,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "c-8_-8",
+                          "kind":  "surface-grid",
+                          "px":  635.5,
+                          "py":  -420.3,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-8_-4",
+                          "kind":  "surface-grid",
+                          "px":  496.4,
+                          "py":  -419.9,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-8_0",
+                          "kind":  "surface-grid",
+                          "px":  380.3,
+                          "py":  -419.6,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-8_4",
+                          "kind":  "surface-grid",
+                          "px":  281.8,
+                          "py":  -419.3,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-8_8",
+                          "kind":  "surface-grid",
+                          "px":  197.3,
+                          "py":  -419.0,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-4_-8",
+                          "kind":  "surface-grid",
+                          "px":  775.4,
+                          "py":  -419.9,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-4_-4",
+                          "kind":  "surface-grid",
+                          "px":  636.3,
+                          "py":  -419.6,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-4_0",
+                          "kind":  "surface-grid",
+                          "px":  519.9,
+                          "py":  -377.6,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-4_4",
+                          "kind":  "surface-grid",
+                          "px":  418.7,
+                          "py":  -396.7,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c-4_8",
+                          "kind":  "surface-grid",
+                          "px":  329.2,
+                          "py":  -418.8,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c0_-8",
+                          "kind":  "surface-grid",
+                          "px":  880.1,
+                          "py":  -270.2,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c0_-4",
+                          "kind":  "surface-grid",
+                          "px":  722.8,
+                          "py":  447.4,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "c0_0",
+                          "kind":  "surface-grid",
+                          "px":  637.6,
+                          "py":  381.0,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "c0_4",
+                          "kind":  "surface-grid",
+                          "px":  539.8,
+                          "py":  -259.7,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c0_8",
+                          "kind":  "surface-grid",
+                          "px":  444.7,
+                          "py":  -418.6,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c4_-8",
+                          "kind":  "surface-grid",
+                          "px":  956.8,
+                          "py":  -114.2,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c4_-4",
+                          "kind":  "surface-grid",
+                          "px":  807.0,
+                          "py":  291.0,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "c4_0",
+                          "kind":  "surface-grid",
+                          "px":  718.4,
+                          "py":  241.5,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "c4_4",
+                          "kind":  "surface-grid",
+                          "px":  637.4,
+                          "py":  -132.9,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c4_8",
+                          "kind":  "surface-grid",
+                          "px":  551.0,
+                          "py":  -277.1,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "c8_-8",
+                          "kind":  "surface-grid",
+                          "px":  994.3,
+                          "py":  164.4,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "c8_-4",
+                          "kind":  "surface-grid",
+                          "px":  878.7,
+                          "py":  254.4,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "c8_0",
+                          "kind":  "surface-grid",
+                          "px":  791.3,
+                          "py":  209.0,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "c8_4",
+                          "kind":  "surface-grid",
+                          "px":  713.9,
+                          "py":  79.1,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "c8_8",
+                          "kind":  "surface-grid",
+                          "px":  637.7,
+                          "py":  -161.6,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far24_0",
+                          "kind":  "far-terrain",
+                          "px":  1032.6,
+                          "py":  38.7,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "far24_1",
+                          "kind":  "far-terrain",
+                          "px":  638.3,
+                          "py":  -417.5,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far24_2",
+                          "kind":  "far-terrain",
+                          "px":  175.1,
+                          "py":  -418.0,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far24_3",
+                          "kind":  "far-terrain",
+                          "px":  -720.9,
+                          "py":  -511.5,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far24_4",
+                          "kind":  "far-terrain",
+                          "px":  -508.2,
+                          "py":  -411.7,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far24_5",
+                          "kind":  "far-terrain",
+                          "px":  624.6,
+                          "py":  430.8,
+                          "inFrustum":  true
+                      },
+                      {
+                          "id":  "far24_6",
+                          "kind":  "far-terrain",
+                          "px":  1726.0,
+                          "py":  -272.7,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far24_7",
+                          "kind":  "far-terrain",
+                          "px":  1918.2,
+                          "py":  -331.7,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far40_0",
+                          "kind":  "far-terrain",
+                          "px":  1281.3,
+                          "py":  -417.6,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far40_1",
+                          "kind":  "far-terrain",
+                          "px":  638.7,
+                          "py":  -344.5,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far40_2",
+                          "kind":  "far-terrain",
+                          "px":  -5.0,
+                          "py":  -417.6,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far40_3",
+                          "kind":  "far-terrain",
+                          "px":  -1695.5,
+                          "py":  -609.6,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far40_4",
+                          "kind":  "far-terrain",
+                          "px":  -3438.7,
+                          "py":  -677.0,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far40_5",
+                          "kind":  "far-terrain",
+                          "px":  648.9,
+                          "py":  -906.8,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far40_6",
+                          "kind":  "far-terrain",
+                          "px":  3772.9,
+                          "py":  87.9,
+                          "inFrustum":  false
+                      },
+                      {
+                          "id":  "far40_7",
+                          "kind":  "far-terrain",
+                          "px":  2714.1,
+                          "py":  -249.2,
+                          "inFrustum":  false
+                      }
+                  ],
+    "sampleColors":  [
+                         {
+                             "id":  "feet",
+                             "px":  640.0,
+                             "py":  379.4,
+                             "r":  102,
+                             "g":  164,
+                             "b":  150
+                         },
+                         {
+                             "id":  "cave-2_-2",
+                             "px":  637.1,
+                             "py":  99.1,
+                             "r":  109,
+                             "g":  162,
+                             "b":  158
+                         },
+                         {
+                             "id":  "cave-2_0",
+                             "px":  589.0,
+                             "py":  58.5,
+                             "r":  41,
+                             "g":  40,
+                             "b":  32
+                         },
+                         {
+                             "id":  "cave-2_2",
+                             "px":  543.6,
+                             "py":  40.1,
+                             "r":  50,
+                             "g":  46,
+                             "b":  37
+                         },
+                         {
+                             "id":  "cave0_-2",
+                             "px":  679.8,
+                             "py":  380.3,
+                             "r":  100,
+                             "g":  160,
+                             "b":  147
+                         },
+                         {
+                             "id":  "cave0_0",
+                             "px":  637.6,
+                             "py":  381.0,
+                             "r":  102,
+                             "g":  163,
+                             "b":  150
+                         },
+                         {
+                             "id":  "cave0_2",
+                             "px":  597.5,
+                             "py":  336.0,
+                             "r":  103,
+                             "g":  162,
+                             "b":  149
+                         },
+                         {
+                             "id":  "cave2_-2",
+                             "px":  722.7,
+                             "py":  277.6,
+                             "r":  106,
+                             "g":  165,
+                             "b":  152
+                         },
+                         {
+                             "id":  "cave2_0",
+                             "px":  679.1,
+                             "py":  259.1,
+                             "r":  106,
+                             "g":  164,
+                             "b":  152
+                         },
+                         {
+                             "id":  "cave2_2",
+                             "px":  637.6,
+                             "py":  241.5,
+                             "r":  109,
+                             "g":  168,
+                             "b":  155
+                         },
+                         {
+                             "id":  "c0_-4",
+                             "px":  722.8,
+                             "py":  447.4,
+                             "r":  100,
+                             "g":  163,
+                             "b":  149
+                         },
+                         {
+                             "id":  "c0_0",
+                             "px":  637.6,
+                             "py":  381.0,
+                             "r":  102,
+                             "g":  163,
+                             "b":  150
+                         },
+                         {
+                             "id":  "c4_-4",
+                             "px":  807.0,
+                             "py":  291.0,
+                             "r":  106,
+                             "g":  165,
+                             "b":  152
+                         },
+                         {
+                             "id":  "c4_0",
+                             "px":  718.4,
+                             "py":  241.5,
+                             "r":  110,
+                             "g":  171,
+                             "b":  158
+                         },
+                         {
+                             "id":  "c8_-8",
+                             "px":  994.3,
+                             "py":  164.4,
+                             "r":  109,
+                             "g":  165,
+                             "b":  158
+                         },
+                         {
+                             "id":  "c8_-4",
+                             "px":  878.7,
+                             "py":  254.4,
+                             "r":  109,
+                             "g":  169,
+                             "b":  156
+                         },
+                         {
+                             "id":  "c8_0",
+                             "px":  791.3,
+                             "py":  209.0,
+                             "r":  165,
+                             "g":  199,
+                             "b":  197
+                         },
+                         {
+                             "id":  "c8_4",
+                             "px":  713.9,
+                             "py":  79.1,
+                             "r":  107,
+                             "g":  162,
+                             "b":  163
+                         },
+                         {
+                             "id":  "far24_0",
+                             "px":  1032.6,
+                             "py":  38.7,
+                             "r":  96,
+                             "g":  144,
+                             "b":  153
+                         },
+                         {
+                             "id":  "far24_5",
+                             "px":  624.6,
+                             "py":  430.8,
+                             "r":  100,
+                             "g":  162,
+                             "b":  149
+                         }
+                     ],
+    "overlay":  "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest\\production\\evidence\\20261217-094105-T0-r2\\captures\\overlay\\r2b-A-entrance-natural-overlay.png"
+}

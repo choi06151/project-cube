@@ -1,0 +1,2347 @@
+{
+ "engine": "scripts/lib/engine.js",
+ "total": 136,
+ "bad": 0,
+ "rows": [
+  {
+   "id": "NF_P_P_eq",
+   "group": "NF",
+   "base": "P",
+   "chg": "P",
+   "mode": "ctx",
+   "expect": 0,
+   "got": 0,
+   "ok": true,
+   "checks": []
+  },
+  {
+   "id": "NF_P_P_mis",
+   "group": "NF",
+   "base": "P",
+   "chg": "P",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_P_P_iso",
+   "group": "NF",
+   "base": "P",
+   "chg": "P",
+   "mode": "iso",
+   "expect": 0,
+   "got": 0,
+   "ok": true,
+   "checks": []
+  },
+  {
+   "id": "NF_P_col_eq",
+   "group": "NF",
+   "base": "P",
+   "chg": "col",
+   "mode": "ctx",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.presence.change:fail(1)"
+   ]
+  },
+  {
+   "id": "NF_P_col_mis",
+   "group": "NF",
+   "base": "P",
+   "chg": "col",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.presence.fixedMismatch:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_P_col_iso",
+   "group": "NF",
+   "base": "P",
+   "chg": "col",
+   "mode": "iso",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.presence.change:fail(1)",
+    "S6.target:notrun"
+   ]
+  },
+  {
+   "id": "NF_P_abs_eq",
+   "group": "NF",
+   "base": "P",
+   "chg": "abs",
+   "mode": "ctx",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.map.change:fail(1)"
+   ]
+  },
+  {
+   "id": "NF_P_abs_mis",
+   "group": "NF",
+   "base": "P",
+   "chg": "abs",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.map.fixedMismatch:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_P_abs_iso",
+   "group": "NF",
+   "base": "P",
+   "chg": "abs",
+   "mode": "iso",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.map.change:fail(1)",
+    "S6.target:notrun"
+   ]
+  },
+  {
+   "id": "NF_P_inc_eq",
+   "group": "NF",
+   "base": "P",
+   "chg": "inc",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_P_inc_mis",
+   "group": "NF",
+   "base": "P",
+   "chg": "inc",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_P_inc_iso",
+   "group": "NF",
+   "base": "P",
+   "chg": "inc",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_P_unk_eq",
+   "group": "NF",
+   "base": "P",
+   "chg": "unk",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_P_unk_mis",
+   "group": "NF",
+   "base": "P",
+   "chg": "unk",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_P_unk_iso",
+   "group": "NF",
+   "base": "P",
+   "chg": "unk",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_P_NC_eq",
+   "group": "NF",
+   "base": "P",
+   "chg": "NC",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_P_NC_mis",
+   "group": "NF",
+   "base": "P",
+   "chg": "NC",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.presence.notCollected:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_P_NC_iso",
+   "group": "NF",
+   "base": "P",
+   "chg": "NC",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_P_L_eq",
+   "group": "NF",
+   "base": "P",
+   "chg": "L",
+   "mode": "ctx",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.lost:fail(1)"
+   ]
+  },
+  {
+   "id": "NF_P_L_mis",
+   "group": "NF",
+   "base": "P",
+   "chg": "L",
+   "mode": "mis",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.lost:fail(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_P_L_iso",
+   "group": "NF",
+   "base": "P",
+   "chg": "L",
+   "mode": "iso",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.lost:fail(1)",
+    "S6.target:notrun"
+   ]
+  },
+  {
+   "id": "NF_col_P_eq",
+   "group": "NF",
+   "base": "col",
+   "chg": "P",
+   "mode": "ctx",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.presence.change:fail(1)"
+   ]
+  },
+  {
+   "id": "NF_col_P_mis",
+   "group": "NF",
+   "base": "col",
+   "chg": "P",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.presence.fixedMismatch:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_col_P_iso",
+   "group": "NF",
+   "base": "col",
+   "chg": "P",
+   "mode": "iso",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.presence.change:fail(1)",
+    "S6.target:notrun"
+   ]
+  },
+  {
+   "id": "NF_col_col_eq",
+   "group": "NF",
+   "base": "col",
+   "chg": "col",
+   "mode": "ctx",
+   "expect": 0,
+   "got": 0,
+   "ok": true,
+   "checks": []
+  },
+  {
+   "id": "NF_col_col_mis",
+   "group": "NF",
+   "base": "col",
+   "chg": "col",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_col_col_iso",
+   "group": "NF",
+   "base": "col",
+   "chg": "col",
+   "mode": "iso",
+   "expect": 3,
+   "got": 3,
+   "ok": true,
+   "checks": [
+    "S6.target:nosample"
+   ]
+  },
+  {
+   "id": "NF_col_abs_eq",
+   "group": "NF",
+   "base": "col",
+   "chg": "abs",
+   "mode": "ctx",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.map.change:fail(1)"
+   ]
+  },
+  {
+   "id": "NF_col_abs_mis",
+   "group": "NF",
+   "base": "col",
+   "chg": "abs",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.map.fixedMismatch:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_col_abs_iso",
+   "group": "NF",
+   "base": "col",
+   "chg": "abs",
+   "mode": "iso",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.map.change:fail(1)",
+    "S6.target:notrun"
+   ]
+  },
+  {
+   "id": "NF_col_inc_eq",
+   "group": "NF",
+   "base": "col",
+   "chg": "inc",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_col_inc_mis",
+   "group": "NF",
+   "base": "col",
+   "chg": "inc",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_col_inc_iso",
+   "group": "NF",
+   "base": "col",
+   "chg": "inc",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_col_unk_eq",
+   "group": "NF",
+   "base": "col",
+   "chg": "unk",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_col_unk_mis",
+   "group": "NF",
+   "base": "col",
+   "chg": "unk",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_col_unk_iso",
+   "group": "NF",
+   "base": "col",
+   "chg": "unk",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_col_NC_eq",
+   "group": "NF",
+   "base": "col",
+   "chg": "NC",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_col_NC_mis",
+   "group": "NF",
+   "base": "col",
+   "chg": "NC",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.presence.notCollected:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_col_NC_iso",
+   "group": "NF",
+   "base": "col",
+   "chg": "NC",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_col_L_eq",
+   "group": "NF",
+   "base": "col",
+   "chg": "L",
+   "mode": "ctx",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.lost:fail(1)"
+   ]
+  },
+  {
+   "id": "NF_col_L_mis",
+   "group": "NF",
+   "base": "col",
+   "chg": "L",
+   "mode": "mis",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.lost:fail(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_col_L_iso",
+   "group": "NF",
+   "base": "col",
+   "chg": "L",
+   "mode": "iso",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.lost:fail(1)",
+    "S6.target:notrun"
+   ]
+  },
+  {
+   "id": "NF_abs_P_eq",
+   "group": "NF",
+   "base": "abs",
+   "chg": "P",
+   "mode": "ctx",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.map.change:fail(1)"
+   ]
+  },
+  {
+   "id": "NF_abs_P_mis",
+   "group": "NF",
+   "base": "abs",
+   "chg": "P",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.map.fixedMismatch:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_abs_P_iso",
+   "group": "NF",
+   "base": "abs",
+   "chg": "P",
+   "mode": "iso",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.map.change:fail(1)",
+    "S6.target:notrun"
+   ]
+  },
+  {
+   "id": "NF_abs_col_eq",
+   "group": "NF",
+   "base": "abs",
+   "chg": "col",
+   "mode": "ctx",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.map.change:fail(1)"
+   ]
+  },
+  {
+   "id": "NF_abs_col_mis",
+   "group": "NF",
+   "base": "abs",
+   "chg": "col",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.map.fixedMismatch:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_abs_col_iso",
+   "group": "NF",
+   "base": "abs",
+   "chg": "col",
+   "mode": "iso",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.map.change:fail(1)",
+    "S6.target:notrun"
+   ]
+  },
+  {
+   "id": "NF_abs_abs_eq",
+   "group": "NF",
+   "base": "abs",
+   "chg": "abs",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloor.mapAbsentPair:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_abs_abs_mis",
+   "group": "NF",
+   "base": "abs",
+   "chg": "abs",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.noFloor.mapAbsentPair:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_abs_abs_iso",
+   "group": "NF",
+   "base": "abs",
+   "chg": "abs",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloor.mapAbsentPair:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_abs_inc_eq",
+   "group": "NF",
+   "base": "abs",
+   "chg": "inc",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_abs_inc_mis",
+   "group": "NF",
+   "base": "abs",
+   "chg": "inc",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_abs_inc_iso",
+   "group": "NF",
+   "base": "abs",
+   "chg": "inc",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_abs_unk_eq",
+   "group": "NF",
+   "base": "abs",
+   "chg": "unk",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_abs_unk_mis",
+   "group": "NF",
+   "base": "abs",
+   "chg": "unk",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_abs_unk_iso",
+   "group": "NF",
+   "base": "abs",
+   "chg": "unk",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_abs_NC_eq",
+   "group": "NF",
+   "base": "abs",
+   "chg": "NC",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_abs_NC_mis",
+   "group": "NF",
+   "base": "abs",
+   "chg": "NC",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.presence.notCollected:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_abs_NC_iso",
+   "group": "NF",
+   "base": "abs",
+   "chg": "NC",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_abs_L_eq",
+   "group": "NF",
+   "base": "abs",
+   "chg": "L",
+   "mode": "ctx",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.lost:fail(1)"
+   ]
+  },
+  {
+   "id": "NF_abs_L_mis",
+   "group": "NF",
+   "base": "abs",
+   "chg": "L",
+   "mode": "mis",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.lost:fail(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_abs_L_iso",
+   "group": "NF",
+   "base": "abs",
+   "chg": "L",
+   "mode": "iso",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.lost:fail(1)",
+    "S6.target:notrun"
+   ]
+  },
+  {
+   "id": "NF_inc_P_eq",
+   "group": "NF",
+   "base": "inc",
+   "chg": "P",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_inc_P_mis",
+   "group": "NF",
+   "base": "inc",
+   "chg": "P",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_inc_P_iso",
+   "group": "NF",
+   "base": "inc",
+   "chg": "P",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_inc_col_eq",
+   "group": "NF",
+   "base": "inc",
+   "chg": "col",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_inc_col_mis",
+   "group": "NF",
+   "base": "inc",
+   "chg": "col",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_inc_col_iso",
+   "group": "NF",
+   "base": "inc",
+   "chg": "col",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_inc_abs_eq",
+   "group": "NF",
+   "base": "inc",
+   "chg": "abs",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_inc_abs_mis",
+   "group": "NF",
+   "base": "inc",
+   "chg": "abs",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_inc_abs_iso",
+   "group": "NF",
+   "base": "inc",
+   "chg": "abs",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_inc_inc_eq",
+   "group": "NF",
+   "base": "inc",
+   "chg": "inc",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_inc_inc_mis",
+   "group": "NF",
+   "base": "inc",
+   "chg": "inc",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_inc_inc_iso",
+   "group": "NF",
+   "base": "inc",
+   "chg": "inc",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_inc_unk_eq",
+   "group": "NF",
+   "base": "inc",
+   "chg": "unk",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_inc_unk_mis",
+   "group": "NF",
+   "base": "inc",
+   "chg": "unk",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_inc_unk_iso",
+   "group": "NF",
+   "base": "inc",
+   "chg": "unk",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_inc_NC_eq",
+   "group": "NF",
+   "base": "inc",
+   "chg": "NC",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_inc_NC_mis",
+   "group": "NF",
+   "base": "inc",
+   "chg": "NC",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.presence.notCollected:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_inc_NC_iso",
+   "group": "NF",
+   "base": "inc",
+   "chg": "NC",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_inc_L_eq",
+   "group": "NF",
+   "base": "inc",
+   "chg": "L",
+   "mode": "ctx",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.lost:fail(1)"
+   ]
+  },
+  {
+   "id": "NF_inc_L_mis",
+   "group": "NF",
+   "base": "inc",
+   "chg": "L",
+   "mode": "mis",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.lost:fail(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_inc_L_iso",
+   "group": "NF",
+   "base": "inc",
+   "chg": "L",
+   "mode": "iso",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.lost:fail(1)",
+    "S6.target:notrun"
+   ]
+  },
+  {
+   "id": "NF_unk_P_eq",
+   "group": "NF",
+   "base": "unk",
+   "chg": "P",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_unk_P_mis",
+   "group": "NF",
+   "base": "unk",
+   "chg": "P",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_unk_P_iso",
+   "group": "NF",
+   "base": "unk",
+   "chg": "P",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_unk_col_eq",
+   "group": "NF",
+   "base": "unk",
+   "chg": "col",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_unk_col_mis",
+   "group": "NF",
+   "base": "unk",
+   "chg": "col",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_unk_col_iso",
+   "group": "NF",
+   "base": "unk",
+   "chg": "col",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_unk_abs_eq",
+   "group": "NF",
+   "base": "unk",
+   "chg": "abs",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_unk_abs_mis",
+   "group": "NF",
+   "base": "unk",
+   "chg": "abs",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_unk_abs_iso",
+   "group": "NF",
+   "base": "unk",
+   "chg": "abs",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_unk_inc_eq",
+   "group": "NF",
+   "base": "unk",
+   "chg": "inc",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_unk_inc_mis",
+   "group": "NF",
+   "base": "unk",
+   "chg": "inc",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_unk_inc_iso",
+   "group": "NF",
+   "base": "unk",
+   "chg": "inc",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_unk_unk_eq",
+   "group": "NF",
+   "base": "unk",
+   "chg": "unk",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_unk_unk_mis",
+   "group": "NF",
+   "base": "unk",
+   "chg": "unk",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_unk_unk_iso",
+   "group": "NF",
+   "base": "unk",
+   "chg": "unk",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_unk_NC_eq",
+   "group": "NF",
+   "base": "unk",
+   "chg": "NC",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_unk_NC_mis",
+   "group": "NF",
+   "base": "unk",
+   "chg": "NC",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.presence.notCollected:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_unk_NC_iso",
+   "group": "NF",
+   "base": "unk",
+   "chg": "NC",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_unk_L_eq",
+   "group": "NF",
+   "base": "unk",
+   "chg": "L",
+   "mode": "ctx",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.lost:fail(1)"
+   ]
+  },
+  {
+   "id": "NF_unk_L_mis",
+   "group": "NF",
+   "base": "unk",
+   "chg": "L",
+   "mode": "mis",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.lost:fail(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_unk_L_iso",
+   "group": "NF",
+   "base": "unk",
+   "chg": "L",
+   "mode": "iso",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.lost:fail(1)",
+    "S6.target:notrun"
+   ]
+  },
+  {
+   "id": "NF_NC_P_eq",
+   "group": "NF",
+   "base": "NC",
+   "chg": "P",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_NC_P_mis",
+   "group": "NF",
+   "base": "NC",
+   "chg": "P",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.presence.notCollected:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_NC_P_iso",
+   "group": "NF",
+   "base": "NC",
+   "chg": "P",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_NC_col_eq",
+   "group": "NF",
+   "base": "NC",
+   "chg": "col",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_NC_col_mis",
+   "group": "NF",
+   "base": "NC",
+   "chg": "col",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.presence.notCollected:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_NC_col_iso",
+   "group": "NF",
+   "base": "NC",
+   "chg": "col",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_NC_abs_eq",
+   "group": "NF",
+   "base": "NC",
+   "chg": "abs",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_NC_abs_mis",
+   "group": "NF",
+   "base": "NC",
+   "chg": "abs",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.presence.notCollected:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_NC_abs_iso",
+   "group": "NF",
+   "base": "NC",
+   "chg": "abs",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_NC_inc_eq",
+   "group": "NF",
+   "base": "NC",
+   "chg": "inc",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_NC_inc_mis",
+   "group": "NF",
+   "base": "NC",
+   "chg": "inc",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.presence.notCollected:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_NC_inc_iso",
+   "group": "NF",
+   "base": "NC",
+   "chg": "inc",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_NC_unk_eq",
+   "group": "NF",
+   "base": "NC",
+   "chg": "unk",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_NC_unk_mis",
+   "group": "NF",
+   "base": "NC",
+   "chg": "unk",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.presence.notCollected:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_NC_unk_iso",
+   "group": "NF",
+   "base": "NC",
+   "chg": "unk",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_NC_NC_eq",
+   "group": "NF",
+   "base": "NC",
+   "chg": "NC",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)"
+   ]
+  },
+  {
+   "id": "NF_NC_NC_mis",
+   "group": "NF",
+   "base": "NC",
+   "chg": "NC",
+   "mode": "mis",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.presence.notCollected:incomparable(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_NC_NC_iso",
+   "group": "NF",
+   "base": "NC",
+   "chg": "NC",
+   "mode": "iso",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.presence.notCollected:incomparable(1)",
+    "S6.target:incomparable"
+   ]
+  },
+  {
+   "id": "NF_NC_L_eq",
+   "group": "NF",
+   "base": "NC",
+   "chg": "L",
+   "mode": "ctx",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.lost:fail(1)"
+   ]
+  },
+  {
+   "id": "NF_NC_L_mis",
+   "group": "NF",
+   "base": "NC",
+   "chg": "L",
+   "mode": "mis",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S3.fixed:incomparable",
+    "S5.lost:fail(1)",
+    "S7.values:notrun"
+   ]
+  },
+  {
+   "id": "NF_NC_L_iso",
+   "group": "NF",
+   "base": "NC",
+   "chg": "L",
+   "mode": "iso",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.lost:fail(1)",
+    "S6.target:notrun"
+   ]
+  },
+  {
+   "id": "X1",
+   "group": "X",
+   "base": "P",
+   "chg": "col",
+   "mode": "ctx",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.presence.change:fail(1)"
+   ]
+  },
+  {
+   "id": "X2",
+   "group": "X",
+   "base": "P",
+   "chg": "inc",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "X3",
+   "group": "X",
+   "base": "P",
+   "chg": "unk",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  },
+  {
+   "id": "X4",
+   "group": "X",
+   "base": "abs",
+   "chg": "abs",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloor.mapAbsentPair:incomparable(1)"
+   ]
+  },
+  {
+   "id": "AL1",
+   "group": "AL",
+   "base": "abs",
+   "chg": "col",
+   "mode": "ctx",
+   "expect": 0,
+   "got": 0,
+   "ok": true,
+   "checks": []
+  },
+  {
+   "id": "AL2",
+   "group": "AL",
+   "base": "col",
+   "chg": "abs",
+   "mode": "ctx",
+   "expect": 0,
+   "got": 0,
+   "ok": true,
+   "checks": []
+  },
+  {
+   "id": "AL3",
+   "group": "AL",
+   "base": "P",
+   "chg": "abs",
+   "mode": "ctx",
+   "expect": 0,
+   "got": 0,
+   "ok": true,
+   "checks": []
+  },
+  {
+   "id": "AL4",
+   "group": "AL",
+   "base": "P",
+   "chg": "abs",
+   "mode": "ctx",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "S5.map.change:fail(1)"
+   ]
+  },
+  {
+   "id": "AL5",
+   "group": "AL",
+   "base": "P",
+   "chg": "col",
+   "mode": "ctx",
+   "expect": 0,
+   "got": 0,
+   "ok": true,
+   "checks": []
+  },
+  {
+   "id": "AL6",
+   "group": "AL",
+   "base": "P",
+   "chg": "inc",
+   "mode": "ctx",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "S5.noFloorReason.unconfirmed:incomparable(1)"
+   ]
+  }
+ ],
+ "axes": [
+  {
+   "base": "P",
+   "chg": "P",
+   "id": "ok",
+   "map": "same-present",
+   "presence": "same",
+   "coord": "compare",
+   "check": "S5.presence.same",
+   "status": "pass",
+   "ok": true
+  },
+  {
+   "base": "P",
+   "chg": "col",
+   "id": "ok",
+   "map": "same-present",
+   "presence": "floor-change",
+   "coord": "n/a",
+   "check": "S5.presence.change",
+   "status": "fail",
+   "ok": true
+  },
+  {
+   "base": "P",
+   "chg": "abs",
+   "id": "ok",
+   "map": "lost",
+   "presence": "map-change",
+   "coord": "n/a",
+   "check": "S5.map.change",
+   "status": "fail",
+   "ok": true
+  },
+  {
+   "base": "P",
+   "chg": "inc",
+   "id": "ok",
+   "map": "unconfirmed",
+   "presence": "unconfirmed",
+   "coord": "unverifiable",
+   "check": "S5.noFloorReason.unconfirmed",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "P",
+   "chg": "unk",
+   "id": "ok",
+   "map": "unconfirmed",
+   "presence": "unconfirmed",
+   "coord": "unverifiable",
+   "check": "S5.noFloorReason.unconfirmed",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "P",
+   "chg": "NC",
+   "id": "ok",
+   "map": "n/a",
+   "presence": "notCollected",
+   "coord": "unverifiable",
+   "check": "S5.presence.notCollected",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "P",
+   "chg": "L",
+   "id": "lost",
+   "map": "n/a",
+   "presence": "n/a",
+   "coord": "n/a",
+   "check": "S5.lost",
+   "status": "fail",
+   "ok": true
+  },
+  {
+   "base": "col",
+   "chg": "P",
+   "id": "ok",
+   "map": "same-present",
+   "presence": "floor-change",
+   "coord": "n/a",
+   "check": "S5.presence.change",
+   "status": "fail",
+   "ok": true
+  },
+  {
+   "base": "col",
+   "chg": "col",
+   "id": "ok",
+   "map": "same-present",
+   "presence": "same",
+   "coord": "n/a",
+   "check": "S5.presence.same",
+   "status": "pass",
+   "ok": true
+  },
+  {
+   "base": "col",
+   "chg": "abs",
+   "id": "ok",
+   "map": "lost",
+   "presence": "map-change",
+   "coord": "n/a",
+   "check": "S5.map.change",
+   "status": "fail",
+   "ok": true
+  },
+  {
+   "base": "col",
+   "chg": "inc",
+   "id": "ok",
+   "map": "unconfirmed",
+   "presence": "unconfirmed",
+   "coord": "unverifiable",
+   "check": "S5.noFloorReason.unconfirmed",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "col",
+   "chg": "unk",
+   "id": "ok",
+   "map": "unconfirmed",
+   "presence": "unconfirmed",
+   "coord": "unverifiable",
+   "check": "S5.noFloorReason.unconfirmed",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "col",
+   "chg": "NC",
+   "id": "ok",
+   "map": "n/a",
+   "presence": "notCollected",
+   "coord": "unverifiable",
+   "check": "S5.presence.notCollected",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "col",
+   "chg": "L",
+   "id": "lost",
+   "map": "n/a",
+   "presence": "n/a",
+   "coord": "n/a",
+   "check": "S5.lost",
+   "status": "fail",
+   "ok": true
+  },
+  {
+   "base": "abs",
+   "chg": "P",
+   "id": "ok",
+   "map": "created",
+   "presence": "map-change",
+   "coord": "n/a",
+   "check": "S5.map.change",
+   "status": "fail",
+   "ok": true
+  },
+  {
+   "base": "abs",
+   "chg": "col",
+   "id": "ok",
+   "map": "created",
+   "presence": "map-change",
+   "coord": "n/a",
+   "check": "S5.map.change",
+   "status": "fail",
+   "ok": true
+  },
+  {
+   "base": "abs",
+   "chg": "abs",
+   "id": "ok",
+   "map": "same-absent",
+   "presence": "same",
+   "coord": "unverifiable",
+   "check": "S5.noFloor.mapAbsentPair",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "abs",
+   "chg": "inc",
+   "id": "ok",
+   "map": "unconfirmed",
+   "presence": "unconfirmed",
+   "coord": "unverifiable",
+   "check": "S5.noFloorReason.unconfirmed",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "abs",
+   "chg": "unk",
+   "id": "ok",
+   "map": "unconfirmed",
+   "presence": "unconfirmed",
+   "coord": "unverifiable",
+   "check": "S5.noFloorReason.unconfirmed",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "abs",
+   "chg": "NC",
+   "id": "ok",
+   "map": "n/a",
+   "presence": "notCollected",
+   "coord": "unverifiable",
+   "check": "S5.presence.notCollected",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "abs",
+   "chg": "L",
+   "id": "lost",
+   "map": "n/a",
+   "presence": "n/a",
+   "coord": "n/a",
+   "check": "S5.lost",
+   "status": "fail",
+   "ok": true
+  },
+  {
+   "base": "inc",
+   "chg": "P",
+   "id": "ok",
+   "map": "unconfirmed",
+   "presence": "unconfirmed",
+   "coord": "unverifiable",
+   "check": "S5.noFloorReason.unconfirmed",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "inc",
+   "chg": "col",
+   "id": "ok",
+   "map": "unconfirmed",
+   "presence": "unconfirmed",
+   "coord": "unverifiable",
+   "check": "S5.noFloorReason.unconfirmed",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "inc",
+   "chg": "abs",
+   "id": "ok",
+   "map": "unconfirmed",
+   "presence": "unconfirmed",
+   "coord": "unverifiable",
+   "check": "S5.noFloorReason.unconfirmed",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "inc",
+   "chg": "inc",
+   "id": "ok",
+   "map": "unconfirmed",
+   "presence": "unconfirmed",
+   "coord": "unverifiable",
+   "check": "S5.noFloorReason.unconfirmed",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "inc",
+   "chg": "unk",
+   "id": "ok",
+   "map": "unconfirmed",
+   "presence": "unconfirmed",
+   "coord": "unverifiable",
+   "check": "S5.noFloorReason.unconfirmed",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "inc",
+   "chg": "NC",
+   "id": "ok",
+   "map": "n/a",
+   "presence": "notCollected",
+   "coord": "unverifiable",
+   "check": "S5.presence.notCollected",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "inc",
+   "chg": "L",
+   "id": "lost",
+   "map": "n/a",
+   "presence": "n/a",
+   "coord": "n/a",
+   "check": "S5.lost",
+   "status": "fail",
+   "ok": true
+  },
+  {
+   "base": "unk",
+   "chg": "P",
+   "id": "ok",
+   "map": "unconfirmed",
+   "presence": "unconfirmed",
+   "coord": "unverifiable",
+   "check": "S5.noFloorReason.unconfirmed",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "unk",
+   "chg": "col",
+   "id": "ok",
+   "map": "unconfirmed",
+   "presence": "unconfirmed",
+   "coord": "unverifiable",
+   "check": "S5.noFloorReason.unconfirmed",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "unk",
+   "chg": "abs",
+   "id": "ok",
+   "map": "unconfirmed",
+   "presence": "unconfirmed",
+   "coord": "unverifiable",
+   "check": "S5.noFloorReason.unconfirmed",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "unk",
+   "chg": "inc",
+   "id": "ok",
+   "map": "unconfirmed",
+   "presence": "unconfirmed",
+   "coord": "unverifiable",
+   "check": "S5.noFloorReason.unconfirmed",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "unk",
+   "chg": "unk",
+   "id": "ok",
+   "map": "unconfirmed",
+   "presence": "unconfirmed",
+   "coord": "unverifiable",
+   "check": "S5.noFloorReason.unconfirmed",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "unk",
+   "chg": "NC",
+   "id": "ok",
+   "map": "n/a",
+   "presence": "notCollected",
+   "coord": "unverifiable",
+   "check": "S5.presence.notCollected",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "unk",
+   "chg": "L",
+   "id": "lost",
+   "map": "n/a",
+   "presence": "n/a",
+   "coord": "n/a",
+   "check": "S5.lost",
+   "status": "fail",
+   "ok": true
+  },
+  {
+   "base": "NC",
+   "chg": "P",
+   "id": "ok",
+   "map": "n/a",
+   "presence": "notCollected",
+   "coord": "unverifiable",
+   "check": "S5.presence.notCollected",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "NC",
+   "chg": "col",
+   "id": "ok",
+   "map": "n/a",
+   "presence": "notCollected",
+   "coord": "unverifiable",
+   "check": "S5.presence.notCollected",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "NC",
+   "chg": "abs",
+   "id": "ok",
+   "map": "n/a",
+   "presence": "notCollected",
+   "coord": "unverifiable",
+   "check": "S5.presence.notCollected",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "NC",
+   "chg": "inc",
+   "id": "ok",
+   "map": "n/a",
+   "presence": "notCollected",
+   "coord": "unverifiable",
+   "check": "S5.presence.notCollected",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "NC",
+   "chg": "unk",
+   "id": "ok",
+   "map": "n/a",
+   "presence": "notCollected",
+   "coord": "unverifiable",
+   "check": "S5.presence.notCollected",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "NC",
+   "chg": "NC",
+   "id": "ok",
+   "map": "n/a",
+   "presence": "notCollected",
+   "coord": "unverifiable",
+   "check": "S5.presence.notCollected",
+   "status": "incomparable",
+   "ok": true
+  },
+  {
+   "base": "NC",
+   "chg": "L",
+   "id": "lost",
+   "map": "n/a",
+   "presence": "n/a",
+   "coord": "n/a",
+   "check": "S5.lost",
+   "status": "fail",
+   "ok": true
+  }
+ ]
+}

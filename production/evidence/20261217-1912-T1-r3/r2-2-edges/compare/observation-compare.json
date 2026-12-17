@@ -1,0 +1,76 @@
+{
+ "edgeHigh": {
+  "chunks": [
+   84,
+   84
+  ],
+  "chunkBad": [],
+  "samples": [
+   45,
+   45
+  ],
+  "sampleBad": [],
+  "viewportMaxDiff": 0.00002288818359375,
+  "viewportPairs": 36,
+  "props": [
+   17,
+   17
+  ],
+  "propBad": [],
+  "propViewportMaxDiff": 0.00002288818359375,
+  "cameraBitSame": false,
+  "cameraMaxNumDiff": 0.000030517578125
+ },
+ "edgeLow": {
+  "chunks": [
+   72,
+   72
+  ],
+  "chunkBad": [],
+  "samples": [
+   45,
+   45
+  ],
+  "sampleBad": [
+   "feet.logic"
+  ],
+  "viewportMaxDiff": 0.000091552734375,
+  "viewportPairs": 36,
+  "props": [
+   24,
+   24
+  ],
+  "propBad": [],
+  "propViewportMaxDiff": 0.000392913818359375,
+  "cameraBitSame": false,
+  "cameraMaxNumDiff": 0.000152587890625
+ },
+ "cornerLL": {
+  "chunks": [
+   36,
+   36
+  ],
+  "chunkBad": [],
+  "samples": [
+   41,
+   41
+  ],
+  "sampleBad": [
+   "feet.logic",
+   "feet.display",
+   "feet.world",
+   "feet.displayH1",
+   "feet.worldH1"
+  ],
+  "viewportMaxDiff": 0.356201171875,
+  "viewportPairs": 32,
+  "props": [
+   17,
+   17
+  ],
+  "propBad": [],
+  "propViewportMaxDiff": 0.0001220703125,
+  "cameraBitSame": false,
+  "cameraMaxNumDiff": 0.000030517578125
+ }
+}

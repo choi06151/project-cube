@@ -1,0 +1,8 @@
+snapshot camera 1920x1080 pinned true
+ ring n=261 frame 5018 1920x1080 view==snapshot: true proj==snapshot: true orthoProjSame: true
+ ring n=262 frame 5019 1920x1080 view==snapshot: true proj==snapshot: true orthoProjSame: true
+ ring n=297 frame 5053 1280x720 view==snapshot: true proj==snapshot: true orthoProjSame: true
+ ring n=320 frame 5075 1280x720 view==snapshot: true proj==snapshot: true orthoProjSame: true
+ ring n=358 frame 5113 1920x1080 view==snapshot: true proj==snapshot: true orthoProjSame: true
+ ring n=359 frame 5114 1920x1080 view==snapshot: true proj==snapshot: true orthoProjSame: true
+ndc -1.6065 0.2424 px(Y-up origin bottom) -388.2 447.3 px(Y-down) -388.2 272.7 overlay {"id":"feet","kind":"feet-logical","px":640,"py":379.4,"inFrustum":true}

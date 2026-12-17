@@ -1,0 +1,16 @@
+OK   기대=0 실제=0 | P1-1 지하 low=0
+OK   기대=0 실제=0 | P1-1 지하 low=16
+DIFF 기대=2 실제=0 | P1-1 지하 low=1 (P0)
+DIFF 기대=2 실제=0 | P1-1 지하 low=1 (P1 기준선)
+DIFF 기대=2 실제=0 | P1-1 같은 실행 일부 구획만 low=16 (P0)
+DIFF 기대=2 실제=0 | P1-1 같은 실행 일부 구획만 low=16 (P1 기준선)
+OK   기대=1 실제=1 | P1-1 변경 후 low 0→16 (정상 정수 회귀)
+OK   기대=2 실제=2 | P1-2 최초 기록 동일 키 중복 행
+OK   기대=2 실제=2 | P1-2 반복 기록 count=2
+DIFF 기대=2 실제=0 | P1-2 반복 기록 동일 키 행 2개(각각 count=1) | C7.duplicateAfterFilter=-
+OK   기대=2 실제=2 | P1-3 기준선 9·관찰 8·공개 8·사전 8·빌드 9 + 반복 다른 키 중복 | C7.duplicateAfterFilter=- G1.countConsistency=unattributed G2.missingKeys=unattributed G3.meshLocalHash=pass
+DIFF 기대=2 실제=1 | P1-3 (외부 반례 그대로) 반복 기록 count=2 중복 + 관찰 8·빌드 9 | C7.duplicateAfterFilter=unattributed G1.countConsistency=pass G2.missingKeys=fail G3.meshLocalHash=pass
+OK   기대=0 실제=0 | P2-1 SHA A/A/A
+DIFF 기대=2 실제=0 | P2-1 SHA A/B/A | B8.collectorSha=- B8.determinism=pass
+DIFF 기대=2 실제=0 | P2-1 SHA 형식 오류 sha-A 모두 동일
+일치 7/15

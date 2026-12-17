@@ -1,0 +1,17 @@
+zero+required                        status=NO_TESTS   exit=3 | total=0 passed=0 failed=0 skipped=0 inconclusive=0 unityExit=0 reason=테스트 0개
+zero+required+unityExit1             status=NO_TESTS   exit=3 | total=0 passed=0 failed=0 skipped=0 inconclusive=0 unityExit=1 reason=테스트 0개
+zero+no-required                     status=NO_TESTS   exit=3 | total=0 passed=0 failed=0 skipped=0 inconclusive=0 unityExit=0 reason=테스트 0개
+pass+required-missing                status=FAIL       exit=1 | total=2 passed=2 failed=0 skipped=0 inconclusive=0 unityExit=0 reason=필수 케이스 누락/미통과: Fx.T.Missing
+partial+required-skipped             status=FAIL       exit=1 | total=3 passed=1 failed=0 skipped=1 inconclusive=1 unityExit=0 reason=필수 케이스 누락/미통과: Fx.T.C
+fail+required-missing                status=FAIL       exit=1 | total=2 passed=1 failed=1 skipped=0 inconclusive=0 unityExit=2 reason=실패 1개
+pass+unityExit1+required-missing     status=FAIL       exit=1 | total=2 passed=2 failed=0 skipped=0 inconclusive=0 unityExit=1 reason=Unity 종료코드 1 (실패 0이어도 비정상 종료)
+timeout+zero                         status=FAIL       exit=1 | unityExit=0 reason=timeout
+no-xml+required                      status=FAIL       exit=1 | unityExit=3 reason=결과 XML 없음(컴파일 오류·크래시·비정상 종료 가능)
+broken-xml+required                  status=FAIL       exit=1 | unityExit=0 reason=XML 파싱 실패: 값 "<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+  <test-suite type="TestFixture" name="T" fullname="Fx.T">
+    <te"을(를) "System.Xml.XmlDocument" 유형으로 변환할 수 없습니다. 오류: "Name을(를) 구문 분석하는 동안 예기치 않은 파일의 끝이 나타났습니다. 줄 4, 위치 8"
+집계 NO_TESTS+FAIL -> exit 1
+집계 NO_TESTS+INCOMPLETE -> exit 3
+집계 INCOMPLETE+PASS -> exit 2
+집계 FAIL+INCOMPLETE -> exit 1

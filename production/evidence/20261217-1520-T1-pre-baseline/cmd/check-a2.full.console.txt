@@ -1,0 +1,10 @@
+PASS bom: 모든 tools\*.ps1 이 UTF-8 BOM
+[selftest] exit=0 {"total":14,"pass":14,"fail":0,"nosample":0,"other2":0,"notrun":0}
+[arch] exit=0 {"total":6,"pass":5,"fail":0,"nosample":0,"other2":0,"notrun":1}
+    A2-4.collisionMode: notrun 단계 A2 < T2: _collisionMode 는 T2 에서 제거 예정(현재 읽기 12곳·쓰기 1곳이 정상). T2 이후에만 재도입 금지 규칙으로 적용
+[t0] exit=0 {"total":2,"pass":2,"fail":0,"nosample":0,"other2":0,"notrun":0}
+[hash] exit=0 {"total":1,"pass":1,"fail":0,"nosample":0,"other2":0,"notrun":0}
+A2 합산 종료 코드 0 (0 통과, 1 실패, 2 비교 불가·미검증·미발동, 3 표본 없음)
+  a2                       exit=0
+  bom                      exit=0
+A2 합산 종료 코드 0 (0 통과, 1 실패, 2 비교 불가·미검증·미발동, 3 표본 없음). 증거: C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-152349-A2-run

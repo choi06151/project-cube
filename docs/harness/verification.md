@@ -40,6 +40,7 @@
 | 실제 Unity 실패 재현 | `-Batch -SelfTest fail` | 복사본에 `Calc.Add = a-b` 주입 → Unity가 실제로 FAIL → verify 종료 1 (`HARNESS_OK`) | 게임 테스트가 아님 |
 | 수정 후 통과 | `-Batch -SelfTest pass` | 같은 테스트에 `Calc.Add = a+b` 주입 → 종료 0. fail→pass 차이는 `Calc.cs` 한 줄 | 게임 테스트가 아님 |
 | 에디터 미연결 재현 | `-ProjectRoot tools\fixtures\noeditor [-Batch -JudgeXml tools\fixtures\results\pass.xml]` | `EditorInstance.json` 이 없는 격리 루트로 NOT_CONNECTED 를 만든다(열린 사용자 에디터를 닫지 않음) | Unity 를 실행하지 않음 |
+| A2 검증 하네스 | `tools\check-a2.ps1` (`-SelfTest fixtures`, `-Suite arch|t0|hash|selftest`, `-Stage`, `-WithExisting`) | Node 코어 `tools\a2`: 정적 아키텍처(A2-1~4), T0 변환·해시 18개, 해시 교차 언어(dotnet), 판정 엔진·충돌·단면·오버레이·가시성 합성 테스트 + 필수 테스트 수 하한(`tools\a2\rules\required-tests.json`, r3 기준 478건 + T1 전 실데이터 41건 = 총 519건; skip·todo·취소는 통과가 아님). 종료 코드 0/1/2/3, 우선순위 1>3>2>0, 실행 0건 스위트는 집계 제외(모두 미실행이면 2), `--skip-dotnet` 은 미검증 2. 상세 `docs/harness/a2-checks.md` | **검사 도구 자체는 Unity 를 실행하지 않는다**(합성·원본 픽스처 판정과 `tools\collectors` 가 수집해 둔 실제 기록 판정). 실제 수집은 `tools\collectors\run-all.ps1`(Unity 에디터 필요, 증거 `production/evidence/20261217-1520-T1-pre-baseline/`). `verify.ps1 -Batch` 를 대신하지 못한다. `-WithExisting` 은 두 도구의 코드를 따로 보고하고 합산은 우선순위로만 한다(신규 2 가 기존 1 을 가리지 않음). Node.js 필요 |
 | Unity MCP | 아래 "MCP 확인 절차" | 도구 노출·올바른 인스턴스 연결·콘솔 오류·캡처 | 테스트 성공 증거가 아니다 |
 | 임포트 경로 | `PixelPipelineInbox/Fx/<별도이름>/` 복사본 + `.ready` | 실제 임포터가 프리팹 생성, 프레임 재생 | 에디터가 열려 있고 컴파일/임포트 중이 아닐 때만 |
 

@@ -1,0 +1,14 @@
+﻿{
+    "label":  "edgeHigh-screen",
+    "before":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-2-edges/edgeHigh-before-screen.png",
+    "after":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-2-edges/edgeHigh-after-screen.png",
+    "width":  1280,
+    "height":  720,
+    "differingPixels":  58882,
+    "differingRatio":  0.06389105902777778,
+    "strongPixelsSumGt60":  5752,
+    "maxChannelDiff":  187,
+    "diffBox_x0y0x1y1":  "0,0,1279,719",
+    "beforeSha":  "6da986352fef25e2",
+    "afterSha":  "746f4779cf0ae620"
+}

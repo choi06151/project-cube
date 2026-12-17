@@ -1,0 +1,12 @@
+A-N1 Natural exit=0
+A-K1 Collision exit=0
+A-K2 Collision exit=0
+A-N2 Natural exit=0
+B-N1 Natural exit=0
+B-K1 Collision exit=0
+B-K2 Collision exit=0
+B-N2 Natural exit=0
+C-N1 Natural exit=0
+C-K1 Collision exit=0
+C-K2 Collision exit=0
+C-N2 Natural exit=0

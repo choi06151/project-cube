@@ -1,0 +1,14 @@
+﻿{
+    "label":  "edgeHigh-camera",
+    "before":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-2-edges/edgeHigh-before-camera.png",
+    "after":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-2-edges/edgeHigh-after-camera.png",
+    "width":  1280,
+    "height":  720,
+    "differingPixels":  29995,
+    "differingRatio":  0.032546657986111109,
+    "strongPixelsSumGt60":  1395,
+    "maxChannelDiff":  150,
+    "diffBox_x0y0x1y1":  "0,0,1279,719",
+    "beforeSha":  "226895a08adc45b1",
+    "afterSha":  "1116db88514b2d1c"
+}

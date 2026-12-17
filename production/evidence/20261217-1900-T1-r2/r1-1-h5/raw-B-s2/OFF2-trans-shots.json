@@ -1,0 +1,32 @@
+﻿[
+    {
+        "file":  "OFF2-trans1.png",
+        "ok":  true,
+        "frame":  6556
+    },
+    {
+        "file":  "OFF2-trans2.png",
+        "ok":  true,
+        "frame":  6568
+    },
+    {
+        "file":  "OFF2-trans3.png",
+        "ok":  true,
+        "frame":  6580
+    },
+    {
+        "file":  "OFF2-trans4.png",
+        "ok":  true,
+        "frame":  6591
+    },
+    {
+        "file":  "OFF2-trans5.png",
+        "ok":  true,
+        "frame":  6603
+    },
+    {
+        "file":  "OFF2-trans6.png",
+        "ok":  true,
+        "frame":  6614
+    }
+]

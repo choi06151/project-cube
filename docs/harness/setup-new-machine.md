@@ -30,7 +30,7 @@ Git에는 규칙·스킬·코드·문서가 들어 있고, **플러그인 활성
 | Unity Hub + Unity | **6000.3.22f1** 정확히 같은 버전 (`ProjectSettings/ProjectVersion.txt`) | 모듈은 Windows Build Support 정도면 충분 |
 | Windows PowerShell | 5.1 (`tools\verify.ps1`이 요구) | `$PSVersionTable.PSVersion` |
 | Claude Code | 최신 | `claude --version` |
-| Node.js | `pixelcore`/`pixelfx` 스킬을 쓸 때만 | `node -v` |
+| Node.js | `pixelcore`/`pixelfx` 스킬, **A2 검증 하네스(`tools\check-a2.ps1`, Node 20+ 권장)**. 해시 교차 검증은 `dotnet` SDK 가 있을 때만(없으면 미검증 2) | `node -v`, `dotnet --version` |
 
 `bash.exe`가 WSL 스텁이어도 괜찮다(하네스는 Bash에 의존하지 않는다).
 

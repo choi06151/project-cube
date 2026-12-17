@@ -1,0 +1,1 @@
+[check-view-compile] PASS  errors=0 (어셈블리 경계는 검사, Art·Workshop·Unity 6 API·asmdef 파일 자체·에셋 연결은 미검증)

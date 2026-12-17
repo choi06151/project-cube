@@ -1,0 +1,6 @@
+sprite-gen: 3570 files
+game: 6435 files
+tools: 431 files
+docs-harness-arch: 14 files
+existing-evidence: 7102 files
+plan: 159 files

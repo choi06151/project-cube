@@ -1,0 +1,232 @@
+{
+ "total": 20,
+ "bad": 0,
+ "rows": [
+  {
+   "id": "F2-1a",
+   "phase": "P1",
+   "desc": "수집기 접근 오류",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "C2.access:unverified",
+    "G.*:notrun"
+   ]
+  },
+  {
+   "id": "F2-1b",
+   "phase": "P1",
+   "desc": "수집 인자 오류",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "C3.args:unverified",
+    "G.*:notrun"
+   ]
+  },
+  {
+   "id": "F2-1c",
+   "phase": "P1",
+   "desc": "대상 월드 오류",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "C4.world:unverified",
+    "G.*:notrun"
+   ]
+  },
+  {
+   "id": "F2-2a",
+   "phase": "P1",
+   "desc": "UpdateCollision 호출·반환 미확인(빌드 증가 0·구획 0)",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "C5.updateReturned:untriggered",
+    "G.*:notrun"
+   ]
+  },
+  {
+   "id": "F2-2b",
+   "phase": "P1",
+   "desc": "UpdateCollision 반환 미확인이나 빌드 증가는 9(관찰값이 있어도 반환 미확인은 미발동)",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "C5.updateReturned:untriggered",
+    "G.*:notrun"
+   ]
+  },
+  {
+   "id": "F2-3",
+   "phase": "P1",
+   "desc": "정상 인자·정상 반환·빌드 0·구획 0",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "G2.missingKeys:fail"
+   ]
+  },
+  {
+   "id": "F2-4",
+   "phase": "P1",
+   "desc": "기대 9·실제 8·빌드 증가 8·공개 및 내부 개수 8",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "G2.missingKeys:fail"
+   ]
+  },
+  {
+   "id": "F2-5",
+   "phase": "P1",
+   "desc": "빌드 증가 9·공개 개수 8·관찰 키 8(원인 미확정)",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "G1.countConsistency:unattributed",
+    "G2.missingKeys:unattributed"
+   ]
+  },
+  {
+   "id": "F2-6a",
+   "phase": "P1",
+   "desc": "정상 수집 후 필수 충돌 메시 소실(MeshCollider 누락)",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "G3.meshCollider:fail"
+   ]
+  },
+  {
+   "id": "F2-6b",
+   "phase": "P1",
+   "desc": "정상 수집 후 필수 충돌 메시 소실(sharedMesh=null)",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "G3.sharedMesh:fail"
+   ]
+  },
+  {
+   "id": "F2-7a",
+   "phase": "P1",
+   "desc": "정상 수집 후 메시 해시 변경",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "G3.meshLocalHash:fail"
+   ]
+  },
+  {
+   "id": "F2-7b",
+   "phase": "P1",
+   "desc": "정상 수집 후 물리 배치(localToWorld)만 변경",
+   "expect": 1,
+   "got": 1,
+   "ok": true,
+   "checks": [
+    "G3.localToWorld:fail"
+   ]
+  },
+  {
+   "id": "F2-8",
+   "phase": "P1",
+   "desc": "기준선 표본 자체가 0인 방어적 입력",
+   "expect": 3,
+   "got": 3,
+   "ok": true,
+   "checks": [
+    "G2.keys:nosample"
+   ]
+  },
+  {
+   "id": "F2-9a",
+   "phase": "P1",
+   "desc": "빌드 증가 0 이나 반환 확인·공개 개수 9·관찰 9(카운터와 관찰 모순) → 원인 미확정",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "G1.countConsistency:unattributed"
+   ]
+  },
+  {
+   "id": "F2-9b",
+   "phase": "P1",
+   "desc": "빌드 증가 0·키 8(반환 확인): 개수 불일치라 소실은 원인 미확정",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "G1.countConsistency:unattributed",
+    "G2.missingKeys:unattributed"
+   ]
+  },
+  {
+   "id": "F2-9c",
+   "phase": "P1",
+   "desc": "빌드 증가 0 이나 반환 미확인 + 필수 메시 해시도 변경: 수집기 측이 선행(게임 판정 미실행)",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "C5.updateReturned:untriggered",
+    "G.*:notrun"
+   ]
+  },
+  {
+   "id": "F2-P0a",
+   "phase": "P0",
+   "desc": "P0 정상",
+   "expect": 0,
+   "got": 0,
+   "ok": true,
+   "checks": []
+  },
+  {
+   "id": "F2-P0b",
+   "phase": "P0",
+   "desc": "P0 반환 미확인",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "B5.updateReturned:unverified"
+   ]
+  },
+  {
+   "id": "F2-P0c",
+   "phase": "P0",
+   "desc": "P0 빌드 증가 0·공개 개수 9(수집기 계약 불일치 → 시작 금지)",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "B6.counts:unverified"
+   ]
+  },
+  {
+   "id": "F2-P0d",
+   "phase": "P0",
+   "desc": "P0 빌드 0·구획 0(기준선에서 산식 키 9개를 못 읽음 → 수집기 무효)",
+   "expect": 2,
+   "got": 2,
+   "ok": true,
+   "checks": [
+    "B6.formula:unverified"
+   ]
+  }
+ ]
+}

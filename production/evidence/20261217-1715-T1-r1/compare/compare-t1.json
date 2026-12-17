@@ -1,0 +1,79 @@
+{
+ "collision": {
+  "A-K1": {
+   "exit": 0,
+   "executed": 11,
+   "rows": 9,
+   "diffs": [],
+   "notPass": []
+  },
+  "A-K2": {
+   "exit": 0,
+   "executed": 11,
+   "rows": 9,
+   "diffs": [],
+   "notPass": []
+  },
+  "B-K1": {
+   "exit": 0,
+   "executed": 11,
+   "rows": 9,
+   "diffs": [],
+   "notPass": []
+  },
+  "B-K2": {
+   "exit": 0,
+   "executed": 11,
+   "rows": 9,
+   "diffs": [],
+   "notPass": []
+  },
+  "C-K1": {
+   "exit": 0,
+   "executed": 11,
+   "rows": 9,
+   "diffs": [],
+   "notPass": []
+  },
+  "C-K2": {
+   "exit": 0,
+   "executed": 11,
+   "rows": 9,
+   "diffs": [],
+   "notPass": []
+  }
+ },
+ "screen": {
+  "A": {
+   "chunksPre": 144,
+   "chunksPost": 144,
+   "mismatched": [],
+   "intraPost": true,
+   "valid": true,
+   "chunkExit": 0,
+   "sampleExit": 0,
+   "notPass": []
+  },
+  "B": {
+   "chunksPre": 144,
+   "chunksPost": 144,
+   "mismatched": [],
+   "intraPost": true,
+   "valid": true,
+   "chunkExit": 0,
+   "sampleExit": 0,
+   "notPass": []
+  },
+  "C": {
+   "chunksPre": 144,
+   "chunksPost": 144,
+   "mismatched": [],
+   "intraPost": true,
+   "valid": true,
+   "chunkExit": 0,
+   "sampleExit": 0,
+   "notPass": []
+  }
+ },
+ "issues": []
+}

@@ -1,0 +1,46 @@
+[10:05:46] 콘솔 작업 전: {"sampledUtc":"2026-12-17T01:05:46.0414989Z","ageMs":105,"compilationFailed":false,"compiling":false,"consoleErrors":0,"consoleWarnings":2,"consoleLogs":1,"seeded":true}
+[10:05:46] 재생 모드 재시작(개요 상태로 되돌리기 위해)
+[10:06:05] 기준점 A(실제 입구) 이동
+[10:06:15]   준비 완료: A 자연 상태(카메라 정지 포함) (frame 4923, 9.2s)
+unity 실패(6): script eval --file C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-
+r2\scripts\_run\r2a-10-snapshot-036.cs --timeout 180
+{
+  "success": false,
+  "command": "unity command script eval",
+  "data": null,
+  "errors": [
+    {
+      "code": "COMMAND_FAILED",
+      "message": "Pipeline server returned 400 Bad Request: Command Execution Failed. line 105, col 13: warning CS8321:
+ The local function 'Mix' is declared but never used\nCOMPILATION_ERROR: Compilation Failed: 2 error(s)\nline 105, col 
+13: error CS0128: A local variable or function named 'Mix' is already defined in this scope\nline 109, col 12: error CS
+0128: A local variable or function named 'uvs' is already defined in this scope"
+    }
+  ],
+  "warnings": []
+}
+위치 C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-094105-T0-r2\scripts\run-r2.ps1:28 문자:3
+2
++ ... XITCODE -ne 0) { throw "unity 실패($LASTEXITCODE): $UnityArgs`n$text" }
++                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (unity 실패(6): sc...nings": []
+}
+:String) [], RuntimeException
+    + FullyQualifiedErrorId : unity 실패(6): script eval --file C:\Users\choi0\Desktop\Projects\UnityPluginTest\producti 
+   on\evidence\20261217-094105-T0-r2\scripts\_run\r2a-10-snapshot-036.cs --timeout 180
+{
+  "success": false,
+  "command": "unity command script eval",
+  "data": null,
+  "errors": [
+    {
+      "code": "COMMAND_FAILED",
+          "message": "Pipeline server returned 400 Bad Request: Command Execution Failed. line 105, col 13: warning CS 
+   8321: The local function 'Mix' is declared but never used\nCOMPILATION_ERROR: Compilation Failed: 2 error(s)\nline  
+   105, col 13: error CS0128: A local variable or function named 'Mix' is already defined in this scope\nline 109, c   
+ ol 12: error CS0128: A local variable or function named 'uvs' is already defined in this scope"
+    }
+  ],
+  "warnings": []
+}
+ 

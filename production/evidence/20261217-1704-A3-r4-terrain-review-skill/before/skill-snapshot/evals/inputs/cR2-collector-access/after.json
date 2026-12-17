@@ -1,0 +1,23 @@
+{
+ "note": "SYNTHETIC illustrative data for evals. Not a real collection. Field names follow the real contract; values are made up.",
+ "collectorSha256": "1111aaaa2222bbbb3333cccc4444dddd5555eeee6666ffff7777000088889999",
+ "args": {
+  "underground": true,
+  "budget": 64,
+  "maxMilliseconds": 0
+ },
+ "world": {
+  "faceId": "0,0,-1",
+  "matchesActiveFace": true
+ },
+ "access": {
+  "ok": false,
+  "errors": ["reflection: field DetailWorld._collisionRoot not found (FieldInfo == null)"]
+ },
+ "updateCollisionReturned": true,
+ "collisionChunkCountAfterClear": 0,
+ "publicCount": 0,
+ "buildIncrease": 0,
+ "internalDictCount": 0,
+ "chunks": []
+}

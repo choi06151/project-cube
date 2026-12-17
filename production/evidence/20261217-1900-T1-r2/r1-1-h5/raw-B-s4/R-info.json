@@ -1,0 +1,43 @@
+﻿{
+    "step":  "R",
+    "mode":  "on",
+    "switch":  {
+                   "MODE":  "on",
+                   "frame":  7887,
+                   "rowIndexAtSet":  3033,
+                   "beforeNull":  true,
+                   "afterNull":  false,
+                   "valueChangedBySet":  true,
+                   "caveChangedBefore":  false,
+                   "caveChangedAtSet":  true,
+                   "E":  144,
+                   "chunkCount":  144,
+                   "timeScale":  1,
+                   "explorerCutawayNull":  false
+               },
+    "settled":  {
+                    "frame":  8113,
+                    "rows":  3259,
+                    "stableRun":  104,
+                    "timeScale":  1
+                },
+    "settleWallSec":  1.16,
+    "collector":  {
+                      "LABEL":  "h5-B-R",
+                      "frame":  8380,
+                      "chunks":  144,
+                      "samples":  51,
+                      "props":  94,
+                      "bytes":  168790
+                  },
+    "cam":  {
+                "file":  "R-camera.png",
+                "ok":  true,
+                "frame":  8412
+            },
+    "screen":  {
+                   "file":  "R-screen.png",
+                   "ok":  true,
+                   "frame":  8440
+               }
+}

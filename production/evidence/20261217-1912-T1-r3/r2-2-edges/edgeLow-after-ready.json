@@ -1,0 +1,16 @@
+﻿{
+    "frame":  4121,
+    "stable":  true,
+    "blend":  0,
+    "target":  0,
+    "minus1":  0,
+    "pending":  0,
+    "grounded":  true,
+    "covered":  false,
+    "inCave":  false,
+    "worldCutawayNull":  true,
+    "explorerCutawayNull":  true,
+    "timeScale":  1,
+    "cam":  "238.21553,-286.377075,-13.9240742,0.08323497,0.432302862,0.24246487,0.864521265",
+    "follow":  "257.03302,-284.807343,0.7025162"
+}

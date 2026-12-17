@@ -1,0 +1,43 @@
+﻿{
+    "step":  "OFF2",
+    "mode":  "off",
+    "switch":  {
+                   "MODE":  "off",
+                   "frame":  6543,
+                   "rowIndexAtSet":  2213,
+                   "beforeNull":  false,
+                   "afterNull":  true,
+                   "valueChangedBySet":  true,
+                   "caveChangedBefore":  false,
+                   "caveChangedAtSet":  true,
+                   "E":  144,
+                   "chunkCount":  144,
+                   "timeScale":  1,
+                   "explorerCutawayNull":  false
+               },
+    "settled":  {
+                    "frame":  6780,
+                    "rows":  2450,
+                    "stableRun":  115,
+                    "timeScale":  1
+                },
+    "settleWallSec":  1.17,
+    "collector":  {
+                      "LABEL":  "h5-B-OFF2",
+                      "frame":  7052,
+                      "chunks":  144,
+                      "samples":  51,
+                      "props":  94,
+                      "bytes":  168801
+                  },
+    "cam":  {
+                "file":  "OFF2-camera.png",
+                "ok":  true,
+                "frame":  7086
+            },
+    "screen":  {
+                   "file":  "OFF2-screen.png",
+                   "ok":  true,
+                   "frame":  7119
+               }
+}

@@ -1,0 +1,7 @@
+# 링크·경로 점검
+OK   docs/architecture-v2-a1.md -> architecture-v2-a1-target.md
+OK   docs/architecture-v2-a1.md -> architecture.md
+OK   docs/architecture-v2-a1-target.md -> architecture-v2-a1.md
+OK   docs/architecture-v2-a1-target.md -> architecture.md
+OK   docs/architecture.md -> architecture-v2-a1-target.md
+OK   docs/architecture.md -> architecture-v2-a1.md

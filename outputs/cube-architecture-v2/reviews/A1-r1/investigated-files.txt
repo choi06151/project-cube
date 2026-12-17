@@ -1,0 +1,9 @@
+# 실제로 연 소스 (읽기 전용)
+Assets/02.Scripts/WorldSelect/DetailWorld.cs, DetailWorld.Collision.cs, DetailWorld.Underground.cs
+Assets/02.Scripts/WorldSelect/SlotExplorer.cs, SlotExplorer.Faces.cs, SlotExplorer.Ground.cs, SlotExplorer.Spawn.cs
+Assets/02.Scripts/WorldSelect/WorldSelectView.cs, WorldSelectCamera.cs
+Assets/02.Scripts/Integrated/IntegratedCombatController.cs
+Assets/02.Scripts/Editor/IntegratedCombatSceneBuilder.cs
+Assets/03.Art/Runtime/DioramaPreviewController.cs
+Assets/Game/Runtime/World/DetailSurface.cs, FaceFrame.cs, SlotScale.cs, CaveCutaway.cs, CaveMap.cs, RoundedSurface.cs
+asmdef 11개 (asmdef-refs.txt), 그 외는 grep(callsites.txt, toposition-callers.txt)로만 확인 — 파일 전체를 읽지 않았다.

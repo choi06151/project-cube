@@ -1,0 +1,5 @@
+{"note":"SYNTHETIC illustrative log for evals.",
+ "conditions":{"head":"f1db638b","seed":1900592945,"slot":6,"face":"0,0,-1","cutaway":"set","feet":[731.5,2326.0,1762.5],"camera":{"pitch":30,"fov":30,"zoom":12.0,"pos":[731.5,561.96,1762.5]},"resolution":[1920,1080],"chunksSettled":true},
+ "lighting":{"profile":"DefaultDusk","ambient":[0.42,0.40,0.52],"occlusionGhostKeep":0.55},
+ "samples":{"S1":{"display":[365.75,1162.50,881.25],"canonical":[731.5,2325.0,1762.5]},"S2":{"display":[366.25,1163.00,881.25],"canonical":[732.5,2326.0,1762.5]},"S3":{"display":[366.75,1160.00,881.25],"canonical":[733.5,2320.0,1762.5]}},
+ "chunks":{"count":144,"example":[{"key":"45,110","vhash":9123456.25,"fullHash":"A1B2C3D4E5F60718","vertexCount":8124,"localToWorld":"identity","materials":["Graytail_Diorama"]},{"key":"46,110","vhash":9223456.75,"fullHash":"0F1E2D3C4B5A6978","vertexCount":7990,"localToWorld":"identity","materials":["Graytail_Diorama"]}],"vhashChanged":0,"fullHashChanged":0}}

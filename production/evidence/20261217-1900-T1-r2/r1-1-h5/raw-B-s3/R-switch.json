@@ -1,0 +1,14 @@
+﻿{
+    "MODE":  "on",
+    "frame":  10233,
+    "rowIndexAtSet":  5307,
+    "beforeNull":  true,
+    "afterNull":  false,
+    "valueChangedBySet":  true,
+    "caveChangedBefore":  false,
+    "caveChangedAtSet":  true,
+    "E":  144,
+    "chunkCount":  144,
+    "timeScale":  1,
+    "explorerCutawayNull":  false
+}

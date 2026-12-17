@@ -1,0 +1,14 @@
+﻿{
+    "label":  "propFloat",
+    "before":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-1-props/captures/propFloat-before-camera.png",
+    "after":  "C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-1912-T1-r3/r2-1-props/captures/propFloat-after-camera.png",
+    "width":  1280,
+    "height":  720,
+    "differingPixels":  176151,
+    "differingRatio":  0.19113606770833333,
+    "strongPixelsSumGt60":  1707,
+    "maxChannelDiff":  199,
+    "diffBox_x0y0x1y1":  "0,0,1279,719",
+    "beforeSha":  "4bbf9c3a2559b53a",
+    "afterSha":  "16ecd5b20d766d16"
+}

@@ -1,0 +1,3031 @@
+[
+ {
+  "id": "R1",
+  "group": "R",
+  "desc": "51 → 정상 수집 0개(완료 표지 있음)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "dropAll"
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S5.lost:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "R2",
+  "group": "R",
+  "desc": "51 → 완전히 다른 ID 51개",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": "(합성: scripts/run-cases.js)",
+  "expectExit": 1,
+  "mustHave": [
+   "S5.lost:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "R3",
+  "group": "R",
+  "desc": "51 → 필수 ID 1개 누락",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "drop",
+     "ids": [
+      "cave0_0"
+     ]
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S5.lost:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "R4",
+  "group": "R",
+  "desc": "기준선 0 → 변경 후 0(정상 수집)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "dropAll"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "dropAll"
+    }
+   ]
+  },
+  "expectExit": 3,
+  "mustHave": [
+   "S4.expected:nosample"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "R10",
+  "group": "R",
+  "desc": "기준선 0 → 변경 후 51(새 ID 는 비교 대상 아님)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "dropAll"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": []
+  },
+  "expectExit": 3,
+  "mustHave": [
+   "S4.expected:nosample"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "R5",
+  "group": "R",
+  "desc": "51 → 변경 후 수집기 예외·출력 없음",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "collection",
+     "status": "error"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S1.chg:unverified"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "R5b",
+  "group": "R",
+  "desc": "기준선 수집 실패 → 51",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "collection",
+     "status": "error"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": []
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S1.base:unverified"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "R6",
+  "group": "R",
+  "desc": "동일 ID → 고정 조건 불일치(seed)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "fixed",
+     "key": "seed",
+     "value": 2
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S3.fixed:incomparable",
+   "S7.values:notrun"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "R6b",
+  "group": "R",
+  "desc": "고정 조건 불일치 + ID 1개 소실(독립 실패는 덮이지 않음)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "fixed",
+     "key": "seed",
+     "value": 2
+    },
+    {
+     "op": "drop",
+     "ids": [
+      "cave0_0"
+     ]
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S5.lost:fail",
+   "S3.fixed:incomparable"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "R6c",
+  "group": "R",
+  "desc": "고정 조건 불일치 + 바닥→noFloor(존재 *상태*는 지형 의존)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "fixed",
+     "key": "seed",
+     "value": 2
+    },
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "noFloor"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S5.presence.fixedMismatch:incomparable"
+  ],
+  "mustNotHave": [
+   "S5.presence.change:fail"
+  ]
+ },
+ {
+  "id": "R7",
+  "group": "R",
+  "desc": "동일 ID → 변경 후 같은 (면,ID) 중복",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "dup",
+     "id": "c0_0"
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S2.chg.dup:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "R7b",
+  "group": "R",
+  "desc": "기준선 쪽 중복 ID(기준선 무효, 그 키만)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "dup",
+     "id": "c0_0"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": []
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S2.base.dup:incomparable"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "R8",
+  "group": "R",
+  "desc": "변경 후 NaN 좌표",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "setField",
+     "id": "c0_0",
+     "name": "coords.display",
+     "value": [
+      "NaN",
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S2.chg.nonFinite:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "R8b",
+  "group": "R",
+  "desc": "기준선 Infinity 좌표(기준선 무효)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "setField",
+     "id": "c0_0",
+     "name": "coords.display",
+     "value": [
+      "Infinity",
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": []
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S2.base.nonFinite:incomparable"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "R9a",
+  "group": "R",
+  "desc": "허용된 의도적 변경(허용 키·필드만)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "setField",
+     "id": "c0_0",
+     "name": "coords.display",
+     "value": [
+      99,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "expectExit": 0,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "R9b",
+  "group": "R",
+  "desc": "허용 목록 밖 변경",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "setField",
+     "id": "cave0_0",
+     "name": "coords.display",
+     "value": [
+      99,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S7.values.mismatch:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "R0",
+  "group": "R",
+  "desc": "정상: 동일 51 → 51",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": []
+  },
+  "expectExit": 0,
+  "mustHave": [
+   "S5.lost:pass",
+   "S7.values.mismatch:pass"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "R0b",
+  "group": "R",
+  "desc": "좌표 변조(값 하나)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "setField",
+     "id": "cave0_0",
+     "name": "logic.h",
+     "value": 1
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S7.values.mismatch:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "N1",
+  "group": "N",
+  "desc": "정상 바닥 → 정상 바닥, 좌표 동일(A·B 51)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": []
+  },
+  "expectExit": 0,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "N2",
+  "group": "N",
+  "desc": "noFloor → noFloor(C0: 46+5)",
+  "spec": "samples",
+  "base": {
+   "ref": "C0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "C0",
+   "ops": []
+  },
+  "expectExit": 0,
+  "mustHave": [
+   "S5.presence.change:pass"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "N3",
+  "group": "N",
+  "desc": "정상 바닥 → noFloor",
+  "spec": "samples",
+  "base": {
+   "ref": "C0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "C0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "noFloor"
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S5.presence.change:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "N4",
+  "group": "N",
+  "desc": "noFloor → 정상 바닥",
+  "spec": "samples",
+  "base": {
+   "ref": "C0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "C0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_2",
+     "to": "present"
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S5.presence.change:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "N5",
+  "group": "N",
+  "desc": "noFloor 필수 ID 자체 소실",
+  "spec": "samples",
+  "base": {
+   "ref": "C0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "C0",
+   "ops": [
+    {
+     "op": "drop",
+     "ids": [
+      "cave2_2"
+     ]
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S5.lost:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "N6",
+  "group": "N",
+  "desc": "수집기 오류: present 행의 좌표 필드 누락(표시 없음)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "delField",
+     "id": "c0_0",
+     "name": "coords.display"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S2.chg.fieldMissing:unverified"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "N8",
+  "group": "N",
+  "desc": "전체 표본이 noFloor(값 비교 대상 0)",
+  "spec": "samples",
+  "base": {
+   "ref": "C0",
+   "ops": [
+    {
+     "op": "dropAll"
+    },
+    {
+     "op": "add",
+     "row": {
+      "faceId": "0,0,-1",
+      "id": "n1",
+      "presence": "noFloor",
+      "noFloorReason": "column",
+      "f": {
+       "logic.u": 1,
+       "logic.v": 1
+      }
+     }
+    }
+   ]
+  },
+  "chg": {
+   "ref": "C0",
+   "ops": [
+    {
+     "op": "dropAll"
+    },
+    {
+     "op": "add",
+     "row": {
+      "faceId": "0,0,-1",
+      "id": "n1",
+      "presence": "noFloor",
+      "noFloorReason": "column",
+      "f": {
+       "logic.u": 1,
+       "logic.v": 1
+      }
+     }
+    }
+   ]
+  },
+  "expectExit": 3,
+  "mustHave": [
+   "S6.target:nosample"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "N9a",
+  "group": "N",
+  "desc": "noFloor 행이 좌표를 가짐(변경 후)",
+  "spec": "samples",
+  "base": {
+   "ref": "C0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "C0",
+   "ops": [
+    {
+     "op": "setField",
+     "id": "cave0_2",
+     "name": "coords.display",
+     "value": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S2.chg.noFloorHasCoords:unverified"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "N9b",
+  "group": "N",
+  "desc": "noFloor 행이 좌표를 가짐(기준선)",
+  "spec": "samples",
+  "base": {
+   "ref": "C0",
+   "ops": [
+    {
+     "op": "setField",
+     "id": "cave0_2",
+     "name": "coords.display",
+     "value": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "chg": {
+   "ref": "C0",
+   "ops": []
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S2.base.noFloorHasCoords:incomparable"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "N10",
+  "group": "N",
+  "desc": "추가 ID(기준선에 없던 정상 행)는 기록만",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "add",
+     "row": {
+      "faceId": "0,0,-1",
+      "id": "extra1",
+      "kind": "feet-logical",
+      "presence": "present",
+      "f": {
+       "logic.u": 731.5,
+       "logic.v": 1762.5,
+       "logic.h": 2326,
+       "logic.column": [
+        731,
+        1762
+       ],
+       "logic.sunk": 1,
+       "logic.surfaceH": 2338,
+       "coords.display": [
+        -228.25,
+        287.25,
+        -550
+       ],
+       "coords.canonical": [
+        -228.25,
+        287.25,
+        -569
+       ]
+      },
+      "vis": {
+       "viewport": [
+        0.5000013113021851,
+        0.47304484248161316,
+        23.340572357177734
+       ],
+       "inFrustum": true,
+       "chunkExists": true,
+       "geomOccluders": 4,
+       "meshDist": 0
+      }
+     }
+    }
+   ]
+  },
+  "expectExit": 0,
+  "mustHave": [
+   "S5.extras:pass"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "N10b",
+  "group": "N",
+  "desc": "추가 ID 에 NaN(자체 유효성은 판정)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "add",
+     "row": {
+      "faceId": "0,0,-1",
+      "id": "extra1",
+      "kind": "feet-logical",
+      "presence": "present",
+      "f": {
+       "logic.u": 731.5,
+       "logic.v": 1762.5,
+       "logic.h": 2326,
+       "logic.column": [
+        731,
+        1762
+       ],
+       "logic.sunk": 1,
+       "logic.surfaceH": 2338,
+       "coords.display": [
+        "NaN",
+        0,
+        0
+       ],
+       "coords.canonical": [
+        -228.25,
+        287.25,
+        -569
+       ]
+      },
+      "vis": {
+       "viewport": [
+        0.5000013113021851,
+        0.47304484248161316,
+        23.340572357177734
+       ],
+       "inFrustum": true,
+       "chunkExists": true,
+       "geomOccluders": 4,
+       "meshDist": 0
+      }
+     }
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S2.chg.nonFinite:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "N10c",
+  "group": "N",
+  "desc": "추가 ID 가 중복",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "add",
+     "row": {
+      "faceId": "0,0,-1",
+      "id": "extra1",
+      "kind": "feet-logical",
+      "presence": "present",
+      "f": {
+       "logic.u": 731.5,
+       "logic.v": 1762.5,
+       "logic.h": 2326,
+       "logic.column": [
+        731,
+        1762
+       ],
+       "logic.sunk": 1,
+       "logic.surfaceH": 2338,
+       "coords.display": [
+        -228.25,
+        287.25,
+        -550
+       ],
+       "coords.canonical": [
+        -228.25,
+        287.25,
+        -569
+       ]
+      },
+      "vis": {
+       "viewport": [
+        0.5000013113021851,
+        0.47304484248161316,
+        23.340572357177734
+       ],
+       "inFrustum": true,
+       "chunkExists": true,
+       "geomOccluders": 4,
+       "meshDist": 0
+      }
+     }
+    },
+    {
+     "op": "add",
+     "row": {
+      "faceId": "0,0,-1",
+      "id": "extra1",
+      "kind": "feet-logical",
+      "presence": "present",
+      "f": {
+       "logic.u": 731.5,
+       "logic.v": 1762.5,
+       "logic.h": 2326,
+       "logic.column": [
+        731,
+        1762
+       ],
+       "logic.sunk": 1,
+       "logic.surfaceH": 2338,
+       "coords.display": [
+        -228.25,
+        287.25,
+        -550
+       ],
+       "coords.canonical": [
+        -228.25,
+        287.25,
+        -569
+       ]
+      },
+      "vis": {
+       "viewport": [
+        0.5000013113021851,
+        0.47304484248161316,
+        23.340572357177734
+       ],
+       "inFrustum": true,
+       "chunkExists": true,
+       "geomOccluders": 4,
+       "meshDist": 0
+      }
+     }
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S2.chg.dup:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "N10d",
+  "group": "N",
+  "desc": "추가 ID 의 필드 누락(수집기 결함)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "add",
+     "row": {
+      "faceId": "0,0,-1",
+      "id": "extra1",
+      "kind": "feet-logical",
+      "presence": "present",
+      "f": {},
+      "vis": {
+       "viewport": [
+        0.5000013113021851,
+        0.47304484248161316,
+        23.340572357177734
+       ],
+       "inFrustum": true,
+       "chunkExists": true,
+       "geomOccluders": 4,
+       "meshDist": 0
+      }
+     }
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S2.chg.fieldMissing:unverified"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "N12",
+  "group": "N",
+  "desc": "noFloor 사유가 column → mapAbsent(굴 지도 소실, 고정 조건 일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "C0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "C0",
+   "ops": [
+    {
+     "op": "setFields",
+     "id": "cave0_2",
+     "fields": {}
+    },
+    {
+     "op": "presence",
+     "id": "cave0_2",
+     "to": "noFloor",
+     "reason": "mapAbsent"
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S5.map.change:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "N13",
+  "group": "N",
+  "desc": "noFloor 사유 unknown(기존 원본에서 지도 존재 입증 불가)",
+  "spec": "samples",
+  "base": {
+   "ref": "C0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_2",
+     "to": "noFloor",
+     "reason": "unknown"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "C0",
+   "ops": []
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S5.noFloorReason.unconfirmed:incomparable"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "N14",
+  "group": "N",
+  "desc": "noFloor 사유 mapIncomplete(지도 전개 중 관찰)",
+  "spec": "samples",
+  "base": {
+   "ref": "C0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "C0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_2",
+     "to": "noFloor",
+     "reason": "mapIncomplete"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S5.noFloorReason.unconfirmed:incomparable"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_pp_fix",
+  "group": "P",
+  "desc": "presence present → present (고정 조건 일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": []
+  },
+  "expectExit": 0,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_pp_mis",
+  "group": "P",
+  "desc": "presence present → present (고정 조건 불일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "fixed",
+     "key": "seed",
+     "value": 9
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_pn_fix",
+  "group": "P",
+  "desc": "presence present → noFloor (고정 조건 일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "noFloor"
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_pn_mis",
+  "group": "P",
+  "desc": "presence present → noFloor (고정 조건 불일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "noFloor"
+    },
+    {
+     "op": "fixed",
+     "key": "seed",
+     "value": 9
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_pn_fix",
+  "group": "P",
+  "desc": "presence present → notCollected (고정 조건 일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "notCollected"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_pn_mis",
+  "group": "P",
+  "desc": "presence present → notCollected (고정 조건 불일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "notCollected"
+    },
+    {
+     "op": "fixed",
+     "key": "seed",
+     "value": 9
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_np_fix",
+  "group": "P",
+  "desc": "presence noFloor → present (고정 조건 일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "noFloor"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": []
+  },
+  "expectExit": 1,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_np_mis",
+  "group": "P",
+  "desc": "presence noFloor → present (고정 조건 불일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "noFloor"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "fixed",
+     "key": "seed",
+     "value": 9
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_nn_fix",
+  "group": "P",
+  "desc": "presence noFloor → noFloor (고정 조건 일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "noFloor"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "noFloor"
+    }
+   ]
+  },
+  "expectExit": 0,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_nn_mis",
+  "group": "P",
+  "desc": "presence noFloor → noFloor (고정 조건 불일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "noFloor"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "noFloor"
+    },
+    {
+     "op": "fixed",
+     "key": "seed",
+     "value": 9
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_nn_fix",
+  "group": "P",
+  "desc": "presence noFloor → notCollected (고정 조건 일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "noFloor"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "notCollected"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_nn_mis",
+  "group": "P",
+  "desc": "presence noFloor → notCollected (고정 조건 불일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "noFloor"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "notCollected"
+    },
+    {
+     "op": "fixed",
+     "key": "seed",
+     "value": 9
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_np_fix",
+  "group": "P",
+  "desc": "presence notCollected → present (고정 조건 일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "notCollected"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": []
+  },
+  "expectExit": 2,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_np_mis",
+  "group": "P",
+  "desc": "presence notCollected → present (고정 조건 불일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "notCollected"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "fixed",
+     "key": "seed",
+     "value": 9
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_nn_fix",
+  "group": "P",
+  "desc": "presence notCollected → noFloor (고정 조건 일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "notCollected"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "noFloor"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_nn_mis",
+  "group": "P",
+  "desc": "presence notCollected → noFloor (고정 조건 불일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "notCollected"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "noFloor"
+    },
+    {
+     "op": "fixed",
+     "key": "seed",
+     "value": 9
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_nn_fix",
+  "group": "P",
+  "desc": "presence notCollected → notCollected (고정 조건 일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "notCollected"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "notCollected"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_nn_mis",
+  "group": "P",
+  "desc": "presence notCollected → notCollected (고정 조건 불일치)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "notCollected"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "notCollected"
+    },
+    {
+     "op": "fixed",
+     "key": "seed",
+     "value": 9
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "P_lost",
+  "group": "P",
+  "desc": "notCollected 행이 변경 후 소실(ID 소실은 presence 와 독립)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "to": "notCollected"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "drop",
+     "ids": [
+      "cave0_0"
+     ]
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S5.lost:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "F_value_value",
+  "group": "F",
+  "desc": "좌표 필드 value → value",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": []
+  },
+  "expectExit": 0,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "F_value_marker",
+  "group": "F",
+  "desc": "좌표 필드 value → marker",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "markField",
+     "id": "c0_0",
+     "name": "coords.display"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S7.values.fieldIncomparable:incomparable"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "F_value_missing",
+  "group": "F",
+  "desc": "좌표 필드 value → missing",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "delField",
+     "id": "c0_0",
+     "name": "coords.display"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S2.chg.fieldMissing:unverified"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "F_marker_value",
+  "group": "F",
+  "desc": "좌표 필드 marker → value",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "markField",
+     "id": "c0_0",
+     "name": "coords.display"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": []
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S7.values.fieldIncomparable:incomparable"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "F_marker_marker",
+  "group": "F",
+  "desc": "좌표 필드 marker → marker",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "markField",
+     "id": "c0_0",
+     "name": "coords.display"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "markField",
+     "id": "c0_0",
+     "name": "coords.display"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S7.values.fieldIncomparable:incomparable"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "F_marker_missing",
+  "group": "F",
+  "desc": "좌표 필드 marker → missing",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "markField",
+     "id": "c0_0",
+     "name": "coords.display"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "delField",
+     "id": "c0_0",
+     "name": "coords.display"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S2.chg.fieldMissing:unverified"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "F_missing_value",
+  "group": "F",
+  "desc": "좌표 필드 missing → value",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "delField",
+     "id": "c0_0",
+     "name": "coords.display"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": []
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S2.base.fieldMissing:incomparable"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "F_missing_marker",
+  "group": "F",
+  "desc": "좌표 필드 missing → marker",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "delField",
+     "id": "c0_0",
+     "name": "coords.display"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "markField",
+     "id": "c0_0",
+     "name": "coords.display"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S2.base.fieldMissing:incomparable"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "F_missing_missing",
+  "group": "F",
+  "desc": "좌표 필드 missing → missing",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "delField",
+     "id": "c0_0",
+     "name": "coords.display"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "delField",
+     "id": "c0_0",
+     "name": "coords.display"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S2.chg.fieldMissing:unverified"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "F_diff",
+  "group": "F",
+  "desc": "좌표 필드 값이 다름(허용 밖)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "setField",
+     "id": "c0_0",
+     "name": "coords.canonical",
+     "value": [
+      1,
+      2,
+      3
+     ]
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S7.values.mismatch:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "I1",
+  "group": "I",
+  "desc": "외부 반례 1: ID 1개 소실 + 남은 행의 좌표 필드 누락(기존 2 → 1)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "drop",
+     "ids": [
+      "cave0_0"
+     ]
+    },
+    {
+     "op": "delField",
+     "id": "c0_0",
+     "name": "coords.display"
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S5.lost:fail",
+   "S2.chg.fieldMissing:unverified"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "I2",
+  "group": "I",
+  "desc": "외부 반례 2: 기준선 0개 → 변경 후 같은 ID 2개(기존 3 → 1)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "dropAll"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "dropAll"
+    },
+    {
+     "op": "add",
+     "row": {
+      "faceId": "0,0,-1",
+      "id": "feet",
+      "kind": "feet-logical",
+      "presence": "present",
+      "f": {
+       "logic.u": 731.5,
+       "logic.v": 1762.5,
+       "logic.h": 2326,
+       "logic.column": [
+        731,
+        1762
+       ],
+       "logic.sunk": 1,
+       "logic.surfaceH": 2338,
+       "coords.display": [
+        -228.25,
+        287.25,
+        -550
+       ],
+       "coords.canonical": [
+        -228.25,
+        287.25,
+        -569
+       ]
+      },
+      "vis": {
+       "viewport": [
+        0.5000013113021851,
+        0.47304484248161316,
+        23.340572357177734
+       ],
+       "inFrustum": true,
+       "chunkExists": true,
+       "geomOccluders": 4,
+       "meshDist": 0
+      }
+     }
+    },
+    {
+     "op": "add",
+     "row": {
+      "faceId": "0,0,-1",
+      "id": "feet",
+      "kind": "feet-logical",
+      "presence": "present",
+      "f": {
+       "logic.u": 731.5,
+       "logic.v": 1762.5,
+       "logic.h": 2326,
+       "logic.column": [
+        731,
+        1762
+       ],
+       "logic.sunk": 1,
+       "logic.surfaceH": 2338,
+       "coords.display": [
+        -228.25,
+        287.25,
+        -550
+       ],
+       "coords.canonical": [
+        -228.25,
+        287.25,
+        -569
+       ]
+      },
+      "vis": {
+       "viewport": [
+        0.5000013113021851,
+        0.47304484248161316,
+        23.340572357177734
+       ],
+       "inFrustum": true,
+       "chunkExists": true,
+       "geomOccluders": 4,
+       "meshDist": 0
+      }
+     }
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S4.expected:nosample",
+   "S2.chg.dup:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "I3",
+  "group": "I",
+  "desc": "기준선 0개 + 변경 후 수집 실패(3 > 2, 둘 다 보고)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "dropAll"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "collection",
+     "status": "error"
+    }
+   ]
+  },
+  "expectExit": 3,
+  "mustHave": [
+   "S1.chg:unverified"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "I4",
+  "group": "I",
+  "desc": "기준선 수집 실패 + 변경 후 자체 중복(변경 후 쪽 독립 검사는 실행)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "collection",
+     "status": "error"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "dup",
+     "id": "c0_0"
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S1.base:unverified",
+   "S2.chg.dup:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "I5",
+  "group": "I",
+  "desc": "기준선 중복 + 변경 후 그 외 ID 소실",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "dup",
+     "id": "c0_0"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "drop",
+     "ids": [
+      "cave0_0"
+     ]
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S5.lost:fail",
+   "S2.base.dup:incomparable"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "I6",
+  "group": "I",
+  "desc": "기준선 NaN + 변경 후 소실",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "setField",
+     "id": "c0_0",
+     "name": "coords.display",
+     "value": [
+      "NaN",
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "drop",
+     "ids": [
+      "cave0_0"
+     ]
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S5.lost:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "I7",
+  "group": "I",
+  "desc": "복합 결함: 소실 + 변경 후 NaN + notCollected + 필드 누락 + 값 변경 + 고정 조건 일치",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "drop",
+     "ids": [
+      "cave0_0"
+     ]
+    },
+    {
+     "op": "setField",
+     "id": "c0_0",
+     "name": "coords.display",
+     "value": [
+      "NaN",
+      0,
+      0
+     ]
+    },
+    {
+     "op": "presence",
+     "id": "cave2_2",
+     "to": "notCollected"
+    },
+    {
+     "op": "delField",
+     "id": "cave-2_-2",
+     "name": "coords.canonical"
+    },
+    {
+     "op": "setField",
+     "id": "feet",
+     "name": "logic.h",
+     "value": 1
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S5.lost:fail",
+   "S2.chg.nonFinite:fail",
+   "S5.presence.notCollected:incomparable",
+   "S2.chg.fieldMissing:unverified",
+   "S7.values.mismatch:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "I8",
+  "group": "I",
+  "desc": "복합 결함이지만 실패가 없으면 2: notCollected + 필드 누락 + 고정 조건 일치",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "presence",
+     "id": "cave2_2",
+     "to": "notCollected"
+    },
+    {
+     "op": "delField",
+     "id": "cave-2_-2",
+     "name": "coords.canonical"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S5.presence.notCollected:incomparable",
+   "S2.chg.fieldMissing:unverified"
+  ],
+  "mustNotHave": [
+   "S5.lost:fail"
+  ]
+ },
+ {
+  "id": "I9",
+  "group": "I",
+  "desc": "모두 단일 결함이 서로 덮지 않음: 소실 1 + 기준선 오염(중복) 2 + 변경 후 필드 누락 2",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "dup",
+     "id": "c0_0"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "drop",
+     "ids": [
+      "cave0_0"
+     ]
+    },
+    {
+     "op": "delField",
+     "id": "feet",
+     "name": "coords.display"
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S5.lost:fail",
+   "S2.base.dup:incomparable",
+   "S2.chg.fieldMissing:unverified"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "FA1",
+  "group": "FA",
+  "desc": "단일 면 계획 A → 단일 면 계획 B(활성 면이 바뀜, 같은 ID·viewUp)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "allFaceTo",
+     "faceId": "0,0,1"
+    },
+    {
+     "op": "scope",
+     "observedFaces": [
+      "0,0,1"
+     ],
+     "activeFace": "0,0,1"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S5.scope:incomparable",
+   "S3.fixed:incomparable"
+  ],
+  "mustNotHave": [
+   "S5.lost:fail"
+  ]
+ },
+ {
+  "id": "FA2",
+  "group": "FA",
+  "desc": "다중 면 계획 {A,B}: 면 A 행이 모두 소실, 면 B 의 같은 키만 남음",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "cloneFace",
+     "from": "0,0,-1",
+     "to": "0,0,1"
+    },
+    {
+     "op": "scope",
+     "observedFaces": [
+      "0,0,-1",
+      "0,0,1"
+     ],
+     "activeFace": "0,0,-1"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "cloneFace",
+     "from": "0,0,-1",
+     "to": "0,0,1"
+    },
+    {
+     "op": "dropFace",
+     "face": "0,0,-1"
+    },
+    {
+     "op": "scope",
+     "observedFaces": [
+      "0,0,-1",
+      "0,0,1"
+     ],
+     "activeFace": "0,0,-1"
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S5.lost:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "FA3",
+  "group": "FA",
+  "desc": "다중 면 계획 {A,B}: 활성 면만 A→B, 모든 행 존재",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "cloneFace",
+     "from": "0,0,-1",
+     "to": "0,0,1"
+    },
+    {
+     "op": "scope",
+     "observedFaces": [
+      "0,0,-1",
+      "0,0,1"
+     ],
+     "activeFace": "0,0,-1"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "cloneFace",
+     "from": "0,0,-1",
+     "to": "0,0,1"
+    },
+    {
+     "op": "scope",
+     "observedFaces": [
+      "0,0,-1",
+      "0,0,1"
+     ],
+     "activeFace": "0,0,1"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S3.fixed:incomparable"
+  ],
+  "mustNotHave": [
+   "S5.lost:fail"
+  ]
+ },
+ {
+  "id": "FA4",
+  "group": "FA",
+  "desc": "다중 면 {A,B} → 활성 면 A 의 행 1개만 소실 + 활성 면 변경(독립 실패 보존)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "cloneFace",
+     "from": "0,0,-1",
+     "to": "0,0,1"
+    },
+    {
+     "op": "scope",
+     "observedFaces": [
+      "0,0,-1",
+      "0,0,1"
+     ],
+     "activeFace": "0,0,-1"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "cloneFace",
+     "from": "0,0,-1",
+     "to": "0,0,1"
+    },
+    {
+     "op": "drop",
+     "ids": [
+      "cave0_0"
+     ],
+     "face": "0,0,-1"
+    },
+    {
+     "op": "scope",
+     "observedFaces": [
+      "0,0,-1",
+      "0,0,1"
+     ],
+     "activeFace": "0,0,1"
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S5.lost:fail",
+   "S3.fixed:incomparable"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "FA5",
+  "group": "FA",
+  "desc": "다중 면 기준선 {A,B} → 단일 면 {B}(면 A 는 관찰 범위 밖)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "cloneFace",
+     "from": "0,0,-1",
+     "to": "0,0,1"
+    },
+    {
+     "op": "scope",
+     "observedFaces": [
+      "0,0,-1",
+      "0,0,1"
+     ],
+     "activeFace": "0,0,-1"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "allFaceTo",
+     "faceId": "0,0,1"
+    },
+    {
+     "op": "scope",
+     "observedFaces": [
+      "0,0,1"
+     ],
+     "activeFace": "0,0,1"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S5.scope:incomparable"
+  ],
+  "mustNotHave": [
+   "S5.lost:fail"
+  ]
+ },
+ {
+  "id": "FA6",
+  "group": "FA",
+  "desc": "같은 ID 가 서로 다른 면에 있어도 복합 키라 중복이 아님",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "cloneFace",
+     "from": "0,0,-1",
+     "to": "0,0,1"
+    },
+    {
+     "op": "scope",
+     "observedFaces": [
+      "0,0,-1",
+      "0,0,1"
+     ],
+     "activeFace": "0,0,-1"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "cloneFace",
+     "from": "0,0,-1",
+     "to": "0,0,1"
+    },
+    {
+     "op": "scope",
+     "observedFaces": [
+      "0,0,-1",
+      "0,0,1"
+     ],
+     "activeFace": "0,0,-1"
+    }
+   ]
+  },
+  "expectExit": 0,
+  "mustHave": [],
+  "mustNotHave": [
+   "S2.chg.dup:fail"
+  ]
+ },
+ {
+  "id": "FA7",
+  "group": "FA",
+  "desc": "변경 후 일부 행의 faceId 미수집(소유 면 미확정): 그 ID 의 소실 판단 불가",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "face",
+     "id": "cave0_0",
+     "faceId": null
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S2.chg.faceMissing:unverified",
+   "S5.unresolved:incomparable"
+  ],
+  "mustNotHave": [
+   "S5.lost:fail"
+  ]
+ },
+ {
+  "id": "FA8",
+  "group": "FA",
+  "desc": "변경 후 일부 행이 관찰 범위에 없는 면 소유(잘못된 소유 면)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "face",
+     "id": "cave0_0",
+     "faceId": "1,0,0"
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S2.chg.wrongOwner:unverified",
+   "S5.unresolved:incomparable"
+  ],
+  "mustNotHave": [
+   "S5.lost:fail"
+  ]
+ },
+ {
+  "id": "FA9",
+  "group": "FA",
+  "desc": "면 소유가 미확정이어도 다른 ID 의 실제 소실은 보존",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "face",
+     "id": "cave0_0",
+     "faceId": null
+    },
+    {
+     "op": "drop",
+     "ids": [
+      "c0_0"
+     ]
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S5.lost:fail",
+   "S5.unresolved:incomparable"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "FA10",
+  "group": "FA",
+  "desc": "변경 후 활성 면 미수집(면 동일성 확인 불가)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": "(합성: scripts/run-cases.js)",
+  "expectExit": 2,
+  "mustHave": [
+   "S3.fixed:incomparable"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "FA11",
+  "group": "FA",
+  "desc": "복합 키 + noFloor: 면 B 에서만 바닥→noFloor(다면 계획)",
+  "spec": "samples",
+  "base": {
+   "ref": "C0",
+   "ops": [
+    {
+     "op": "cloneFace",
+     "from": "0,0,-1",
+     "to": "0,0,1"
+    },
+    {
+     "op": "scope",
+     "observedFaces": [
+      "0,0,-1",
+      "0,0,1"
+     ],
+     "activeFace": "0,0,-1"
+    }
+   ]
+  },
+  "chg": {
+   "ref": "C0",
+   "ops": [
+    {
+     "op": "cloneFace",
+     "from": "0,0,-1",
+     "to": "0,0,1"
+    },
+    {
+     "op": "scope",
+     "observedFaces": [
+      "0,0,-1",
+      "0,0,1"
+     ],
+     "activeFace": "0,0,-1"
+    },
+    {
+     "op": "presence",
+     "id": "cave0_0",
+     "face": "0,0,1",
+     "to": "noFloor"
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S5.presence.change:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "V1",
+  "group": "V",
+  "desc": "정상: 실제 T0 에서 viewport 가 [0,1] 밖인 표본(C0 다수)이 스키마를 통과",
+  "spec": "samples",
+  "base": {
+   "ref": "C0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "C0",
+   "ops": []
+  },
+  "expectExit": 0,
+  "mustHave": [],
+  "mustNotHave": [
+   "S2.chg.schema:unverified"
+  ]
+ },
+ {
+  "id": "V2",
+  "group": "V",
+  "desc": "카메라 뒤(z≤0) 실제 표본 B0/far40_5가 정상",
+  "spec": "samples",
+  "base": {
+   "ref": "B0"
+  },
+  "chg": {
+   "ref": "B0"
+  },
+  "expectExit": 0,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "V3",
+  "group": "V",
+  "desc": "geomOccluders 원본 센티널 −1 이 observation/1 에 그대로 들어옴",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "vis",
+     "id": "c0_0",
+     "name": "geomOccluders",
+     "value": -1
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S2.chg.schema:unverified"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "V4",
+  "group": "V",
+  "desc": "geomOccluders 미측정 마커 vs 실제 0(구분)",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "vis",
+     "id": "c0_0",
+     "name": "geomOccluders",
+     "value": {
+      "status": "notMeasured",
+      "reason": "x"
+     }
+    }
+   ]
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "vis",
+     "id": "c0_0",
+     "name": "geomOccluders",
+     "value": 0
+    }
+   ]
+  },
+  "expectExit": 0,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "V5",
+  "group": "V",
+  "desc": "inFrustum 이 viewport 재계산과 불일치",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "vis",
+     "id": "c0_0",
+     "name": "inFrustum",
+     "value": false
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S2.chg.schema:unverified"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "V6",
+  "group": "V",
+  "desc": "viewport 에 NaN",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "vis",
+     "id": "c0_0",
+     "name": "viewport",
+     "value": [
+      "NaN",
+      0.5,
+      1
+     ]
+    }
+   ]
+  },
+  "expectExit": 1,
+  "mustHave": [
+   "S2.chg.nonFinite:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "V7",
+  "group": "V",
+  "desc": "meshDist 센티널 −1",
+  "spec": "samples",
+  "base": {
+   "ref": "B0",
+   "ops": []
+  },
+  "chg": {
+   "ref": "B0",
+   "ops": [
+    {
+     "op": "vis",
+     "id": "c0_0",
+     "name": "meshDist",
+     "value": -1
+    }
+   ]
+  },
+  "expectExit": 2,
+  "mustHave": [
+   "S2.chg.schema:unverified"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "M0",
+  "group": "M",
+  "desc": "정상: 합성 4필드 포함 같은 청크 144",
+  "spec": "chunksNew",
+  "base": "(합성: scripts/run-cases.js)",
+  "chg": "(합성: scripts/run-cases.js)",
+  "expectExit": 0,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "M1",
+  "group": "M",
+  "desc": "정점 하나 변경(fullHash·vhash 다름)",
+  "spec": "chunksNew",
+  "base": "(합성: scripts/run-cases.js)",
+  "chg": "(합성: scripts/run-cases.js)",
+  "expectExit": 1,
+  "mustHave": [
+   "S7.values.mismatch:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "M2",
+  "group": "M",
+  "desc": "vhash 만 같고 fullHash 다름(vhash 대체 금지)",
+  "spec": "chunksNew",
+  "base": "(합성: scripts/run-cases.js)",
+  "chg": "(합성: scripts/run-cases.js)",
+  "expectExit": 1,
+  "mustHave": [
+   "S7.values.mismatch:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "M3",
+  "group": "M",
+  "desc": "로컬 메시 같음, localToWorld 만 변경(fullHash 는 변환을 못 봄, vhash 다름)",
+  "spec": "chunksNew",
+  "base": "(합성: scripts/run-cases.js)",
+  "chg": "(합성: scripts/run-cases.js)",
+  "expectExit": 1,
+  "mustHave": [
+   "S7.values.mismatch:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "M4",
+  "group": "M",
+  "desc": "서브메시 구간만 변경",
+  "spec": "chunksNew",
+  "base": "(합성: scripts/run-cases.js)",
+  "chg": "(합성: scripts/run-cases.js)",
+  "expectExit": 1,
+  "mustHave": [
+   "S7.values.mismatch:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "M5",
+  "group": "M",
+  "desc": "재질 순서·이름만 변경",
+  "spec": "chunksNew",
+  "base": "(합성: scripts/run-cases.js)",
+  "chg": "(합성: scripts/run-cases.js)",
+  "expectExit": 1,
+  "mustHave": [
+   "S7.values.mismatch:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "M6",
+  "group": "M",
+  "desc": "같은 키·같은 해시지만 다른 면(단일 면 계획)",
+  "spec": "chunksNew",
+  "base": "(합성: scripts/run-cases.js)",
+  "chg": "(합성: scripts/run-cases.js)",
+  "expectExit": 2,
+  "mustHave": [
+   "S5.scope:incomparable"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "M7",
+  "group": "M",
+  "desc": "vhash 정합성 모순(네 요소 같은데 vhash 다름)",
+  "spec": "chunksNew",
+  "base": "(합성: scripts/run-cases.js)",
+  "chg": "(합성: scripts/run-cases.js)",
+  "expectExit": 2,
+  "mustHave": [
+   "S7.vhashContradiction:unverified"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "M8",
+  "group": "M",
+  "desc": "T0 기준선(localToWorld·subMeshRangesHash 미수집) vs 새 수집기: 새 필드는 비교 불가",
+  "spec": "chunksNew",
+  "base": "(합성: scripts/run-cases.js)",
+  "chg": "(합성: scripts/run-cases.js)",
+  "expectExit": 2,
+  "mustHave": [
+   "S7.values.fieldIncomparable:incomparable"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "M9",
+  "group": "M",
+  "desc": "T0 기준선과 비교하되 T0 호환 필드 집합만 사용",
+  "spec": "chunksT0",
+  "base": "(합성: scripts/run-cases.js)",
+  "chg": "(합성: scripts/run-cases.js)",
+  "expectExit": 0,
+  "mustHave": [],
+  "mustNotHave": []
+ },
+ {
+  "id": "M10",
+  "group": "M",
+  "desc": "청크 키 하나 소실",
+  "spec": "chunksNew",
+  "base": "(합성: scripts/run-cases.js)",
+  "chg": "(합성: scripts/run-cases.js)",
+  "expectExit": 1,
+  "mustHave": [
+   "S5.lost:fail"
+  ],
+  "mustNotHave": []
+ },
+ {
+  "id": "M11",
+  "group": "M",
+  "desc": "미수집 vs 실패 공존: M8 형 + fullHash 변경",
+  "spec": "chunksNew",
+  "base": "(합성: scripts/run-cases.js)",
+  "chg": "(합성: scripts/run-cases.js)",
+  "expectExit": 1,
+  "mustHave": [
+   "S7.values.mismatch:fail",
+   "S7.values.fieldIncomparable:incomparable"
+  ],
+  "mustNotHave": []
+ }
+]

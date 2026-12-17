@@ -1,0 +1,1 @@
+console(post, MCP, 2026-12-17T09:05Z): groundTruth errors 0 warnings 2 logs 0; cumulative counts error 6 (pre 6, 모두 06:08~07:02Z 기존 항목) warn 77 (pre 39; Play 시작마다 2D SRP Batcher 경고 증가) log 27; compilationFailed=false

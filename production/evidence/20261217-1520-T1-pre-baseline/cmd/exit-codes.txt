@@ -1,0 +1,4 @@
+check-a2-selftest-fixtures exit=0
+verify-selftest-judge exit=0
+verify-static exit=2
+verify-batch exit=0

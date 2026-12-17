@@ -1,0 +1,65 @@
+{
+  "_comment": "A1-F1 noFloor 최종 판정표의 기대값. 계약 규칙(§5.3.2.2 판정 순서)에서 손으로 도출했고 엔진 출력에서 복사하지 않았다. 행=기준선 상태, 열=변경 후 상태.",
+  "baseStates": ["P", "col", "abs", "inc", "unk", "NC"],
+  "chgStates": ["P", "col", "abs", "inc", "unk", "NC", "L"],
+  "legend": {
+    "P": "present(바닥 있음·좌표 있음)", "col": "noFloor·column(지도 존재·완성, 그 열에 바닥 없음: 정상)", "abs": "noFloor·mapAbsent(지도 null)",
+    "inc": "noFloor·mapIncomplete(지도 전개 중)", "unk": "noFloor·unknown(지도 존재 증명 불가)", "NC": "notCollected", "L": "행 소실(관찰 범위 안)"
+  },
+  "exitContextEqual": [
+    [0, 1, 1, 2, 2, 2, 1],
+    [1, 0, 1, 2, 2, 2, 1],
+    [1, 1, 2, 2, 2, 2, 1],
+    [2, 2, 2, 2, 2, 2, 1],
+    [2, 2, 2, 2, 2, 2, 1],
+    [2, 2, 2, 2, 2, 2, 1]
+  ],
+  "exitContextMismatch": [
+    [2, 2, 2, 2, 2, 2, 1],
+    [2, 2, 2, 2, 2, 2, 1],
+    [2, 2, 2, 2, 2, 2, 1],
+    [2, 2, 2, 2, 2, 2, 1],
+    [2, 2, 2, 2, 2, 2, 1],
+    [2, 2, 2, 2, 2, 2, 1]
+  ],
+  "exitIsolatedEqual": [
+    [0, 1, 1, 2, 2, 2, 1],
+    [1, 3, 1, 2, 2, 2, 1],
+    [1, 1, 2, 2, 2, 2, 1],
+    [2, 2, 2, 2, 2, 2, 1],
+    [2, 2, 2, 2, 2, 2, 1],
+    [2, 2, 2, 2, 2, 2, 1]
+  ],
+  "map": [
+    ["SP", "SP", "LO", "UC", "UC", "NA", "NA"],
+    ["SP", "SP", "LO", "UC", "UC", "NA", "NA"],
+    ["CR", "CR", "SA", "UC", "UC", "NA", "NA"],
+    ["UC", "UC", "UC", "UC", "UC", "NA", "NA"],
+    ["UC", "UC", "UC", "UC", "UC", "NA", "NA"],
+    ["NA", "NA", "NA", "NA", "NA", "NA", "NA"]
+  ],
+  "mapLegend": { "SP": "same-present(지도 존재 유지)", "SA": "same-absent(지도 없음 유지)", "LO": "lost(지도 소실)", "CR": "created(지도 생성)", "UC": "unconfirmed(미확정)", "NA": "n/a(지도 판정 안 함)" },
+  "coord": [
+    ["compare", "n/a", "n/a", "unv", "unv", "unv", "n/a"],
+    ["n/a", "n/a", "n/a", "unv", "unv", "unv", "n/a"],
+    ["n/a", "n/a", "unv", "unv", "unv", "unv", "n/a"],
+    ["unv", "unv", "unv", "unv", "unv", "unv", "n/a"],
+    ["unv", "unv", "unv", "unv", "unv", "unv", "n/a"],
+    ["unv", "unv", "unv", "unv", "unv", "unv", "n/a"]
+  ],
+  "coordLegend": { "compare": "좌표 비교 진행", "n/a": "좌표 비교 대상 아님(정상 사유 또는 변화 판정이 대체)", "unv": "바닥 좌표 비교 불가(증거 불충분)" },
+  "externalCounterexamples": [
+    { "id": "X1", "base": "P", "chg": "col", "expectExit": 1, "r23Exit": 1 },
+    { "id": "X2", "base": "P", "chg": "inc", "expectExit": 2, "r23Exit": 1 },
+    { "id": "X3", "base": "P", "chg": "unk", "expectExit": 2, "r23Exit": 1 },
+    { "id": "X4", "base": "abs", "chg": "abs", "expectExit": 2, "r23Exit": 0, "note": "지도 상태 판정=통과(유지), 바닥 좌표 비교=불가. 정본 계약 정정" }
+  ],
+  "allowList": [
+    { "id": "AL1", "base": "abs", "chg": "col", "allowed": true, "expectExit": 0 },
+    { "id": "AL2", "base": "col", "chg": "abs", "allowed": true, "expectExit": 0 },
+    { "id": "AL3", "base": "P", "chg": "abs", "allowed": true, "expectExit": 0 },
+    { "id": "AL4", "base": "P", "chg": "abs", "allowed": false, "expectExit": 1 },
+    { "id": "AL5", "base": "P", "chg": "col", "allowed": true, "expectExit": 0, "note": "허용 목록은 지도 상태 변화와 바닥 존재 변화 모두에 적용(허용 밖만 1)" },
+    { "id": "AL6", "base": "P", "chg": "inc", "allowed": true, "expectExit": 2, "note": "허용 목록이 있어도 미확정 사유는 2" }
+  ]
+}

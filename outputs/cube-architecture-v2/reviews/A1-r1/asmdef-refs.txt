@@ -1,0 +1,67 @@
+# asmdef 직접 참조 (원본 *.asmdef 추출)
+## Assets/02.Scripts/Combat/CUBE.CombatView.asmdef
+ "name": "CUBE.CombatView",
+ "references": [
+ "autoReferenced": true,
+ "noEngineReferences": false
+"CUBE.Runtime""CUBE.Shared""CUBE.WorldSelect""CUBE.PlayerView""Unity.InputSystem"]
+## Assets/02.Scripts/Integrated/CUBE.Integrated.asmdef
+ "name": "CUBE.Integrated",
+ "references": [
+ "autoReferenced": true,
+ "noEngineReferences": false
+"CUBE.Runtime""CUBE.Shared""CUBE.WorldSelect""CUBE.PlayerView""CUBE.CombatView""Unity.InputSystem"]
+## Assets/02.Scripts/Player/CUBE.PlayerView.asmdef
+ "name": "CUBE.PlayerView",
+ "references": [
+ "autoReferenced": true,
+ "noEngineReferences": false
+"CUBE.Runtime""Unity.InputSystem"]
+## Assets/02.Scripts/Shared/CUBE.Shared.asmdef
+ "name": "CUBE.Shared",
+ "references": [],
+ "autoReferenced": true,
+ "noEngineReferences": false
+"includePlatforms":[]
+## Assets/02.Scripts/Workshop/CUBE.Workshop.asmdef
+ "name": "CUBE.Workshop",
+ "references": [
+ "autoReferenced": true,
+ "noEngineReferences": false
+"CUBE.Runtime""CUBE.Shared""CUBE.WorldSelect""CUBE.PlayerView""CUBE.CombatView""CUBE.Integrated""CUBE.Art""Unity.InputSystem"]
+## Assets/02.Scripts/WorldSelect/CUBE.WorldSelect.asmdef
+ "name": "CUBE.WorldSelect",
+ "references": [
+ "autoReferenced": true,
+ "noEngineReferences": false
+"CUBE.Runtime""CUBE.Shared""Unity.InputSystem"]
+## Assets/03.Art/Runtime/CUBE.Art.asmdef
+ "name": "CUBE.Art",
+ "references": [
+ "autoReferenced": true,
+ "noEngineReferences": false
+"CUBE.Runtime""CUBE.Shared""CUBE.WorldSelect""CUBE.PlayerView""CUBE.CombatView""CUBE.Integrated""Unity.InputSystem""Unity.RenderPipelines.Core.Runtime""Unity.RenderPipelines.Universal.Runtime"]
+## Assets/Assets/PixelPipeline/Editor/PixelPipeline.Editor.asmdef
+{ "name": "PixelPipeline.Editor", "references": ["PixelPipeline.Runtime"], "includePlatforms": ["Editor"], "autoReferenced": true }
+
+## Assets/Assets/PixelPipeline/Runtime/PixelPipeline.Runtime.asmdef
+{ "name": "PixelPipeline.Runtime", "autoReferenced": true }
+
+## Assets/Game/Runtime/CUBE.Runtime.asmdef
+ "name": "CUBE.Runtime",
+ "references": [],
+ "autoReferenced": true,
+ "noEngineReferences": true
+"includePlatforms":[]
+## Assets/Game/Tests/EditMode/CUBE.Tests.EditMode.asmdef
+ "name": "CUBE.Tests.EditMode",
+ "references": [
+ "autoReferenced": false,
+ "noEngineReferences": false
+"CUBE.Runtime""UnityEngine.TestRunner""UnityEditor.TestRunner"]
+## tools/fixtures/selftest/Harness.SelfTest.asmdef
+ "name": "Harness.SelfTest",
+ "references": [
+ "autoReferenced": false,
+ "noEngineReferences": false
+"UnityEngine.TestRunner""UnityEditor.TestRunner"]

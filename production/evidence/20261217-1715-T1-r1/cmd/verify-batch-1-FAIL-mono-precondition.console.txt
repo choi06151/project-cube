@@ -1,0 +1,16 @@
+[verify] Unity 배치 실행 시작 (복사본: C:\Users\choi0\AppData\Local\cube-batch\UnityPluginTest)
+
+Check            Status  Detail                                                                                                                                                                         
+-----            ------  ------                                                                                                                                                                         
+project          PASS    root=C:\Users\choi0\Desktop\Projects\UnityPluginTest unity=6000.3.22f1                                                                                                         
+editor-install   PASS    C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Unity.exe                                                                                                                 
+editor-open      PASS    이 프로젝트를 연 에디터 pid=31312 (프로젝트 잠김: 배치 실행은 복사본 사용)                                                                                                                               
+unity-mcp        NOT_RUN MCP 도구 노출·인스턴스 연결은 에이전트가 실행 시 조회: list_instances 의 projectPath 를 -McpProjectPath 로 전달 (docs/harness/verification.md)                                                           
+tests-discovered PASS    테스트 어셈블리 1개, 케이스 1283개                                                                                                                                                         
+unity-tests      FAIL    total=1460 passed=1459 failed=1 skipped=0 inconclusive=0 unityExit=2 reason=실패 1개 xml=C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-173220-T1-r1
+                         -batch-pass\results.xml                                                                                                                                                        
+evidence         PASS    C:\Users\choi0\Desktop\Projects\UnityPluginTest\production\evidence\20261217-173220-T1-r1-batch-pass                                                                           
+
+
+
+[verify] exit=1 (0=전부 PASS, 1=FAIL, 2=미연결/미실행/일부 미실행, 3=NO_TESTS)

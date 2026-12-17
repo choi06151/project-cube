@@ -1,0 +1,39 @@
+{
+  "success": true,
+  "command": "command console status",
+  "data": {
+    "command": "console status",
+    "parameters": {},
+    "result": {
+      "entries": [],
+      "cursor": 89,
+      "session": "c87448806830461f9ca0427b1145b4ef",
+      "returned": 0,
+      "dropped": false,
+      "reset": false,
+      "counts": {
+        "error": 0,
+        "warn": 81,
+        "log": 8
+      },
+      "groundTruth": {
+        "sampledUtc": "2026-12-17T10:39:11.7726511Z",
+        "ageMs": 40,
+        "compilationFailed": false,
+        "compiling": false,
+        "consoleErrors": 0,
+        "consoleWarnings": 2,
+        "consoleLogs": 0,
+        "seeded": true
+      }
+    },
+    "target": {
+      "host": "127.0.0.1",
+      "port": 7801,
+      "projectPath": "C:\\Users\\choi0\\AppData\\Local\\cube-t1r3\\UnityPluginTest-T1r3"
+    },
+    "success": true
+  },
+  "errors": [],
+  "warnings": []
+}

@@ -1,0 +1,174 @@
+ M docs/PRD-prototype.md
+ M docs/architecture.md
+ M "docs/design/\352\263\265\354\232\251-\353\210\204\354\240\201-\354\225\204\354\235\264\355\205\234-\353\217\204\352\260\220-\352\260\234\355\216\270.md"
+ M "docs/design/\352\263\265\354\232\251-\353\210\204\354\240\201-\354\225\204\354\235\264\355\205\234-\353\217\204\352\260\220.md"
+ M "docs/design/\352\265\260\352\263\204\353\263\204-\354\240\201-\353\217\204\352\260\220.md"
+ M "docs/design/\352\265\260\352\263\204\353\263\204-\354\243\274\353\254\264\352\270\260-\352\260\234\355\216\270\354\225\210.md"
+ M "docs/design/\352\265\260\352\263\204\353\263\204-\354\244\221\352\260\204\353\263\264\354\212\244-\353\217\204\352\260\220.md"
+ M "docs/design/\353\210\204\354\240\201-\354\225\204\354\235\264\355\205\234-\352\260\234\355\216\270\354\225\210.md"
+ M "docs/design/\353\210\204\354\240\201-\354\225\204\354\235\264\355\205\234-\353\217\204\352\260\220-\352\260\234\355\216\270.md"
+ M "docs/design/\353\210\204\354\240\201-\354\225\204\354\235\264\355\205\234-\353\217\204\352\260\220.md"
+ M "docs/design/\354\203\201\354\236\220-\355\232\215\353\223\235-\352\267\234\354\271\231.md"
+ M "docs/design/\354\225\204\354\235\264\355\205\234-\353\223\261\354\236\245-\353\223\261\352\270\211-\354\231\270\352\263\275\354\204\240.md"
+ M "docs/design/\354\240\201-\353\217\204\352\260\220-\352\260\234\355\216\270.md"
+ M "docs/design/\354\243\274\353\254\264\352\270\260-54\354\242\205-\354\203\235\354\204\261-\355\224\204\353\241\254\355\224\204\355\212\270.md"
+ M "docs/design/\354\243\274\353\254\264\352\270\260-\352\263\265\352\262\251-\353\252\250\354\205\230.md"
+ M "docs/design/\354\243\274\353\254\264\352\270\260-\353\217\204\352\260\220-\352\260\234\355\216\270.md"
+ M "docs/design/\354\243\274\353\254\264\352\270\260-\353\217\204\352\260\220.md"
+ M "docs/design/\354\243\274\353\254\264\352\270\260-\354\233\220\355\231\224-\354\240\234\354\236\221\353\252\205\354\204\270.md"
+ M "docs/design/\354\243\274\353\254\264\352\270\260-\354\247\204\355\231\224-\353\260\251\354\213\235.md"
+ M "docs/design/\354\265\234\354\242\205-\354\275\224\354\226\264\353\263\264\354\212\244-\353\217\204\352\260\220.md"
+ M "docs/design/\355\232\250\352\263\274-\354\227\260\352\263\204-\354\232\251\354\226\264\354\247\221.md"
+ M docs/harness/setup-new-machine.md
+ M docs/harness/verification.md
+ M outputs/cube-architecture-v2/CUBE-architecture-v2.md
+ M production/architecture-v2-progress.md
+ M production/state.md
+?? .agents/skills/cube-terrain-review/
+?? Assets/03.Art/Candidates.meta
+?? Assets/03.Art/Candidates/
+?? Assets/Game/Tests/EditMode/DetailSurfaceGridPositionTests.cs
+?? docs/architecture-v2-a1-r2.md
+?? docs/architecture-v2-a1-target.md
+?? docs/architecture-v2-a1.md
+?? "docs/design/\353\252\250\353\213\245\353\266\210-\355\226\211\354\203\201\354\235\270-\354\203\201\354\204\270\352\270\260\355\232\215.md"
+?? "docs/design/\354\204\261\354\236\245-\355\203\220\355\227\230-\354\240\204\353\251\264\352\260\234\355\216\270\354\225\210.md"
+?? "docs/design/\354\240\225\354\230\210-\354\234\240\353\254\274-\353\217\204\352\260\220-v2.md"
+?? "docs/design/\354\240\225\354\230\210-\354\243\274\353\254\264\352\270\260-\354\203\201\354\204\270\352\270\260\355\232\215.md"
+?? "docs/design/\354\243\274\354\235\270\352\263\265-\354\272\220\353\246\255\355\204\260-\353\271\204\354\243\274\354\226\274-\354\236\254\354\260\275\354\241\260.md"
+?? docs/harness/a2-checks.md
+?? outputs/cube-architecture-v2/reviews/A1-r1/
+?? outputs/cube-architecture-v2/reviews/A1-r2.1/
+?? outputs/cube-architecture-v2/reviews/A1-r2.2/
+?? outputs/cube-architecture-v2/reviews/A1-r2.3-final/
+?? outputs/cube-architecture-v2/reviews/A1-r2.3/
+?? outputs/cube-architecture-v2/reviews/A1-r2/
+?? outputs/cube-architecture-v2/reviews/T0-r2.1/
+?? outputs/cube-architecture-v2/reviews/T0-r2/
+?? production/art/briefs/hero-silhouette-01.md
+?? production/art/candidates/hero-idle-01/
+?? production/art/candidates/hero-silhouette-01/
+?? production/evidence/2026-12-17-hero-idle-01/
+?? production/evidence/20261215-182500-logic-cave-mouth-probe/
+?? production/evidence/20261215-183046-logic-cave-mouth-probe2/
+?? production/evidence/20261215-183558-logic-bowl-pass/
+?? production/evidence/20261215-184800-logic-bowl2-pass/
+?? production/evidence/20261215-184946-logic-bowl3/
+?? production/evidence/20261215-185127-logic-bowl3-pass/
+?? production/evidence/20261215-185335-logic-bowl4/
+?? production/evidence/20261215-185520-logic-bowl5/
+?? production/evidence/20261215-190208-logic-sunk-pass/
+?? production/evidence/20261215-190353-logic-probe/
+?? production/evidence/20261215-cave-mouth/05-near-mouth-later.png
+?? production/evidence/20261215-cave-mouth/06-state.png
+?? production/evidence/20261215-cave-mouth/07-state.png
+?? production/evidence/20261215-cave-mouth/08-state.png
+?? production/evidence/20261215-cave-mouth/09-state.png
+?? production/evidence/20261215-cave-mouth/10-a.png
+?? production/evidence/20261215-cave-mouth/10-b.png
+?? production/evidence/20261215-cave-mouth/10-c.png
+?? production/evidence/20261215-cave-mouth/11-a.png
+?? production/evidence/20261215-cave-mouth/11-b.png
+?? production/evidence/20261215-cave-mouth/11-c.png
+?? production/evidence/20261215-cave-mouth/11-d.png
+?? production/evidence/20261215-cave-mouth/11-e.png
+?? production/evidence/20261215-cave-mouth/11-f.png
+?? production/evidence/20261215-cave-mouth/12-a.png
+?? production/evidence/20261215-cave-mouth/12-b.png
+?? production/evidence/20261215-cave-mouth/12-c.png
+?? production/evidence/20261215-cave-mouth/13-a.png
+?? production/evidence/20261215-cave-mouth/13-b.png
+?? production/evidence/20261215-cave-mouth/14-a.png
+?? production/evidence/20261215-cave-mouth/14-b.png
+?? production/evidence/20261215-cave-mouth/15-a.png
+?? production/evidence/20261215-cave-mouth/15-b.png
+?? production/evidence/20261215-cave-mouth/16-a.png
+?? production/evidence/20261215-cave-mouth/16-b.png
+?? production/evidence/20261215-cave-mouth/16-c.png
+?? production/evidence/20261215-cave-mouth/17-a.png
+?? production/evidence/20261215-cave-mouth/17-b.png
+?? production/evidence/20261215-cave-mouth/18-a.png
+?? production/evidence/20261215-cave-mouth/18-b.png
+?? production/evidence/20261215-cave-mouth/19-a.png
+?? production/evidence/20261215-cave-mouth/19-b.png
+?? production/evidence/20261215-cave-mouth/20-a.png
+?? production/evidence/20261215-cave-mouth/20-b.png
+?? production/evidence/20261215-cave-mouth/21-a.png
+?? production/evidence/20261215-cave-mouth/22-a.png
+?? production/evidence/20261215-cave-mouth/22-b.png
+?? production/evidence/20261215-cave-mouth/30-a.png
+?? production/evidence/20261215-cave-mouth/30-b.png
+?? production/evidence/20261215-cave-mouth/31-mouth0.png
+?? production/evidence/20261215-cave-mouth/31-x.png
+?? production/evidence/20261215-cave-mouth/32-mouth4.png
+?? production/evidence/20261215-cave-mouth/32-x.png
+?? production/evidence/20261215-cave-mouth/40-a.png
+?? production/evidence/20261215-cave-mouth/40-b.png
+?? production/evidence/20261215-cave-mouth/41-mouth0.png
+?? production/evidence/20261215-cave-mouth/41-x.png
+?? production/evidence/20261215-cave-mouth/50-a.png
+?? production/evidence/20261215-cave-mouth/50-b.png
+?? production/evidence/20261215-cave-mouth/51-mouth0.png
+?? production/evidence/20261215-cave-mouth/51-x.png
+?? production/evidence/20261215-cave-mouth/60-a.png
+?? production/evidence/20261215-cave-mouth/60-b.png
+?? production/evidence/20261215-cave-mouth/61-mouth0.png
+?? production/evidence/20261215-cave-mouth/61-x.png
+?? production/evidence/20261215-cave-mouth/62-x.png
+?? production/evidence/20261215-cave-mouth/63-x.png
+?? production/evidence/20261215-cave-mouth/70-a.png
+?? production/evidence/20261215-cave-mouth/70-b.png
+?? production/evidence/20261215-cave-mouth/70-d.png
+?? production/evidence/20261215-cave-mouth/71-a.png
+?? production/evidence/20261215-cave-mouth/71-b.png
+?? production/evidence/20261215-cave-mouth/72-x.png
+?? production/evidence/20261215-cave-mouth/73-dark4.png
+?? production/evidence/20261215-cave-mouth/73-x.png
+?? production/evidence/20261215-cave-mouth/74-x.png
+?? production/evidence/20261217-094105-T0-r2/
+?? production/evidence/20261217-094146-logic-T0-r2/
+?? production/evidence/20261217-102427-T0-r2/
+?? production/evidence/20261217-104014-T0-r2.1/
+?? production/evidence/20261217-110528-A1-r1/
+?? production/evidence/20261217-112328-A1-r2/
+?? production/evidence/20261217-114213-A1-r2.1/
+?? production/evidence/20261217-115540-A1-r2.2/
+?? production/evidence/20261217-122737-A1-r2.3/
+?? production/evidence/20261217-130406-A1-r2.3-final/
+?? production/evidence/20261217-133500-A2-harness/
+?? production/evidence/20261217-134503-A2-full/
+?? production/evidence/20261217-134513-judge/
+?? production/evidence/20261217-134518-A2-regress-batch/
+?? production/evidence/20261217-134519-logic-A2-regress-logic/
+?? production/evidence/20261217-140955-A2-r1-full/
+?? production/evidence/20261217-141009-judge/
+?? production/evidence/20261217-143940-A2-r2-after/
+?? production/evidence/20261217-144016-judge/
+?? production/evidence/20261217-144022-A2-r2-withexisting/
+?? production/evidence/20261217-144048-judge/
+?? production/evidence/20261217-144048-logic-A2-r2/
+?? production/evidence/20261217-145426-A2-r3-full/
+?? production/evidence/20261217-145451-judge/
+?? production/evidence/20261217-145457-A2-r3-full/
+?? production/evidence/20261217-145523-judge/
+?? production/evidence/20261217-145622-logic-A2-r3/
+?? production/evidence/20261217-150725-A2-T1pre-before/
+?? production/evidence/20261217-1520-T1-pre-baseline/
+?? production/evidence/20261217-152349-A2-run/
+?? production/evidence/20261217-152444-judge/
+?? production/evidence/20261217-152511-project/
+?? production/evidence/20261217-1542-A3-terrain-review-skill/
+?? production/evidence/20261217-1601-A3-r2-terrain-review-skill/
+?? production/evidence/20261217-1634-A3-r3-terrain-review-skill/
+?? production/evidence/20261217-1638-A3-r3-terrain-review-skill/
+?? production/evidence/20261217-1704-A3-r4-terrain-review-skill/
+?? production/evidence/20261217-1715-T1-r1/
+?? production/evidence/20261217-A2-r1-fail-before/
+?? production/evidence/20261217-A2-r2-after/
+?? production/evidence/20261217-A2-r2-fail-before/
+?? production/evidence/20261217-A2-r3-after/
+?? production/evidence/20261217-A2-r3-fail-before/
+?? production/evidence/20261217-A2-r3-pre/
+?? tools/a2/
+?? tools/check-a2.ps1
+?? tools/collectors/

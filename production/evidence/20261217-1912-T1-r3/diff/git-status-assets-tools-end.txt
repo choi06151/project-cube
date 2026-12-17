@@ -1,0 +1,10 @@
+ M Assets/02.Scripts/WorldSelect/DetailWorld.cs
+ M Assets/Game/Runtime/World/DetailSurface.cs
+ M tools/required-tests.txt
+?? Assets/03.Art/Candidates.meta
+?? Assets/03.Art/Candidates/
+?? Assets/Game/Tests/EditMode/DetailSurfaceGridPositionTests.cs
+?? Assets/Game/Tests/EditMode/DetailSurfaceGridPositionTests.cs.meta
+?? tools/a2/
+?? tools/check-a2.ps1
+?? tools/collectors/

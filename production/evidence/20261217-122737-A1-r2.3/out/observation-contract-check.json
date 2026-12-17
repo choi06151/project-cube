@@ -1,0 +1,822 @@
+[
+ {
+  "field": "face.viewUp (← faceUp)",
+  "r1": {
+   "path": "faceUp",
+   "present": 6,
+   "total": 6,
+   "types": "array[3]"
+  },
+  "r2": {
+   "path": "explorer.faceUp",
+   "present": 9,
+   "total": 9,
+   "types": "array[3]"
+  }
+ },
+ {
+  "field": "seed",
+  "r1": {
+   "path": "seed",
+   "present": 6,
+   "total": 6,
+   "types": "number"
+  },
+  "r2": {
+   "path": "explorer.seed",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "slotId (StandingSlotId)",
+  "r1": {
+   "path": "slot",
+   "present": 6,
+   "total": 6,
+   "types": "number"
+  },
+  "r2": {
+   "path": "explorer.slot",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "anchor.u",
+  "r1": {
+   "path": "u",
+   "present": 6,
+   "total": 6,
+   "types": "number"
+  },
+  "r2": {
+   "path": "explorer.u",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "anchor.v",
+  "r1": {
+   "path": "v",
+   "present": 6,
+   "total": 6,
+   "types": "number"
+  },
+  "r2": {
+   "path": "explorer.v",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "anchor.feet",
+  "r1": {
+   "path": "feet",
+   "present": 6,
+   "total": 6,
+   "types": "number"
+  },
+  "r2": {
+   "path": "explorer.feet",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "entry.normal (← entryDirection)",
+  "r1": {
+   "path": "entryDirection",
+   "present": 0,
+   "total": 1,
+   "types": ""
+  },
+  "r2": {
+   "path": "entryDirection",
+   "present": 1,
+   "total": 1,
+   "types": "array[3]"
+  }
+ },
+ {
+  "field": "legacyCovered",
+  "r1": {
+   "path": "covered",
+   "present": 6,
+   "total": 6,
+   "types": "boolean"
+  },
+  "r2": {
+   "path": "explorer.covered",
+   "present": 9,
+   "total": 9,
+   "types": "boolean"
+  }
+ },
+ {
+  "field": "inCave",
+  "r1": {
+   "path": "inCave",
+   "present": 6,
+   "total": 6,
+   "types": "boolean"
+  },
+  "r2": {
+   "path": "explorer.inCave",
+   "present": 9,
+   "total": 9,
+   "types": "boolean"
+  }
+ },
+ {
+  "field": "worldCutawayNull",
+  "r1": {
+   "path": "worldCutawayNull",
+   "present": 6,
+   "total": 6,
+   "types": "boolean"
+  },
+  "r2": {
+   "path": "explorer.worldCutawayNull",
+   "present": 9,
+   "total": 9,
+   "types": "boolean"
+  }
+ },
+ {
+  "field": "explorerCutawayNull",
+  "r1": {
+   "path": "explorerCutawayNull",
+   "present": 6,
+   "total": 6,
+   "types": "boolean"
+  },
+  "r2": {
+   "path": "explorer.explorerCutawayNull",
+   "present": 9,
+   "total": 9,
+   "types": "boolean"
+  }
+ },
+ {
+  "field": "collisionMode (collisionLeak)",
+  "r1": {
+   "path": "collisionMode",
+   "present": 6,
+   "total": 6,
+   "types": "boolean"
+  },
+  "r2": {
+   "path": "explorer.collisionMode",
+   "present": 9,
+   "total": 9,
+   "types": "boolean"
+  }
+ },
+ {
+  "field": "generation.gridReference",
+  "r1": {
+   "path": "gridReference",
+   "present": 6,
+   "total": 6,
+   "types": "number"
+  },
+  "r2": {
+   "path": "explorer.gridReference",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "snapshotCamera.pos",
+  "r1": {
+   "path": "camPos",
+   "present": 6,
+   "total": 6,
+   "types": "array[3]"
+  },
+  "r2": {
+   "path": "camera.pos",
+   "present": 9,
+   "total": 9,
+   "types": "array[3]"
+  }
+ },
+ {
+  "field": "snapshotCamera.view[16]",
+  "r1": null,
+  "r2": {
+   "path": "camera.view",
+   "present": 9,
+   "total": 9,
+   "types": "array[16]"
+  }
+ },
+ {
+  "field": "snapshotCamera.proj[16]",
+  "r1": null,
+  "r2": {
+   "path": "camera.proj",
+   "present": 9,
+   "total": 9,
+   "types": "array[16]"
+  }
+ },
+ {
+  "field": "snapshotCamera.pixelW",
+  "r1": null,
+  "r2": {
+   "path": "camera.pixelW",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "snapshotCamera.screen",
+  "r1": {
+   "path": "screen",
+   "present": 6,
+   "total": 6,
+   "types": "array[2]"
+  },
+  "r2": {
+   "path": "camera.screenW",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "timeScale",
+  "r1": null,
+  "r2": {
+   "path": "timeScale",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "ready.jobActive",
+  "r1": null,
+  "r2": {
+   "path": "ready.jobActive",
+   "present": 9,
+   "total": 9,
+   "types": "boolean"
+  }
+ },
+ {
+  "field": "ready.pendingList",
+  "r1": null,
+  "r2": {
+   "path": "ready.pendingList",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "ready.caveChanged",
+  "r1": null,
+  "r2": {
+   "path": "ready.caveChanged",
+   "present": 9,
+   "total": 9,
+   "types": "boolean"
+  }
+ },
+ {
+  "field": "ready.signatureMinus1",
+  "r1": null,
+  "r2": {
+   "path": "ready.signatureMinus1",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "ready.streamRemaining",
+  "r1": null,
+  "r2": {
+   "path": "ready.streamRemaining",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "ready.buildingCave",
+  "r1": null,
+  "r2": {
+   "path": "ready.buildingCave",
+   "present": 9,
+   "total": 9,
+   "types": "boolean"
+  }
+ },
+ {
+  "field": "ready.chunkCount",
+  "r1": {
+   "path": "chunkCount",
+   "present": 6,
+   "total": 6,
+   "types": "number"
+  },
+  "r2": {
+   "path": "ready.chunkCount",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "samples[].id",
+  "r1": {
+   "path": "samples[].id",
+   "present": 6,
+   "total": 6,
+   "types": "string"
+  },
+  "r2": {
+   "path": "samples[].id",
+   "present": 9,
+   "total": 9,
+   "types": "string"
+  }
+ },
+ {
+  "field": "samples[].kind",
+  "r1": null,
+  "r2": {
+   "path": "samples[].kind",
+   "present": 9,
+   "total": 9,
+   "types": "string"
+  }
+ },
+ {
+  "field": "samples[].presence (noFloor)",
+  "r1": null,
+  "r2": {
+   "path": "samples[].noFloor",
+   "present": 4,
+   "total": 9,
+   "types": "boolean"
+  }
+ },
+ {
+  "field": "samples[].logic{u,v,h,sunk,surfaceH}",
+  "r1": {
+   "path": "samples[].u",
+   "present": 6,
+   "total": 6,
+   "types": "number"
+  },
+  "r2": {
+   "path": "samples[].logic",
+   "present": 9,
+   "total": 9,
+   "types": "object"
+  }
+ },
+ {
+  "field": "samples[].coords.display (← screen)",
+  "r1": {
+   "path": "samples[].screen",
+   "present": 6,
+   "total": 6,
+   "types": "array[3]"
+  },
+  "r2": {
+   "path": "samples[].display",
+   "present": 9,
+   "total": 9,
+   "types": "array[3]"
+  }
+ },
+ {
+  "field": "samples[].coords.displayH1 (← screenH1)",
+  "r1": {
+   "path": "samples[].screenH1",
+   "present": 6,
+   "total": 6,
+   "types": "array[3]"
+  },
+  "r2": {
+   "path": "samples[].displayH1",
+   "present": 9,
+   "total": 9,
+   "types": "array[3]"
+  }
+ },
+ {
+  "field": "samples[].coords.canonical",
+  "r1": {
+   "path": "samples[].canonical",
+   "present": 6,
+   "total": 6,
+   "types": "array[3]"
+  },
+  "r2": {
+   "path": "samples[].canonical",
+   "present": 9,
+   "total": 9,
+   "types": "array[3]"
+  }
+ },
+ {
+  "field": "samples[].coords.unityWorld",
+  "r1": null,
+  "r2": {
+   "path": "samples[].world",
+   "present": 9,
+   "total": 9,
+   "types": "array[3]"
+  }
+ },
+ {
+  "field": "samples[].coords.viewport",
+  "r1": null,
+  "r2": {
+   "path": "samples[].viewport",
+   "present": 9,
+   "total": 9,
+   "types": "array[3]"
+  }
+ },
+ {
+  "field": "samples[].inFrustum",
+  "r1": null,
+  "r2": {
+   "path": "samples[].inFrustum",
+   "present": 9,
+   "total": 9,
+   "types": "boolean"
+  }
+ },
+ {
+  "field": "samples[].meshDist",
+  "r1": null,
+  "r2": {
+   "path": "samples[].meshDist",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "samples[].geomOccluders",
+  "r1": null,
+  "r2": {
+   "path": "samples[].geomOccluders",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "chunks[].key",
+  "r1": null,
+  "r2": {
+   "path": "chunks[].key",
+   "present": 9,
+   "total": 9,
+   "types": "string"
+  }
+ },
+ {
+  "field": "chunks[].storedSig",
+  "r1": {
+   "path": "signatures",
+   "present": 6,
+   "total": 6,
+   "types": "object"
+  },
+  "r2": {
+   "path": "chunks[].storedSig",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "chunks[].recomputedSig",
+  "r1": null,
+  "r2": {
+   "path": "chunks[].recomputedSig",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "chunks[].near (파생)",
+  "r1": null,
+  "r2": {
+   "path": "chunks[].near",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "chunks[].passage (파생)",
+  "r1": null,
+  "r2": {
+   "path": "chunks[].passage",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "chunks[].vertexCount (← verts)",
+  "r1": null,
+  "r2": {
+   "path": "chunks[].verts",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "chunks[].triangleCount (← tris)",
+  "r1": null,
+  "r2": {
+   "path": "chunks[].tris",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "chunks[].vhash",
+  "r1": null,
+  "r2": {
+   "path": "chunks[].vhash",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "chunks[].fullHash",
+  "r1": null,
+  "r2": {
+   "path": "chunks[].fullHash",
+   "present": 9,
+   "total": 9,
+   "types": "string"
+  }
+ },
+ {
+  "field": "chunks[].materials",
+  "r1": null,
+  "r2": {
+   "path": "chunks[].materials",
+   "present": 9,
+   "total": 9,
+   "types": "string"
+  }
+ },
+ {
+  "field": "chunks[].subMeshCount (← subMeshes)",
+  "r1": null,
+  "r2": {
+   "path": "chunks[].subMeshes",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "chunks[].nearByCutaway",
+  "r1": null,
+  "r2": {
+   "path": "chunks[].nearByCutaway",
+   "present": 9,
+   "total": 9,
+   "types": "boolean"
+  }
+ },
+ {
+  "field": "chunks[].rendererEnabled/active",
+  "r1": null,
+  "r2": {
+   "path": "chunks[].rendererEnabled",
+   "present": 9,
+   "total": 9,
+   "types": "boolean"
+  }
+ },
+ {
+  "field": "chunks[].bounds{center,size}",
+  "r1": null,
+  "r2": {
+   "path": "chunks[].boundsCenter",
+   "present": 9,
+   "total": 9,
+   "types": "array[3]"
+  }
+ },
+ {
+  "field": "chunks[].goId/meshId (식별 전용)",
+  "r1": null,
+  "r2": {
+   "path": "chunks[].goId",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "chunks[].localToWorld[16]",
+  "r1": null,
+  "r2": {
+   "path": "chunks[].localToWorld",
+   "present": 0,
+   "total": 9,
+   "types": ""
+  }
+ },
+ {
+  "field": "chunks[].subMeshRangesHash",
+  "r1": null,
+  "r2": {
+   "path": "chunks[].subMeshRanges",
+   "present": 0,
+   "total": 9,
+   "types": ""
+  }
+ },
+ {
+  "field": "collisionChunks[]",
+  "r1": null,
+  "r2": {
+   "path": "collisionChunks",
+   "present": 0,
+   "total": 9,
+   "types": ""
+  }
+ },
+ {
+  "field": "capture.ring[].{frame,view,proj,pixelW,pixelH}",
+  "r1": null,
+  "r2": {
+   "path": "entries[].frame",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "capture.ring[].view",
+  "r1": null,
+  "r2": {
+   "path": "entries[].view",
+   "present": 9,
+   "total": 9,
+   "types": "array[16]"
+  }
+ },
+ {
+  "field": "capture.imageW/H (overlay.width/height)",
+  "r1": null,
+  "r2": {
+   "path": "width",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "capture.overlay.projected[].{px,py,inFrustum}",
+  "r1": null,
+  "r2": {
+   "path": "projected[].px",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "capture.pixelOrigin/yAxis (기록)",
+  "r1": null,
+  "r2": {
+   "path": "pixelOrigin",
+   "present": 0,
+   "total": 9,
+   "types": ""
+  }
+ },
+ {
+  "field": "capture.ringEntryLink (기록)",
+  "r1": null,
+  "r2": {
+   "path": "ringFrame",
+   "present": 0,
+   "total": 9,
+   "types": ""
+  }
+ },
+ {
+  "field": "hero.meshNearest",
+  "r1": null,
+  "r2": {
+   "path": "hero.meshNearest",
+   "present": 9,
+   "total": 9,
+   "types": "array[3]"
+  }
+ },
+ {
+  "field": "[r2.3] samples[].coords.viewport (범위 제한 없음, z≤0 허용)",
+  "r1": null,
+  "r2": {
+   "path": "samples[].viewport",
+   "present": 9,
+   "total": 9,
+   "types": "array[3]"
+  }
+ },
+ {
+  "field": "[r2.3] samples[].geomOccluders (원본 센티널 −1 → notMeasured)",
+  "r1": null,
+  "r2": {
+   "path": "samples[].geomOccluders",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "[r2.3] samples[].meshDist (센티널 −1 → notMeasured)",
+  "r1": null,
+  "r2": {
+   "path": "samples[].meshDist",
+   "present": 9,
+   "total": 9,
+   "types": "number"
+  }
+ },
+ {
+  "field": "[r2.3] samples[].chunkExists",
+  "r1": null,
+  "r2": {
+   "path": "samples[].chunkExists",
+   "present": 9,
+   "total": 9,
+   "types": "boolean"
+  }
+ },
+ {
+  "field": "[r2.3] caveMap 존재·전개 완료(ready.buildingCave)",
+  "r1": null,
+  "r2": {
+   "path": "ready.buildingCave",
+   "present": 9,
+   "total": 9,
+   "types": "boolean"
+  }
+ },
+ {
+  "field": "[r2.3] caveMap.state (원본 필드 없음 → 파생: cave-floor present≥1)",
+  "r1": null,
+  "r2": {
+   "path": "caveMap",
+   "present": 0,
+   "total": 9,
+   "types": ""
+  }
+ },
+ {
+  "field": "[r2.3] scope.observedFaces / activeFace (원본 필드 없음 → derived)",
+  "r1": null,
+  "r2": {
+   "path": "scope",
+   "present": 0,
+   "total": 9,
+   "types": ""
+  }
+ },
+ {
+  "field": "[r2.3] chunks[].materials (파이프 구분 문자열, 재질 이름에 파이프 없음은 별도 확인)",
+  "r1": null,
+  "r2": {
+   "path": "chunks[].materials",
+   "present": 9,
+   "total": 9,
+   "types": "string"
+  }
+ }
+]

@@ -1,0 +1,1282 @@
+{
+ "note": "합성 입력. 실제 Unity 수집이 아님.",
+ "formulaKeys": [
+  "44,109",
+  "44,110",
+  "44,111",
+  "45,109",
+  "45,110",
+  "45,111",
+  "46,109",
+  "46,110",
+  "46,111"
+ ],
+ "collisionBaseRun": {
+  "collector": {
+   "sha": "sha-A"
+  },
+  "access": {
+   "ok": true,
+   "errors": []
+  },
+  "args": {
+   "underground": true,
+   "budget": 64,
+   "ms": 0
+  },
+  "expected": {
+   "underground": true,
+   "faceId": "0,0,-1",
+   "formulaKeys": [
+    "44,109",
+    "44,110",
+    "44,111",
+    "45,109",
+    "45,110",
+    "45,111",
+    "46,109",
+    "46,110",
+    "46,111"
+   ]
+  },
+  "clearPost": {
+   "countAfterClear": 0
+  },
+  "updateReturned": true,
+  "world": {
+   "matchesExpected": true
+  },
+  "counts": {
+   "chunkCount": 9,
+   "buildsDelta": 9,
+   "registryCount": 9
+  },
+  "rows": [
+   {
+    "faceId": "0,0,-1",
+    "key": "44,109",
+    "count": 1,
+    "hasCollider": true,
+    "sharedMesh": "ok",
+    "readable": true,
+    "vertexCount": 4,
+    "indexCount": 6,
+    "meshLocalHash": "107E4E6AC285A77B",
+    "localToWorld": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "faceId": "0,0,-1",
+    "key": "44,110",
+    "count": 1,
+    "hasCollider": true,
+    "sharedMesh": "ok",
+    "readable": true,
+    "vertexCount": 4,
+    "indexCount": 6,
+    "meshLocalHash": "1BD886E27F85A77B",
+    "localToWorld": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "faceId": "0,0,-1",
+    "key": "44,111",
+    "count": 1,
+    "hasCollider": true,
+    "sharedMesh": "ok",
+    "readable": true,
+    "vertexCount": 4,
+    "indexCount": 6,
+    "meshLocalHash": "5004796FC285A77B",
+    "localToWorld": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "faceId": "0,0,-1",
+    "key": "45,109",
+    "count": 1,
+    "hasCollider": true,
+    "sharedMesh": "ok",
+    "readable": true,
+    "vertexCount": 4,
+    "indexCount": 6,
+    "meshLocalHash": "D5C386925385A77B",
+    "localToWorld": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "faceId": "0,0,-1",
+    "key": "45,110",
+    "count": 1,
+    "hasCollider": true,
+    "sharedMesh": "ok",
+    "readable": true,
+    "vertexCount": 4,
+    "indexCount": 6,
+    "meshLocalHash": "07A1A31EB585A77B",
+    "localToWorld": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "faceId": "0,0,-1",
+    "key": "45,111",
+    "count": 1,
+    "hasCollider": true,
+    "sharedMesh": "ok",
+    "readable": true,
+    "vertexCount": 4,
+    "indexCount": 6,
+    "meshLocalHash": "0C55CA8FFEC5A77B",
+    "localToWorld": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "faceId": "0,0,-1",
+    "key": "46,109",
+    "count": 1,
+    "hasCollider": true,
+    "sharedMesh": "ok",
+    "readable": true,
+    "vertexCount": 4,
+    "indexCount": 6,
+    "meshLocalHash": "7EF95B555685A77B",
+    "localToWorld": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "faceId": "0,0,-1",
+    "key": "46,110",
+    "count": 1,
+    "hasCollider": true,
+    "sharedMesh": "ok",
+    "readable": true,
+    "vertexCount": 4,
+    "indexCount": 6,
+    "meshLocalHash": "6AE7A0A9B945A77B",
+    "localToWorld": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "faceId": "0,0,-1",
+    "key": "46,111",
+    "count": 1,
+    "hasCollider": true,
+    "sharedMesh": "ok",
+    "readable": true,
+    "vertexCount": 4,
+    "indexCount": 6,
+    "meshLocalHash": "75EF48149285A77B",
+    "localToWorld": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   }
+  ]
+ },
+ "collisionCases": [
+  {
+   "id": "CB0",
+   "desc": "정상: 9구획 일치·3회 결정성",
+   "kind": "baseline",
+   "expectExit": 0,
+   "mustHave": [],
+   "mutation": null,
+   "opts": null
+  },
+  {
+   "id": "CB1",
+   "desc": "결정성 3회 중 1회 해시 다름",
+   "kind": "baseline",
+   "expectExit": 2,
+   "mustHave": [
+    "B8.determinism:unverified"
+   ],
+   "mutation": null,
+   "opts": null
+  },
+  {
+   "id": "CB2",
+   "desc": "2회만 수집(3회 미만)",
+   "kind": "baseline",
+   "expectExit": 2,
+   "mustHave": [
+    "B8.determinism:unverified"
+   ],
+   "mutation": null,
+   "opts": null
+  },
+  {
+   "id": "CB3",
+   "desc": "수집 인자 오류(underground=false 로 호출)",
+   "kind": "baseline",
+   "expectExit": 2,
+   "mustHave": [
+    "B2.args:unverified"
+   ],
+   "mutation": null,
+   "opts": null
+  },
+  {
+   "id": "CB4",
+   "desc": "접근 경로 해석 실패",
+   "kind": "baseline",
+   "expectExit": 2,
+   "mustHave": [
+    "B1.access:unverified"
+   ],
+   "mutation": null,
+   "opts": null
+  },
+  {
+   "id": "CB5",
+   "desc": "Clear 직후 개수가 0 이 아님(깨끗한 출발 미확보)",
+   "kind": "baseline",
+   "expectExit": 2,
+   "mustHave": [
+    "B4.clearPost:unverified"
+   ],
+   "mutation": null,
+   "opts": null
+  },
+  {
+   "id": "CB6",
+   "desc": "갱신 호출이 반환하지 않음",
+   "kind": "baseline",
+   "expectExit": 2,
+   "mustHave": [
+    "B5.updateReturned:unverified"
+   ],
+   "mutation": null,
+   "opts": null
+  },
+  {
+   "id": "CB7",
+   "desc": "기준선에서 관찰 키 8 ≠ 산식 키 9(기존 게임 결함 또는 수집기 결함, 구분 불가 → 시작 금지)",
+   "kind": "baseline",
+   "expectExit": 2,
+   "mustHave": [
+    "B6.formula:unverified"
+   ],
+   "mutation": null,
+   "opts": null
+  },
+  {
+   "id": "CB8",
+   "desc": "기준선 개수 불일치(빌드 증가 9, 공개 개수 8)",
+   "kind": "baseline",
+   "expectExit": 2,
+   "mustHave": [
+    "B6.counts:unverified"
+   ],
+   "mutation": null,
+   "opts": null
+  },
+  {
+   "id": "CB9",
+   "desc": "기준선 지연 파괴 중복(같은 키 객체 2개)",
+   "kind": "baseline",
+   "expectExit": 2,
+   "mustHave": [
+    "B7.objects:unverified"
+   ],
+   "mutation": null,
+   "opts": null
+  },
+  {
+   "id": "CB10",
+   "desc": "기준선 MeshCollider 누락",
+   "kind": "baseline",
+   "expectExit": 2,
+   "mustHave": [
+    "B7.objects:unverified"
+   ],
+   "mutation": null,
+   "opts": null
+  },
+  {
+   "id": "CB11",
+   "desc": "기준선 sharedMesh=null",
+   "kind": "baseline",
+   "expectExit": 2,
+   "mustHave": [
+    "B7.objects:unverified"
+   ],
+   "mutation": null,
+   "opts": null
+  },
+  {
+   "id": "CB12",
+   "desc": "기준선 비정상 빈 메시",
+   "kind": "baseline",
+   "expectExit": 2,
+   "mustHave": [
+    "B7.objects:unverified"
+   ],
+   "mutation": null,
+   "opts": null
+  },
+  {
+   "id": "CB13",
+   "desc": "기준선 메시 읽기 불가",
+   "kind": "baseline",
+   "expectExit": 2,
+   "mustHave": [
+    "B7.objects:unverified"
+   ],
+   "mutation": null,
+   "opts": null
+  },
+  {
+   "id": "CC0",
+   "desc": "정상: 기준선과 동일",
+   "kind": "changed",
+   "expectExit": 0,
+   "mustHave": [],
+   "mutation": null,
+   "opts": null
+  },
+  {
+   "id": "CC1",
+   "desc": "수집기 파일 해시가 기준선과 다름",
+   "kind": "changed",
+   "expectExit": 2,
+   "mustHave": [
+    "C1.collectorSha:unverified",
+    "G.*:notrun"
+   ],
+   "mutation": "r => { r.collector.sha = 'sha-B'; }",
+   "opts": null
+  },
+  {
+   "id": "CC2",
+   "desc": "접근 경로 실패(리팩토링으로 비공개 필드 이름 변경)",
+   "kind": "changed",
+   "expectExit": 2,
+   "mustHave": [
+    "C2.access:unverified"
+   ],
+   "mutation": "r => { r.access = { ok: false, errors: ['field _collisionRoot not found'] }; }",
+   "opts": null
+  },
+  {
+   "id": "CC3",
+   "desc": "수집 인자 오류",
+   "kind": "changed",
+   "expectExit": 2,
+   "mustHave": [
+    "C3.args:unverified"
+   ],
+   "mutation": "r => { r.args.budget = 8; }",
+   "opts": null
+  },
+  {
+   "id": "CC4",
+   "desc": "대상 월드·면 불일치",
+   "kind": "changed",
+   "expectExit": 2,
+   "mustHave": [
+    "C4.world:unverified"
+   ],
+   "mutation": "r => { r.world.matchesExpected = false; }",
+   "opts": null
+  },
+  {
+   "id": "CC5",
+   "desc": "충돌 갱신 호출·반환 미확인(미발동)",
+   "kind": "changed",
+   "expectExit": 2,
+   "mustHave": [
+    "C5.updateReturned:untriggered"
+   ],
+   "mutation": "r => { r.updateReturned = false; r.counts = { chunkCount: 0, buildsDelta: 0, registryCount: 0 }; r.rows = []; }",
+   "opts": null
+  },
+  {
+   "id": "CC6",
+   "desc": "메시 읽기 불가(수집기가 읽지 못함)",
+   "kind": "changed",
+   "expectExit": 2,
+   "mustHave": [
+    "C6.readable:unverified"
+   ],
+   "mutation": "r => { r.rows[3].readable = false; }",
+   "opts": null
+  },
+  {
+   "id": "CC7",
+   "desc": "지연 파괴 혼입: 필터 뒤에도 한 키가 두 객체(그 키만 원인 미확정)",
+   "kind": "changed",
+   "expectExit": 2,
+   "mustHave": [
+    "C7.duplicateAfterFilter:unattributed"
+   ],
+   "mutation": "r => { r.rows[4].count = 2; r.counts = { chunkCount: 9, buildsDelta: 9, registryCount: 9 }; }",
+   "opts": null
+  },
+  {
+   "id": "CC7b",
+   "desc": "지연 파괴 혼입 + 다른 키의 해시 불일치(독립 실패 보존)",
+   "kind": "changed",
+   "expectExit": 1,
+   "mustHave": [
+    "C7.duplicateAfterFilter:unattributed",
+    "G3.meshLocalHash:fail"
+   ],
+   "mutation": "r => { r.rows[4].count = 2; r.rows[2].meshLocalHash = 'DEADBEEFDEADBEEF'; }",
+   "opts": null
+  },
+  {
+   "id": "CC8",
+   "desc": "외부 반례: 기대 9, 유효 8, 빌드 증가 8, 공개 개수 8, 수집기 인자·접근 정상",
+   "kind": "changed",
+   "expectExit": 1,
+   "mustHave": [
+    "G2.missingKeys:fail",
+    "G1.countConsistency:pass"
+   ],
+   "mutation": "r => { r.rows.splice(5, 1); r.counts = { chunkCount: 8, buildsDelta: 8, registryCount: 8 }; }",
+   "opts": null
+  },
+  {
+   "id": "CC9",
+   "desc": "빌드 증가 9, 공개 개수 8, 키 8(만들었다가 사라짐: 원인 미확정)",
+   "kind": "changed",
+   "expectExit": 2,
+   "mustHave": [
+    "G1.countConsistency:unattributed",
+    "G2.missingKeys:unattributed"
+   ],
+   "mutation": "r => { r.rows.splice(5, 1); r.counts = { chunkCount: 8, buildsDelta: 9, registryCount: 8 }; }",
+   "opts": null
+  },
+  {
+   "id": "CC10",
+   "desc": "빌드 0, 구획 0, 갱신은 반환(서 있는 구획은 항상 빌드되는 게임 규칙 위반)",
+   "kind": "changed",
+   "expectExit": 1,
+   "mustHave": [
+    "G2.missingKeys:fail"
+   ],
+   "mutation": "r => { r.rows = []; r.counts = { chunkCount: 0, buildsDelta: 0, registryCount: 0 }; }",
+   "opts": null
+  },
+  {
+   "id": "CC11",
+   "desc": "구획 하나 MeshCollider 누락",
+   "kind": "changed",
+   "expectExit": 1,
+   "mustHave": [
+    "G3.meshCollider:fail"
+   ],
+   "mutation": "r => { r.rows[2].hasCollider = false; }",
+   "opts": null
+  },
+  {
+   "id": "CC12",
+   "desc": "구획 하나 sharedMesh=null",
+   "kind": "changed",
+   "expectExit": 1,
+   "mustHave": [
+    "G3.sharedMesh:fail"
+   ],
+   "mutation": "r => { r.rows[2].sharedMesh = 'null'; }",
+   "opts": null
+  },
+  {
+   "id": "CC13",
+   "desc": "구획 하나 비정상 빈 메시(정점·인덱스 0)",
+   "kind": "changed",
+   "expectExit": 1,
+   "mustHave": [
+    "G3.emptyMesh:fail"
+   ],
+   "mutation": "r => { r.rows[2].vertexCount = 0; r.rows[2].indexCount = 0; }",
+   "opts": null
+  },
+  {
+   "id": "CC14",
+   "desc": "구획 하나 로컬 메시 해시 불일치",
+   "kind": "changed",
+   "expectExit": 1,
+   "mustHave": [
+    "G3.meshLocalHash:fail"
+   ],
+   "mutation": "r => { r.rows[2].meshLocalHash = '0000000000000001'; }",
+   "opts": null
+  },
+  {
+   "id": "CC15",
+   "desc": "변환 행렬만 변경(로컬 해시 같음)",
+   "kind": "changed",
+   "expectExit": 1,
+   "mustHave": [
+    "G3.localToWorld:fail"
+   ],
+   "mutation": "r => { r.rows[2].localToWorld[12] = 5; }",
+   "opts": []
+  },
+  {
+   "id": "CC15b",
+   "desc": "변환 행렬 변경이 허용 목록(면 회전이 의도인 단계)에 있음",
+   "kind": "changed",
+   "expectExit": 0,
+   "mustHave": [],
+   "mutation": "r => { r.rows[2].localToWorld[12] = 5; }",
+   "opts": {
+    "allowL2W": true
+   }
+  },
+  {
+   "id": "CC16",
+   "desc": "기준선에 없던 구획이 추가됨(수집기 정상 확인)",
+   "kind": "changed",
+   "expectExit": 1,
+   "mustHave": [
+    "G2.extraKeys:fail"
+   ],
+   "mutation": "r => { r.rows.push({ ...clone(r.rows[0]), key: '99,99' }); r.counts = { chunkCount: 10, buildsDelta: 10, registryCount: 10 }; }",
+   "opts": null
+  },
+  {
+   "id": "CC17",
+   "desc": "ClearCollision 사후 조건 위반(공개 개수가 0 이 아님)",
+   "kind": "changed",
+   "expectExit": 1,
+   "mustHave": [
+    "G0.clearPost:fail"
+   ],
+   "mutation": "r => { r.clearPost.countAfterClear = 3; }",
+   "opts": null
+  },
+  {
+   "id": "CC18",
+   "desc": "복합: 필수 구획 소실 + 다른 구획 해시 불일치 + MeshCollider 누락",
+   "kind": "changed",
+   "expectExit": 1,
+   "mustHave": [
+    "G2.missingKeys:fail",
+    "G3.meshLocalHash:fail",
+    "G3.meshCollider:fail"
+   ],
+   "mutation": "r => { r.rows.splice(5, 1); r.counts = { chunkCount: 8, buildsDelta: 8, registryCount: 8 }; r.rows[2].meshLocalHash = '0000000000000002'; r.rows[3].hasCollider = false; }",
+   "opts": null
+  },
+  {
+   "id": "CC19",
+   "desc": "수집기 무효(sha 다름)와 게임 결함(키 소실)이 함께: 수집기 신뢰 불가 → 게임 판정 미실행",
+   "kind": "changed",
+   "expectExit": 2,
+   "mustHave": [
+    "G.*:notrun"
+   ],
+   "mutation": "r => { r.collector.sha = 'sha-B'; r.rows.splice(5, 1); r.counts = { chunkCount: 8, buildsDelta: 8, registryCount: 8 }; }",
+   "opts": null
+  },
+  {
+   "id": "CC20",
+   "desc": "개수 불일치 + 다른 구획 해시 불일치(독립 사실은 1 로 보존)",
+   "kind": "changed",
+   "expectExit": 1,
+   "mustHave": [
+    "G3.meshLocalHash:fail",
+    "G2.missingKeys:unattributed"
+   ],
+   "mutation": "r => { r.rows.splice(5, 1); r.counts = { chunkCount: 8, buildsDelta: 9, registryCount: 8 }; r.rows[2].meshLocalHash = '0000000000000003'; }",
+   "opts": null
+  },
+  {
+   "id": "CC21",
+   "desc": "기준선 충돌 구획 0(방어적 입력)",
+   "kind": "changedEmptyBase",
+   "expectExit": 3,
+   "mustHave": [
+    "G2.keys:nosample"
+   ],
+   "mutation": null,
+   "opts": null
+  }
+ ],
+ "cutawayBaseRun": {
+  "requested": "forcedOn",
+  "env": {
+   "ticksAdvanced": 120,
+   "minTicks": 60,
+   "timeScale": 1,
+   "paused": false,
+   "tickLiveness": "proven"
+  },
+  "hold": {
+   "frames": 60,
+   "reverted": false
+  },
+  "trigger": {
+   "valueChangedBySet": true,
+   "E": 144,
+   "caveChangedAtSet": true
+  },
+  "trace": [
+   {
+    "frame": 0,
+    "caveChanged": true,
+    "jobActive": true,
+    "pending": 140,
+    "sigMinus1": 138,
+    "streamRemaining": 138
+   },
+   {
+    "frame": 1,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 135,
+    "sigMinus1": 133,
+    "streamRemaining": 133
+   },
+   {
+    "frame": 2,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 130,
+    "sigMinus1": 128,
+    "streamRemaining": 128
+   },
+   {
+    "frame": 3,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 125,
+    "sigMinus1": 123,
+    "streamRemaining": 123
+   },
+   {
+    "frame": 4,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 120,
+    "sigMinus1": 118,
+    "streamRemaining": 118
+   },
+   {
+    "frame": 5,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 115,
+    "sigMinus1": 113,
+    "streamRemaining": 113
+   },
+   {
+    "frame": 6,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 110,
+    "sigMinus1": 108,
+    "streamRemaining": 108
+   },
+   {
+    "frame": 7,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 105,
+    "sigMinus1": 103,
+    "streamRemaining": 103
+   },
+   {
+    "frame": 8,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 100,
+    "sigMinus1": 98,
+    "streamRemaining": 98
+   },
+   {
+    "frame": 9,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 95,
+    "sigMinus1": 93,
+    "streamRemaining": 93
+   },
+   {
+    "frame": 10,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 90,
+    "sigMinus1": 88,
+    "streamRemaining": 88
+   },
+   {
+    "frame": 11,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 85,
+    "sigMinus1": 83,
+    "streamRemaining": 83
+   },
+   {
+    "frame": 12,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 80,
+    "sigMinus1": 78,
+    "streamRemaining": 78
+   },
+   {
+    "frame": 13,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 75,
+    "sigMinus1": 73,
+    "streamRemaining": 73
+   },
+   {
+    "frame": 14,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 70,
+    "sigMinus1": 68,
+    "streamRemaining": 68
+   },
+   {
+    "frame": 15,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 65,
+    "sigMinus1": 63,
+    "streamRemaining": 63
+   },
+   {
+    "frame": 16,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 60,
+    "sigMinus1": 58,
+    "streamRemaining": 58
+   },
+   {
+    "frame": 17,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 55,
+    "sigMinus1": 53,
+    "streamRemaining": 53
+   },
+   {
+    "frame": 18,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 50,
+    "sigMinus1": 48,
+    "streamRemaining": 48
+   },
+   {
+    "frame": 19,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 45,
+    "sigMinus1": 43,
+    "streamRemaining": 43
+   },
+   {
+    "frame": 20,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 40,
+    "sigMinus1": 38,
+    "streamRemaining": 38
+   },
+   {
+    "frame": 21,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 35,
+    "sigMinus1": 33,
+    "streamRemaining": 33
+   },
+   {
+    "frame": 22,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 30,
+    "sigMinus1": 28,
+    "streamRemaining": 28
+   },
+   {
+    "frame": 23,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 25,
+    "sigMinus1": 23,
+    "streamRemaining": 23
+   },
+   {
+    "frame": 24,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 20,
+    "sigMinus1": 18,
+    "streamRemaining": 18
+   },
+   {
+    "frame": 25,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 15,
+    "sigMinus1": 13,
+    "streamRemaining": 13
+   },
+   {
+    "frame": 26,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 10,
+    "sigMinus1": 8,
+    "streamRemaining": 8
+   },
+   {
+    "frame": 27,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 5,
+    "sigMinus1": 3,
+    "streamRemaining": 3
+   },
+   {
+    "frame": 28,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 0,
+    "sigMinus1": 0,
+    "streamRemaining": 0
+   },
+   {
+    "frame": 29,
+    "caveChanged": false,
+    "jobActive": true,
+    "pending": 0,
+    "sigMinus1": 0,
+    "streamRemaining": 0
+   },
+   {
+    "frame": 30,
+    "caveChanged": false,
+    "jobActive": false,
+    "pending": 0,
+    "sigMinus1": 0,
+    "streamRemaining": 0
+   },
+   {
+    "frame": 31,
+    "caveChanged": false,
+    "jobActive": false,
+    "pending": 0,
+    "sigMinus1": 0,
+    "streamRemaining": 0
+   },
+   {
+    "frame": 32,
+    "caveChanged": false,
+    "jobActive": false,
+    "pending": 0,
+    "sigMinus1": 0,
+    "streamRemaining": 0
+   },
+   {
+    "frame": 33,
+    "caveChanged": false,
+    "jobActive": false,
+    "pending": 0,
+    "sigMinus1": 0,
+    "streamRemaining": 0
+   },
+   {
+    "frame": 34,
+    "caveChanged": false,
+    "jobActive": false,
+    "pending": 0,
+    "sigMinus1": 0,
+    "streamRemaining": 0
+   },
+   {
+    "frame": 35,
+    "caveChanged": false,
+    "jobActive": false,
+    "pending": 0,
+    "sigMinus1": 0,
+    "streamRemaining": 0
+   },
+   {
+    "frame": 36,
+    "caveChanged": false,
+    "jobActive": false,
+    "pending": 0,
+    "sigMinus1": 0,
+    "streamRemaining": 0
+   },
+   {
+    "frame": 37,
+    "caveChanged": false,
+    "jobActive": false,
+    "pending": 0,
+    "sigMinus1": 0,
+    "streamRemaining": 0
+   },
+   {
+    "frame": 38,
+    "caveChanged": false,
+    "jobActive": false,
+    "pending": 0,
+    "sigMinus1": 0,
+    "streamRemaining": 0
+   },
+   {
+    "frame": 39,
+    "caveChanged": false,
+    "jobActive": false,
+    "pending": 0,
+    "sigMinus1": 0,
+    "streamRemaining": 0
+   }
+  ],
+  "deadlineFrames": 600,
+  "settledFrame": 40,
+  "final": {
+   "allStoredEqRecomputed": true,
+   "nearMatchesRequested": true
+  },
+  "preserved": {
+   "maxDiff": 0
+  },
+  "restore": {
+   "ok": true
+  }
+ },
+ "cutawayCases": [
+  {
+   "id": "K0",
+   "desc": "정상: 요청 유지·소비·보존·복원 모두 성립",
+   "expectExit": 0,
+   "mustHave": [
+    "C1.hold:pass",
+    "C2b.consume:pass",
+    "C3.preserve:pass"
+   ],
+   "mutation": null
+  },
+  {
+   "id": "K1",
+   "desc": "E=0(이미 같은 상태): 미발동",
+   "expectExit": 2,
+   "mustHave": [
+    "C2a.trigger:untriggered",
+    "C2b~C3:notrun"
+   ],
+   "mutation": "r => { r.trigger.E = 0; }"
+  },
+  {
+   "id": "K2",
+   "desc": "요청 상태가 N프레임 안에 풀림(reverted)",
+   "expectExit": 2,
+   "mustHave": [
+    "C1.hold:incomparable",
+    "C2~C3:notrun"
+   ],
+   "mutation": "r => { r.hold.reverted = true; }"
+  },
+  {
+   "id": "K3",
+   "desc": "설정 쓰기가 값을 바꾸지 못함",
+   "expectExit": 2,
+   "mustHave": [
+    "C1.hold:untriggered"
+   ],
+   "mutation": "r => { r.trigger.valueChangedBySet = false; }"
+  },
+  {
+   "id": "K4",
+   "desc": "외부 반례: E≥1·caveChangedAtSet=true·요청 유지 성공, Stream 이 소비하지 않음(caveChanged 지속), Tick 진행 입증됨",
+   "expectExit": 1,
+   "mustHave": [
+    "C2b.consume:fail"
+   ],
+   "mutation": "r => { r.settledFrame = null; r.trace = trace(600, stuck); }"
+  },
+  {
+   "id": "K4b",
+   "desc": "같은 증상이나 Tick·소비 경로 실행이 입증되지 않음",
+   "expectExit": 2,
+   "mustHave": [
+    "C2b.consume:incomparable"
+   ],
+   "mutation": "r => { r.settledFrame = null; r.trace = trace(600, stuck); r.env.tickLiveness = 'notProven'; }"
+  },
+  {
+   "id": "K5",
+   "desc": "소비는 됐고(caveChanged=false) 재빌드가 진행 중인데 시간 초과",
+   "expectExit": 2,
+   "mustHave": [
+    "C2b.consume:incomparable"
+   ],
+   "mutation": "r => { r.settledFrame = null; r.trace = trace(600, i => ({ frame: i, caveChanged: false, jobActive: true, pending: 144 - Math.floor(i / 5), sigMinus1: 144 - Math.floor(i / 5), streamRemaining: 144 - Math.floor(i / 5) })); }"
+  },
+  {
+   "id": "K6",
+   "desc": "소비 뒤 재빌드 정체(남은 작업 불변, Tick 입증됨)",
+   "expectExit": 1,
+   "mustHave": [
+    "C2b.consume:fail"
+   ],
+   "mutation": "r => { r.settledFrame = null; r.trace = trace(600, i => ({ frame: i, caveChanged: false, jobActive: false, pending: 30, sigMinus1: 30, streamRemaining: 30 })); }"
+  },
+  {
+   "id": "K6b",
+   "desc": "재빌드 정체이나 Tick 미입증",
+   "expectExit": 2,
+   "mustHave": [
+    "C2b.consume:incomparable"
+   ],
+   "mutation": "r => { r.settledFrame = null; r.env.tickLiveness = 'notProven'; r.trace = trace(600, i => ({ frame: i, caveChanged: false, jobActive: false, pending: 30, sigMinus1: 30, streamRemaining: 30 })); }"
+  },
+  {
+   "id": "K7",
+   "desc": "관찰 환경 비정상: Tick 이 진행되지 않음",
+   "expectExit": 2,
+   "mustHave": [
+    "O2.environment:incomparable",
+    "C1~C3:notrun"
+   ],
+   "mutation": "r => { r.env.ticksAdvanced = 0; }"
+  },
+  {
+   "id": "K7b",
+   "desc": "관찰 환경 비정상: timeScale=0",
+   "expectExit": 2,
+   "mustHave": [
+    "O2.environment:incomparable"
+   ],
+   "mutation": "r => { r.env.timeScale = 0; }"
+  },
+  {
+   "id": "K8",
+   "desc": "수집기가 설정 직후 E 를 기록하지 못함(notCollected)",
+   "expectExit": 2,
+   "mustHave": [
+    "O1.collector:unverified"
+   ],
+   "mutation": "r => { r.trigger.E = { status: 'notCollected' }; }"
+  },
+  {
+   "id": "K9",
+   "desc": "설정 직후 caveChanged=false 인데 E≥1(관찰 시점 오류=수집기 결함)",
+   "expectExit": 2,
+   "mustHave": [
+    "C2a.trigger:unverified"
+   ],
+   "mutation": "r => { r.trigger.caveChangedAtSet = false; }"
+  },
+  {
+   "id": "K10",
+   "desc": "안정화 후 near 가 요청 상태와 다름(다른 상태 소비)",
+   "expectExit": 1,
+   "mustHave": [
+    "C2b.consume:fail"
+   ],
+   "mutation": "r => { r.final.nearMatchesRequested = false; }"
+  },
+  {
+   "id": "K11",
+   "desc": "안정화 후 저장 서명 ≠ 재계산 서명",
+   "expectExit": 1,
+   "mustHave": [
+    "C2b.consume:fail"
+   ],
+   "mutation": "r => { r.final.allStoredEqRecomputed = false; }"
+  },
+  {
+   "id": "K12",
+   "desc": "표본 보존 위반(최대 차 > 0)",
+   "expectExit": 1,
+   "mustHave": [
+    "C3.preserve:fail"
+   ],
+   "mutation": "r => { r.preserved.maxDiff = 0.5; }"
+  },
+  {
+   "id": "K13",
+   "desc": "표본 보존 값 미수집",
+   "expectExit": 2,
+   "mustHave": [
+    "C3.preserve:unverified"
+   ],
+   "mutation": "r => { r.preserved.maxDiff = null; }"
+  },
+  {
+   "id": "K14",
+   "desc": "모두 정상이나 요청 상태 복원 실패(세션 오염)",
+   "expectExit": 2,
+   "mustHave": [
+    "R.restore:incomparable"
+   ],
+   "mutation": "r => { r.restore.ok = false; }"
+  },
+  {
+   "id": "K15",
+   "desc": "소비 누락(1) + 복원 실패(2): 우선순위 1",
+   "expectExit": 1,
+   "mustHave": [
+    "C2b.consume:fail",
+    "R.restore:incomparable"
+   ],
+   "mutation": "r => { r.settledFrame = null; r.trace = trace(600, stuck); r.restore.ok = false; }"
+  },
+  {
+   "id": "K16",
+   "desc": "안정화가 상한을 넘겨 도달(settledFrame>deadline) + 진행 중",
+   "expectExit": 2,
+   "mustHave": [
+    "C2b.consume:incomparable"
+   ],
+   "mutation": "r => { r.settledFrame = 700; r.deadlineFrames = 600; r.trace = trace(600, i => ({ frame: i, caveChanged: false, jobActive: true, pending: 200 - Math.floor(i / 4), sigMinus1: 200 - Math.floor(i / 4), streamRemaining: 200 - Math.floor(i / 4) })); }"
+  }
+ ]
+}
