@@ -142,6 +142,16 @@ namespace CUBE.WorldSelect
             }
 
             _pocSkinRaw.Clear();
+            foreach (PocRawJob job in _pocRawJobs.Values)
+            {
+                _pocRawPool.Push(job.Raw);
+                if (job.Skin != null)
+                {
+                    _pocSkinPool.Push(job.Skin);
+                }
+            }
+
+            _pocRawJobs.Clear();
             _pocUniform.Clear();
             _pocWindowChunk = null;
             _pocCut = null;
@@ -404,6 +414,11 @@ namespace CUBE.WorldSelect
             while (_pocQueue.Count > 0)
             {
                 Vector3Int key = _pocQueue[0];
+                if (!AdvancePocRaw(key, deadline))
+                {
+                    break; // 고체 판정이 아직 덜 끝났다: 다음 틱이 이어서 한다
+                }
+
                 _pocQueue.RemoveAt(0);
                 _pocQueued.Remove(key);
                 BuildPocChunk(key);
@@ -431,29 +446,39 @@ namespace CUBE.WorldSelect
         private Vector3Int? _pocWindowChunk;
         private int _pocWindowVersion = -1;
 
-        // skin: 이 구획(둘레 1칸 포함)의 세분화 칸 하위칸 비트(0 = 세분화 아님, 0x100 | 비트). 세분화 칸이 없으면 null.
-        private bool[] EnsurePocRaw(Vector3Int key, out ushort[] skin)
+        // 한 구획의 고체 판정은 5832칸이라 한 번에 하면 수십 ms 가 걸린다. 층(i) 단위로 나눠 시간 한도 안에서 이어 한다(2026-12-19).
+        private sealed class PocRawJob
         {
-            _pocSkinRaw.TryGetValue(key, out skin);
-            if (_pocRaw.TryGetValue(key, out bool[] cached))
+            public bool[] Raw;
+            public ushort[] Skin;
+            public int NextLayer;
+            public bool AnySolid;
+            public bool AnyAir;
+        }
+
+        private readonly Dictionary<Vector3Int, PocRawJob> _pocRawJobs = new();
+
+        // 구획의 고체 판정(원본 캐시)을 deadline(Stopwatch 틱)까지 진행한다. 끝났으면(또는 이미 끝나 있으면) true. 호출마다 최소 한 층은 진행한다.
+        private bool AdvancePocRaw(Vector3Int key, long deadline)
+        {
+            if (_pocRaw.ContainsKey(key) || _pocUniform.Contains(key))
             {
-                return cached;
+                return true;
             }
 
-            if (_pocUniform.Contains(key))
+            if (!_pocRawJobs.TryGetValue(key, out PocRawJob job))
             {
-                return null;
+                job = new PocRawJob { Raw = _pocRawPool.Count > 0 ? _pocRawPool.Pop() : new bool[PocCacheSide * PocCacheSide * PocCacheSide] };
+                _pocRawJobs[key] = job;
             }
 
-            bool[] raw = _pocRawPool.Count > 0 ? _pocRawPool.Pop() : new bool[PocCacheSide * PocCacheSide * PocCacheSide];
             int ox = (key.x * PocChunkCells) - 1;
             int oy = (key.y * PocChunkCells) - 1;
             int oz = (key.z * PocChunkCells) - 1;
-            bool anySolid = false;
-            bool anyAir = false;
             bool useSkin = VoxelPocSettings.SkinEnabled && _surface.SkinRefined;
-            for (int i = 0; i < PocCacheSide; i++)
+            while (job.NextLayer < PocCacheSide)
             {
+                int i = job.NextLayer;
                 for (int j = 0; j < PocCacheSide; j++)
                 {
                     for (int k = 0; k < PocCacheSide; k++)
@@ -461,37 +486,53 @@ namespace CUBE.WorldSelect
                         var cell = new Int3(ox + i, oy + j, oz + k);
                         int index = (((i * PocCacheSide) + j) * PocCacheSide) + k;
                         bool solid = _surface.IsSolidWorldCell(cell);
-                        raw[index] = solid;
-                        anySolid |= solid;
-                        anyAir |= !solid;
+                        job.Raw[index] = solid;
+                        job.AnySolid |= solid;
+                        job.AnyAir |= !solid;
                         if (useSkin && _surface.TrySkin(cell, out int mask))
                         {
-                            if (skin == null)
+                            if (job.Skin == null)
                             {
-                                skin = _pocSkinPool.Count > 0 ? _pocSkinPool.Pop() : new ushort[PocCacheSide * PocCacheSide * PocCacheSide];
-                                Array.Clear(skin, 0, skin.Length);
+                                job.Skin = _pocSkinPool.Count > 0 ? _pocSkinPool.Pop() : new ushort[PocCacheSide * PocCacheSide * PocCacheSide];
+                                Array.Clear(job.Skin, 0, job.Skin.Length);
                             }
 
-                            skin[index] = (ushort)(0x100 | mask);
+                            job.Skin[index] = (ushort)(0x100 | mask);
                         }
                     }
                 }
+
+                job.NextLayer++;
+                if (job.NextLayer < PocCacheSide && System.Diagnostics.Stopwatch.GetTimestamp() >= deadline)
+                {
+                    return false;
+                }
             }
 
-            if (skin != null)
+            _pocRawJobs.Remove(key);
+            if (job.Skin != null)
             {
-                _pocSkinRaw[key] = skin;
+                _pocSkinRaw[key] = job.Skin;
             }
 
-            if ((!anySolid || !anyAir) && skin == null)
+            if ((!job.AnySolid || !job.AnyAir) && job.Skin == null)
             {
                 _pocUniform.Add(key);
-                _pocRawPool.Push(raw);
-                return null;
+                _pocRawPool.Push(job.Raw);
+                return true;
             }
 
-            _pocRaw[key] = raw;
-            return raw;
+            _pocRaw[key] = job.Raw;
+            return true;
+        }
+
+        // skin: 이 구획(둘레 1칸 포함)의 세분화 칸 하위칸 비트(0 = 세분화 아님, 0x100 | 비트). 세분화 칸이 없으면 null.
+        // 판정이 덜 끝났으면 한 번에 끝까지 한다(대기열 밖 호출용).
+        private bool[] EnsurePocRaw(Vector3Int key, out ushort[] skin)
+        {
+            AdvancePocRaw(key, long.MaxValue);
+            _pocSkinRaw.TryGetValue(key, out skin);
+            return _pocRaw.TryGetValue(key, out bool[] cached) ? cached : null;
         }
 
         // 렌더 캐시(_pocSolid, 구획 _pocCacheMin 기준)에서 절단 기둥이 자르는 칸을 뺀다.
@@ -630,6 +671,16 @@ namespace CUBE.WorldSelect
                 }
 
                 _pocCollision.Remove(key);
+            }
+
+            if (_pocRawJobs.TryGetValue(key, out PocRawJob job))
+            {
+                _pocRawJobs.Remove(key);
+                _pocRawPool.Push(job.Raw);
+                if (job.Skin != null)
+                {
+                    _pocSkinPool.Push(job.Skin);
+                }
             }
 
             if (_pocRaw.TryGetValue(key, out bool[] raw))
@@ -1191,6 +1242,11 @@ namespace CUBE.WorldSelect
             while (_pocCollisionQueue.Count > 0)
             {
                 Vector3Int key = _pocCollisionQueue[0];
+                if (!AdvancePocRaw(key, deadline))
+                {
+                    break; // 고체 판정이 아직 덜 끝났다: 다음 틱이 이어서 한다
+                }
+
                 _pocCollisionQueue.RemoveAt(0);
                 any |= BuildPocCollisionChunk(key);
                 if (System.Diagnostics.Stopwatch.GetTimestamp() >= deadline)
