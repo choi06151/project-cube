@@ -675,8 +675,12 @@ namespace CUBE.World
         /// <summary>이 면이 하위칸 세분화를 할 수 있는가(해상도 2 이상).</summary>
         public bool SkinRefined => _refine >= 2;
 
-        /// <summary>스킨이 시작되는 면 가장자리 거리(큰 칸). 둥근 모서리 띠(EdgeRadius) 바깥 + 2칸 여유. 그 안쪽은 이웃 면과 소유가 갈리므로 큰 칸 그대로 둔다.</summary>
-        public int SkinMargin => _terrain.EdgeRadius + 2;
+        /// <summary>
+        /// 스킨이 시작되는 면 가장자리 거리(큰 칸). 0 이면 면 가장자리 둥근 띠 안의 담당 칸도 평지와 같은 하위칸 크기로 세분화한다
+        /// (디렉터 2026-12-18: 모서리 블록이 평지보다 크다는 지적). 예전에는 EdgeRadius + 2 였고 그 안쪽은 큰 칸 그대로였다.
+        /// 두 면의 소유 경계 이음매는 OwnerBoundary 테스트가 지킨다.
+        /// </summary>
+        public int SkinMargin => 0;
 
         /// <summary>
         /// 월드 칸이 이 면 담당의 세분화 칸이면 하위칸 고체 비트(bit = x + 2y + 4z, 월드 축 기준 하위 번호)를 <paramref name="mask"/> 에 담아 true.

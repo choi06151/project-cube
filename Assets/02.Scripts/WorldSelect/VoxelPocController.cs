@@ -8,8 +8,9 @@ using UnityEngine.InputSystem;
 namespace CUBE.WorldSelect
 {
     /// <summary>
-    /// 복셀 PoC 의 에디터 전용 토글. 인스펙터의 <see cref="Preset"/> 을 바꾸거나 F4 로 순환한다(끔 → 모서리 → 동굴 입구 → 끔).
-    /// 플레이 시작 때 에디터·개발 빌드에서만 스스로 생긴다. 끄면 기존 방식으로 정상 복귀한다.
+    /// 복셀 지형 프리셋 적용기. 기본은 전체 월드(<see cref="PocPreset.World"/>)이고, 탐험자가 생기면 스스로 적용한다.
+    /// 에디터·개발 빌드에서는 인스펙터의 <see cref="Preset"/> 을 바꾸거나 F4 로 순환한다(끔 → 모서리 → 동굴 입구 → 월드 → 끔).
+    /// 끄면 기존 방식으로 정상 복귀한다. 플레이 시작 때 스스로 생긴다.
     /// </summary>
     public sealed class VoxelPocController : MonoBehaviour
     {
@@ -28,10 +29,13 @@ namespace CUBE.WorldSelect
         private const int CornerHalfSize = 48;
         private const int CaveHalfSize = 36;
 
-        [SerializeField] private PocPreset _preset;
+        // 기본값은 전체 월드 복셀이다(디렉터 결정 2026-12-18). F4 로 다른 프리셋·끔(기존 방식)으로 바꿀 수 있다.
+        [SerializeField] private PocPreset _preset = PocPreset.World;
         [SerializeField] private bool _cutEnabled = true;
 
         private PocPreset _applied;
+        private WorldSelectView _view;
+        private SlotExplorer _appliedExplorer;
         private Vector2 _autoDirection;
         private float _autoUntil;
         private float _autoBlocksPerSecond = 40f;
@@ -43,7 +47,6 @@ namespace CUBE.WorldSelect
             set => _preset = value;
         }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
         {
@@ -56,17 +59,30 @@ namespace CUBE.WorldSelect
             DontDestroyOnLoad(host);
             host.AddComponent<VoxelPocController>();
         }
-#endif
 
         private void Update()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && keyboard.f4Key.wasPressedThisFrame)
             {
                 _preset = (PocPreset)(((int)_preset + 1) % 4);
             }
+#endif
 
-            if (_preset != _applied)
+            if (_view == null)
+            {
+                _view = FindFirstObjectByType<WorldSelectView>();
+            }
+
+            SlotExplorer explorer = _view != null ? _view.ActiveExplorer : null;
+            bool explorerReady = explorer != null && explorer.ActiveSurface != null;
+            bool presetChanged = _preset != _applied;
+            bool newExplorer = explorerReady && !ReferenceEquals(explorer, _appliedExplorer);
+
+            // 탐험에 들어가기 전에는 적용할 면이 없으므로 기다린다. 새 탐험자가 생기면 같은 프리셋을 다시 적용한다.
+            if ((presetChanged && (_preset == PocPreset.Off || explorerReady))
+                || (newExplorer && _preset != PocPreset.Off))
             {
                 Apply(_preset, _cutEnabled);
             }
@@ -189,6 +205,7 @@ namespace CUBE.WorldSelect
             _cutEnabled = cutEnabled;
             var view = FindFirstObjectByType<WorldSelectView>();
             SlotExplorer explorer = view != null ? view.ActiveExplorer : null;
+            _appliedExplorer = explorer;
             if (preset == PocPreset.Off || explorer == null || explorer.ActiveSurface == null)
             {
                 VoxelPocSettings.Disable();

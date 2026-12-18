@@ -956,21 +956,27 @@ namespace CUBE.WorldSelect
 
             // 옛 열 방식은 군계·지표색을 열 꼭대기 층의 원본 칸(SourceColumn)으로 읽는다. 같은 칸을 써야 옛 지역 얼룩(장소 구분)이 그대로다.
             Int3 source = _surface.SourceColumn(fineU, fineV);
-            biome = _biomes == null ? BiomeKind.Grass : SlotBiomeAt(source);
 
-            if (top)
+            // 군계 경계는 옛 열 방식과 같이 섞는다(디렉터 2026-12-18): 슬롯 경계는 노이즈로 옮긴 이웃 열(BlendCoords)에서 색을 읽고,
+            // 모서리 띠는 모서리 너머 이웃 면 군계로 확률적으로 칠한다(TryBandMix). 높이·충돌은 원래 열 그대로다.
+            BlendCoords(fineU, fineV, out int blendU, out int blendV);
+            Int3 look = blendU == fineU && blendV == fineV ? source : _surface.SourceColumn(blendU, blendV);
+            bool bandMixed = TryBandMix(fineU, fineV, out BiomeKind bandBiome);
+            biome = _biomes == null ? BiomeKind.Grass : bandMixed ? bandBiome : SlotBiomeAt(look);
+
+            if (top && !bandMixed)
             {
                 int zoneFirst = PocZoneTopColor(solid, fineU, fineV);
                 if (zoneFirst >= 0)
                 {
-                    return zoneFirst; // 윗면은 구역·물·물가가 눈·바위보다 먼저다(옛 열 방식과 같은 순서)
+                    return zoneFirst; // 윗면은 구역·물·물가가 눈·바위보다 먼저다(옛 열 방식과 같은 순서). 섞인 띠 열은 옛 방식처럼 구역색을 건너뛴다.
                 }
             }
 
             // 시안 재질은 옛 열 방식처럼 시안 영역·시안 군계 열에서만 쓴다. 그 밖(호수 등)은 군계 지층 색을 쓴다.
             bool comp = _lookProfile != null
                 && _lookProfile.ContainsOnFace(_surface.FaceNormal, fineU, fineV)
-                && IsLookBiome(source);
+                && IsLookBiome(look);
             int columnHeight = _surface.HeightAt(fineU, fineV);
             bool volcano = biome == BiomeKind.Volcano;
             // 화산 시안 열은 옛 열 방식처럼 눈·바위 대신 시안 재질을 쓰고, 눈 높이면 재 덮개(밝은 톤)만 얹는다.
@@ -997,7 +1003,7 @@ namespace CUBE.WorldSelect
                     return TexturedToneColor(fineU, fineV, _surface.ZoneAt(fineU, fineV), ashCap, CompGrass);
                 }
 
-                return SurfaceColorFor(source, _scatter.BiomeAt(source), InTreeShadow(fineU, fineV));
+                return SurfaceColorFor(look, _scatter.BiomeAt(look), InTreeShadow(fineU, fineV), bandMixed ? bandBiome : null);
             }
 
             int soil = _surface.DepthBelowGround(solid);

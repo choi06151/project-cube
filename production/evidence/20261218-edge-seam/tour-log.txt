@@ -1,0 +1,190 @@
+﻿== +u edge place u=2305 v=1188 face=(0, 1, 0)
+105.6s face=(0, 1, 0) pos=(561.5,565.3,0.0) moved=4.4 grounded=True frameMax=26ms
+105.8s face=(0, 1, 0) pos=(564.3,562.7,0.0) moved=3.8 grounded=True frameMax=25ms
+106.1s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.6 grounded=True frameMax=16ms
+106.3s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=16ms
+106.6s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=11ms
+106.8s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=11ms
+107.1s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=7ms
+107.3s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=7ms
+107.6s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=6ms
+107.9s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=6ms
+108.1s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=7ms
+108.4s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=7ms
+108.6s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=7ms
+108.9s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=6ms
+109.1s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=8ms
+109.4s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=8ms
+109.6s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=7ms
+109.9s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=7ms
+110.1s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=7ms
+110.4s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=7ms
+110.6s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=8ms
+110.9s face=(0, 1, 0) pos=(564.5,562.1,0.0) moved=0.0 grounded=True frameMax=7ms
+== -u edge place u=71 v=1188 face=(0, 1, 0)
+113.8s face=(0, 1, 0) pos=(-558.4,569.6,0.0) moved=0.0 grounded=True frameMax=186ms
+114.1s face=(0, 1, 0) pos=(-558.4,569.6,0.0) moved=0.0 grounded=True frameMax=156ms
+114.4s face=(0, 1, 0) pos=(-558.4,569.6,0.0) moved=0.0 grounded=True frameMax=115ms
+114.7s face=(0, 1, 0) pos=(-558.4,569.6,0.0) moved=0.0 grounded=True frameMax=154ms
+115.0s face=(0, 1, 0) pos=(-558.4,569.6,0.0) moved=0.0 grounded=True frameMax=156ms
+115.4s face=(0, 1, 0) pos=(-558.4,569.6,0.0) moved=0.0 grounded=True frameMax=183ms
+115.8s face=(0, 1, 0) pos=(-558.4,569.6,0.0) moved=0.0 grounded=True frameMax=159ms
+116.2s face=(0, 1, 0) pos=(-558.4,569.6,0.0) moved=0.0 grounded=True frameMax=271ms
+116.4s face=(0, 1, 0) pos=(-558.4,569.6,0.0) moved=0.0 grounded=True frameMax=151ms
+116.8s face=(0, 1, 0) pos=(-562.3,566.1,0.0) moved=5.2 grounded=True frameMax=159ms
+117.0s face=(0, 1, 0) pos=(-565.4,563.3,0.0) moved=4.2 grounded=True frameMax=85ms
+117.3s face=(-1, 0, 0) pos=(-567.8,560.2,0.0) moved=3.9 grounded=True frameMax=31ms
+117.6s face=(-1, 0, 0) pos=(-571.3,559.2,0.0) moved=3.6 grounded=True frameMax=129ms
+117.9s face=(-1, 0, 0) pos=(-571.2,557.0,0.0) moved=2.2 grounded=True frameMax=162ms
+118.2s face=(-1, 0, 0) pos=(-571.2,557.0,0.0) moved=0.0 grounded=True frameMax=137ms
+118.5s face=(-1, 0, 0) pos=(-571.2,557.0,0.0) moved=0.0 grounded=True frameMax=195ms
+118.8s face=(-1, 0, 0) pos=(-571.2,557.0,0.0) moved=0.0 grounded=True frameMax=97ms
+119.1s face=(-1, 0, 0) pos=(-571.2,557.0,0.0) moved=0.0 grounded=True frameMax=308ms
+== +v edge place u=1188 v=2305 face=(-1, 0, 0)
+122.0s face=(-1, 0, 0) pos=(-580.1,0.0,558.4) moved=0.0 grounded=True frameMax=189ms
+122.3s face=(-1, 0, 0) pos=(-580.1,0.0,558.4) moved=0.0 grounded=True frameMax=138ms
+122.7s face=(-1, 0, 0) pos=(-580.1,0.0,558.4) moved=0.0 grounded=True frameMax=164ms
+123.0s face=(-1, 0, 0) pos=(-580.1,0.0,558.4) moved=0.0 grounded=True frameMax=194ms
+123.2s face=(-1, 0, 0) pos=(-580.1,0.0,558.4) moved=0.0 grounded=True frameMax=163ms
+123.5s face=(-1, 0, 0) pos=(-580.1,0.0,558.4) moved=0.0 grounded=True frameMax=121ms
+123.8s face=(-1, 0, 0) pos=(-580.1,0.0,558.4) moved=0.0 grounded=True frameMax=97ms
+124.1s face=(-1, 0, 0) pos=(-580.1,0.0,558.4) moved=0.0 grounded=True frameMax=94ms
+124.4s face=(-1, 0, 0) pos=(-580.1,0.0,558.4) moved=0.0 grounded=True frameMax=77ms
+124.7s face=(-1, 0, 0) pos=(-580.1,0.0,558.4) moved=0.0 grounded=True frameMax=91ms
+125.0s face=(-1, 0, 0) pos=(-580.1,0.0,558.4) moved=0.0 grounded=True frameMax=89ms
+125.3s face=(-1, 0, 0) pos=(-577.3,0.0,562.4) moved=4.9 grounded=True frameMax=119ms
+125.6s face=(-1, 0, 0) pos=(-575.1,0.0,566.6) moved=4.7 grounded=True frameMax=94ms
+125.8s face=(-1, 0, 0) pos=(-571.5,0.0,569.4) moved=4.6 grounded=True frameMax=70ms
+126.1s face=(-1, 0, 0) pos=(-569.1,0.0,572.0) moved=3.5 grounded=True frameMax=24ms
+126.6s face=(0, 0, 1) pos=(-567.8,-7.0,574.1) moved=7.4 grounded=True frameMax=30ms
+127.0s face=(0, 0, 1) pos=(-567.8,-7.0,574.1) moved=0.0 grounded=True frameMax=302ms
+127.4s face=(0, 0, 1) pos=(-567.8,-7.0,574.1) moved=0.0 grounded=True frameMax=250ms
+== -v edge place u=1188 v=71 face=(0, 0, 1)
+130.2s face=(0, 0, 1) pos=(0.0,558.4,567.6) moved=0.0 grounded=True frameMax=186ms
+130.4s face=(0, 0, 1) pos=(0.0,558.4,567.6) moved=0.0 grounded=True frameMax=118ms
+130.8s face=(0, 0, 1) pos=(0.0,558.4,567.6) moved=0.0 grounded=True frameMax=259ms
+131.2s face=(0, 0, 1) pos=(0.0,558.4,567.6) moved=0.0 grounded=True frameMax=201ms
+131.6s face=(0, 0, 1) pos=(0.0,558.4,567.6) moved=0.0 grounded=True frameMax=230ms
+131.8s face=(0, 0, 1) pos=(0.0,558.4,567.6) moved=0.0 grounded=True frameMax=205ms
+132.1s face=(0, 0, 1) pos=(0.0,558.4,567.6) moved=0.0 grounded=True frameMax=79ms
+132.4s face=(0, 0, 1) pos=(0.0,558.4,567.6) moved=0.0 grounded=True frameMax=92ms
+132.7s face=(0, 0, 1) pos=(0.0,558.4,567.6) moved=0.0 grounded=True frameMax=178ms
+133.0s face=(0, 0, 1) pos=(0.0,559.7,566.1) moved=2.0 grounded=True frameMax=78ms
+133.3s face=(0, 0, 1) pos=(0.0,563.8,563.5) moved=4.8 grounded=False frameMax=142ms
+133.6s face=(0, 0, 1) pos=(0.0,565.4,559.7) moved=4.2 grounded=True frameMax=83ms
+133.9s face=(0, 1, 0) pos=(0.0,568.4,558.1) moved=3.4 grounded=False frameMax=183ms
+134.2s face=(0, 1, 0) pos=(0.0,568.4,558.1) moved=0.0 grounded=False frameMax=78ms
+134.5s face=(0, 1, 0) pos=(0.0,568.4,558.1) moved=0.0 grounded=False frameMax=167ms
+134.7s face=(0, 1, 0) pos=(0.0,569.8,552.3) moved=6.0 grounded=True frameMax=76ms
+135.0s face=(0, 1, 0) pos=(0.0,569.0,549.6) moved=2.8 grounded=True frameMax=196ms
+135.3s face=(0, 1, 0) pos=(0.0,569.0,549.6) moved=0.0 grounded=True frameMax=41ms
+135.5s face=(0, 1, 0) pos=(0.0,569.0,549.6) moved=0.0 grounded=True frameMax=28ms
+== +u+v vertex place u=2305 v=2305 face=(0, 1, 0)
+138.3s face=(0, 1, 0) pos=(558.4,562.0,558.4) moved=0.0 grounded=True frameMax=105ms
+138.6s face=(0, 1, 0) pos=(558.4,562.0,558.4) moved=0.0 grounded=True frameMax=219ms
+138.9s face=(0, 1, 0) pos=(558.4,562.0,558.4) moved=0.0 grounded=True frameMax=265ms
+139.4s face=(0, 1, 0) pos=(558.4,562.0,558.4) moved=0.0 grounded=True frameMax=162ms
+139.8s face=(0, 1, 0) pos=(558.4,562.0,558.4) moved=0.0 grounded=True frameMax=241ms
+140.1s face=(0, 1, 0) pos=(558.4,562.0,558.4) moved=0.0 grounded=True frameMax=123ms
+140.3s face=(0, 1, 0) pos=(558.4,562.0,558.4) moved=0.0 grounded=True frameMax=83ms
+140.6s face=(0, 1, 0) pos=(558.4,562.0,558.4) moved=0.0 grounded=True frameMax=80ms
+141.0s face=(0, 1, 0) pos=(558.4,562.0,558.4) moved=0.0 grounded=True frameMax=88ms
+141.2s face=(0, 1, 0) pos=(559.3,561.1,559.3) moved=1.6 grounded=True frameMax=71ms
+141.5s face=(0, 1, 0) pos=(559.8,559.2,560.4) moved=2.3 grounded=True frameMax=27ms
+141.9s face=(0, 1, 0) pos=(559.8,559.2,560.4) moved=0.0 grounded=True frameMax=90ms
+142.1s face=(0, 1, 0) pos=(559.8,559.2,560.4) moved=0.0 grounded=True frameMax=134ms
+142.4s face=(0, 1, 0) pos=(559.8,559.2,560.4) moved=0.0 grounded=True frameMax=8ms
+142.6s face=(0, 1, 0) pos=(559.8,559.2,560.4) moved=0.0 grounded=True frameMax=11ms
+142.9s face=(0, 1, 0) pos=(559.8,559.2,560.4) moved=0.0 grounded=True frameMax=34ms
+143.1s face=(0, 1, 0) pos=(559.8,559.2,560.4) moved=0.0 grounded=True frameMax=7ms
+143.4s face=(0, 1, 0) pos=(559.8,559.2,560.4) moved=0.0 grounded=True frameMax=7ms
+143.6s face=(0, 1, 0) pos=(559.8,559.2,560.4) moved=0.0 grounded=True frameMax=6ms
+143.9s face=(0, 1, 0) pos=(559.8,559.2,560.4) moved=0.0 grounded=True frameMax=6ms
+144.1s face=(0, 1, 0) pos=(559.8,559.2,560.4) moved=0.0 grounded=True frameMax=6ms
+144.4s face=(0, 1, 0) pos=(559.8,559.2,560.4) moved=0.0 grounded=True frameMax=12ms
+144.6s face=(0, 1, 0) pos=(559.8,559.2,560.4) moved=0.0 grounded=True frameMax=6ms
+== -u+v vertex place u=71 v=2305 face=(0, 1, 0)
+147.6s face=(0, 1, 0) pos=(-558.4,568.5,558.4) moved=0.0 grounded=True frameMax=108ms
+147.8s face=(0, 1, 0) pos=(-558.4,568.5,558.4) moved=0.0 grounded=True frameMax=181ms
+148.2s face=(0, 1, 0) pos=(-558.4,568.5,558.4) moved=0.0 grounded=True frameMax=138ms
+148.4s face=(0, 1, 0) pos=(-558.4,568.5,558.4) moved=0.0 grounded=True frameMax=154ms
+148.7s face=(0, 1, 0) pos=(-558.4,568.5,558.4) moved=0.0 grounded=True frameMax=56ms
+149.0s face=(0, 1, 0) pos=(-558.4,568.5,558.4) moved=0.0 grounded=True frameMax=49ms
+149.3s face=(0, 1, 0) pos=(-558.4,568.5,558.4) moved=0.0 grounded=True frameMax=230ms
+149.6s face=(0, 1, 0) pos=(-559.8,567.1,559.8) moved=2.5 grounded=True frameMax=84ms
+149.8s face=(0, 1, 0) pos=(-561.4,564.7,561.3) moved=3.2 grounded=True frameMax=28ms
+150.1s face=(0, 1, 0) pos=(-562.4,562.2,562.3) moved=2.9 grounded=True frameMax=44ms
+150.3s face=(0, 1, 0) pos=(-563.4,560.4,563.3) moved=2.4 grounded=True frameMax=20ms
+150.6s face=(0, 1, 0) pos=(-564.2,559.0,564.2) moved=1.8 grounded=True frameMax=27ms
+150.9s face=(-1, 0, 0) pos=(-564.2,558.2,564.1) moved=0.8 grounded=True frameMax=59ms
+151.1s face=(-1, 0, 0) pos=(-563.8,554.2,567.9) moved=5.5 grounded=True frameMax=52ms
+151.7s face=(0, 0, 1) pos=(-568.3,544.9,566.2) moved=10.5 grounded=True frameMax=44ms JUMP
+152.0s face=(0, 0, 1) pos=(-569.6,541.5,564.1) moved=4.2 grounded=False frameMax=323ms
+152.3s face=(0, 0, 1) pos=(-569.6,541.5,564.1) moved=0.0 grounded=False frameMax=142ms
+152.6s face=(0, 0, 1) pos=(-569.6,541.5,564.1) moved=0.0 grounded=False frameMax=86ms
+152.8s face=(0, 0, 1) pos=(-569.3,541.2,563.4) moved=0.9 grounded=True frameMax=83ms
+153.3s face=(0, 0, 1) pos=(-570.4,538.0,561.2) moved=4.1 grounded=True frameMax=91ms
+153.6s face=(0, 0, 1) pos=(-570.4,538.0,561.2) moved=0.0 grounded=True frameMax=249ms
+153.9s face=(0, 0, 1) pos=(-570.4,538.0,561.2) moved=0.0 grounded=True frameMax=74ms
+== +u-v vertex place u=2305 v=71 face=(0, 0, 1)
+156.7s face=(0, 0, 1) pos=(558.4,558.4,562.0) moved=0.0 grounded=True frameMax=105ms
+157.0s face=(0, 0, 1) pos=(558.4,558.4,562.0) moved=0.0 grounded=True frameMax=96ms
+157.3s face=(0, 0, 1) pos=(558.4,558.4,562.0) moved=0.0 grounded=True frameMax=78ms
+157.6s face=(0, 0, 1) pos=(559.1,559.1,561.1) moved=1.4 grounded=True frameMax=37ms
+157.8s face=(0, 0, 1) pos=(559.8,560.2,560.2) moved=1.6 grounded=True frameMax=39ms
+158.1s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.3 grounded=True frameMax=46ms
+158.4s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=89ms
+158.6s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=11ms
+158.9s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=12ms
+159.1s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=13ms
+159.4s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=15ms
+159.6s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=17ms
+159.9s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=12ms
+160.2s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=12ms
+160.4s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=11ms
+160.7s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=10ms
+160.9s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=12ms
+161.2s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=12ms
+161.4s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=14ms
+161.7s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=16ms
+161.9s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=17ms
+162.2s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=13ms
+162.4s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=15ms
+162.7s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=12ms
+162.9s face=(0, 0, 1) pos=(559.8,560.5,560.1) moved=0.0 grounded=True frameMax=12ms
+== -u-v vertex place u=71 v=71 face=(0, 0, 1)
+165.9s face=(0, 0, 1) pos=(-558.4,558.4,570.0) moved=0.0 grounded=True frameMax=109ms
+166.1s face=(0, 0, 1) pos=(-558.4,558.4,570.0) moved=0.0 grounded=True frameMax=138ms
+166.6s face=(0, 0, 1) pos=(-558.4,558.4,570.0) moved=0.0 grounded=True frameMax=129ms
+166.9s face=(0, 0, 1) pos=(-558.4,558.4,570.0) moved=0.0 grounded=True frameMax=246ms
+167.2s face=(0, 0, 1) pos=(-558.4,558.4,570.0) moved=0.0 grounded=True frameMax=265ms
+167.4s face=(0, 0, 1) pos=(-558.4,558.4,570.0) moved=0.0 grounded=True frameMax=81ms
+167.7s face=(0, 0, 1) pos=(-558.4,558.4,570.0) moved=0.0 grounded=True frameMax=76ms
+167.9s face=(0, 0, 1) pos=(-559.5,559.5,567.1) moved=3.3 grounded=True frameMax=57ms
+168.2s face=(0, 0, 1) pos=(-561.3,561.4,565.4) moved=3.2 grounded=True frameMax=35ms
+168.5s face=(0, 0, 1) pos=(-562.8,562.8,562.2) moved=3.8 grounded=True frameMax=63ms
+168.8s face=(0, 0, 1) pos=(-563.5,563.5,560.2) moved=2.2 grounded=True frameMax=113ms
+169.1s face=(0, 0, 1) pos=(-564.1,564.2,557.9) moved=2.4 grounded=True frameMax=34ms
+169.3s face=(0, 1, 0) pos=(-565.2,564.0,556.7) moved=1.7 grounded=True frameMax=51ms
+169.6s face=(0, 1, 0) pos=(-568.4,562.4,551.6) moved=6.3 grounded=True frameMax=30ms
+169.9s face=(-1, 0, 0) pos=(-570.8,561.1,547.1) moved=5.2 grounded=True frameMax=181ms
+170.1s face=(-1, 0, 0) pos=(-571.3,558.0,543.6) moved=4.8 grounded=True frameMax=103ms
+170.4s face=(-1, 0, 0) pos=(-571.3,558.0,543.6) moved=0.0 grounded=True frameMax=141ms
+170.6s face=(-1, 0, 0) pos=(-571.3,558.0,543.6) moved=0.0 grounded=True frameMax=84ms
+170.9s face=(-1, 0, 0) pos=(-571.3,558.0,543.6) moved=0.0 grounded=True frameMax=86ms
+171.2s face=(-1, 0, 0) pos=(-571.3,558.0,543.6) moved=0.0 grounded=True frameMax=66ms
+171.5s face=(-1, 0, 0) pos=(-572.2,556.6,541.8) moved=2.5 grounded=True frameMax=82ms
+171.8s face=(-1, 0, 0) pos=(-572.0,556.3,541.5) moved=0.4 grounded=True frameMax=29ms
+172.0s face=(-1, 0, 0) pos=(-572.0,556.3,541.5) moved=0.0 grounded=True frameMax=43ms
+SUMMARY legs=8 jumps=1 airSamples=0 worstFrame=323ms
+-- NOTES --
+74.3s [VoxelWorld] face world (1, 0, 0) created in 53 ms
+74.3s [SlowTick] cave=0 underground=0 stream=608 collision=1 physics+place=0 face=(0, 1, 0)
+111.1s [VoxelWorld] face world (-1, 0, 0) created in 35 ms
+111.1s [SlowTick] cave=0 underground=0 stream=418 collision=145 physics+place=0 face=(0, 1, 0)
+119.4s [VoxelWorld] face world (0, 0, 1) created in 41 ms
+119.4s [SlowTick] cave=0 underground=0 stream=616 collision=0 physics+place=0 face=(-1, 0, 0)
+135.9s [SlowTick] cave=0 underground=0 stream=576 collision=0 physics+place=0 face=(0, 1, 0)
+136.3s [SlowTick] cave=0 underground=0 stream=595 collision=0 physics+place=0 face=(0, 1, 0)
+137.3s [SlowTick] cave=0 underground=0 stream=258 collision=0 physics+place=0 face=(0, 1, 0)
+151.4s [SlowTick] cave=0 underground=0 stream=307 collision=0 physics+place=0 face=(0, 0, 1)

@@ -98,20 +98,33 @@ namespace CUBE.Tests.EditMode
         }
 
         [Test]
-        public void Skin_IsNeverReported_NearFaceEdges_OrOnNonOwnedCells()
+        public void Skin_IsReported_InTheEdgeBand_ForOwnedCells_ButNeverForNonOwnedCells()
         {
             DetailSurface surface = Create(new Int3(0, 1, 0), null);
             int top = surface.CoarseWidthInCells;
-            int margin = surface.Terrain.EdgeRadius;
-            for (int u = 0; u < margin; u++)
+            int band = surface.Terrain.EdgeRadius;
+
+            // 모서리 둥근 띠 안에서도 이 면이 담당하는 칸은 평지와 같은 하위칸 크기로 세분화된다(디렉터 2026-12-18: 모서리 블록이 평지보다 크다).
+            int skinInBand = 0;
+            for (int u = 0; u < band; u++)
             {
-                for (int h = top - 40; h < top + 6; h++)
+                for (int h = top - 70; h < top + 6; h++)
                 {
-                    Assert.IsFalse(surface.TrySkin(surface.FaceCellToWorldCell(new Int3(u, h, 190)), out _), "면 가장자리 띠는 세분화하지 않는다");
+                    for (int v = 150; v < 230; v++)
+                    {
+                        Int3 world = surface.FaceCellToWorldCell(new Int3(u, h, v));
+                        if (surface.TrySkin(world, out _))
+                        {
+                            skinInBand++;
+                        }
+                    }
                 }
             }
 
-            // 다른 면이 담당하는 칸(여기서는 윗면 월드가 보는 -X 면 쪽 깊은 칸)은 세분화하지 않는다.
+            Assert.Greater(skinInBand, 50, "면 가장자리 띠 안에서도 세분화 칸이 있어야 한다");
+
+            // 면 밖(음수 열)과 다른 면이 담당하는 칸(여기서는 윗면 월드가 보는 -X 면 쪽 깊은 칸)은 세분화하지 않는다.
+            Assert.IsFalse(surface.TrySkin(surface.FaceCellToWorldCell(new Int3(-1, top - 5, 190)), out _));
             Assert.IsFalse(surface.TrySkin(new Int3(3, top / 2, top / 2), out _));
         }
     }
