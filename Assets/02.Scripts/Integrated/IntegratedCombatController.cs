@@ -115,6 +115,140 @@ namespace CUBE.Integrated
             }
         }
 
+        private const string AshenCandidatePath = "Assets/03.Art/Player/AshenCandidate/ashen_idle_sheet.png";
+        private Texture2D _ashenCandidate;
+
+        // PROVISIONAL(확정 아님): 디렉터 평가 "플레이어가 조금 더 커도 됨" 에 따른 시험 배율.
+        private const float AshenVisualScale = 1.3f;
+        private const float ModelVisualScale = 1.0f;
+
+        // PROVISIONAL(확정 아님): 외형 방식 비교 시험. F2 로 순환한다. 채택 뒤에는 이 블록·PlayerModel3D·AshenCandidate 폴더를 정리한다.
+        // 0 원래 탐험가(2D) → 1 Ashen 도트(2D, 굵은 도트) → 2 복셀 3D → 3 로우폴리 툰 3D
+        private static readonly string[] BodyModeNames =
+        {
+            "원래 탐험가(2D 도트)", "Ashen 후보(2D 도트, 굵게)", "복셀 3D 모델", "로우폴리 툰 3D 모델",
+        };
+
+        private int _bodyMode;
+
+        // PROVISIONAL(확정 아님): 카메라 구도 비교 시험. F1 로 순환한다. 피치(도)·화면 반높이(월드)·세로 시야각(도).
+        // 반높이 기본은 SlotExplorer.DefaultViewHalfHeightValue(6.4). 가까운 구도는 줌 하한(ViewLimitScale)을 낮춰 허용한다.
+        private readonly struct CameraPreset
+        {
+            public CameraPreset(string name, float pitch, float halfHeight, float fieldOfView)
+            {
+                Name = name;
+                Pitch = pitch;
+                HalfHeight = halfHeight;
+                FieldOfView = fieldOfView;
+            }
+
+            public string Name { get; }
+
+            public float Pitch { get; }
+
+            public float HalfHeight { get; }
+
+            public float FieldOfView { get; }
+        }
+
+        private static readonly CameraPreset[] CameraPresets =
+        {
+            new("기본 쿼터뷰", SlotExplorer.DetailPitch, 0f, 0f),
+            new("낮은 추적형 3인칭", 14f, 3.2f, 50f),
+            new("근접 어깨너머", 20f, 2.2f, 42f),
+            new("높은 탑다운", 62f, 4.5f, 30f),
+        };
+
+        private int _cameraPreset;
+        private SlotExplorer _cameraAppliedTo;
+
+        private void ApplyCameraPreset(SlotExplorer explorer)
+        {
+            if (explorer == null)
+            {
+                return;
+            }
+
+            CameraPreset preset = CameraPresets[_cameraPreset];
+            _cameraAppliedTo = explorer;
+            explorer.PitchDegrees = preset.Pitch;
+            explorer.FieldOfViewOverride = preset.FieldOfView;
+            explorer.ViewLimitScale = preset.HalfHeight > 0f ? 0.3f : 1f;
+            explorer.OverrideViewHalfHeight(preset.HalfHeight > 0f ? preset.HalfHeight : SlotExplorer.DefaultViewHalfHeightValue);
+        }
+
+        // 임시 시험(2026-12-18): 기본 구도가 아닐 때 마우스로 시점을 돌린다(좌우 = 방위각, 상하 = 피치). 커서는 잠기고 Esc 로 풀린다.
+        // F1 로 다음 구도를 고르면 다시 잠긴다. PROVISIONAL(확정 아님).
+        private const float MouseLookDegreesPerPixel = 0.12f;
+        private const float MouseLookMinPitch = 6f;
+        private const float MouseLookMaxPitch = 80f;
+        private bool _mouseLookReleased;
+
+        private bool TickMouseLook(SlotExplorer explorer, Keyboard keyboard)
+        {
+            bool wanted = _cameraPreset != 0
+                && !_coreArena.IsInBossArena
+                && !_mouseLookReleased
+                && _worldView != null
+                && !_worldView.MapOpen;
+            Mouse mouse = Mouse.current;
+            if (keyboard != null && keyboard.f1Key.wasPressedThisFrame)
+            {
+                _mouseLookReleased = false;
+                wanted = _cameraPreset != 0 && !_coreArena.IsInBossArena && _worldView != null && !_worldView.MapOpen;
+            }
+            else if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                _mouseLookReleased = true;
+                wanted = false;
+            }
+
+            Cursor.lockState = wanted ? CursorLockMode.Locked : CursorLockMode.None;
+            if (!wanted || mouse == null)
+            {
+                return false;
+            }
+
+            Vector2 delta = mouse.delta.ReadValue();
+            _worldView.AdjustCameraYaw(delta.x * MouseLookDegreesPerPixel);
+            explorer.PitchDegrees = Mathf.Clamp(explorer.PitchDegrees - (delta.y * MouseLookDegreesPerPixel), MouseLookMinPitch, MouseLookMaxPitch);
+            return true;
+        }
+
+        private void CycleBodyMode()
+        {
+            _bodyMode = (_bodyMode + 1) % BodyModeNames.Length;
+            ApplyBodyMode();
+            Debug.Log($"플레이어 외형 [{_bodyMode}]: {BodyModeNames[_bodyMode]} (F2 로 다음)");
+        }
+
+        private void ApplyBodyMode()
+        {
+            Texture2D sheet = null;
+#if UNITY_EDITOR
+            if (_bodyMode == 1)
+            {
+                _ashenCandidate ??= UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(AshenCandidatePath);
+                sheet = _ashenCandidate;
+            }
+#endif
+            SetPlayerAppearance(sheet);
+            DetailPlayer player = Combat.Player;
+            if (player == null)
+            {
+                return;
+            }
+
+            player.SetBodyStyle(_bodyMode switch
+            {
+                2 => PlayerBodyStyle.VoxelModel,
+                3 => PlayerBodyStyle.LowPolyToon,
+                _ => PlayerBodyStyle.Sprite,
+            });
+            player.VisualScale = _bodyMode == 1 ? AshenVisualScale : ModelVisualScale;
+        }
+
         /// <summary>큰 블록 시험 프리셋이 이동 속도 배율을 정한다(기본 1). 규칙에는 쓰이지 않는다. PROVISIONAL(확정 아님).</summary>
         public void SetPreviewSpeedScale(float scale)
         {
@@ -205,6 +339,7 @@ namespace CUBE.Integrated
             GameRun run = _worldView != null ? _worldView.Run : null;
             if (run != null && (run.Phase == RunPhase.Victory || run.Phase == RunPhase.Defeat))
             {
+                Cursor.lockState = CursorLockMode.None;
                 if (keyboard != null && keyboard.enterKey.wasPressedThisFrame)
                 {
                     TriggerNewGame();
@@ -226,10 +361,29 @@ namespace CUBE.Integrated
                 return;
             }
 
+            // 임시 시험(2026-12-18): F1 로 카메라 구도를 순환한다. 새 슬롯 탐험기에는 현재 구도를 다시 적용한다.
+            if (keyboard != null && keyboard.f1Key.wasPressedThisFrame)
+            {
+                _cameraPreset = (_cameraPreset + 1) % CameraPresets.Length;
+                ApplyCameraPreset(explorer);
+                Debug.Log($"카메라 구도 [{_cameraPreset}]: {CameraPresets[_cameraPreset].Name} (F1 로 다음)");
+            }
+            else if (_cameraPreset != 0 && !ReferenceEquals(_cameraAppliedTo, explorer))
+            {
+                ApplyCameraPreset(explorer);
+            }
+
+            // 임시 시험(2026-12-18): F2 로 플레이어 외형 방식을 순환한다(2D 도트 ×2, 3D 모델 ×2).
+            if (keyboard != null && keyboard.f2Key.wasPressedThisFrame)
+            {
+                CycleBodyMode();
+            }
+
+            bool mouseLook = TickMouseLook(explorer, keyboard);
             _combat.TickTimers(deltaTime);
             deltaTime = _combat.AdvanceFeel(deltaTime);
             Vector3 surfaceNormal = _coreArena.IsInBossArena ? Vector3.up : explorer.SurfaceNormal;
-            PlayerInput input = CombatInput.Read(keyboard, Mouse.current, _combat.Player.Position, surfaceNormal, camera, out Vector3 worldAim);
+            PlayerInput input = CombatInput.Read(keyboard, Mouse.current, _combat.Player.Position, surfaceNormal, camera, out Vector3 worldAim, mouseLook);
             if (_worldView != null && _worldView.MapOpen)
             {
                 // 큰 지도(M)를 연 동안의 클릭은 목적지 찍기다. 공격으로 쓰지 않는다.
@@ -271,6 +425,7 @@ namespace CUBE.Integrated
                 _worldView.ExternalArenaActive = false;
             }
 
+            Cursor.lockState = CursorLockMode.None;
             Combat.Leave();
             _miniboss.ClearFace();
             _coreArena.ClearGates();
@@ -337,6 +492,10 @@ namespace CUBE.Integrated
             explorer.SetDefaultSpriteVisible(false);
             Texture2D bodySheet = _appearanceOverride != null ? _appearanceOverride : _playerSheet;
             Combat.CreatePlayer(explorer.Focus, bodySheet);
+            if (_bodyMode != 0)
+            {
+                ApplyBodyMode();
+            }
 
             if (_worldView != null && _worldView.WeatherFx != null)
             {

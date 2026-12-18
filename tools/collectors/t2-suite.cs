@@ -203,7 +203,8 @@ string ScreenBuild(Vector2Int key, string stage, Action interject, out string st
         else
         {
             int target = stage == "mid" ? total / 2 : Math.Max(1, total - 1);
-            for (int it = 0; it < 200000 && !done && (int)fNext.GetValue(job) < target; it++) done = run(System.Diagnostics.Stopwatch.GetTimestamp() + (Freq / 2000));
+            // 마감 0 = 이미 지난 시각: 한 번 부를 때 열 하나만 만들고 멈춘다. (R1-1: 0.5ms 조각은 빠른 지점에서 마지막 열까지 달려 완료 후 호출이 되었다)
+            for (int it = 0; it < 200000 && !done && (int)fNext.GetValue(job) < target; it++) done = run(0L);
         }
         stateAtInterject = state() + (done ? ",alreadyDone" : "");
         interject();

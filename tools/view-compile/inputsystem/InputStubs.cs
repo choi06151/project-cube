@@ -36,6 +36,7 @@ namespace UnityEngine.InputSystem
         public static Mouse current => null;
         public Vector2Control position;
         public Vector2Control scroll;
+        public Vector2Control delta;
         public ButtonControl leftButton, rightButton, middleButton;
     }
 }

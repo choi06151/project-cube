@@ -1,0 +1,47 @@
+﻿{
+    "success":  true,
+    "command":  "command console status",
+    "data":  {
+                 "command":  "console status",
+                 "parameters":  {
+
+                                },
+                 "result":  {
+                                "entries":  [
+
+                                            ],
+                                "cursor":  33,
+                                "session":  "b7e245a686964712babea90fc5d0f638",
+                                "returned":  0,
+                                "dropped":  false,
+                                "reset":  false,
+                                "counts":  {
+                                               "error":  4,
+                                               "warn":  20,
+                                               "log":  9
+                                           },
+                                "groundTruth":  {
+                                                    "sampledUtc":  "2026-12-18T00:51:43.6865812Z",
+                                                    "ageMs":  14,
+                                                    "compilationFailed":  false,
+                                                    "compiling":  false,
+                                                    "consoleErrors":  0,
+                                                    "consoleWarnings":  3,
+                                                    "consoleLogs":  2,
+                                                    "seeded":  true
+                                                }
+                            },
+                 "target":  {
+                                "host":  "127.0.0.1",
+                                "port":  7800,
+                                "projectPath":  "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest-t2pre"
+                            },
+                 "success":  true
+             },
+    "errors":  [
+
+               ],
+    "warnings":  [
+
+                 ]
+}

@@ -1,0 +1,15 @@
+﻿{
+    "tag":  "B-M2",
+    "point":  "B",
+    "session":  "M2",
+    "startedLocal":  "2026-12-18 10:06:24",
+    "head":  "9dcfad29aca8c167fc7b681f3f216bdaadef3f05",
+    "project":  "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest-t2pre",
+    "gitStatusShort":  "",
+    "sha":  {
+                "t2-move.cs":  "521d8f6c723a359ae62648b489180a4757df8a0fc6adf25dd5b42c1745a299d5",
+                "t2-move-pick.cs":  "dee7ac2b2c667375b754f893d754523953e85692c4f2441ab13c16a3675f7a10",
+                "DetailWorld.cs":  "7855294033cdf08c52f7b972360b862e1dba87191986eddb64d552a06231c036",
+                "DetailWorld.Collision.cs":  "92e7b8d5e7f1d184d16ef099a31870a7684acde9c5b4949d8b1694d177125a74"
+            }
+}

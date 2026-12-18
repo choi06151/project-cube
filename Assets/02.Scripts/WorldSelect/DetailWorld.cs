@@ -207,7 +207,7 @@ namespace CUBE.WorldSelect
         private Color _savedAmbient;
         private float _savedSunIntensity;
         private bool _dimmed;
-        private float _undergroundBlend;
+        private readonly UndergroundBlend _undergroundBlend = new();
 
         public DetailWorld(Transform parent, DetailSurface surface, DetailScatter scatter, BiomeMap biomes = null)
         {
@@ -510,6 +510,12 @@ namespace CUBE.WorldSelect
                 _cutaway = value;
             }
         }
+
+        /// <summary>
+        /// 지하 조명(햇빛·주변광 감소, 횃불·랜턴)을 원하는가. 단면(<see cref="Cutaway"/>) 객체와 별개의 결정이며 이 월드의 상태다.
+        /// 어느 월드를 켤지·초기화할지는 SlotExplorer 가 정한다(면 전환 때 이 월드의 값은 그대로 남는다).
+        /// </summary>
+        public bool UndergroundLit { get; set; }
 
         // 지하에서 쓰는 공통 기준 높이. 지상은 칸을 열마다 자기 지면에 붙여(곡면이 이어지게) 그리는데, 굴 속의 실제 복셀은
         // 이웃 열끼리 같은 높이가 같은 곳에 놓여야 벽·바닥이 맞물린다. 걷어내기가 켜진 동안 모든 열이 이 기준을 함께 쓴다.
@@ -1206,7 +1212,7 @@ namespace CUBE.WorldSelect
         private int SignatureOf(Vector2Int key)
         {
             int passage = PassageSignatureOf(key.x * ChunkSize, key.y * ChunkSize);
-            int near = _cutaway == null ? 0 : _cutaway.IsNearChunk(key.x, key.y, ChunkSize) ? 2 : 1;
+            int near = CaveReadState.Of(_cutaway, key.x, key.y, ChunkSize);
             return (passage << 2) | near;
         }
 
@@ -1278,7 +1284,7 @@ namespace CUBE.WorldSelect
         // 구획 (chunkU, chunkV) 의 굴 속 복셀을 실제로 읽어 그려야 하는가.
         private bool ReadsCaveVoxels(int chunkU, int chunkV)
         {
-            return _cutaway != null && _cutaway.IsNearChunk(chunkU, chunkV, ChunkSize);
+            return CaveReadState.ReadsCaveVoxels(_cutaway, chunkU, chunkV, ChunkSize);
         }
 
         // 둥근 모서리 띠의 열: 복셀 열 높이는 투영 때문에 수백 블록씩 달라 그대로 쌓으면 기둥·구멍이 생긴다.

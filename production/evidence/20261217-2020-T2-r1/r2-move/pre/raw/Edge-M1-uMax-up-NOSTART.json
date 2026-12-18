@@ -1,0 +1,9 @@
+﻿{
+    "name":  "uMax-up",
+    "screenDir":  "up",
+    "u":  -1,
+    "v":  -1,
+    "feet":  -1,
+    "offset":  0,
+    "maxStep":  -1
+}

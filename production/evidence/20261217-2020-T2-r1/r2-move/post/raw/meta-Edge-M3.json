@@ -1,0 +1,15 @@
+﻿{
+    "tag":  "Edge-M3",
+    "point":  "Edge",
+    "session":  "M3",
+    "startedLocal":  "2026-12-18 10:46:06",
+    "head":  "e7c087612ecef5285dbde5c6bf70f640bf04394a",
+    "project":  "C:\\Users\\choi0\\Desktop\\Projects\\UnityPluginTest",
+    "gitStatusShort":  "",
+    "sha":  {
+                "t2-move.cs":  "521d8f6c723a359ae62648b489180a4757df8a0fc6adf25dd5b42c1745a299d5",
+                "t2-move-pick.cs":  "dee7ac2b2c667375b754f893d754523953e85692c4f2441ab13c16a3675f7a10",
+                "DetailWorld.cs":  "a5ddc32d037c7bae9b47f252b38389e22ac9aaa6563631ff89621d48e9d0e932",
+                "DetailWorld.Collision.cs":  "b1fdff862e8e3212f626cdc2091387c28c4cc0093f871a6417a1af135bb2d2e0"
+            }
+}

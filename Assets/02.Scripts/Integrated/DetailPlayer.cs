@@ -153,6 +153,48 @@ namespace CUBE.Integrated
         /// </summary>
         public float PreviewSpeedScale { get; set; } = 1f;
 
+        /// <summary>스프라이트만 키운다(후보 외형 크기 시험용). 이동·충돌 계산은 그대로다. PROVISIONAL(확정 아님).</summary>
+        public float VisualScale { get; set; } = 1f;
+
+        private PlayerModel3D _model;
+        private Quaternion _modelRotation = Quaternion.identity;
+
+        /// <summary>외형 방식을 바꾼다(스프라이트 ↔ 3D 모델 시험). 이동·충돌·공격 계산은 그대로다. PROVISIONAL(확정 아님).</summary>
+        public void SetBodyStyle(PlayerBodyStyle style)
+        {
+            _model?.Dispose();
+            _model = PlayerModel3D.Create(_root.transform, style);
+            _modelRotation = Quaternion.identity;
+            _renderer.enabled = _model == null;
+        }
+
+        // 화면 기준 4방향을 면 위의 월드 방향으로 바꿔 모델을 돌린다(앞 = +Z).
+        private void RenderModel(Camera camera, float sink)
+        {
+            Quaternion view = camera.transform.rotation;
+            Vector3 forward = Vector3.ProjectOnPlane(view * Vector3.forward, _up);
+            Vector3 right = Vector3.ProjectOnPlane(view * Vector3.right, _up);
+            forward = forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.forward;
+            right = right.sqrMagnitude > 1e-6f ? right.normalized : Vector3.right;
+            Vector3 heading = _motion.Facing switch
+            {
+                PlayerFacing.North => forward,
+                PlayerFacing.East => right,
+                PlayerFacing.West => -right,
+                _ => -forward,
+            };
+
+            Quaternion target = Quaternion.LookRotation(heading, _up);
+            _modelRotation = _modelRotation == Quaternion.identity
+                ? target
+                : Quaternion.Slerp(_modelRotation, target, 1f - Mathf.Exp(-16f * Time.deltaTime));
+            Transform root = _model.Root;
+            root.rotation = _modelRotation;
+            root.position = Position + (_up * (0.02f - sink));
+            root.localScale = Vector3.one * VisualScale;
+            _model.Tick(Time.time, _movingNow);
+        }
+
         public bool Visible
         {
             set => _root.SetActive(value);
@@ -522,7 +564,7 @@ namespace CUBE.Integrated
             _renderer.sprite = _sprites[((int)_motion.Facing * columns) + column];
             Quaternion view = camera.transform.rotation;
             _renderer.transform.rotation = view;
-            _renderer.transform.localScale = new Vector3(_flinch.ScaleXZ, _flinch.ScaleY, 1f);
+            _renderer.transform.localScale = new Vector3(_flinch.ScaleXZ * VisualScale, _flinch.ScaleY * VisualScale, 1f);
             // 직교 카메라라 화면 위치는 그대로이고, 기울인 스프라이트의 발 아래 픽셀이 바닥에 파묻히지 않는다.
             // 점프 높이는 캡슐의 실제 발 위치(Position)에 이미 들어 있다. 평평한 방만 _spriteLift 로 따로 든다.
             // 깊은 물에서는 몸이 살짝 가라앉아 출렁이고, 잠긴 아랫부분은 물빛 띠로 덮는다(PlayerFloatView).
@@ -530,6 +572,10 @@ namespace CUBE.Integrated
             _renderer.transform.position = Position + _up * (_spriteLift - sink) + (view * (Vector3.back * DepthLift));
             _renderer.sortingOrder = GroundSorting.Order(Position, camera);
             _float.Layout(sink, Position, _up, _renderer, _renderer.sortingOrder);
+            if (_model != null)
+            {
+                RenderModel(camera, sink);
+            }
 
         }
 
@@ -540,6 +586,7 @@ namespace CUBE.Integrated
                 UnityEngine.Object.Destroy(sprite);
             }
 
+            _model?.Dispose();
             _float.Dispose();
             UnityEngine.Object.Destroy(_root);
         }

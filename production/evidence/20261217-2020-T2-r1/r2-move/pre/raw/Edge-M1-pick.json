@@ -1,0 +1,80 @@
+﻿{
+    "width":  2376,
+    "seed":  1900592945,
+    "slot":  6,
+    "face":  "0,0,-1",
+    "scenarios":  [
+                      {
+                          "name":  "uMax-right",
+                          "screenDir":  "right",
+                          "u":  -1,
+                          "v":  -1,
+                          "feet":  -1,
+                          "offset":  0,
+                          "maxStep":  -1
+                      },
+                      {
+                          "name":  "uMax-up",
+                          "screenDir":  "up",
+                          "u":  -1,
+                          "v":  -1,
+                          "feet":  -1,
+                          "offset":  0,
+                          "maxStep":  -1
+                      },
+                      {
+                          "name":  "uMin-down",
+                          "screenDir":  "down",
+                          "u":  -1,
+                          "v":  -1,
+                          "feet":  -1,
+                          "offset":  0,
+                          "maxStep":  -1
+                      },
+                      {
+                          "name":  "uMin-left",
+                          "screenDir":  "left",
+                          "u":  -1,
+                          "v":  -1,
+                          "feet":  -1,
+                          "offset":  0,
+                          "maxStep":  -1
+                      },
+                      {
+                          "name":  "vMax-up",
+                          "screenDir":  "up",
+                          "u":  -1,
+                          "v":  -1,
+                          "feet":  -1,
+                          "offset":  0,
+                          "maxStep":  -1
+                      },
+                      {
+                          "name":  "vMax-left",
+                          "screenDir":  "left",
+                          "u":  -1,
+                          "v":  -1,
+                          "feet":  -1,
+                          "offset":  0,
+                          "maxStep":  -1
+                      },
+                      {
+                          "name":  "vMin-right",
+                          "screenDir":  "right",
+                          "u":  -1,
+                          "v":  -1,
+                          "feet":  -1,
+                          "offset":  0,
+                          "maxStep":  -1
+                      },
+                      {
+                          "name":  "vMin-down",
+                          "screenDir":  "down",
+                          "u":  -1,
+                          "v":  -1,
+                          "feet":  -1,
+                          "offset":  0,
+                          "maxStep":  -1
+                      }
+                  ]
+}

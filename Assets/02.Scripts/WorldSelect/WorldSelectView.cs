@@ -63,6 +63,8 @@ namespace CUBE.WorldSelect
 
         // PROVISIONAL(확정 아님): 슬롯 확대(인게임 진입) 시간.
         [SerializeField] private float _zoomSeconds = 0.9f;
+        [Tooltip("확대 화면 카메라 추적 설정. 비우면 기본값을 쓴다. 시작할 때 한 번 읽으므로 바꾼 뒤에는 다시 실행해야 적용된다.")]
+        [SerializeField] private CameraFollowSettings _cameraFollow;
 
         // PROVISIONAL(확정 아님): 시험용 표시·조작 수치.
         [SerializeField] private float _explodedSpacing = 2.4f;
@@ -96,6 +98,13 @@ namespace CUBE.WorldSelect
                 }
             }
         }
+
+        /// <summary>마우스 시점 시험용: 상세 카메라 방위각을 부드러운 추적을 끊지 않고 돌린다. PROVISIONAL(확정 아님).</summary>
+        public void AdjustCameraYaw(float delta)
+        {
+            _cameraRig?.AdjustDetailYaw(delta);
+        }
+
         private StartLightView _startLightView;
         private SeamVeilView _seamVeil;
         private CloudShellView _clouds;
@@ -186,6 +195,7 @@ namespace CUBE.WorldSelect
             _detailExtension = _detailExtensionBehaviour as ISlotDetailExtension;
             Camera camera = Camera.main;
             _cameraRig = new WorldSelectCamera(camera);
+            _cameraRig.ApplyFollowSettings(_cameraFollow);
             _cameraRig.ApplyOverviewLighting();
 
             _rig = new CubeRig(transform, _explodedSpacing);

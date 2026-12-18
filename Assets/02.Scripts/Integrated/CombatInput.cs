@@ -15,7 +15,8 @@ namespace CUBE.Integrated
             Vector3 playerPosition,
             Vector3 surfaceNormal,
             Camera camera,
-            out Vector3 worldAimDirection)
+            out Vector3 worldAimDirection,
+            bool aimAtScreenCenter = false)
         {
             worldAimDirection = Vector3.zero;
             var input = new PlayerInput();
@@ -37,7 +38,9 @@ namespace CUBE.Integrated
             input.Dash = mouse.rightButton.wasPressedThisFrame;
 
             // 공격 여부와 관계없이 매 프레임 마우스 월드 좌표를 계산해 플레이어가 항상 마우스 쪽을 바라보게 한다.
-            Ray ray = camera.ScreenPointToRay(mouse.position.ReadValue());
+            // 마우스 시점 시험에서는 커서가 잠겨 있으므로 조준점은 화면 한가운데(십자선)다.
+            Vector2 aimPoint = aimAtScreenCenter ? new Vector2(Screen.width * 0.5f, Screen.height * 0.5f) : mouse.position.ReadValue();
+            Ray ray = camera.ScreenPointToRay(aimPoint);
             Vector3 normal = surfaceNormal.sqrMagnitude > 0.001f ? surfaceNormal.normalized : Vector3.up;
             var ground = new Plane(normal, playerPosition);
             if (ground.Raycast(ray, out float distance))

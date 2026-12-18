@@ -66,7 +66,7 @@ namespace CUBE.WorldSelect
         /// <summary>
         /// 도착 지점 가까운 둘레 지형이 만들어졌는가(반경 <see cref="ArrivalCoreShare"/> 안 구획 전부 + 서 있는 곳 충돌). 구름 로딩이 이게 참이 된 뒤에 걷힌다.
         /// </summary>
-        public bool IsArrivalReady => _world != null && _world.CountUnbuiltChunks(_u, _v, StreamRadius(ArrivalViewHalfHeight) * ArrivalCoreShare) == 0 && _world.HasUsableCollision(_u, _v, _covered);
+        public bool IsArrivalReady => _world != null && _world.CountUnbuiltChunks(_u, _v, StreamRadius(ArrivalViewHalfHeight) * ArrivalCoreShare) == 0 && _world.HasUsableCollision(_u, _v, _cave.NeedsFullCollision);
 
         // PROVISIONAL(확정 아님): 구름이 걷히기 위해 다 만들어져야 하는 반경 비율. 바깥 고리는 구름이 걷히는 동안·탐험 중 이어 만든다(지면 높이 타일이 처음엔 타일당 약 0.2초라 전부 기다리면 수십 초).
         private const float ArrivalCoreShare = 0.5f;
@@ -135,7 +135,7 @@ namespace CUBE.WorldSelect
         private float _airRefFeet;
         private bool _wasAirborne;
         private bool _jumpRequested;
-        private bool _covered;
+        private readonly CavePresence _cave = new();
         private int _pendingFallDamage;
         private Vector3 _safeCanonical;
         private float _airHeight;
@@ -151,7 +151,6 @@ namespace CUBE.WorldSelect
         private CaveMap _buildingCave;
         private const float CaveBuildMillisecondsPerFrame = 2f; // PROVISIONAL(확정 아님)
         private Int3 _nearCaveProbe;
-        private CaveCutaway _cutaway;
         private float _walkClock;
         private readonly Sprite[] _sheetSprites;
         private PlayerFacing _facing = PlayerFacing.South;
@@ -319,6 +318,9 @@ namespace CUBE.WorldSelect
         /// PROVISIONAL(확정 아님).
         /// </summary>
         public float PitchDegrees { get; set; } = DetailPitch;
+
+        /// <summary>상세 카메라 세로 시야각 덮어쓰기(도). 0 이면 카메라 기본값을 쓴다. 구도 비교용이며 규칙·이동 계산에는 쓰이지 않는다. PROVISIONAL(확정 아님).</summary>
+        public float FieldOfViewOverride { get; set; }
 
         /// <summary>구도 비교용으로 화면 반높이를 직접 정한다(Q/E 줌 한계 안으로 자른다). 기본값 복원은 <see cref="DefaultViewHalfHeightValue"/>.</summary>
         public void OverrideViewHalfHeight(float halfHeight)
@@ -526,13 +528,13 @@ namespace CUBE.WorldSelect
         }
 
         /// <summary>동굴 단면 보기(지하) 중인가. 지상에서는 false.</summary>
-        public bool InCave => _cutaway != null;
+        public bool InCave => _world != null && _world.Cutaway != null;
 
         /// <summary>
         /// 셰이더 투시(원형 비움 + 반투명 띠)를 굴 방식으로 쓸 때: 구덩이 안(하늘 열림)도 포함한다.
         /// 구덩이에서 굴 입구 쪽 벽이 지붕 밑에 들어서야 사라지던 문제(디렉터 2026-12-16 "가까이 가면 벽이 사라져")를 막는다. 메시는 걷지 않는다.
         /// </summary>
-        public bool CaveSeeThrough => _covered || _cutaway != null;
+        public bool CaveSeeThrough => _cave.SeesThrough(InCave);
 
         /// <summary>현재 발 위에 고체 지붕(동굴)이 있는가.</summary>
         public bool IsUnderRoof => _surface.IsCovered(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v));
@@ -687,7 +689,7 @@ namespace CUBE.WorldSelect
                 _groundLift = _groundLift < 0.001f ? 0f : _groundLift * Mathf.Exp(-StepLagRate * deltaTime);
             }
 
-            if (!_world.HasUsableCollision(_u, _v, _covered))
+            if (!_world.HasUsableCollision(_u, _v, _cave.NeedsFullCollision))
             {
                 return;
             }
@@ -757,7 +759,7 @@ namespace CUBE.WorldSelect
         {
             float ms = force ? 0f : CollisionBudgetMilliseconds;
             int budget = force ? 64 : 2;
-            _world.UpdateCollision(_u, _v, _covered, _feet, budget, ms);
+            _world.UpdateCollision(_u, _v, _cave.NeedsFullCollision, _feet, budget, ms);
             foreach (FaceContext context in _faceContexts)
             {
                 if (context.World == _world)
@@ -786,10 +788,10 @@ namespace CUBE.WorldSelect
         // standingOnly: 서 있는 구획의 충돌만 즉시 만든다(도착 때. 나머지는 PrepareArrival 이 확대 연출 중에 나눠 만든다).
         private void TeleportMotor(bool standingOnly = false)
         {
-            _covered = _surface.IsCovered(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v));
+            _cave.Reset(_surface.IsCovered(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v)));
             if (standingOnly)
             {
-                _world.UpdateCollision(_u, _v, _covered, _feet, 0, 0f);
+                _world.UpdateCollision(_u, _v, _cave.NeedsFullCollision, _feet, 0, 0f);
             }
             else
             {
@@ -843,7 +845,7 @@ namespace CUBE.WorldSelect
         private void MoveBy(Vector2 move)
         {
             PreloadEdges(move);
-            if (!_world.HasUsableCollision(_u, _v, _covered))
+            if (!_world.HasUsableCollision(_u, _v, _cave.NeedsFullCollision))
             {
                 return;
             }
@@ -993,8 +995,8 @@ namespace CUBE.WorldSelect
             }
 
             var here = new Int3(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v));
-            _covered = InCaveSpace(here.X, here.Y, here.Z);
-            if (_covered)
+            _cave.Refresh(_motor.Grounded, InCaveSpace(here.X, here.Y, here.Z));
+            if (_cave.InCaveSpace)
             {
                 _openSkySeconds = 0f;
                 if (_buildingCave == null
@@ -1009,16 +1011,14 @@ namespace CUBE.WorldSelect
                 // 구덩이 안(지붕 없음)은 하늘이 열려 있어 시선 통로·머리 위 걷어내기가 필요 없다. 걷으면 구덩이 둘레 땅이 파여 나간다(디렉터 2026-12-16).
                 if (!_surface.IsCovered(here.X, here.Y, here.Z))
                 {
-                    _world.Cutaway = null;
-                    _cutaway = null;
+                    SetCutaway(null);
                     return;
                 }
 
                 var cutaway = new CaveCutaway(_u, _v, _feet);
-                if (cutaway.DiffersFrom(_cutaway, DetailWorld.ChunkColumns))
+                if (cutaway.DiffersFrom(_world.Cutaway, DetailWorld.ChunkColumns))
                 {
-                    _cutaway = cutaway;
-                    _world.Cutaway = cutaway;
+                    SetCutaway(cutaway);
                 }
 
                 return;
@@ -1028,8 +1028,7 @@ namespace CUBE.WorldSelect
             if (TryShowNearbyCave(here))
             {
                 _openSkySeconds = 0f;
-                _world.Cutaway = null;
-                _cutaway = null;
+                SetCutaway(null);
                 return;
             }
 
@@ -1038,9 +1037,24 @@ namespace CUBE.WorldSelect
             {
                 _world.Cave = null;
                 _buildingCave = null;
-                _world.Cutaway = null;
-                _cutaway = null;
+                SetCutaway(null);
             }
+        }
+
+        // 동굴 단면과 지하 조명 결정은 활성 월드가 가진다(탐험자는 따로 보관하지 않는다). 둘을 항상 같이 정해 기존 동작(조명 = 단면 유무)을 유지한다.
+        private void SetCutaway(CaveCutaway cutaway)
+        {
+            _world.Cutaway = cutaway;
+            _world.UndergroundLit = cutaway != null;
+        }
+
+        // 면을 옮기면 만들던 굴 지도(이전 면의 걷기 판정으로 만든 것)와 그 진행 값을 버린다. 월드가 가진 Cave·Cutaway 는 월드 것이라 건드리지 않는다.
+        private void ResetCaveBuildForFaceChange()
+        {
+            _buildingCave = null;
+            _openSkySeconds = 0f;
+            _caveOrigin = default;
+            _nearCaveProbe = default;
         }
 
         // 굴 지도를 새로 만들기 시작한다. 한 번에 만들면 에디터에서 20~50ms 끊겨서 프레임마다 조금씩 퍼뜨린다.

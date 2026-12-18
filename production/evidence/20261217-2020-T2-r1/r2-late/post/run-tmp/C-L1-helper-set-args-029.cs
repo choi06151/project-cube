@@ -1,0 +1,3 @@
+// CUBE T1 전 수집기용 인자 전달(수집기 파일에는 토큰을 두지 않으므로 별도 스크립트로 AppDomain 데이터에 쓴다). 치환: out=C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-2020-T2-r1/r2-late/post/raw/C-L1-suite-inter.json;sha=ab4e0c7f5454b6e3d6ebbfbcdda0b010990d0dd4acc91cbae581011e7bb24b68;expectFace=0,0,-1;modes=inter;label=C-L1-suite-inter;expectSlot=6;expectSeed=1900592945;stride=8 ("키=값;키=값")
+System.AppDomain.CurrentDomain.SetData("t1pre.args", "out=C:/Users/choi0/Desktop/Projects/UnityPluginTest/production/evidence/20261217-2020-T2-r1/r2-late/post/raw/C-L1-suite-inter.json;sha=ab4e0c7f5454b6e3d6ebbfbcdda0b010990d0dd4acc91cbae581011e7bb24b68;expectFace=0,0,-1;modes=inter;label=C-L1-suite-inter;expectSlot=6;expectSeed=1900592945;stride=8");
+return new { set = true };

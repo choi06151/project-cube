@@ -279,6 +279,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CUBE.WorldSelect.WorldSelectView
   _zoomSeconds: 0.9
+  _cameraFollow: {fileID: 11400000, guid: 7c7ba9ddc85f0c544b258d231f660c98, type: 2}
   _explodedSpacing: 2.4
   _keyRotateSeconds: 0.3
   _snapSeconds: 0.15

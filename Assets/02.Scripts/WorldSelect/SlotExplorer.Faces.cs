@@ -149,6 +149,13 @@ namespace CUBE.WorldSelect
 
         private void SetActiveFace(FaceContext context)
         {
+            if (_world != null && _world != context.World)
+            {
+                // 전역 조명의 소유자는 활성 월드 하나다. 새 월드가 저장·적용하기 전에 이전 월드가 먼저 원래 값으로 풀어야 한다.
+                _world.ReleaseUndergroundLighting();
+                ResetCaveBuildForFaceChange();
+            }
+
             _surface = context.Surface;
             _world = context.World;
             _walker = context.Walker;
@@ -248,6 +255,9 @@ namespace CUBE.WorldSelect
             _shownFeet = height + _stepLag;
             _motor.Up = CubeNormal;
             ApplyFaceVisibility();
+            // 충돌 준비 상태(굴 속 여부)는 면이 바뀌면 새 면의 좌표로 다시 정한다. 이전 면의 값으로 첫 충돌 구획을 만들지 않는다.
+            // 공중 유지 규칙은 이후 UpdateCave 의 Refresh 가 그대로 지킨다(순간이동과 같은 불연속 갱신).
+            _cave.Reset(InCaveSpace(Mathf.FloorToInt(_u), _feet, Mathf.FloorToInt(_v)));
             UpdateCollisionStreaming(true);
             Place();
             return true;

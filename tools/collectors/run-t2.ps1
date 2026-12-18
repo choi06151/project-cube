@@ -14,11 +14,13 @@ param(
     [Parameter(Mandatory)][ValidateSet('Natural', 'Suite')][string]$Kind,
     [Parameter(Mandatory)][string]$Session,
     [Parameter(Mandatory)][string]$OutDir,
-    [string[]]$ScreenFiles = @('screen-collector.cs', 'screen-collector-t2.cs'),
+    [string[]]$ScreenFiles = @('screen-collector.cs', 'screen-collector-t2.cs'), [string[]]$Modes = @('coords', 'order', 'inter', 'buf', 'coll'), [string]$SuiteFile = 't2-suite.cs',
     [int]$ScreenRepeats = 2, [int]$Stride = 8, [int]$SettlePolls = 5
 )
 $ErrorActionPreference = 'Stop'
 $Here = $PSScriptRoot
+# 수집기·헬퍼는 v3 폴더에 있으면 그것을, 없으면 이 폴더의 것을 쓴다(v3 가 상위 사본보다 우선).
+function Get-Src([string]$Name) { $v3 = Join-Path $Here (Join-Path 'v3' $Name); if (Test-Path -LiteralPath $v3) { return $v3 } return (Join-Path $Here $Name) }
 $ProjectPath = (Resolve-Path (Join-Path $Here '..\..')).Path
 $Raw = Join-Path $OutDir 'raw'; $Run = Join-Path $OutDir 'run-tmp'
 foreach ($d in $Raw, $Run) { New-Item -ItemType Directory -Force $d | Out-Null }
@@ -59,7 +61,7 @@ function Invoke-EvalFile([string]$File, [int]$Timeout = 240) {
     return $r
 }
 function Invoke-Helper([string]$Name, [hashtable]$Subs = @{}) {
-    $src = [IO.File]::ReadAllText((Join-Path $Here $Name), [Text.Encoding]::UTF8)
+    $src = [IO.File]::ReadAllText((Get-Src $Name), [Text.Encoding]::UTF8)
     foreach ($k in $Subs.Keys) { $src = $src.Replace("__${k}__", [string]$Subs[$k]) }
     $script:Counter++
     $tmp = Join-Path $Run ("{0}-{1}-{2:D3}.cs" -f $Tag, [IO.Path]::GetFileNameWithoutExtension($Name), $script:Counter)
@@ -69,7 +71,7 @@ function Invoke-Helper([string]$Name, [hashtable]$Subs = @{}) {
 function Get-Sha([string]$File) { return (Get-FileHash -Algorithm SHA256 -LiteralPath $File).Hash.ToLowerInvariant() }
 function Invoke-Collector([string]$File, [string]$Out, [hashtable]$Extra, [int]$Timeout = 240) {
     if (Test-Path $Out) { throw "덮어쓰기 금지: $Out" }
-    $path = Join-Path $Here $File
+    $path = Get-Src $File
     $parts = @("out=$(Slash $Out)", "sha=$(Get-Sha $path)")
     foreach ($k in $Extra.Keys) { $parts += "$k=$($Extra[$k])" }
     Invoke-Helper 'helper-set-args.cs' @{ ARGS = ($parts -join ';') } | Out-Null
@@ -116,8 +118,8 @@ $meta = [ordered]@{
     gitStatusShort = ((git -C $ProjectPath status --short -- Assets | Out-String).Trim())
     seed = $Seed; slot = $Slot; face = $Face; position = $Points[$Point]; screenRepeats = $ScreenRepeats; stride = $Stride
     sha = [ordered]@{
-        'screen-collector.cs' = (Get-Sha (Join-Path $Here 'screen-collector.cs')); 'screen-collector-t2.cs' = (Get-Sha (Join-Path $Here 'screen-collector-t2.cs'))
-        'collision-collector.cs' = (Get-Sha (Join-Path $Here 'collision-collector.cs')); 't2-suite.cs' = (Get-Sha (Join-Path $Here 't2-suite.cs'))
+        'screen-collector.cs' = (Get-Sha (Get-Src 'screen-collector.cs')); 'screen-collector-t2.cs' = (Get-Sha (Get-Src 'screen-collector-t2.cs'))
+        'collision-collector.cs' = (Get-Sha (Get-Src 'collision-collector.cs')); 't2-suite.cs' = (Get-Sha (Get-Src 't2-suite.cs')); 't2-suite2.cs' = (Get-Sha (Get-Src 't2-suite2.cs'))
         'DetailWorld.cs' = (Get-Sha (Join-Path $ProjectPath 'Assets\02.Scripts\WorldSelect\DetailWorld.cs'))
         'DetailWorld.Collision.cs' = (Get-Sha (Join-Path $ProjectPath 'Assets\02.Scripts\WorldSelect\DetailWorld.Collision.cs'))
     }
@@ -146,9 +148,9 @@ if ($Kind -eq 'Natural') {
     Invoke-Helper 'helper-time.cs' @{ MODE = 'thaw' } | Out-Null
 }
 else {
-    foreach ($m in @('coords', 'order', 'inter', 'buf', 'coll')) {
+    foreach ($m in $Modes) {
         Log "스위트 모드: $m"
-        $null = Try-Collector 't2-suite.cs' (Join-Path $Raw "$Tag-suite-$m.json") ($common + @{ label = "$Tag-suite-$m"; modes = $m; stride = $Stride }) 590
+        $null = Try-Collector $SuiteFile (Join-Path $Raw "$Tag-suite-$m.json") ($common + @{ label = "$Tag-suite-$m"; modes = $m; stride = $Stride }) 590
     }
 }
 $consoleAfter = Invoke-Unity @('console status')

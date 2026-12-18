@@ -14,16 +14,16 @@ namespace CUBE.WorldSelect
         public void UpdateUnderground(Vector3 playerLocal, float deltaTime)
         {
             // 굴 안팎이 바뀌어도 조명이 한 프레임에 바뀌지 않게 0~1 비율로 서서히 옮긴다(디렉터 2026-12-16).
-            float target = _cutaway != null ? 1f : 0f;
-            _undergroundBlend = Mathf.MoveTowards(_undergroundBlend, target, deltaTime / UndergroundFadeSeconds);
-            bool underground = _undergroundBlend > 0f;
-            ApplyUndergroundLighting(_undergroundBlend);
+            // 지하 조명을 원하는지는 호출하는 쪽(SlotExplorer)이 UndergroundLit 로 정한다. 단면 객체와는 별개의 결정이다.
+            _undergroundBlend.Step(UndergroundLit, deltaTime, UndergroundFadeSeconds);
+            bool underground = _undergroundBlend.IsUnderground;
+            ApplyUndergroundLighting(_undergroundBlend.Value);
             UpdateLantern(underground, playerLocal);
             if (_torchLights != null)
             {
                 foreach (Light torchLight in _torchLights)
                 {
-                    torchLight.intensity = TorchLightIntensity * _undergroundBlend;
+                    torchLight.intensity = TorchLightIntensity * _undergroundBlend.Value;
                 }
             }
 
@@ -118,7 +118,7 @@ namespace CUBE.WorldSelect
         public void CollectNearbyTorches(Vector3 playerLocal, float maxRange, int maxCount, Quaternion viewRotation, List<Vector3> into)
         {
             into.Clear();
-            if (_cutaway == null || maxCount <= 0 || _torches.Count == 0)
+            if (!UndergroundLit || maxCount <= 0 || _torches.Count == 0)
             {
                 return;
             }
@@ -189,7 +189,7 @@ namespace CUBE.WorldSelect
             _lantern.enabled = underground;
             if (underground)
             {
-                _lantern.intensity = LanternIntensity * _undergroundBlend;
+                _lantern.intensity = LanternIntensity * _undergroundBlend.Value;
                 _lantern.transform.localPosition = playerLocal + (Vector3.up * LanternHeight);
             }
         }
@@ -197,8 +197,27 @@ namespace CUBE.WorldSelect
         // 굴 밖으로 바로 되돌릴 때(월드 정리 등)는 전환 없이 즉시 원래 조명으로 돌린다.
         private void SetUndergroundLighting(bool underground)
         {
-            _undergroundBlend = underground ? 1f : 0f;
-            ApplyUndergroundLighting(_undergroundBlend);
+            _undergroundBlend.Snap(underground);
+            UndergroundLit = underground;
+            ApplyUndergroundLighting(_undergroundBlend.Value);
+        }
+
+        /// <summary>
+        /// 활성 월드에서 물러날 때 전역 주변광·태양을 원래 값으로 돌리고 이 월드의 등불을 끈다. 굴 여부(UndergroundLit)는 건드리지 않아
+        /// 다시 활성이 되면 처음부터 서서히 켜진다. 전역 조명은 새 활성 월드가 적용하기 전에 이전 소유자가 먼저 풀어야 한다.
+        /// </summary>
+        public void ReleaseUndergroundLighting()
+        {
+            _undergroundBlend.Snap(false);
+            ApplyUndergroundLighting(0f);
+            UpdateLantern(false, Vector3.zero);
+            if (_torchLights != null)
+            {
+                foreach (Light torchLight in _torchLights)
+                {
+                    torchLight.intensity = 0f;
+                }
+            }
         }
 
         // blend 0 = 지상 조명, 1 = 지하 조명. 0 에서 처음 벗어날 때 지상 값을 저장하고, 0 으로 돌아오면 그대로 복원한다.

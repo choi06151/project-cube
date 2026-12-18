@@ -118,7 +118,7 @@ namespace CUBE.WorldSelect
             float ms = Mathf.Max(0f, maxMilliseconds);
             int remaining = _world.Stream(_u, _v, StreamRadius(ArrivalViewHalfHeight), ArrivalChunkBudget, ms);
             // 충돌 구획도 같이 나눠 만든다(생성자에서는 서 있는 구획만 만들었다). 마지막 호출(ms 0)은 한 번에 채운다.
-            _world.UpdateCollision(_u, _v, _covered, _feet, ms > 0f ? 4 : 64, ms > 0f ? CollisionBudgetMilliseconds : 0f);
+            _world.UpdateCollision(_u, _v, _cave.NeedsFullCollision, _feet, ms > 0f ? 4 : 64, ms > 0f ? CollisionBudgetMilliseconds : 0f);
             if (ms > 0f)
             {
                 WarmZones(ms * ZoneWarmShare);

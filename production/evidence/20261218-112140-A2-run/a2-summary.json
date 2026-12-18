@@ -1,0 +1,260 @@
+{
+  "summary": {
+    "stage": "A2",
+    "exit": 1,
+    "notRunSuites": [],
+    "suites": {
+      "selftest": {
+        "exit": 1,
+        "executed": 14,
+        "summary": {
+          "total": 14,
+          "pass": 13,
+          "fail": 1,
+          "nosample": 0,
+          "other2": 0,
+          "notrun": 0
+        },
+        "failedIds": [
+          "selftest.real-baseline.test.js"
+        ]
+      },
+      "arch": {
+        "exit": 0,
+        "executed": 5,
+        "summary": {
+          "total": 6,
+          "pass": 5,
+          "fail": 0,
+          "nosample": 0,
+          "other2": 0,
+          "notrun": 1
+        },
+        "failedIds": []
+      },
+      "t0": {
+        "exit": 0,
+        "executed": 2,
+        "summary": {
+          "total": 2,
+          "pass": 2,
+          "fail": 0,
+          "nosample": 0,
+          "other2": 0,
+          "notrun": 0
+        },
+        "failedIds": []
+      },
+      "hash": {
+        "exit": 0,
+        "executed": 1,
+        "summary": {
+          "total": 1,
+          "pass": 1,
+          "fail": 0,
+          "nosample": 0,
+          "other2": 0,
+          "notrun": 0
+        },
+        "failedIds": []
+      }
+    },
+    "counts": {
+      "total": 519,
+      "pass": 518,
+      "fail": 1,
+      "skipped": 0
+    }
+  },
+  "results": {
+    "selftest": {
+      "checks": [
+        {
+          "id": "selftest.arch.test.js",
+          "status": "pass",
+          "reason": "",
+          "n": 16
+        },
+        {
+          "id": "selftest.compare-cases.test.js",
+          "status": "pass",
+          "reason": "",
+          "n": 103
+        },
+        {
+          "id": "selftest.compare-ho.test.js",
+          "status": "pass",
+          "reason": "",
+          "n": 11
+        },
+        {
+          "id": "selftest.convert.test.js",
+          "status": "pass",
+          "reason": "",
+          "n": 13
+        },
+        {
+          "id": "selftest.nofloor.test.js",
+          "status": "pass",
+          "reason": "",
+          "n": 5
+        },
+        {
+          "id": "selftest.num-hash.test.js",
+          "status": "pass",
+          "reason": "",
+          "n": 22
+        },
+        {
+          "id": "selftest.overlay-vis.test.js",
+          "status": "pass",
+          "reason": "",
+          "n": 31
+        },
+        {
+          "id": "selftest.physical.test.js",
+          "status": "pass",
+          "reason": "",
+          "n": 77
+        },
+        {
+          "id": "selftest.real-baseline.test.js",
+          "status": "fail",
+          "reason": "실패 1건, 취소 0건, 종료 코드 1",
+          "n": 40
+        },
+        {
+          "id": "selftest.review-r1.test.js",
+          "status": "pass",
+          "reason": "",
+          "n": 51
+        },
+        {
+          "id": "selftest.review-r2.test.js",
+          "status": "pass",
+          "reason": "",
+          "n": 97
+        },
+        {
+          "id": "selftest.review-r3.test.js",
+          "status": "pass",
+          "reason": "",
+          "n": 34
+        },
+        {
+          "id": "selftest.t0-compare.test.js",
+          "status": "pass",
+          "reason": "",
+          "n": 10
+        },
+        {
+          "id": "selftest.verdict.test.js",
+          "status": "pass",
+          "reason": "",
+          "n": 8
+        }
+      ],
+      "exit": 1,
+      "executed": 14,
+      "notRun": [],
+      "failedIds": [
+        "selftest.real-baseline.test.js"
+      ],
+      "note": "",
+      "counts": {
+        "total": 519,
+        "pass": 518,
+        "fail": 1,
+        "skipped": 0
+      }
+    },
+    "arch": {
+      "checks": [
+        {
+          "id": "ARCH-0.targets",
+          "status": "pass",
+          "reason": "",
+          "n": 11
+        },
+        {
+          "id": "ARCH-1.allowedRefs",
+          "status": "pass",
+          "reason": "",
+          "n": 0
+        },
+        {
+          "id": "ARCH-2.cycle",
+          "status": "pass",
+          "reason": "",
+          "n": 0
+        },
+        {
+          "id": "ARCH-2.reverse",
+          "status": "pass",
+          "reason": "",
+          "n": 0
+        },
+        {
+          "id": "ARCH-3.runtimeEngineFree",
+          "status": "pass",
+          "reason": "",
+          "n": 259
+        },
+        {
+          "id": "A2-4.collisionMode",
+          "status": "notrun",
+          "reason": "단계 A2 < T2: _collisionMode 는 T2 에서 제거됨(2026-12-17, 읽기 12곳·쓰기 1곳 → BuildPurpose 인자). T2 이후 재도입 금지 규칙. 같은 의미의 다른 가변 필드로 바꿔 넣는 것도 금지(리뷰 확인 항목, 이 규칙은 이름만 본다)",
+          "n": null
+        }
+      ],
+      "exit": 0,
+      "executed": 5,
+      "notRun": [
+        {
+          "id": "A2-4.collisionMode",
+          "status": "notrun",
+          "reason": "단계 A2 < T2: _collisionMode 는 T2 에서 제거됨(2026-12-17, 읽기 12곳·쓰기 1곳 → BuildPurpose 인자). T2 이후 재도입 금지 규칙. 같은 의미의 다른 가변 필드로 바꿔 넣는 것도 금지(리뷰 확인 항목, 이 규칙은 이름만 본다)",
+          "n": null
+        }
+      ],
+      "failedIds": [],
+      "note": ""
+    },
+    "t0": {
+      "checks": [
+        {
+          "id": "t0.schema",
+          "status": "pass",
+          "reason": "15개 중 0개 스키마 위반",
+          "n": 15
+        },
+        {
+          "id": "t0.sourceHashes",
+          "status": "pass",
+          "reason": "",
+          "n": 18
+        }
+      ],
+      "exit": 0,
+      "executed": 2,
+      "notRun": [],
+      "failedIds": [],
+      "note": ""
+    },
+    "hash": {
+      "checks": [
+        {
+          "id": "hash.crossLanguage",
+          "status": "pass",
+          "reason": "",
+          "n": 35
+        }
+      ],
+      "exit": 0,
+      "executed": 1,
+      "notRun": [],
+      "failedIds": [],
+      "note": ""
+    }
+  }
+}

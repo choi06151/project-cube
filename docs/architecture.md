@@ -41,7 +41,7 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 **현재 구조에서 확인된 핵심(요약)**
 - 의존 방향은 이미 올바르다: `Runtime`(`noEngineReferences`, UnityEngine 0건) ← `WorldSelect` ← `CombatView`/`Integrated` ← `Art` ← `Workshop`. 역참조·순환 없음. WorldSelect→Integrated/Art/Workshop 참조 0건. 전투 연결은 `ISlotDetailExtension`(WorldSelect 정의, Integrated 구현, 씬 직렬화 연결).
 - 화면 좌표와 물리(정규) 좌표는 같은 `DetailSurface.WorldPosition` 산식에 **다른 높이 입력**을 넣은 다른 연산이다. **T2(2026-12-17, 1회차 자체 검증, 외부 검토 대기)부터** `DetailWorld.ToPosition` 은 화면 좌표(`DetailSurface.GridPosition`)만 돌려주고, 물리 좌표는 `ToCanonical` 을 직접 부른다. 충돌/화면 용도는 `BuildPurpose`(Screen/Collision) 인자로 공통 경로(`ChunkVoxels`·`AddColumn`·`AddBandColumn`·`AddMissingWalls`·`AddCausewayStone`·`BuildSetPiece`·`EmitVoxels`)에 전달한다. `_collisionMode` 필드는 없다. 예전 서술(플래그 하나가 두 계약을 겸함, 읽기 12곳·6파일)은 A1 문서의 현황 기록이다.
-- `SlotExplorer._covered` 하나가 충돌 준비·투시 힌트·로딩 판정 세 역할을 맡고, 동굴 단면 상태는 `SlotExplorer` 와 `DetailWorld` 에 이중 보관된다.
+- **(T3, 2026-12-18 해소)** 예전 `SlotExplorer._covered` 하나가 맡던 충돌 준비·투시·관찰은 `CavePresence`(Runtime)의 `NeedsFullCollision`/`SeesThrough`/`InCaveSpace` 로 나뉘었고, 동굴 단면 객체는 활성 `DetailWorld.Cutaway` 하나만 가진다(`SlotExplorer._cutaway` 삭제). 지하 조명 결정은 `DetailWorld.UndergroundLit`, 보간은 `UndergroundBlend`(Runtime)가 맡는다. 면 전환 때 월드가 가진 값(Cave·Cutaway·UndergroundLit)은 그대로 두고, 탐험자가 들고 있던 만드는 중 굴 지도·진행 값만 버린다(`ResetCaveBuildForFaceChange`).
 - 청크 서명은 가림 상태(cutaway 유무)를 입력에 포함한다(T0 실측: 전환마다 서명 144개 변경, 메시 내용 변경 0).
 
 **목표 후보(요약, 외부 검토 대기)**: 새 asmdef·계층 없음. T1 화면 배치 산식을 `DetailSurface` 메서드로, T1 화면 산식은 `h + (HeightAt − reference)` 연산 순서 보존 + 충돌 수집기·기준선 선행, T2 `_collisionMode` **필드 제거**(용도를 호출 경로에서 명시; 범위 객체는 임시 수단일 뿐 완료 아님), T3 `_covered` 3분리·동굴 상태 한 곳 소유·판정 순수 로직 후보, T4 서명 입력 분리, T5 카메라 설정 1개.
@@ -61,6 +61,7 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 | `CoverPlace`, `TerrainField.Cover`, `DetailScatter.Cover` | 아홉 군계 식생이 읽는 지형 자리(물가·연못가·둑·턱 발치·물틈 가장자리·용암 곁·광맥·버섯 갓)와 자리별 배치. 이웃을 원본 지형에서 읽으므로 층을 돌려도 식생이 슬롯과 함께 움직인다. 모양은 뷰의 `DetailWorld.Cover` |
 | `TerrainField.Ponds` | 초원·숲 면에 가끔 생기는 작은 얕은 연못(깊이 1~2, 얕은 물 규칙 그대로). 면 격자 칸마다 하나 이하로, 평평하고 수레길·면 경계에서 먼 곳에만 판다. 물높이는 둑의 가장 낮은 땅과 같아 넘치지 않는다 |
 | `MeadowPlaces`, `MeadowBlend`, `MeadowPlace`, `MeadowCover`, `DetailScatter.Meadow` | 초원을 빈터·나무 그늘·턱 아래로 나누는 비중과 장소별 작은 식생. 나무 거리와 **보이는 지면 높이**(`DetailSurface.GroundElevationAt`)만 읽는다. 열 높이(`HeightAt`)는 화면의 턱 위치와 몇 칸 어긋나므로 쓰지 않는다 |
+| `CavePresence`, `UndergroundBlend`, `CaveReadState`, `CameraFollowRate` | (개편 v2 T3~T5) 동굴 안 여부의 세 역할 분리, 지하 조명 보간 비율, 청크가 굴 속 복셀을 읽는지(서명과 메시 입력 공용), 카메라 따라잡기 속도 설정값 검증 |
 | `Player/*` | 플레이어 동작 상태 계산 |
 | `Combat/Weapon*`, `PlayerProjectile`, `EnemyStatus`, `PlayerStats`, `ItemEffectEngine`, `MinibossBrain`, `CoreBossEncounter`, `BossHazardShape` | 주무기 도감 54종, 투척·도탄·관통·회수, 적 상태이상, 스탯 4종·누적 아이템 효과 10종, 9군계 중간보스, 최종 코어 보스 9군계 판 합성('여섯잎 심장') |
 | `Combat/WeaponRosterData`(생성), `WeaponRosterEntry`, `WeaponEvolution`, `WeaponStage`, `WeaponBookKind` | 주무기 개편 도감 54종의 이름·유형·계열·공격 문장·진화·각성(열쇠 3종). `WeaponRosterData.cs` 는 `tools/gen-weapon-roster.py` 가 도감 표에서 만든다(열쇠 이름이 아이템 도감과 다르면 멈춘다). 진화·각성 조건은 `WeaponEvolution.StageOf`. 처치 계열 시련(젖음·동결·화상·중독·날씨)은 `KillTrials` 가 맞기 직전 상태로 고른다(`KillTrialsTests`). 판정 수치(사거리·피해·효과 종류. 내구도는 폐기)는 `WeaponCatalog` 에 손으로 적는다 |
@@ -81,7 +82,7 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 | `WorldSelectView` | 단계 전환(`WorldSelectMode`), 선택 층·시드 관리, 키 입력 연결 |
 | `CubeRig` | 슬롯 Transform 배치, 층 회전 애니메이션, 벌려 보기 |
 | `CubeDragController` | 마우스 누르기·끌기·놓기 → 클릭/끌기 시작/끌기 끝 이벤트 |
-| `WorldSelectCamera` | 큐브 맞춤, 줌인·줌아웃, 상세 지면 시점과 조명 전환 |
+| `WorldSelectCamera`, `CameraFollowSettings` | 큐브 맞춤, 줌인·줌아웃, 상세 지면 시점과 조명 전환. 추적 따라잡기 속도는 설정 에셋(`Assets/Settings/CameraFollowSettings.asset`, 시작 때 한 번 적용, 비우거나 범위 밖이면 기본 5) |
 | `WorldSelectHud` | IMGUI 글자·시험 버튼·흰색 페이드 (`WorldSelectHudState` 로 값을 받음) |
 | `StartLightView` | 월드 칸에 고정된 시작 빛 표시 |
 | `SeamVeilView` | 슬롯 사이 틈에서 올라오는 빛기둥(슬롯의 자식) |

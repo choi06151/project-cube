@@ -1,3 +1,4 @@
+using CUBE.World;
 using UnityEngine;
 
 namespace CUBE.WorldSelect
@@ -21,7 +22,8 @@ namespace CUBE.WorldSelect
         private const float FollowSmoothSeconds = 0.45f;
         private const float FollowMaxLagFraction = 0.35f;
         // PROVISIONAL(확정 아님): 뒤처짐이 상한을 넘었을 때 초과분을 줄이는 속도(1/초). 클수록 빨리 따라잡는다.
-        private const float LagCatchUpRate = 5f;
+        // 값은 CameraFollowSettings 에셋에서 시작 때 한 번 받는다(없거나 잘못되면 기본값 CameraFollowRate.Default).
+        private float _lagCatchUpRate = CameraFollowRate.Default;
 
         private float _yaw = DefaultDetailYaw;
         private float _orbitVelocity;
@@ -49,6 +51,26 @@ namespace CUBE.WorldSelect
         public float Protrusion { get; set; }
         private readonly Quaternion _overviewSunRotation;
         private readonly Color _overviewBackground;
+
+        /// <summary>
+        /// 카메라 추적 설정을 적용한다(시작 때 한 번, 재시작 적용). 에셋이 없으면 기본값을 유지하고, 값이 범위 밖이면 진단 한 번과 함께 기본값을 쓴다.
+        /// </summary>
+        public void ApplyFollowSettings(CameraFollowSettings settings)
+        {
+            if (settings == null)
+            {
+                _lagCatchUpRate = CameraFollowRate.Default;
+                return;
+            }
+
+            _lagCatchUpRate = CameraFollowRate.Resolve(settings.LagCatchUpRate, out bool usedDefault);
+            if (usedDefault)
+            {
+                Debug.LogWarning(
+                    $"CameraFollowSettings '{settings.name}': 따라잡기 속도 {settings.LagCatchUpRate} 는 범위({CameraFollowRate.Min}~{CameraFollowRate.Max}) 밖이라 기본값 {CameraFollowRate.Default} 를 쓴다.",
+                    settings);
+            }
+        }
 
         /// <summary>현재 카메라 위치·회전·배경·태양을 "큐브 전체 화면"의 기준으로 기억한다.</summary>
         public WorldSelectCamera(Camera camera)
@@ -153,7 +175,7 @@ namespace CUBE.WorldSelect
                 // 바닥이 한 번에 깊어지는 곳(굴 입구·구덩이 가장자리)에서 목표가 크게 뛰면 한 프레임에 상한까지 끌어당기는 대신
                 // 초과분만 빠르게 줄여, 카메라가 순간이동(확 바뀜)하지 않게 한다. PROVISIONAL(확정 아님).
                 Vector3 limited = target + (lag.normalized * maxLag);
-                _followFocus = Vector3.Lerp(_followFocus, limited, 1f - Mathf.Exp(-LagCatchUpRate * deltaTime));
+                _followFocus = Vector3.Lerp(_followFocus, limited, CameraFollowRate.CatchUpFactor(_lagCatchUpRate, deltaTime));
                 _followVelocity = Vector3.zero;
             }
         }
@@ -251,10 +273,11 @@ namespace CUBE.WorldSelect
             float halfHeight = Mathf.Lerp(SlotExplorer.ArrivalViewHalfHeight, explorer.ViewHalfHeight, eased);
 
             // 원근 카메라: 초점에서 보이는 반높이가 halfHeight 가 되는 거리에 둔다(직교일 때와 같은 구도, 멀수록 작아져 입체감).
+            float fieldOfView = explorer is SlotExplorer slot && slot.FieldOfViewOverride > 0f ? slot.FieldOfViewOverride : DetailFieldOfView;
             _camera.orthographic = false;
-            _camera.fieldOfView = DetailFieldOfView;
+            _camera.fieldOfView = fieldOfView;
             _camera.nearClipPlane = 0.3f;
-            float distance = halfHeight / Mathf.Tan(DetailFieldOfView * 0.5f * Mathf.Deg2Rad);
+            float distance = halfHeight / Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad);
             Vector3 focus = _followValid ? _followFocus : explorer.CameraFocus(rotation);
             _camera.transform.SetPositionAndRotation(focus - (rotation * Vector3.forward * distance), rotation);
         }

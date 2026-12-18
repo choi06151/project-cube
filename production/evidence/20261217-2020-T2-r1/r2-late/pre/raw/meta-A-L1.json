@@ -1,0 +1,27 @@
+﻿{
+    "tag":  "A-L1",
+    "point":  "A",
+    "kind":  "Suite",
+    "session":  "L1",
+    "startedLocal":  "2026-12-18 09:43:46",
+    "head":  "9dcfad29aca8c167fc7b681f3f216bdaadef3f05",
+    "gitStatusShort":  "",
+    "seed":  1900592945,
+    "slot":  6,
+    "face":  "0,0,-1",
+    "position":  {
+                     "feet":  2326,
+                     "v":  1762.51733,
+                     "u":  732.634644
+                 },
+    "screenRepeats":  2,
+    "stride":  8,
+    "sha":  {
+                "screen-collector.cs":  "54906d32a42b03097063eea85072dfb1baa963a9cbc15b5c432c26d9062f5eab",
+                "screen-collector-t2.cs":  "03d9d63647c3091c7f936d5ad1c72769474dfb6b384e2d284c35b887b9eb7fbe",
+                "collision-collector.cs":  "60a92f5357dfde2dec6310988cb2dd698fb8c023dd8d1def5f7b73ed4dc4eaa6",
+                "t2-suite.cs":  "ab4e0c7f5454b6e3d6ebbfbcdda0b010990d0dd4acc91cbae581011e7bb24b68",
+                "DetailWorld.cs":  "7855294033cdf08c52f7b972360b862e1dba87191986eddb64d552a06231c036",
+                "DetailWorld.Collision.cs":  "92e7b8d5e7f1d184d16ef099a31870a7684acde9c5b4949d8b1694d177125a74"
+            }
+}

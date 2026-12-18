@@ -1,0 +1,9 @@
+﻿{
+    "name":  "vMax-left",
+    "screenDir":  "left",
+    "u":  -1,
+    "v":  -1,
+    "feet":  -1,
+    "offset":  0,
+    "maxStep":  -1
+}

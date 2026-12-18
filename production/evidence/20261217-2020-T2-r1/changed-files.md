@@ -40,3 +40,8 @@ e53ee3bee082e858  docs/harness/a2-checks.md
  Assets/02.Scripts/WorldSelect/DetailWorld.cs       | 109 +++++++++--------
  10 files changed, 148 insertions(+), 140 deletions(-)
 ```
+
+## 2회차 추가(검증 도구만, `Assets/` 변경 없음)
+- 수정: `tools/collectors/t2-suite.cs`(late 단계 마감 0), `tools/collectors/run-t2.ps1`(`-Modes`, `-SuiteFile`)
+- 신규: `tools/collectors/{t2-suite2.cs,t2-move.cs,t2-move-pick.cs,helper-pick.cs,helper-shot.cs,helper-height.cs,run-t2-move.ps1}`, `tools/eval-{inter-valid,buf2,move,shots}.js`
+- 증거: `r2-late/`, `r2-move/`, `r2-move-trial/`
