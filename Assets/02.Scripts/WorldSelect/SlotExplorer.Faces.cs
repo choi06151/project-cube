@@ -154,6 +154,25 @@ namespace CUBE.WorldSelect
             }
         }
 
+        // 몸이 이웃 면 담당 구역(둥근 모서리 45도 선 너머)에 있으면 그 지형의 충돌은 이웃 면 월드가 가진다. 이웃 월드가 아직 없거나
+        // 충돌이 덜 만들어졌으면 떨어지지 않게 기다린다(순간이동·빠른 모서리 진입 때 허공 낙하 방지, 2026-12-18 원인 조사).
+        private bool BodyOwnerCollisionReady()
+        {
+            if (!VoxelPocSettings.Enabled || !_world.LinearChart)
+            {
+                return true;
+            }
+
+            Int3 owner = _world.OwnerAt(_motor.Position);
+            if (owner.Equals(_faceFrame.Up))
+            {
+                return true;
+            }
+
+            FaceContext context = FindFaceContext(owner);
+            return context != null && context.World.PocCollisionReady;
+        }
+
         private static readonly Int3[] AxisNormals =
         {
             new Int3(1, 0, 0), new Int3(-1, 0, 0), new Int3(0, 1, 0), new Int3(0, -1, 0), new Int3(0, 0, 1), new Int3(0, 0, -1),

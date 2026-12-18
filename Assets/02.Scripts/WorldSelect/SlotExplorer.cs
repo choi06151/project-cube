@@ -707,7 +707,7 @@ namespace CUBE.WorldSelect
                 _groundLift = _groundLift < 0.001f ? 0f : _groundLift * Mathf.Exp(-StepLagRate * deltaTime);
             }
 
-            if (!_world.HasUsableCollision(_u, _v, _cave.NeedsFullCollision))
+            if (!_world.HasUsableCollision(_u, _v, _cave.NeedsFullCollision) || !BodyOwnerCollisionReady())
             {
                 return;
             }
@@ -864,7 +864,7 @@ namespace CUBE.WorldSelect
         private void MoveBy(Vector2 move)
         {
             PreloadEdges(move);
-            if (!_world.HasUsableCollision(_u, _v, _cave.NeedsFullCollision))
+            if (!_world.HasUsableCollision(_u, _v, _cave.NeedsFullCollision) || !BodyOwnerCollisionReady())
             {
                 return;
             }
