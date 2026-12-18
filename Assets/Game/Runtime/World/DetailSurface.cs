@@ -147,6 +147,11 @@ namespace CUBE.World
                 return 0;
             }
 
+            if (LinearChart)
+            {
+                return Math.Max(0, height - nextHeight); // 선형 좌표에서는 칸 높이 차가 곧 실제 높이 차다
+            }
+
             SurfaceVector3 here = WorldPosition(u + 0.5f, height, v + 0.5f);
             SurfaceVector3 there = WorldPosition(nextU + 0.5f, nextHeight, nextV + 0.5f);
             SurfaceVector3 normal = SurfaceNormalAt(u + 0.5f, v + 0.5f);
@@ -278,6 +283,15 @@ namespace CUBE.World
         /// </summary>
         public SurfaceVector3 ColumnPosition(float u, float v)
         {
+            if (LinearChart)
+            {
+                // 세밀한 필터 높이(둘레 타일 계산, 호출당 수십~수백 ms)를 읽지 않고, 캐시되는 큰 칸 높이로 수직 위치만 어림한다.
+                // 호출부는 수평 위치·표지 위치만 쓴다. 면 첫 방문 때 픽업·동굴 계획 수백 개가 이 함수를 불러 수 초씩 멈추던 것을 없앤다.
+                int coarseU = (int)Math.Floor(Clamp(u)) / _refine;
+                int coarseV = (int)Math.Floor(Clamp(v)) / _refine;
+                return ChartPosition(u, CoarseHeight(coarseU, coarseV) * _refine, v);
+            }
+
             float edgeU = Math.Min(Math.Max(u, 0f), Width);
             float edgeV = Math.Min(Math.Max(v, 0f), Width);
             return _roundedSurface.MapPoint(_faceNormal, edgeU, 0f, edgeV).Position;
@@ -291,6 +305,11 @@ namespace CUBE.World
         /// </summary>
         public SurfaceVector3 WorldPosition(float u, float height, float v)
         {
+            if (LinearChart)
+            {
+                return ChartPosition(u, height, v);
+            }
+
             int columnU = (int)Math.Floor(Clamp(u));
             int columnV = (int)Math.Floor(Clamp(v));
             float normalOffset = height - HeightAt(columnU, columnV) - (SunkDepthAt(columnU, columnV) * _refine);
@@ -308,6 +327,11 @@ namespace CUBE.World
         /// </summary>
         public SurfaceVector3 GridPosition(float u, float height, float v, int reference)
         {
+            if (LinearChart)
+            {
+                return ChartPosition(u, height, v);
+            }
+
             height += HeightAt((int)Math.Floor(u), (int)Math.Floor(v)) - reference;
             return WorldPosition(u, height, v);
         }
@@ -524,6 +548,330 @@ namespace CUBE.World
             }
 
             return cells.ToArray();
+        }
+
+        // ---- 복셀 선형 좌표계(2026-12-18, 2차 PoC): 렌더·충돌·플레이어가 같은 큐브 칸 공간을 쓴다. ----
+
+        /// <summary>
+        /// true 면 면 좌표 (u, h, v) 를 둥근 몸체에 펼치지 않고 큐브 중심 원점의 선형 좌표(블록 단위)로 바꾼다. 같은 3D 점은 어느 면에서 읽어도 같은 위치이고
+        /// 칸 위치가 복셀 지형의 실제 칸과 같다. 높이는 열 기준 보정 없이 절대값이다. 기본 false(기존 둥근 펼침 그대로).
+        /// </summary>
+        public bool LinearChart { get; set; }
+
+        /// <summary>면 좌표 → 큐브 중심 원점의 선형 위치(블록). <see cref="LinearChart"/> 와 무관하게 순수 변환이다.</summary>
+        public SurfaceVector3 ChartPosition(float u, float height, float v)
+        {
+            float half = Width * 0.5f;
+            float a = u - half;
+            float b = height - half;
+            float c = v - half;
+            Int3 r = _frame.Right;
+            Int3 up = _frame.Up;
+            Int3 f = _frame.Forward;
+            return new SurfaceVector3(
+                (r.X * a) + (up.X * b) + (f.X * c),
+                (r.Y * a) + (up.Y * b) + (f.Y * c),
+                (r.Z * a) + (up.Z * b) + (f.Z * c));
+        }
+
+        /// <summary>선형 위치(블록) → 이 면의 (u, h, v). <see cref="ChartPosition"/> 의 역변환이다.</summary>
+        public void ChartFaceCoordinates(SurfaceVector3 position, out float u, out float height, out float v)
+        {
+            float half = Width * 0.5f;
+            Int3 r = _frame.Right;
+            Int3 up = _frame.Up;
+            Int3 f = _frame.Forward;
+            u = (r.X * position.X) + (r.Y * position.Y) + (r.Z * position.Z) + half;
+            height = (up.X * position.X) + (up.Y * position.Y) + (up.Z * position.Z) + half;
+            v = (f.X * position.X) + (f.Y * position.Y) + (f.Z * position.Z) + half;
+        }
+
+        /// <summary>
+        /// 선형 위치(블록)에서 둥근 몸체의 바깥 단위 법선: 안쪽 직육면체에서 가장 가까운 점을 향하는 방향이다. 평평한 곳은 축 방향이고 모서리 호에서는 방사 방향이다.
+        /// 몸 안쪽 깊은 곳(안쪽 상자 안)은 가장 큰 축 방향을 돌려준다.
+        /// </summary>
+        public SurfaceVector3 BodyNormalAt(SurfaceVector3 position)
+        {
+            float inner = (Width * 0.5f) - EdgeBand;
+            float dx = position.X - Math.Max(-inner, Math.Min(inner, position.X));
+            float dy = position.Y - Math.Max(-inner, Math.Min(inner, position.Y));
+            float dz = position.Z - Math.Max(-inner, Math.Min(inner, position.Z));
+            float length = (float)Math.Sqrt((dx * dx) + (dy * dy) + (dz * dz));
+            if (length < 1e-4f)
+            {
+                Int3 owner = ChartOwner(position);
+                return new SurfaceVector3(owner.X, owner.Y, owner.Z);
+            }
+
+            return new SurfaceVector3(dx / length, dy / length, dz / length);
+        }
+
+        /// <summary>선형 위치(블록)를 담당하는 바깥 면의 법선: 중심에서 가장 먼 축(둥근 모서리 호의 45도 선에서 갈린다).</summary>
+        public Int3 ChartOwner(SurfaceVector3 position)
+        {
+            float ax = Math.Abs(position.X);
+            float ay = Math.Abs(position.Y);
+            float az = Math.Abs(position.Z);
+            if (ax >= ay && ax >= az)
+            {
+                return new Int3(position.X >= 0f ? 1 : -1, 0, 0);
+            }
+
+            return ay >= az ? new Int3(0, position.Y >= 0f ? 1 : -1, 0) : new Int3(0, 0, position.Z >= 0f ? 1 : -1);
+        }
+
+        // ---- 복셀 PoC(2026-12-18): 면과 무관한 큐브 칸(월드 칸) 단위 읽기. 기존 면 좌표 읽기는 그대로다. ----
+
+        /// <summary>면 한 변의 큰 칸(큐브 칸) 수.</summary>
+        public int CoarseWidthInCells => _coarseWidth;
+
+        /// <summary>월드 칸이 큐브 지형 상자 안인가.</summary>
+        public bool ContainsWorldCell(Int3 worldCell)
+        {
+            return _terrain.Contains(worldCell);
+        }
+
+        /// <summary>월드 칸의 고체 여부(지형 원본 그대로, 고립 복셀 정리 전, 지면 높이 필터·소품 없음).</summary>
+        public bool IsSolidWorldCellRaw(Int3 worldCell)
+        {
+            return _terrain.IsSolidInWorld(_placement, worldCell);
+        }
+
+        /// <summary>
+        /// 월드 칸의 고체 여부(복셀 렌더·충돌이 읽는 판정). 원본에서 본체와 이어지지 않은 작은 덩어리(고립 복셀)만 뺀다.
+        /// 모서리 둥근 띠의 지표 경계에서 1~수십 칸짜리 덩어리가 허공에 떠 있는 것이 확인되어(2026-12-18) 렌더와 충돌이 같이 지운다.
+        /// 지표에서 <see cref="AnchorDepth"/> 칸 이상 깊은 고체(동굴 천장 포함)와 상자 밖 산은 항상 본체로 본다. 결과는 칸 위치만으로 정해져 구획·면과 무관하다.
+        /// </summary>
+        public bool IsSolidWorldCell(Int3 worldCell)
+        {
+            return _terrain.IsSolidInWorld(_placement, worldCell) && !(OrphanCleanup && IsOrphan(worldCell));
+        }
+
+        /// <summary>고립 복셀 정리를 쓰는가. 전후 비교 캡처용 시험 스위치이며 기본 true.</summary>
+        public static bool OrphanCleanup { get; set; } = true;
+
+        // ---- 표면 세분화(스킨, 2026-12-18): 지표층 큰 칸만 2x2x2 하위칸으로 읽어 옛 세밀 지면(IsSolid, 해상도 2)을 복셀 구조 위에 되살린다. ----
+
+        private FaceFrame _fineFrame;
+        private int[] _skinBand;
+
+        /// <summary>세밀(하위칸) 월드 좌표 → 이 면의 세밀 열 (u, v). 구역·물 같은 열 단위 정보를 하위칸 해상도로 읽을 때 쓴다. 해상도 1 이면 칸 좌표 그대로.</summary>
+        public void FineColumnOf(Int3 fineWorld, out int u, out int v)
+        {
+            _fineFrame ??= FaceFrame.ForNormal(_faceNormal, Width);
+            Int3 face = _fineFrame.ToFaceCell(fineWorld);
+            u = face.X;
+            v = face.Z;
+        }
+
+        /// <summary>이 면에서 높은 능선이 눈으로 덮이는 기준: 열 높이(세밀 블록)가 이 값을 넘으면 눈이다(옛 열 방식의 snowy 규칙과 같다).</summary>
+        public bool IsSnowHeight(int height)
+        {
+            int above = height - Width;
+            int everest = MaxHeight - Width - 1;
+            return above > everest * 55 / 100;
+        }
+
+        /// <summary>이 면이 하위칸 세분화를 할 수 있는가(해상도 2 이상).</summary>
+        public bool SkinRefined => _refine >= 2;
+
+        /// <summary>스킨이 시작되는 면 가장자리 거리(큰 칸). 둥근 모서리 띠(EdgeRadius) 바깥 + 2칸 여유. 그 안쪽은 이웃 면과 소유가 갈리므로 큰 칸 그대로 둔다.</summary>
+        public int SkinMargin => _terrain.EdgeRadius + 2;
+
+        /// <summary>
+        /// 월드 칸이 이 면 담당의 세분화 칸이면 하위칸 고체 비트(bit = x + 2y + 4z, 월드 축 기준 하위 번호)를 <paramref name="mask"/> 에 담아 true.
+        /// 세분화 칸이란: 이 면이 담당하고, 면 가장자리 띠 밖이며, 옛 세밀 지면(필터 포함)과 큰 칸 판정이 달라지는 칸이다. 그 밖은 false(큰 칸 판정을 쓴다).
+        /// 해상도 1 인 면은 항상 false.
+        /// </summary>
+        public bool TrySkin(Int3 worldCell, out int mask)
+        {
+            mask = 0;
+            if (_refine < 2 || !VoxelRegion.OwnerNormal(worldCell, _coarseWidth).Equals(_faceNormal))
+            {
+                return false;
+            }
+
+            Int3 face = _frame.ToFaceCell(worldCell);
+            int margin = SkinMargin;
+            if (face.X < margin || face.X >= _coarseWidth - margin || face.Z < margin || face.Z >= _coarseWidth - margin || face.Y < 0)
+            {
+                return false;
+            }
+
+            SkinBandOf(face.X, face.Z, out int low, out int high);
+            if (face.Y < low || face.Y > high)
+            {
+                return false;
+            }
+
+            _fineFrame ??= FaceFrame.ForNormal(_faceNormal, Width);
+            for (int s = 0; s < 8; s++)
+            {
+                var fine = new Int3((2 * worldCell.X) + (s & 1), (2 * worldCell.Y) + ((s >> 1) & 1), (2 * worldCell.Z) + ((s >> 2) & 1));
+                if (IsSolid(_fineFrame.ToFaceCell(fine)))
+                {
+                    mask |= 1 << s;
+                }
+            }
+
+            bool coarse = _terrain.IsSolidInWorld(_placement, worldCell);
+            if (mask != (coarse ? 0xFF : 0))
+            {
+                return true;
+            }
+
+            // 모양은 같아도 윗면 네 열의 지표 색(구역·물 깊이·물가)이 갈리면 하위칸으로 쪼개 옛 얼룩 크기를 지킨다.
+            return coarse && mask == 0xFF && face.Y == CoarseHeight(face.X, face.Z) - 1 && TopToneSplits(face.X, face.Z);
+        }
+
+        // 큰 열 (cu, cv) 의 네 세밀 열이 지표 색을 가르는 성질(구역, 물 여부·깊음, 물가)이 서로 다른가.
+        private bool TopToneSplits(int cu, int cv)
+        {
+            int first = -1;
+            for (int i = 0; i < _refine; i++)
+            {
+                for (int j = 0; j < _refine; j++)
+                {
+                    int u = (cu * _refine) + i;
+                    int v = (cv * _refine) + j;
+                    int depth = WaterDepthAt(u, v);
+                    int tone = ((int)ZoneAt(u, v) << 3) | (depth > 2 ? 4 : depth > 0 ? 2 : 0) | (IsShoreAt(u, v) ? 1 : 0);
+                    if (first < 0)
+                    {
+                        first = tone;
+                    }
+                    else if (tone != first)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        // 큰 열 (cu, cv) 의 세분화 후보 행 범위(큰 칸 높이). 네 하위 열의 세밀 높이(필터 포함)와 큰 높이가 만드는 범위 + 1칸 여유. 열마다 한 번만 계산한다.
+        private void SkinBandOf(int cu, int cv, out int low, out int high)
+        {
+            _skinBand ??= new int[_coarseWidth * _coarseWidth];
+            int index = (cu * _coarseWidth) + cv;
+            int packed = _skinBand[index];
+            if (packed == 0)
+            {
+                int top = CoarseHeight(cu, cv);
+                int lowFine = (top - 1) * _refine;
+                int highFine = top * _refine;
+                for (int i = 0; i < _refine; i++)
+                {
+                    for (int j = 0; j < _refine; j++)
+                    {
+                        int h = FilteredHeightAt((cu * _refine) + i, (cv * _refine) + j);
+                        lowFine = Math.Min(lowFine, h);
+                        highFine = Math.Max(highFine, h);
+                    }
+                }
+
+                int lowRow = Math.Max(0, (lowFine / _refine) - 1);
+                int highRow = (highFine / _refine) + 1;
+                packed = (lowRow + 1) | ((highRow + 1) << 16);
+                _skinBand[index] = packed;
+            }
+
+            low = (packed & 0xFFFF) - 1;
+            high = (packed >> 16) - 1;
+        }
+
+        // PROVISIONAL(확정 아님): 지표 아래 이만큼 깊으면 본체로 본다 / 덩어리가 이 칸 수를 넘으면 본체로 본다.
+        private const int AnchorDepth = 2;
+        private const int OrphanMaxCells = 64;
+
+        [ThreadStatic]
+        private static List<Int3> _orphanVisited;
+
+        [ThreadStatic]
+        private static Stack<Int3> _orphanStack;
+
+        private int GroundDepthOf(Int3 worldCell)
+        {
+            Int3 source = SlotCellMapper.WorldCellToSourceCell(_placement, worldCell, _terrain.SlotSize);
+            return _terrain.DepthOf(source) - _terrain.ReliefAt(source);
+        }
+
+        // 이 고체 칸이 속한 덩어리가 본체에 닿지 않고 OrphanMaxCells 보다 작게 끝나면 고립이다. 덩어리마다 결과가 같다(시작 칸과 무관).
+        private bool IsOrphan(Int3 start)
+        {
+            if (!_terrain.Contains(start) || GroundDepthOf(start) >= AnchorDepth)
+            {
+                return false;
+            }
+
+            List<Int3> visited = _orphanVisited ??= new List<Int3>(OrphanMaxCells + 8);
+            Stack<Int3> stack = _orphanStack ??= new Stack<Int3>(OrphanMaxCells + 8);
+            visited.Clear();
+            stack.Clear();
+            visited.Add(start);
+            stack.Push(start);
+            while (stack.Count > 0)
+            {
+                Int3 cell = stack.Pop();
+                for (int d = 0; d < 6; d++)
+                {
+                    var next = new Int3(
+                        cell.X + (d == 0 ? 1 : d == 1 ? -1 : 0),
+                        cell.Y + (d == 2 ? 1 : d == 3 ? -1 : 0),
+                        cell.Z + (d == 4 ? 1 : d == 5 ? -1 : 0));
+                    if (visited.Contains(next) || !_terrain.IsSolidInWorld(_placement, next))
+                    {
+                        continue;
+                    }
+
+                    if (!_terrain.Contains(next) || GroundDepthOf(next) >= AnchorDepth || visited.Count >= OrphanMaxCells)
+                    {
+                        return false;
+                    }
+
+                    visited.Add(next);
+                    stack.Push(next);
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>월드 칸이 지면(원본 지형이 정한 겉)보다 몇 칸 깊은가. 0 이상이면 땅속(고체 또는 굴), 음수면 지면 위 공기. 상자 밖은 -1.</summary>
+        public int DepthBelowGround(Int3 worldCell)
+        {
+            if (!_terrain.Contains(worldCell))
+            {
+                return -1;
+            }
+
+            Int3 source = SlotCellMapper.WorldCellToSourceCell(_placement, worldCell, _terrain.SlotSize);
+            return _terrain.DepthOf(source) - _terrain.ReliefAt(source);
+        }
+
+        /// <summary>월드 칸의 원본 칸(군계 조회용). 상자 안 칸만.</summary>
+        public Int3 SourceCellOfWorld(Int3 worldCell)
+        {
+            return SlotCellMapper.WorldCellToSourceCell(_placement, worldCell, _terrain.SlotSize);
+        }
+
+        /// <summary>면 좌표(큰 칸 단위) → 월드 칸.</summary>
+        public Int3 FaceCellToWorldCell(Int3 faceCoarseCell)
+        {
+            return _frame.ToWorldCell(faceCoarseCell);
+        }
+
+        /// <summary>월드 칸 → 면 좌표(큰 칸 단위).</summary>
+        public Int3 WorldCellToFaceCell(Int3 worldCell)
+        {
+            return _frame.ToFaceCell(worldCell);
+        }
+
+        /// <summary>이 면의 굴 입구 월드 칸(이 면에 속한 것만).</summary>
+        public Int3[] MouthWorldCells()
+        {
+            return (_mouthCells ??= BuildMouthCells());
         }
 
         private bool CoarseSolid(int u, int h, int v)

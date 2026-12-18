@@ -30,6 +30,9 @@ namespace CUBE.WorldSelect
         private const float StandableNormal = 0.2f;
         private const int SlideIterations = 4;
 
+        /// <summary>자동으로 오르는 턱의 최대 높이. 기본은 한 블록(<see cref="AirbornePhysics.StepUpHeight"/>)이고, 칸 계단(복셀 PoC)은 한 칸이라 키운다.</summary>
+        public float StepUpHeight { get; set; } = AirbornePhysics.StepUpHeight;
+
         private readonly AirbornePhysics _air = new();
         private Vector3 _lastGood;
 
@@ -160,7 +163,7 @@ namespace CUBE.WorldSelect
             float heightBefore = Vector3.Dot(Position, Up);
             bool rising = _air.VerticalSpeed > 0.0001f;
             RaycastHit ground = default;
-            bool onGround = !rising && ProbeGround(AirbornePhysics.StepUpHeight, out ground);
+            bool onGround = !rising && ProbeGround(StepUpHeight, out ground);
 
             float displacement = _air.Tick(deltaTime, onGround, jumpPressed, false, heightBefore);
             if (_air.Grounded)
@@ -237,7 +240,7 @@ namespace CUBE.WorldSelect
         // 턱 오르기: 위로 단차 높이만큼 들어 올리고 → 앞으로 나아가 → 아래로 내려 딛는다. 어느 단계든 막히거나 딛을 곳이 없으면 취소한다.
         private bool TryStepUp(Vector3 direction, float distance)
         {
-            float step = AirbornePhysics.StepUpHeight;
+            float step = StepUpHeight;
             Vector3 origin = Position;
             if (Cast(origin, Up, step + Skin, out RaycastHit above))
             {
@@ -272,7 +275,7 @@ namespace CUBE.WorldSelect
 
             Vector3 landed = over - (Up * Mathf.Max(0f, below.distance - Skin));
             float rise = Vector3.Dot(landed - origin, Up);
-            if (rise > AirbornePhysics.StepUpHeight + 0.01f || Overlaps(landed))
+            if (rise > StepUpHeight + 0.01f || Overlaps(landed))
             {
                 return false;
             }

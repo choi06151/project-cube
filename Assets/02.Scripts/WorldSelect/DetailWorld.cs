@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using CUBE.Shared;
 using CUBE.World;
@@ -548,6 +548,21 @@ namespace CUBE.WorldSelect
 
         private MeshBasis BasisAt(float u, float v)
         {
+            if (_surface.LinearChart)
+            {
+                // 선형 좌표계의 블록은 면 축에 정렬된다(둥근 면 기울기 없음).
+                Vector3 frameRight = ToVector(_faceFrame.Right);
+                Vector3 frameUp = ToVector(_faceFrame.Up);
+                Vector3 frameForward = Vector3.Cross(frameRight, frameUp).normalized;
+                if (Vector3.Dot(frameForward, ToVector(_faceFrame.Forward)) < 0f)
+                {
+                    frameRight = -frameRight;
+                    frameForward = -frameForward;
+                }
+
+                return new MeshBasis(frameRight, frameUp, frameForward);
+            }
+
             SurfaceVector3 sampled = _surface.SurfaceNormalAt(u, v);
             Vector3 up = new Vector3(sampled.X, sampled.Y, sampled.Z).normalized;
             Vector3 right = Vector3.ProjectOnPlane(ToVector(_faceFrame.Right), up).normalized;
@@ -622,6 +637,8 @@ namespace CUBE.WorldSelect
 
         public int Stream(float u, float v, float radius, int budget, float maxMilliseconds = 0f)
         {
+            SetPocPlayer(u, v);
+            TickVoxelPoc(maxMilliseconds * 0.5f);
             int last = (_surface.Width - 1) / ChunkSize;
             int minU = Mathf.Max(0, Mathf.FloorToInt((u - radius) / ChunkSize));
             int maxU = Mathf.Min(last, Mathf.FloorToInt((u + radius) / ChunkSize));
@@ -759,6 +776,13 @@ namespace CUBE.WorldSelect
             ReleaseMapTexture();
             ClearAllBillboards();
             ClearCollision();
+            ClearPocCollision();
+            foreach (GameObject pocChunk in _pocChunks.Values)
+            {
+                DestroyPocChunk(pocChunk);
+            }
+
+            _pocChunks.Clear();
             SetUndergroundLighting(false);
             foreach (GameObject chunk in _chunks.Values)
             {
@@ -835,6 +859,7 @@ namespace CUBE.WorldSelect
             public int NextColumn;
             public bool PerBiome;
             public bool CornersDone;
+            public bool TerrainByVoxel;
         }
 
         private ChunkJob BeginChunk(Vector2Int key, GameObject existing)
@@ -862,6 +887,7 @@ namespace CUBE.WorldSelect
                 Rows = Mathf.Min(ChunkSize, _surface.Width - firstU),
                 Columns = Mathf.Min(ChunkSize, _surface.Width - firstV),
                 PerBiome = _lookProfile != null && _lookProfile.Graytail && _lookProfile.BiomeLooks != null,
+                TerrainByVoxel = PocHides(key),
             };
         }
 
@@ -869,7 +895,7 @@ namespace CUBE.WorldSelect
         private bool RunChunk(ChunkJob job, long deadlineTicks)
         {
             using var marker = BuildChunkMarker.Auto();
-            if (job.Voxels == null)
+            if (job.Voxels == null && !job.TerrainByVoxel) // 복셀이 지형을 그리는 구획은 열 복셀(칸당 큰 할당)이 필요 없다
             {
                 using (VoxelsMarker.Auto())
                 {
@@ -887,7 +913,8 @@ namespace CUBE.WorldSelect
             {
                 using (CornersMarker.Auto())
                 {
-                    if (_lookProfile != null && _lookProfile.Graytail && !AdvanceCorners(job.FirstU, job.FirstV, deadlineTicks))
+                    // 복셀이 지형을 그리는 구획은 윗면 꼭짓점 비중이 필요 없다(소품은 EnsureCorners 로 필요할 때만 채운다).
+                    if (!job.TerrainByVoxel && _lookProfile != null && _lookProfile.Graytail && !AdvanceCorners(job.FirstU, job.FirstV, deadlineTicks))
                     {
                         return false;
                     }
@@ -925,7 +952,15 @@ namespace CUBE.WorldSelect
                 MeadowBillboardSprites.Look = columnBiome;
             }
 
-            AddColumn(builder, job.Voxels, u, v, BuildPurpose.Screen);
+            if (!job.TerrainByVoxel)
+            {
+                AddColumn(builder, job.Voxels, u, v, BuildPurpose.Screen);
+            }
+            else
+            {
+                AddColumnProps(builder, u, v, BuildPurpose.Screen); // 복셀이 지형을 그리는 구획은 열 지형 면 없이 열 장식(꽃·수련·갈대·바위·징검돌·낙엽)만 만든다
+            }
+
             if (_lookProfile != null && _lookProfile.Meadow)
             {
                 AddMeadowClusters(builder, u, v);
@@ -995,6 +1030,17 @@ namespace CUBE.WorldSelect
             }
 
             renderer.sharedMaterials = materials;
+            // 복셀이 지형을 그리고 소품만 담은 구획은 켜 둔다(소품이 보여야 한다). 지형이 들어 있는 옛 메시는 복셀과 겹치므로 끈다.
+            if (job.TerrainByVoxel)
+            {
+                _pocPropsOnlyChunks.Add(key);
+            }
+            else
+            {
+                _pocPropsOnlyChunks.Remove(key);
+            }
+
+            renderer.enabled = !PocHides(key) || job.TerrainByVoxel;
             using (BillboardMarker.Auto())
             {
                 SyncBillboards(key);
@@ -1672,6 +1718,51 @@ namespace CUBE.WorldSelect
 
                     builder.AddFace(PositionFor(purpose, u + 0.5f, h + 0.5f, v + 0.5f), Vector3.one, side, color, basis);
                 }
+            }
+        }
+
+        // 복셀이 지형을 그리는 구획의 열 장식: AddColumn 의 끝부분(징검돌·장식·낙엽)을 같은 조건으로 따로 부른다. 지형 면은 만들지 않는다.
+        // 걷어낸 열(clipped)은 복셀 구획에서 화면 전용 절단이 처리하므로 여기서는 없다고 본다.
+        private void AddColumnProps(MeshBuilder builder, int u, int v, BuildPurpose purpose)
+        {
+            int height = _surface.HeightAt(u, v);
+            if (height == 0)
+            {
+                return;
+            }
+
+            Int3 source = _surface.SourceColumn(u, v);
+            bool rocky = height > _surface.RockHeight;
+            if (_surface.IsInEdgeBand(u + 0.5f, v + 0.5f))
+            {
+                bool bandMixed = TryBandMix(u, v, out BiomeKind bandBiome);
+                bool bandVolcano = _biomes != null && (bandMixed ? bandBiome : SlotBiomeAt(source)) == BiomeKind.Volcano;
+                if ((!rocky || bandVolcano) && !IsTrunk(u, v))
+                {
+                    AddDecorationFor(builder, u, v, height, source, _scatter.BiomeAt(source), purpose);
+                }
+
+                return;
+            }
+
+            BlendCoords(u, v, out int bu, out int bv);
+            Int3 look = bu == u && bv == v ? source : _surface.SourceColumn(bu, bv);
+            Biome biome = _scatter.BiomeAt(look);
+            bool mixed = TryBandMix(u, v, out BiomeKind mixBiome);
+            BiomeKind columnBiome = _biomes == null ? BiomeKind.Grass : mixed ? mixBiome : SlotBiomeAt(look);
+            bool volcano = columnBiome == BiomeKind.Volcano;
+            int waterDepth = _surface.WaterDepthAt(u, v);
+            if ((rocky && !volcano) || height < _surface.GroundFloor || IsTrunk(u, v)
+                || (waterDepth > 2 && _surface.ZoneAt(u, v) != SurfaceZone.DeepWater))
+            {
+                return;
+            }
+
+            AddCausewayStone(builder, u, v, height, purpose);
+            AddDecorationFor(builder, u, v, height, source, biome, purpose);
+            if (purpose == BuildPurpose.Screen)
+            {
+                AddLitter(builder, u, v, height, source);
             }
         }
 

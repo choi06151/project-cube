@@ -21,6 +21,9 @@ namespace CUBE.WorldSelect
             private bool _hasLedges;
             private readonly List<int>[] _triangles;
 
+            /// <summary>지금까지 쌓은 정점 수.</summary>
+            public int VertexCount => _vertices.Count;
+
             public float UvScale { get; set; } = 0.25f;
 
             /// <summary>이 번호 범위의 색(옆면)은 면 하나가 타일 한 장이 되는 UV 를 쓴다(칸 단위 도트 정렬). -1 이면 끈다.</summary>
@@ -138,35 +141,44 @@ namespace CUBE.WorldSelect
                 Vector3 normal = basis.Transform(direction);
                 Vector3 sideLocal = direction.y != 0 ? Vector3.right : Vector3.up;
                 Vector3 side = basis.Transform(sideLocal);
-                Vector3 other = Vector3.Cross(normal, side).normalized;
                 float normalSize = direction.x != 0 ? boxSize.x : direction.y != 0 ? boxSize.y : boxSize.z;
                 float sideSize = sideLocal.x != 0f ? boxSize.x : sideLocal.y != 0f ? boxSize.y : boxSize.z;
                 float otherSize = direction.y != 0 || direction.x != 0 ? boxSize.z : boxSize.x;
                 Vector3 center = boxCenter + (normal * normalSize * 0.5f);
+                AddRect(center, normal, side, sideSize, otherSize, direction.y != 0, color, 1, 1);
+            }
+
+            /// <summary>
+            /// 면 하나(직사각형)를 더한다. <paramref name="faceCenter"/> 는 면 한가운데, side 는 면의 한 축(단위), other 는 법선×side 다.
+            /// 병합한 큰 면은 sideTiles × otherTiles 장의 타일 UV 를 쓴다(칸 단위 타일 UV 색에서만 의미가 있다).
+            /// </summary>
+            public void AddRect(Vector3 faceCenter, Vector3 normal, Vector3 side, float sideSize, float otherSize, bool horizontal, int color, int sideTiles, int otherTiles)
+            {
+                Vector3 other = Vector3.Cross(normal, side).normalized;
                 Vector3 halfSide = side * (sideSize * 0.5f);
                 Vector3 halfOther = other * (otherSize * 0.5f);
 
                 int start = _vertices.Count;
-                Vector3 v0 = center - halfSide - halfOther;
-                Vector3 v1 = center + halfSide - halfOther;
-                Vector3 v2 = center + halfSide + halfOther;
-                Vector3 v3 = center - halfSide + halfOther;
+                Vector3 v0 = faceCenter - halfSide - halfOther;
+                Vector3 v1 = faceCenter + halfSide - halfOther;
+                Vector3 v2 = faceCenter + halfSide + halfOther;
+                Vector3 v3 = faceCenter - halfSide + halfOther;
                 _vertices.Add(v0);
                 _vertices.Add(v1);
                 _vertices.Add(v2);
                 _vertices.Add(v3);
 
                 // 월드 좌표 기준 연속 UV: 단차를 반으로 쪼개도 표면 픽셀 크기와 색 얼룩 배치가 동일하게 유지된다.
-                Vector3 uAxis = direction.y != 0 ? side : other;
-                Vector3 vAxis = direction.y != 0 ? other : side;
+                Vector3 uAxis = horizontal ? side : other;
+                Vector3 vAxis = horizontal ? other : side;
                 float scale = UvScale;
-                if (BlockUvFirst >= 0 && direction.y == 0 && color >= BlockUvFirst && color <= BlockUvLast)
+                if (BlockUvFirst >= 0 && !horizontal && color >= BlockUvFirst && color <= BlockUvLast)
                 {
                     // 면 하나 = 타일 한 장: 단차가 반 칸·한 칸이어도 풀 처마와 흙 층이 항상 같은 자리에서 시작한다.
                     _uvs.Add(new Vector2(0f, 0f));
-                    _uvs.Add(new Vector2(0f, 1f));
-                    _uvs.Add(new Vector2(1f, 1f));
-                    _uvs.Add(new Vector2(1f, 0f));
+                    _uvs.Add(new Vector2(0f, sideTiles));
+                    _uvs.Add(new Vector2(otherTiles, sideTiles));
+                    _uvs.Add(new Vector2(otherTiles, 0f));
                 }
                 else
                 {

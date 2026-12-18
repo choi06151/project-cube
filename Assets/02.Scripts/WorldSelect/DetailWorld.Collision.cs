@@ -126,6 +126,12 @@ namespace CUBE.WorldSelect
         /// </summary>
         public void ProjectCanonical(Vector3 position, ref float u, ref float v, out float h)
         {
+            if (_surface.LinearChart)
+            {
+                _surface.ChartFaceCoordinates(new SurfaceVector3(position.x / BlockSize, position.y / BlockSize, position.z / BlockSize), out u, out h, out v);
+                return;
+            }
+
             float width = _surface.Width;
             for (int i = 0; i < 4; i++)
             {
@@ -175,6 +181,11 @@ namespace CUBE.WorldSelect
         public bool HasUsableCollision(float u, float v, bool underground)
         {
             var key = new Vector2Int(Mathf.FloorToInt(Mathf.Clamp(u, 0f, _surface.Width - 1f) / ChunkSize), Mathf.FloorToInt(Mathf.Clamp(v, 0f, _surface.Width - 1f) / ChunkSize));
+            if (PocCoversChunk(key))
+            {
+                return PocCollisionReady;
+            }
+
             return _collision.TryGetValue(key, out CollisionChunk chunk) && (!underground || chunk.Full);
         }
 
@@ -201,8 +212,10 @@ namespace CUBE.WorldSelect
                 for (int z = Mathf.Max(0, centerV - radius); z <= Mathf.Min(last, centerV + radius); z++)
                 {
                     var key = new Vector2Int(x, z);
+                    // 복셀이 지형 충돌을 맡는 구획은 소품(나무 줄기·바위·세트 피스) 충돌만 이 경로가 만든다.
+                    bool covered = PocCoversChunk(key);
                     if (!_collision.TryGetValue(key, out CollisionChunk existing)
-                        || (underground && (!existing.Full || existing.Low > wantedLow)))
+                        || (!covered && underground && (!existing.Full || existing.Low > wantedLow)))
                     {
                         _collisionPending.Add(key);
                     }
@@ -283,12 +296,17 @@ namespace CUBE.WorldSelect
             builder.ColorOffset = 0;
             int firstU = key.x * ChunkSize;
             int firstV = key.y * ChunkSize;
-            var voxels = new ChunkVoxels(this, firstU, firstV, BuildPurpose.Collision, full, full ? low : -1);
+            bool propsOnly = PocCoversChunk(key);
+            ChunkVoxels voxels = propsOnly ? null : new ChunkVoxels(this, firstU, firstV, BuildPurpose.Collision, full, full ? low : -1);
             for (int u = firstU; u < Mathf.Min(firstU + ChunkSize, _surface.Width); u++)
             {
                 for (int v = firstV; v < Mathf.Min(firstV + ChunkSize, _surface.Width); v++)
                 {
-                    AddColumn(builder, voxels, u, v, BuildPurpose.Collision);
+                    if (!propsOnly)
+                    {
+                        AddColumn(builder, voxels, u, v, BuildPurpose.Collision);
+                    }
+
                     PlacedTree? tree = TreeIn(new Vector2Int(u / TreeGrid, v / TreeGrid));
                     if (tree.HasValue && tree.Value.Position == new Vector2Int(u, v))
                     {
@@ -319,9 +337,18 @@ namespace CUBE.WorldSelect
             {
                 var go = new GameObject($"Collision {key.x},{key.y}") { layer = CollisionLayer };
                 go.transform.SetParent(_collisionRoot, false);
-                chunk = new CollisionChunk { Object = go, Collider = go.AddComponent<MeshCollider>() };
+                chunk = new CollisionChunk { Object = go, Collider = null };
                 _collision[key] = chunk;
             }
+
+            if (propsOnly && builder.VertexCount == 0)
+            {
+                chunk.Full = full;
+                chunk.Low = low;
+                return; // 소품이 없는 구획: 충돌체를 만들지 않는다(다시 대기열에 오르지 않게 기록만 남긴다)
+            }
+
+            chunk.Collider ??= chunk.Object.AddComponent<MeshCollider>();
 
             // 새 메시를 만들어 바꿔 끼운다(굽는 것은 콜라이더에 붙일 때 한 번).
             var mesh = new Mesh { name = "DetailCollision", indexFormat = IndexFormat.UInt32 };

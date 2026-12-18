@@ -114,6 +114,7 @@ namespace CUBE.WorldSelect
         // PROVISIONAL(확정 아님): 충돌 구획을 미리 준비하는 구획 수·시간, 이웃 면 충돌을 읽는 모서리 거리(블록), 화면 높이가 단차를 따라가는 속도.
         private const float CollisionBudgetMilliseconds = 3f;
         private const float EdgeCollisionBand = 48f;
+        private readonly FaceOwnerGate _ownerGate = new(); // 담당 면 전환 여유(기본 6칸, 방금 떠난 면으로 되돌아가면 더 큼). PROVISIONAL(확정 아님)
         private const float StepLagRate = 18f;
         private const float MaxStepLag = 1.5f;
 
@@ -275,6 +276,12 @@ namespace CUBE.WorldSelect
         {
             get
             {
+                if (_world.LinearChart)
+                {
+                    // 선형 좌표계: 서 있는 3D 위치의 몸체 법선(모서리 호에서 면과 무관하게 이어진다).
+                    return _world.BodyNormalAt(_world.ToCanonical(_u, _feet, _v));
+                }
+
                 SurfaceVector3 normal = _surface.SurfaceNormalAt(_u, _v);
                 return new Vector3(normal.X, normal.Y, normal.Z).normalized;
             }
@@ -649,13 +656,24 @@ namespace CUBE.WorldSelect
                 ReadInput(deltaTime, keyboard);
             }
 
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             UpdateCave(deltaTime);
+            long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
             _world.UpdateUnderground(GroundLocalFocus, deltaTime);
+            long t2 = System.Diagnostics.Stopwatch.GetTimestamp();
             StreamNearbyFaces();
+            long t3 = System.Diagnostics.Stopwatch.GetTimestamp();
             UpdateCollisionStreaming(false);
+            long t4 = System.Diagnostics.Stopwatch.GetTimestamp();
             StepPhysics(deltaTime);
             UpdateCameraLift(deltaTime);
             Place();
+            long t5 = System.Diagnostics.Stopwatch.GetTimestamp();
+            double ms = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            if ((t5 - t0) * ms > 250.0)
+            {
+                VoxelPocNotes.Add($"[SlowTick] cave={(t1 - t0) * ms:F0} underground={(t2 - t1) * ms:F0} stream={(t3 - t2) * ms:F0} collision={(t4 - t3) * ms:F0} physics+place={(t5 - t4) * ms:F0} face={_surface.FaceNormal}");
+            }
         }
 
         // 카메라 초점의 공중 보정을 _groundLift 로 따라가게 한다. 한 프레임에 크게 뛴 차이만 완화한다.
@@ -760,6 +778,7 @@ namespace CUBE.WorldSelect
             float ms = force ? 0f : CollisionBudgetMilliseconds;
             int budget = force ? 64 : 2;
             _world.UpdateCollision(_u, _v, _cave.NeedsFullCollision, _feet, budget, ms);
+            float edgeBand = _world.LinearChart ? Mathf.Max(EdgeCollisionBand, _surface.EdgeBand + 8f) : EdgeCollisionBand;
             foreach (FaceContext context in _faceContexts)
             {
                 if (context.World == _world)
@@ -773,7 +792,7 @@ namespace CUBE.WorldSelect
                     continue;
                 }
 
-                if (!FaceCrossing.IsAtBoundary(_faceFrame, context.Frame.Up, _u, _v, _surface.Width, EdgeCollisionBand))
+                if (!FaceCrossing.IsAtBoundary(_faceFrame, context.Frame.Up, _u, _v, _surface.Width, edgeBand))
                 {
                     context.World.ClearCollision();
                     continue;

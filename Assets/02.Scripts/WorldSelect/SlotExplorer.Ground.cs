@@ -134,6 +134,60 @@ namespace CUBE.WorldSelect
         /// <summary>플레이어가 선 세밀한 열(면 좌표). 지형 높이를 읽지 않는다.</summary>
         public Vector2 PlayerColumn => new(_u, _v);
 
+        /// <summary>지금 서 있는 면의 상세 지면(복셀 PoC 가 영역을 정할 때 읽는다).</summary>
+        public DetailSurface ActiveSurface => _surface;
+
+        /// <summary>발 높이(세밀한 블록).</summary>
+        public int FeetBlock => _feet;
+
+        /// <summary>
+        /// 서 있는 열에서 기존 열 배치의 지표면과 실제 고체(칸) 지표면의 차(면 루트 로컬). 복셀 PoC 를 기존 화면 좌표에 맞추는 시험용 값이다.
+        /// </summary>
+        public Vector3 VoxelPocAlignment()
+        {
+            int u = Mathf.FloorToInt(_u);
+            int v = Mathf.FloorToInt(_v);
+            int h = _surface.HeightAt(u, v);
+            Vector3 old = _world.ToPosition(u + 0.5f, h, v + 0.5f);
+            Int3 normal = _surface.FaceNormal;
+            float origin = (_surface.CoarseWidthInCells - 1) * 0.5f;
+            for (int ch = (h / DetailWorld.Refine) + 4; ch >= (h / DetailWorld.Refine) - 8; ch--)
+            {
+                Int3 cell = _surface.FaceCellToWorldCell(new Int3(u / DetailWorld.Refine, ch, v / DetailWorld.Refine));
+                if (_surface.IsSolidWorldCell(cell))
+                {
+                    var top = new Vector3(cell.X - origin + (normal.X * 0.5f), cell.Y - origin + (normal.Y * 0.5f), cell.Z - origin + (normal.Z * 0.5f));
+                    return old - top;
+                }
+            }
+
+            return Vector3.zero;
+        }
+
+        /// <summary>
+        /// 복셀 PoC 영역 칸을 담당하는 면마다 월드(이웃 면 포함)를 미리 만든다. 평소에는 모서리로 다가갈 때만 이웃 면 월드가 생겨,
+        /// 이웃 면이 담당하는 칸이 비는 것을 막는다. PoC 전용이다.
+        /// </summary>
+        public void EnsureVoxelPocFaces(VoxelRegion region)
+        {
+            int world = _surface.CoarseWidthInCells;
+            for (int x = region.Min.X; x <= region.Max.X; x += 6)
+            {
+                for (int y = region.Min.Y; y <= region.Max.Y; y += 6)
+                {
+                    for (int z = region.Min.Z; z <= region.Max.Z; z += 6)
+                    {
+                        Int3 owner = VoxelRegion.OwnerNormal(new Int3(x, y, z), world);
+                        if (FindFaceContext(owner) == null)
+                        {
+                            FaceContext context = CreateFaceContext(owner);
+                            context.World.Visible = _visible && IsCurrentOrAdjacent(context);
+                        }
+                    }
+                }
+            }
+        }
+
         /// <summary>
         /// <see cref="TryLocate"/> 의 높이를 읽지 않는 앞부분: 원본 칸이 놓인 면 위 세밀한 열만 구한다.
         /// 높이를 읽으면 지면 필터가 그 열 둘레 타일을 통째로 계산해(타일마다 50~250ms) 먼 칸까지 한꺼번에 하면 몇 초 멈춘다.

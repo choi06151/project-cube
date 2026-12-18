@@ -301,7 +301,7 @@ namespace CUBE.Integrated
         }
 
         /// <inheritdoc />
-        public bool IsEntering => _enterStage >= 0;
+        public bool IsEntering => _enterStage >= 0 && !_enterNonBlocking;
 
         public void EnterSlot(SlotExplorer explorer, Camera camera)
         {
@@ -317,9 +317,11 @@ namespace CUBE.Integrated
                 return;
             }
 
-            int before = transform.childCount;
-            RefreshFaceContent(explorer, placeStarters: false);
-            FaceContentGrowIn.Apply(transform, before);
+            // 면 전환의 내용 배치(적·건물 등 약 0.7초)는 한 프레임에 하지 않고 프레임당 한도 안에서 나눠 한다.
+            // 구름 로딩 때와 달리 걷기는 멈추지 않는다(내용 갱신만 끝날 때까지 건너뜀). 새로 생긴 오브젝트는 생길 때마다 자라나기를 건다.
+            _growFrom = transform.childCount;
+            BeginEnterContent(explorer, false);
+            _enterNonBlocking = true;
         }
 
         public void TickSlot(SlotExplorer explorer, Camera camera, float deltaTime)
@@ -329,7 +331,17 @@ namespace CUBE.Integrated
                 return;
             }
 
-            if (_enterStage >= 0 && !StepEnterContent(EnterContentMilliseconds))
+            if (_enterStage >= 0 && _enterNonBlocking)
+            {
+                bool done = StepEnterContent(FaceChangeContentMilliseconds);
+                FaceContentGrowIn.Apply(transform, _growFrom);
+                _growFrom = transform.childCount;
+                if (done)
+                {
+                    _enterNonBlocking = false;
+                }
+            }
+            else if (_enterStage >= 0 && !StepEnterContent(EnterContentMilliseconds))
             {
                 _combat.PresentPlayer(camera);
                 return;
@@ -414,6 +426,7 @@ namespace CUBE.Integrated
         {
             // 나눠 하던 면 내용 배치가 남았으면 버린다(아래에서 전부 치운다).
             _enterStage = -1;
+            _enterNonBlocking = false;
             _enterExplorer = null;
             if (_worldView != null && _worldView.WeatherFx != null)
             {
@@ -514,6 +527,11 @@ namespace CUBE.Integrated
         private SlotExplorer _enterExplorer;
         private bool _enterStarters;
         private int _enterStage = -1;
+
+        // 면 전환 중 나눠 채우는 중인가(걷기는 계속). PROVISIONAL(확정 아님): 프레임당 한도(ms).
+        private const float FaceChangeContentMilliseconds = 6f;
+        private bool _enterNonBlocking;
+        private int _growFrom;
         private bool _enterChestsBegun;
         private bool _enterEnemiesBegun;
         private bool _enterBuildingsBegun;
@@ -705,19 +723,40 @@ namespace CUBE.Integrated
 
         private void RefreshFaceContent(SlotExplorer explorer, bool placeStarters)
         {
+            long t = System.Diagnostics.Stopwatch.GetTimestamp();
+            void Mark(string label)
+            {
+                long now = System.Diagnostics.Stopwatch.GetTimestamp();
+                double ms = (now - t) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                t = now;
+                if (ms > 20.0)
+                {
+                    VoxelPocNotes.Add($"[FaceContent] {label} {ms:F0} ms");
+                }
+            }
+
             _combat.Enemies.EnterFace(explorer, transform);
+            Mark("Enemies");
             _combat.Pickups.EnterFace(explorer, transform, _weaponPlan, _branchSprite, explorer.Focus, placeStarters);
+            Mark("Pickups");
             if (_chestSheet != null && _chestPlan != null && _opener != null)
             {
                 _combat.Chests.Enter(explorer, transform, _chestSheet, _chestPlan, _opener);
             }
 
+            Mark("Chests");
             _miniboss.EnterFace(explorer, transform);
+            Mark("Miniboss");
             _coreArena.EnterFace(explorer, transform, _coreEntrancePlan);
+            Mark("CoreArena");
             _signatureBuildings.EnterFace(explorer, transform, _buildingPlan);
+            Mark("Buildings");
             _gimmicks.EnterFace(transform);
+            Mark("Gimmicks");
             _caveExploration.EnterFace(explorer, transform, _caveThemePlan);
+            Mark("Caves");
             _night.EnterFace(explorer, transform);
+            Mark("Night");
         }
 
         private void TickExplorationMode(SlotExplorer explorer, PlayerInput input, Keyboard keyboard, Camera camera, float deltaTime)
@@ -753,6 +792,11 @@ namespace CUBE.Integrated
             bool rainExposed = weather != null && weather.IsExposedToRain && !ground.RainBlocked;
             _playerWetRemaining = rainExposed ? 3.0f : Mathf.Max(0f, _playerWetRemaining - deltaTime);
             _combat.SetWeather(_playerWetRemaining > 0f, rainExposed);
+
+            if (_enterStage >= 0)
+            {
+                return; // 면 내용을 아직 채우는 중이면 내용 갱신(적·픽업·건물·밤)은 끝난 뒤에 한다.
+            }
 
             Vector3 position = player.Position;
             if (keyboard != null && keyboard.fKey.wasPressedThisFrame && !_combat.PlayerHealth.IsDead)
