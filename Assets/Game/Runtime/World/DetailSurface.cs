@@ -872,6 +872,109 @@ namespace CUBE.World
             return _frame.ToFaceCell(worldCell);
         }
 
+        /// <summary>호수 바닥을 파내는 최대 칸 수(렌더 전용). PROVISIONAL(확정 아님): 시험 수치.</summary>
+        public const int LakeCarveMaxCells = 3;
+
+        private byte[] _lakeCarve;
+
+        /// <summary>
+        /// 큰 열 (cu, cv) 의 호수 바닥 파기 칸 수(0 = 안 판다). 수심이 깊을수록 더 파며, 징검돌·모서리 둥근 띠·마른 땅은 0 이다.
+        /// 화면(렌더)만 파고 충돌은 원래 수면에 둬서, 몸이 물 위에 뜬 채 다니게 한다.
+        /// </summary>
+        public int LakeCarveAt(int cu, int cv)
+        {
+            if ((uint)cu >= _coarseWidth || (uint)cv >= _coarseWidth)
+            {
+                return 0;
+            }
+
+            _lakeCarve ??= new byte[_coarseWidth * _coarseWidth];
+            int index = (cu * _coarseWidth) + cv;
+            if (_lakeCarve[index] != 0)
+            {
+                return _lakeCarve[index] - 1;
+            }
+
+            // 안 파는 칸(마른 땅·물가·징검돌·모서리 띠)에서 멀어질수록 한 칸씩 깊어져(최대 LakeCarveMaxCells), 어디서든 벽이 한 칸을 넘지 않는다.
+            int carve = LakeBaseCarve(cu, cv);
+            for (int ring = 1; ring < carve; ring++)
+            {
+                if (HasNoCarveOnRing(cu, cv, ring))
+                {
+                    carve = ring;
+                    break;
+                }
+            }
+
+            _lakeCarve[index] = (byte)(carve + 1);
+            return carve;
+        }
+
+        private int LakeBaseCarve(int cu, int cv)
+        {
+            if ((uint)cu >= _coarseWidth || (uint)cv >= _coarseWidth)
+            {
+                return 0;
+            }
+
+            int u = cu * _refine;
+            int v = cv * _refine;
+            int depth = WaterDepthAt(u, v);
+            if (depth <= 0 || IsInEdgeBand(u + 0.5f, v + 0.5f) || _terrain.IsCausewayStoneAt(SourceColumn(u, v)))
+            {
+                return 0;
+            }
+
+            // 수심 값은 노이즈로 들쭉날쭉해(등고선이 기둥 줄이 된다, 2026-12-19) 쓰지 않는다. 깊이는 파지 않는 칸까지의 거리로만 정한다.
+            return LakeCarveMaxCells;
+        }
+
+        // 가운데 (cu, cv) 둘레 ring 칸 거리(체비쇼프)에 안 파는 칸이 있는가.
+        private bool HasNoCarveOnRing(int cu, int cv, int ring)
+        {
+            for (int du = -ring; du <= ring; du++)
+            {
+                for (int dv = -ring; dv <= ring; dv++)
+                {
+                    if ((Math.Abs(du) == ring || Math.Abs(dv) == ring) && LakeBaseCarve(cu + du, cv + dv) == 0)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// 월드 칸이 호수 바닥 파기로 비워지는 물 칸인가(이 면 담당 칸만). 맨 위 칸은 원래 수면 높이이고 물 면이 그 윗면에 얹힌다.
+        /// <paramref name="isSurface"/> 는 그 맨 위 칸인지.
+        /// </summary>
+        public bool IsLakeCarvedCell(Int3 worldCell, out bool isSurface)
+        {
+            isSurface = false;
+            Int3 face = _frame.ToFaceCell(worldCell);
+            if ((uint)face.X >= _coarseWidth || (uint)face.Z >= _coarseWidth || face.Y < 0)
+            {
+                return false;
+            }
+
+            int carve = LakeCarveAt(face.X, face.Z);
+            if (carve == 0 || !VoxelRegion.OwnerNormal(worldCell, _coarseWidth).Equals(_faceNormal))
+            {
+                return false;
+            }
+
+            int top = CoarseHeight(face.X, face.Z) - 1;
+            if (face.Y > top || face.Y <= top - carve)
+            {
+                return false;
+            }
+
+            isSurface = face.Y == top;
+            return true;
+        }
+
         /// <summary>이 면의 굴 입구 월드 칸(이 면에 속한 것만).</summary>
         public Int3[] MouthWorldCells()
         {

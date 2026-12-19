@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using CUBE.Shared;
 using CUBE.World;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -190,6 +191,14 @@ namespace CUBE.WorldSelect
             if (filter != null && filter.sharedMesh != null)
             {
                 UnityEngine.Object.Destroy(filter.sharedMesh);
+            }
+
+            foreach (MeshFilter child in chunk.GetComponentsInChildren<MeshFilter>())
+            {
+                if (child != filter && child.sharedMesh != null)
+                {
+                    UnityEngine.Object.Destroy(child.sharedMesh);
+                }
             }
 
             UnityEngine.Object.Destroy(chunk);
@@ -568,6 +577,182 @@ namespace CUBE.WorldSelect
             }
         }
 
+        // ---- 호수 깊이(2026-12-19, 디렉터 요청): 화면에서만 호수 바닥을 파내고 원래 수면 높이에 반투명 물 면을 얹는다. 충돌은 그대로라 몸은 수면에 뜬다. ----
+
+        // PROVISIONAL(확정 아님): 물 면 투명도(얕음/깊음).
+        private const float LakeWaterAlphaShallow = 0.50f;
+        private const float LakeWaterAlphaDeep = 0.56f;
+        private const float LakeBedDarken = 0.78f;
+
+        private readonly MeshBuilder _pocWaterBuilder = new(ExtendedPaletteCount);
+        private readonly List<int> _pocWaterUsed = new();
+        private readonly Dictionary<Material, Material> _pocWaterMaterials = new();
+        private readonly Dictionary<Material, Material> _pocBedMaterials = new();
+
+        // 깊은 호수 바닥 재질: 깊은 물색 재질의 사본을 어둡게 해 깊이가 더 읽히게 한다.
+        private Material LakeBedMaterial(Material source)
+        {
+            if (!_pocBedMaterials.TryGetValue(source, out Material copy) || copy == null)
+            {
+                copy = new Material(source) { hideFlags = HideFlags.HideAndDontSave };
+                _pocBedMaterials[source] = copy;
+            }
+
+            copy.CopyPropertiesFromMaterial(source);
+            Color tint = source.GetColor(ShaderIds.BaseColor);
+            copy.SetColor(ShaderIds.BaseColor, new Color(tint.r * LakeBedDarken, tint.g * LakeBedDarken, tint.b * LakeBedDarken, tint.a));
+            return copy;
+        }
+
+        // 이 구획 캐시(둘레 1칸 포함)에 호수 바닥을 파낼 칸이 있는가.
+        private bool LakeCarveTouches()
+        {
+            for (int i = 0; i < PocCacheSide; i++)
+            {
+                for (int j = 0; j < PocCacheSide; j++)
+                {
+                    for (int k = 0; k < PocCacheSide; k++)
+                    {
+                        if (_surface.IsLakeCarvedCell(new Int3(_pocCacheMin.X + i, _pocCacheMin.Y + j, _pocCacheMin.Z + k), out _))
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        // 렌더 캐시에서 호수 바닥으로 파낼 칸을 비운다(충돌 캐시는 건드리지 않는다).
+        private void ApplyLakeBedToCache()
+        {
+            for (int i = 0; i < PocCacheSide; i++)
+            {
+                for (int j = 0; j < PocCacheSide; j++)
+                {
+                    for (int k = 0; k < PocCacheSide; k++)
+                    {
+                        int index = (((i * PocCacheSide) + j) * PocCacheSide) + k;
+                        if ((_pocSolid[index] || _pocSkinWork[index] != 0)
+                            && _surface.IsLakeCarvedCell(new Int3(_pocCacheMin.X + i, _pocCacheMin.Y + j, _pocCacheMin.Z + k), out _))
+                        {
+                            _pocSolid[index] = false;
+                            _pocSkinWork[index] = 0;
+                        }
+                    }
+                }
+            }
+        }
+
+        private static VoxelFaceDirection PocDirectionOf(Int3 n)
+        {
+            return n.X > 0 ? VoxelFaceDirection.PosX
+                : n.X < 0 ? VoxelFaceDirection.NegX
+                : n.Y > 0 ? VoxelFaceDirection.PosY
+                : n.Y < 0 ? VoxelFaceDirection.NegY
+                : n.Z > 0 ? VoxelFaceDirection.PosZ
+                : VoxelFaceDirection.NegZ;
+        }
+
+        // 물 면 재질: 시안 수면 재질의 사본을 알파 블렌딩으로 바꾼다(바닥이 비쳐 보인다).
+        private Material LakeWaterMaterial(Material source, bool deep)
+        {
+            if (!_pocWaterMaterials.TryGetValue(source, out Material copy) || copy == null)
+            {
+                copy = new Material(source) { hideFlags = HideFlags.HideAndDontSave };
+                _pocWaterMaterials[source] = copy;
+            }
+
+            copy.CopyPropertiesFromMaterial(source);
+            float alpha = deep ? LakeWaterAlphaDeep : LakeWaterAlphaShallow;
+            copy.SetFloat(ShaderIds.SrcBlend, (float)BlendMode.SrcAlpha);
+            copy.SetFloat(ShaderIds.DstBlend, (float)BlendMode.OneMinusSrcAlpha);
+            copy.SetFloat(ShaderIds.ZWrite, 0f);
+            if (copy.HasProperty("_FadeAlpha"))
+            {
+                copy.SetFloat("_FadeAlpha", alpha);
+            }
+            else
+            {
+                Color tint = copy.GetColor(ShaderIds.BaseColor);
+                tint.a = alpha;
+                copy.SetColor(ShaderIds.BaseColor, tint);
+                copy.SetFloat(ShaderIds.Surface, 1f);
+                copy.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            }
+
+            copy.renderQueue = (int)RenderQueue.Transparent;
+            return copy;
+        }
+
+        // 구획 안의 파낸 물 칸 맨 위(원래 수면 높이)마다 윗면 하나를 별도 메시로 만든다. 렌더 캐시가 이미 파낸 뒤라야 한다.
+        private void BuildLakeWaterLayer(GameObject chunk, int x0, int y0, int z0, int x1, int y1, int z1, float offset, Vector3 frameRight, Vector3 frameUp, Vector3 frameForward)
+        {
+            MeshBuilder water = _pocWaterBuilder;
+            water.Clear();
+            water.UvScale = _pocBuilder.UvScale;
+            water.BlockUvFirst = _pocBuilder.BlockUvFirst;
+            water.BlockUvLast = _pocBuilder.BlockUvLast;
+            water.UseSecondUv = _pocBuilder.UseSecondUv;
+            water.UseVertexAo = false;
+            VoxelFaceDirection up = PocDirectionOf(_pocKeyMine);
+            int quads = 0;
+            for (int x = x0; x <= x1; x++)
+            {
+                for (int y = y0; y <= y1; y++)
+                {
+                    for (int z = z0; z <= z1; z++)
+                    {
+                        var cell = new Int3(x, y, z);
+                        if (!_surface.IsLakeCarvedCell(cell, out bool isSurface) || !isSurface)
+                        {
+                            continue;
+                        }
+
+                        int key = PocFaceKey(x, y, z, up);
+                        if (key < 0)
+                        {
+                            continue;
+                        }
+
+                        int color = key & PocKeyColorMask;
+                        int place = (key >> PocKeyPlaceShift) & PocKeyPlaceMask;
+                        // 기포는 파지 않는 칸(마른 땅·물가·징검돌)과 맞닿은 물 칸 전부에 일정하게 단다.
+                        Int3 face = _surface.WorldCellToFaceCell(cell);
+                        bool foam = _surface.LakeCarveAt(face.X + 1, face.Z) == 0 || _surface.LakeCarveAt(face.X - 1, face.Z) == 0
+                            || _surface.LakeCarveAt(face.X, face.Z + 1) == 0 || _surface.LakeCarveAt(face.X, face.Z - 1) == 0;
+                        int waterKind = _surface.WaterDepthAt(face.X * Refine, face.Z * Refine) > 2 ? 2 : 1;
+                        water.ColorOffset = ((key >> PocKeyColorBits) & PocKeyBiomeMask) * CompCount;
+                        AddPocRect(water, new VoxelQuad(cell, up, 1, 1, key), color, place, 0, foam, true, offset, frameRight, frameUp, frameForward, 1f, waterKind);
+                        quads++;
+                    }
+                }
+            }
+
+            water.ColorOffset = 0;
+            if (quads == 0)
+            {
+                return;
+            }
+
+            var layer = new GameObject("LakeWater");
+            layer.transform.SetParent(chunk.transform, false);
+            var mesh = new Mesh { name = "LakeWaterLayer", indexFormat = IndexFormat.UInt32 };
+            water.Build(mesh, _pocWaterUsed);
+            layer.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var materials = new Material[_pocWaterUsed.Count];
+            for (int i = 0; i < _pocWaterUsed.Count; i++)
+            {
+                int color = _pocWaterUsed[i];
+                materials[i] = LakeWaterMaterial(ResolveMaterial(color), color == WaterDeep);
+            }
+
+            var renderer = layer.AddComponent<MeshRenderer>();
+            renderer.sharedMaterials = materials;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
         // 스트리밍: 플레이어(큐브 칸 좌표) 둘레 구획을 가까운 순서로 요청하고, 멀어진 구획의 메시·충돌·캐시를 해제한다. 구획 경계를 넘을 때만 다시 계산한다.
         private void UpdatePocWindow()
         {
@@ -785,13 +970,22 @@ namespace CUBE.WorldSelect
             }
 
             bool[] raw = EnsurePocRaw(key, out ushort[] skinRaw);
+            _pocCacheMin = new Int3(minX - 1, minY - 1, minZ - 1);
             if (raw == null)
             {
-                return; // 통째로 속이 차거나 비었다: 면이 없다
+                // 통째로 속이 차거나 비었다. 속이 찬 구획이라도 호수 바닥을 파낸 칸이 있으면(수면 아래 구획) 메시를 만든다.
+                if (!_surface.IsSolidWorldCell(new Int3(minX, minY, minZ)) || !LakeCarveTouches())
+                {
+                    return;
+                }
+
+                Array.Fill(_pocSolid, true);
+            }
+            else
+            {
+                Array.Copy(raw, _pocSolid, raw.Length);
             }
 
-            _pocCacheMin = new Int3(minX - 1, minY - 1, minZ - 1);
-            Array.Copy(raw, _pocSolid, raw.Length);
             if (skinRaw != null)
             {
                 Array.Copy(skinRaw, _pocSkinWork, skinRaw.Length);
@@ -802,6 +996,7 @@ namespace CUBE.WorldSelect
             }
 
             ApplyPocCutToCache();
+            ApplyLakeBedToCache();
 
             _pocQuads.Clear();
             MeshBuilder builder = _pocBuilder;
@@ -855,20 +1050,28 @@ namespace CUBE.WorldSelect
 
             builder.ColorOffset = 0;
             AddPocCaveProps(builder, offset, frameRight, frameUp, frameForward);
+            var chunk = new GameObject($"VoxelPoc {key.x},{key.y},{key.z}");
+            chunk.transform.SetParent(_root, false);
+            BuildLakeWaterLayer(chunk, x0, y0, z0, x1, y1, z1, offset, frameRight, frameUp, frameForward);
             if (faces == 0)
             {
+                if (chunk.transform.childCount == 0)
+                {
+                    UnityEngine.Object.Destroy(chunk);
+                    return;
+                }
+
+                _pocChunks[key] = chunk; // 물 면만 있는 구획: 지형 메시는 없다
                 return;
             }
 
-            var chunk = new GameObject($"VoxelPoc {key.x},{key.y},{key.z}");
-            chunk.transform.SetParent(_root, false);
             var mesh = new Mesh { name = "VoxelPocChunk", indexFormat = IndexFormat.UInt32 };
             builder.Build(mesh, _pocUsed);
             chunk.AddComponent<MeshFilter>().sharedMesh = mesh;
             var materials = new Material[_pocUsed.Count];
             for (int i = 0; i < _pocUsed.Count; i++)
             {
-                materials[i] = ResolveMaterial(_pocUsed[i]);
+                materials[i] = _pocUsed[i] == WaterDeep ? LakeBedMaterial(ResolveMaterial(_pocUsed[i])) : ResolveMaterial(_pocUsed[i]);
             }
 
             chunk.AddComponent<MeshRenderer>().sharedMaterials = materials;
@@ -926,6 +1129,14 @@ namespace CUBE.WorldSelect
             int place = (quad.Key >> PocKeyPlaceShift) & PocKeyPlaceMask;
             int ao = quad.Key >> PocKeyAoShift;
             bool foam = ((quad.Key >> PocKeyFoamShift) & 1) != 0;
+            // 호수 바닥(위가 파낸 물 칸)은 수면이 아니므로 물결·반짝임·거품 표식을 달지 않는다. 수면은 별도 물 면 메시가 맡는다.
+            Int3 upNormal = VoxelFaceMesher.Normal(quad.Direction);
+            bool markWater = !_surface.IsLakeCarvedCell(new Int3(quad.Cell.X + upNormal.X, quad.Cell.Y + upNormal.Y, quad.Cell.Z + upNormal.Z), out _);
+            if (!markWater)
+            {
+                foam = false;
+            }
+
             if (_pocKeyAo && quad.Width * quad.Height > 1 && !VoxelAmbientOcclusion.IsUniform(ao))
             {
                 VoxelAmbientOcclusion.Axes(quad.Direction, out Int3 a, out Int3 b);
@@ -934,14 +1145,14 @@ namespace CUBE.WorldSelect
                     for (int j = 0; j < quad.Height; j++)
                     {
                         var cell = new Int3(quad.Cell.X + (a.X * i) + (b.X * j), quad.Cell.Y + (a.Y * i) + (b.Y * j), quad.Cell.Z + (a.Z * i) + (b.Z * j));
-                        AddPocRect(builder, new VoxelQuad(cell, quad.Direction, 1, 1, quad.Key), color, place, ao, foam, offset, frameRight, frameUp, frameForward, unit);
+                        AddPocRect(builder, new VoxelQuad(cell, quad.Direction, 1, 1, quad.Key), color, place, ao, foam, markWater, offset, frameRight, frameUp, frameForward, unit);
                     }
                 }
 
                 return;
             }
 
-            AddPocRect(builder, quad, color, place, ao, foam, offset, frameRight, frameUp, frameForward, unit);
+            AddPocRect(builder, quad, color, place, ao, foam, markWater, offset, frameRight, frameUp, frameForward, unit);
         }
 
         // 마지막 PocFaceColor 호출이 정한 윗면 장소 비중(키 형식). 장소를 쓰지 않으면 0.
@@ -1001,7 +1212,7 @@ namespace CUBE.WorldSelect
         }
 
         // 병합한 직사각형 면 하나를 메시에 더한다. 면 크기는 칸(=Refine 블록) 단위이고 UV 는 월드 연속이라 도트 밀도는 그대로다.
-        private static void AddPocRect(MeshBuilder builder, VoxelQuad quad, int color, int place, int ao, bool foam, float offset, Vector3 frameRight, Vector3 frameUp, Vector3 frameForward, float unit)
+        private static void AddPocRect(MeshBuilder builder, VoxelQuad quad, int color, int place, int ao, bool foam, bool markWater, float offset, Vector3 frameRight, Vector3 frameUp, Vector3 frameForward, float unit, int waterKind = 0)
         {
             Int3 n = VoxelFaceMesher.Normal(quad.Direction);
             var normal = new Vector3(n.X, n.Y, n.Z);
@@ -1026,7 +1237,11 @@ namespace CUBE.WorldSelect
             {
                 // 기존 열 경로는 윗면마다 면 정보(벽·낭떠러지 마스크)와 장소 비중을 싣는다. 합쳐진 윗면은 평평한 빈터로 읽게 한다. PROVISIONAL(확정 아님): 턱·나무 그늘 비중은 아직 없다.
                 // 수면은 셰이더가 물 반짝임·거품을 읽도록 깊이 표식(소수부)을 싣는다. 물가(거품) 칸은 열 경로(WaterInfoFraction)와 같이 +0.2 다. PROVISIONAL(확정 아님)
-                float waterMark = color == WaterShallow ? 0.15f : color == WaterDeep ? 0.25f : 0f;
+                // waterKind: 물 면 메시는 물결 얼룩 같은 다른 색을 받은 칸에도 같은 표식을 달도록 얕음(1)·깊음(2)을 직접 준다.
+                float waterMark = !markWater ? 0f
+                    : waterKind == 1 ? 0.15f
+                    : waterKind == 2 ? 0.25f
+                    : color == WaterShallow ? 0.15f : color == WaterDeep ? 0.25f : 0f;
                 if (foam && waterMark > 0f)
                 {
                     waterMark += 0.2f;
@@ -1059,8 +1274,10 @@ namespace CUBE.WorldSelect
             }
 
             int airDepth = _surface.DepthBelowGround(air);
+            // 호수 바닥을 파낸 물 칸은 지면 아래여도 굴이 아니라 지표 공기다(바닥·벽을 굴 색으로 칠하지 않는다).
+            bool carvedAir = _surface.IsLakeCarvedCell(air, out _);
             // 둥근 모서리 비탈에서는 지면 깊이 식(DepthOf - ReliefAt)이 칸 계단과 1칸쯤 어긋나므로 0~1칸은 지표 공기로 친다.
-            bool outer = airDepth < PocCaveMinDepth;
+            bool outer = airDepth < PocCaveMinDepth || carvedAir;
             bool top = PocIsTop(solid, normal, edge, world);
             if (!outer)
             {
@@ -1084,6 +1301,12 @@ namespace CUBE.WorldSelect
             Int3 look = blendU == fineU && blendV == fineV ? source : _surface.SourceColumn(blendU, blendV);
             bool bandMixed = TryBandMix(fineU, fineV, out BiomeKind bandBiome);
             biome = _biomes == null ? BiomeKind.Grass : bandMixed ? bandBiome : SlotBiomeAt(look);
+
+            if (top && carvedAir)
+            {
+                // 호수 바닥: 모두 밝은 모래색. 위에 반투명 물 면이 얹혀 물색과 깊이가 비친다(짙은 바닥은 심연처럼 보여 뺐다, 2026-12-19). PROVISIONAL(확정 아님)
+                return ShoreSand;
+            }
 
             if (top && !bandMixed)
             {

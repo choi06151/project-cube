@@ -1225,7 +1225,29 @@ namespace CUBE.WorldSelect
 
             // 걷는 동안 살짝 통통 튄다(시트 캐릭터는 걷기 프레임에 이미 흔들림이 있다).
             float bob = _walkClock > 0f && _sheetSprites == null ? Mathf.Abs(Mathf.Sin(Time.time * 12f)) * 0.06f : 0f;
-            _sprite.transform.localPosition = new Vector3(0f, bob, 0f);
+            _sprite.transform.localPosition = new Vector3(0f, bob + LakeFloatOffset(), 0f);
+        }
+
+        // 호수 위에서는 몸이 수면에 살짝 잠긴 채 천천히 위아래로 일렁인다(충돌은 수면 높이 그대로라 화면 위치만 바꾼다).
+        // PROVISIONAL(확정 아님): 잠김 깊이·일렁임 폭·주기·전환 속도.
+        private const float LakeFloatSink = 0.10f;
+        private const float LakeFloatBobAmplitude = 0.05f;
+        private const float LakeFloatBobRate = 2.4f;
+        private const float LakeFloatBlendRate = 6f;
+        private float _lakeFloatBlend;
+
+        private float LakeFloatOffset()
+        {
+            int refine = _surface.Width / Mathf.Max(1, _surface.CoarseWidthInCells);
+            bool onWater = _motor != null && _motor.Grounded
+                && _surface.LakeCarveAt((int)_u / refine, (int)_v / refine) > 0;
+            _lakeFloatBlend = Mathf.MoveTowards(_lakeFloatBlend, onWater ? 1f : 0f, LakeFloatBlendRate * Time.deltaTime);
+            if (_lakeFloatBlend <= 0f)
+            {
+                return 0f;
+            }
+
+            return _lakeFloatBlend * (-LakeFloatSink + (Mathf.Sin(Time.time * LakeFloatBobRate) * LakeFloatBobAmplitude));
         }
     }
 }
