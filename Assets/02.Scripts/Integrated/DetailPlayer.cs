@@ -274,7 +274,9 @@ namespace CUBE.Integrated
             }
 
             _groundEffect = zoneEffect;
-            _floating = zoneEffect.Floating;
+            // 깊은 물 구역에 더해, 파낸 호수 바닥 위(수면)에서도 몸이 뜬다(디렉터 요청 2026-12-19).
+            explorer.ToFaceCoords(Position, out float lakeU, out float lakeV);
+            _floating = zoneEffect.Floating || explorer.TryLakeBedPoint(Mathf.FloorToInt(lakeU), Mathf.FloorToInt(lakeV), out _, out _, out _);
             float distance = delta.magnitude;
             _movingNow = distance > 0.00001f;
             if (distance > 0.00001f)

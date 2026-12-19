@@ -274,6 +274,28 @@ namespace CUBE.WorldSelect
             return true;
         }
 
+        /// <summary>
+        /// 열 (fineU, fineV) 이 호수 바닥을 판 곳이면 그 바닥 점과 수면 점(상세 공간 월드 좌표)과 판 칸 수를 돌려준다. 수중 연출(물고기 그림자·기포)이 쓴다.
+        /// </summary>
+        public bool TryLakeBedPoint(int fineU, int fineV, out Vector3 bed, out Vector3 water, out int carve)
+        {
+            bed = Focus;
+            water = Focus;
+            carve = 0;
+            int u = Mathf.Clamp(fineU, 0, _surface.Width - 1);
+            int v = Mathf.Clamp(fineV, 0, _surface.Width - 1);
+            carve = _surface.LakeCarveAt(u / DetailWorld.Refine, v / DetailWorld.Refine);
+            int top = _surface.HeightAt(u, v);
+            if (carve <= 0 || top <= 0)
+            {
+                return false;
+            }
+
+            water = _view * _world.ToPosition(u + 0.5f, top, v + 0.5f);
+            bed = _view * _world.ToPosition(u + 0.5f, top - (carve * DetailWorld.Refine), v + 0.5f);
+            return true;
+        }
+
         /// <summary>현재 배치에서 슬롯 격자 위치(0~2)에 놓인 슬롯 번호.</summary>
         public int SlotIdAtGrid(Int3 gridPosition)
         {

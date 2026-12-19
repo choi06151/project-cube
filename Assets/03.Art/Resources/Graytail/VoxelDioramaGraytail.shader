@@ -550,7 +550,8 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                         if ((higher & 2) != 0) ao = max(ao, 1.0 - smoothstep(0.0, 1.0, cell.x));
                         if ((higher & 4) != 0) ao = max(ao, 1.0 - smoothstep(0.0, 1.0, 1.0 - cell.y));
                         if ((higher & 8) != 0) ao = max(ao, 1.0 - smoothstep(0.0, 1.0, cell.y));
-                        shade *= 1.0 - ao * ao * _SideBottomAO * 0.85;
+                        // 물 면(소수부 표식)은 해안 비트를 거품 띠에 쓰므로 접촉 AO 를 걸지 않는다.
+                        shade *= (input.info.x - round(input.info.x)) > 0.1 ? 1.0 : 1.0 - ao * ao * _SideBottomAO * 0.85;
 
                         // 낮은 이웃(낭떠러지) 쪽 가장자리: 윗모서리의 어두운 한 줄 + 들쭉날쭉한 풀 처마 도트.
                         float2 texel = floor(plane * 16.0);
@@ -760,8 +761,26 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 // 물가 칸은 거품이 밀려왔다 빠진다. PROVISIONAL(확정 아님): 칸 크기·속도·세기는 시험값이다.
                 // 정수 값이 보간되면 115.9999 처럼 읽히므로 소수부(frac) 대신 가장 가까운 정수와의 차를 쓴다.
                 float waterMark = input.info.x - round(input.info.x);
+                float outAlpha = _FadeAlpha;
+                // 호수 바닥(정점 표식 info.y = -0.3): 위에 물이 얹혀 있으니 푸른 기운을 띠고, 물 면의 빛무늬(카우스틱)가 천천히 일렁인다.
+                // PROVISIONAL(확정 아님): 색·세기·크기는 시험값이다.
+                if (!plain && isTop && input.info.x > 99.0 && input.info.y < -0.2 && _WaterLife > 0.001)
+                {
+                    float tc = _Time.y;
+                    float2 cp = floor(plane * 7.0);
+                    float c1 = sin(cp.x * 0.83 + tc * 0.9 + sin(cp.y * 0.61 + tc * 0.6) * 1.7);
+                    float c2 = sin(cp.y * 0.97 - tc * 0.7 + sin(cp.x * 0.53 - tc * 0.45) * 1.5);
+                    float caustic = step(1.45, c1 + c2);
+                    color = lerp(color, color * half3(0.80, 0.94, 1.0), 0.55 * _WaterLife);
+                    color += half3(0.50, 0.72, 0.78) * caustic * 0.30 * lit * _WaterLife;
+                }
+
                 if (isTop && (!plain || _WaterMat > 0.5) && input.info.x > 99.0 && waterMark > 0.1 && _WaterLife > 0.001)
                 {
+                    // 수심 표식(info.y = 0 ~ 0.4): 물가는 맑고 투명하게, 깊을수록 짙은 푸른색에 덜 비치게 한다.
+                    float depthT = saturate(input.info.y / 0.4);
+                    color = lerp(color, color * half3(0.58, 0.78, 0.98), depthT * 0.85 * _WaterLife);
+                    outAlpha = lerp(_FadeAlpha * 0.72, min(1.0, _FadeAlpha * 1.30), depthT);
                     float wf = waterMark;
                     bool foamCell = wf > 0.3;
                     float t = _Time.y;
@@ -790,6 +809,23 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                         float n = GtHash21(wp * 0.8 + floor(t * 1.5) * 0.31);
                         // 거품은 물결 조각보다 촘촘하고 순백에 가깝게 해 해안선을 따라 띠로 읽히게 한다. 밀려올 때(surge↑) 더 많다.
                         float foam = step(0.50 - 0.28 * surge, n);
+                        int shoreMask = (int)round(input.info.x - 100.0);
+                        if (shoreMask != 0)
+                        {
+                            // 해안선을 따라 이어지는 거품 띠: 땅과 맞닿은 가장자리에서 한 줄로 밀려왔다 빠지고, 바깥에 얇은 잔줄이 뒤따른다. 도트 단위로 끊는다.
+                            float2 sc = frac(plane / max(0.05, _VoxelStep));
+                            float d = 1.0;
+                            if ((shoreMask & 1) != 0) d = min(d, 1.0 - sc.x);
+                            if ((shoreMask & 2) != 0) d = min(d, sc.x);
+                            if ((shoreMask & 4) != 0) d = min(d, 1.0 - sc.y);
+                            if ((shoreMask & 8) != 0) d = min(d, sc.y);
+                            d = floor(d * 16.0) / 16.0;
+                            float reach = 0.14 + 0.16 * surge;
+                            float jagLine = (GtHash21(floor(plane * 16.0) * 0.53) - 0.5) * 0.10;
+                            float band = step(d, reach + jagLine);
+                            float trail = step(abs(d - (reach + 0.20)), 0.04) * step(0.45, n);
+                            foam = max(band, trail * 0.8);
+                        }
                         color = lerp(color, half3(0.97, 0.99, 1.0) * (0.80 + 0.20 * lit), foam * 0.92 * _WaterLife);
                     }
                 }
@@ -804,7 +840,7 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 // 복셀 정점 AO: 모서리·틈의 접촉 그림자. 안개 전에 곱해 먼 곳은 안개에 묻힌다.
                 color *= lerp(1.0, saturate(input.vertexAO), _GtVertexAO);
                 color = GtApplyFog(color, input.positionWS);
-                return half4(color, _FadeAlpha);
+                return half4(color, outAlpha);
             }
             ENDHLSL
         }

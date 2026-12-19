@@ -86,6 +86,7 @@ namespace CUBE.Integrated
             public Vector3 Drift;
             public Vector3 ScaleRate;
             public float PeakAlpha = 0.7f;
+            public System.Action OnEnd;
         }
 
         private readonly Dictionary<long, Site> _sites = new();
@@ -181,7 +182,83 @@ namespace CUBE.Integrated
                 }
             }
 
+            TickLakeLife(explorer, playerPos, deltaTime);
             TickSparks(deltaTime);
+        }
+
+        // 수중 연출(2026-12-19, 디렉터 요청): 호수 바닥에서 올라오는 기포와 바닥을 천천히 지나가는 물고기 그림자. 플레이어가 호수 위에 있을 때만 둘레에 만든다.
+        // PROVISIONAL(확정 아님): 간격·개수·크기·투명도는 시험값.
+        private const float BubbleInterval = 0.45f;
+        private const float FishInterval = 3.2f;
+        private const int FishMax = 4;
+        private const float LakeLifeRadiusBlocks = 14f;
+        private float _bubbleClock;
+        private float _fishClock;
+        private int _fishAlive;
+
+        private void TickLakeLife(SlotExplorer explorer, Vector3 playerPos, float deltaTime)
+        {
+            explorer.ToFaceCoords(playerPos, out float faceU, out float faceV);
+            if (!explorer.TryLakeBedPoint(Mathf.FloorToInt(faceU), Mathf.FloorToInt(faceV), out _, out _, out _))
+            {
+                return;
+            }
+
+            _bubbleClock += deltaTime;
+            if (_bubbleClock >= BubbleInterval)
+            {
+                _bubbleClock = 0f;
+                if (TryRandomLakeColumn(explorer, faceU, faceV, out Vector3 bed, out Vector3 water, out int carve) && carve >= 2)
+                {
+                    float rise = Vector3.Distance(bed, water);
+                    Spark s = TakeSpark();
+                    s.Flat = true;
+                    s.Life = s.MaxLife = Mathf.Clamp(rise / 0.5f, 0.8f, 2.2f);
+                    s.Velocity = Vector3.zero;
+                    s.Drift = _faceUp * (rise / s.MaxLife);
+                    s.ScaleRate = Vector3.zero;
+                    s.PeakAlpha = 0.55f;
+                    s.Body.position = bed + (_faceUp * 0.05f);
+                    s.Body.rotation = Quaternion.identity;
+                    s.Body.localScale = Vector3.one * Random.Range(0.06f, 0.11f);
+                    SetColor(s.BodyRenderer, new Color(0.85f, 0.97f, 1f, 0.55f));
+                    s.Body.gameObject.SetActive(true);
+                }
+            }
+
+            _fishClock += deltaTime;
+            if (_fishClock >= FishInterval && _fishAlive < FishMax)
+            {
+                _fishClock = 0f;
+                if (TryRandomLakeColumn(explorer, faceU, faceV, out Vector3 bed, out _, out int carve) && carve >= 2)
+                {
+                    Vector3 heading = Vector3.ProjectOnPlane(Random.onUnitSphere, _faceUp).normalized;
+                    if (heading.sqrMagnitude > 0.01f)
+                    {
+                        Spark s = TakeSpark();
+                        s.Flat = true;
+                        s.Life = s.MaxLife = Random.Range(5f, 8f);
+                        s.Velocity = Vector3.zero;
+                        s.Drift = heading * 0.5f;
+                        s.ScaleRate = Vector3.zero;
+                        s.PeakAlpha = 0.32f;
+                        s.Body.position = bed + (_faceUp * 0.06f);
+                        s.Body.rotation = Quaternion.LookRotation(heading, _faceUp);
+                        s.Body.localScale = new Vector3(0.20f, 0.02f, 0.50f);
+                        SetColor(s.BodyRenderer, new Color(0.04f, 0.14f, 0.2f, 0.32f));
+                        s.Body.gameObject.SetActive(true);
+                        _fishAlive++;
+                        s.OnEnd = () => _fishAlive = Mathf.Max(0, _fishAlive - 1);
+                    }
+                }
+            }
+        }
+
+        private static bool TryRandomLakeColumn(SlotExplorer explorer, float faceU, float faceV, out Vector3 bed, out Vector3 water, out int carve)
+        {
+            int u = Mathf.FloorToInt(faceU + Random.Range(-LakeLifeRadiusBlocks, LakeLifeRadiusBlocks));
+            int v = Mathf.FloorToInt(faceV + Random.Range(-LakeLifeRadiusBlocks, LakeLifeRadiusBlocks));
+            return explorer.TryLakeBedPoint(u, v, out bed, out water, out carve);
         }
 
         /// <summary>증기 분기공 분출이 플레이어를 미는 속도(상세 공간 월드 방향·속도). 분출 중이 아니면 0.</summary>
@@ -262,9 +339,25 @@ namespace CUBE.Integrated
             return false;
         }
 
+        // 물 상호작용(2026-12-19): 착지 물방울 개수, 서 있을 때 잔물결 간격(초).
+        private const int LandingSplashCount = 9;
+        private const float IdleRippleInterval = 1.6f;
+        private bool _wasAirborneFeedback;
+        private float _idleRippleClock;
+        private Vector3 _lastMoveDir;
+
         /// <summary>발자국(설원 깊은 눈)과 물보라(호수 여울). 플레이어가 움직일 때만 남긴다.</summary>
         public void TickPlayerFeedback(Vector3 playerPos, GroundEffect ground, float deltaTime, bool airborne = false)
         {
+            // 물 위에 내려앉는 순간: 물방울이 튀고 고리가 한 번 퍼진다(디렉터 요청 2026-12-19). PROVISIONAL(확정 아님): 개수·크기는 시험값.
+            bool landed = _wasAirborneFeedback && !airborne;
+            _wasAirborneFeedback = airborne;
+            if (landed && ground.Wet && _lastMoveDir.sqrMagnitude > 0.0001f)
+            {
+                SpawnBurst(playerPos + (_faceUp * 0.12f), new Color(0.75f, 0.97f, 1f, 0.95f), LandingSplashCount);
+                SpawnRipple(playerPos, _lastMoveDir, true);
+            }
+
             // 점프 중에는 발이 땅에 닿지 않으니 발자국·물결·물보라를 남기지 않는다(공중에 떠 보이던 문제).
             if (airborne)
             {
@@ -291,9 +384,22 @@ namespace CUBE.Integrated
             _lastFootPos = playerPos;
             if (dist < 0.001f)
             {
+                // 물 위에 서 있어도 몸이 일렁이는 만큼 잔물결이 천천히 퍼진다.
+                if (ground.Wet && ground.Trail == TrailKind.Water && _lastMoveDir.sqrMagnitude > 0.0001f)
+                {
+                    _idleRippleClock += deltaTime;
+                    if (_idleRippleClock >= IdleRippleInterval)
+                    {
+                        _idleRippleClock = 0f;
+                        SpawnRipple(playerPos, _lastMoveDir, ground.Floating);
+                    }
+                }
+
                 return;
             }
 
+            _idleRippleClock = 0f;
+            _lastMoveDir = moved / dist;
             TrailKind trail = ground.Trail;
             if (trail != TrailKind.None)
             {
@@ -838,6 +944,8 @@ namespace CUBE.Integrated
                 s.Life -= deltaTime;
                 if (s.Life <= 0f)
                 {
+                    s.OnEnd?.Invoke();
+                    s.OnEnd = null;
                     s.Body.gameObject.SetActive(false);
                     _sparks.RemoveAt(i);
                     _sparkPool.Add(s);

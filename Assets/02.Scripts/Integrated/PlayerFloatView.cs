@@ -10,30 +10,36 @@ namespace CUBE.Integrated
     /// </summary>
     public sealed class PlayerFloatView : IDisposable
     {
-        private const float SinkWorld = 0.15f;
+        // 늪처럼: 가만히 있으면 서서히 가라앉고(SinkIdleWorld), 움직이면 빠르게 떠오른다(SinkMovingWorld). 디렉터 요청 2026-12-19. PROVISIONAL(확정 아님).
+        private const float SinkMovingWorld = 0.09f;
+        private const float SinkIdleWorld = 0.32f;
+        private const float SettleSeconds = 1.8f;
+        private const float RiseSeconds = 0.3f;
         private const float BobWorld = 0.035f;
         private const float BobSpeed = 2.4f;
         private const float BlendSeconds = 0.25f;
-        private const float BandWidthPixels = 22f;
+        private const float BandWidthPixels = 64f;
         private const float RingSecondsIdle = 1.7f;
         private const float RingSecondsMoving = 0.95f;
         private const int RingCount = 2;
         private const int RingTexels = 24;
 
-        private static readonly Color BandBody = new(0.34f, 0.66f, 0.78f, 0.93f);
-        private static readonly Color BandRim = new(0.88f, 0.97f, 1.0f, 0.96f);
         private static readonly Color RingTint = new(0.90f, 0.98f, 1.0f, 1.0f);
 
         private readonly float _pixelsPerUnit;
         private readonly float _feetPixels;
-        private readonly SpriteRenderer _bandBody;
-        private readonly SpriteRenderer _bandRim;
+        private readonly SpriteMask _submergeMask;
+        private readonly SpriteRenderer _body;
         private readonly SpriteRenderer[] _rings = new SpriteRenderer[RingCount];
+        private readonly SpriteRenderer _reflection;
+        // 수면 반사 세기. PROVISIONAL(확정 아님).
+        private const float ReflectionAlpha = 0.5f;
         private readonly Texture2D _whiteTexture;
         private readonly Texture2D _ringTexture;
         private readonly Sprite _unitSprite;
         private readonly Sprite _ringSprite;
         private float _blend;
+        private float _settle;
         private float _ringClock;
 
         /// <param name="root">플레이어 루트(가려지면 같이 사라지게 부모로 쓴다).</param>
@@ -53,11 +59,25 @@ namespace CUBE.Integrated
             _ringTexture = BuildRingTexture();
             _ringSprite = Sprite.Create(_ringTexture, new Rect(0, 0, RingTexels, RingTexels), new Vector2(0.5f, 0.5f), RingTexels);
 
-            _bandBody = CreatePart("FloatBandBody", body.transform, _unitSprite);
-            _bandRim = CreatePart("FloatBandRim", body.transform, _unitSprite);
+            _body = body;
+            // 물에 잠긴 아랫부분은 사각형으로 덮지 않고 마스크로 잘라 낸다(디렉터 결정 2026-12-19). 잘린 몸은 수면 반사가 대신 보여 준다.
+            var maskGo = new GameObject("FloatSubmergeMask");
+            maskGo.transform.SetParent(body.transform, false);
+            _submergeMask = maskGo.AddComponent<SpriteMask>();
+            _submergeMask.sprite = _unitSprite;
             for (int i = 0; i < RingCount; i++)
             {
                 _rings[i] = CreatePart($"FloatRing{i}", root, _ringSprite);
+            }
+
+            _reflection = CreatePart("FloatReflection", root, null);
+            // 파낸 호수 바닥 지형에 깊이로 가려지면 안 보이므로 깊이 판정 없이 그린다.
+            Shader spriteShader = Shader.Find("Sprites/Default");
+            if (spriteShader != null)
+            {
+                var reflectionMaterial = new Material(spriteShader) { name = "FloatReflection", hideFlags = HideFlags.HideAndDontSave };
+                reflectionMaterial.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
+                _reflection.sharedMaterial = reflectionMaterial;
             }
 
             SetVisible(false);
@@ -72,13 +92,16 @@ namespace CUBE.Integrated
         public float Advance(bool floating, bool moving, float deltaTime)
         {
             _blend = Mathf.MoveTowards(_blend, floating ? 1f : 0f, deltaTime / BlendSeconds);
+            // 0 = 떠오른 상태(움직이는 중), 1 = 완전히 가라앉은 상태(오래 가만히).
+            _settle = Mathf.MoveTowards(_settle, moving || !floating ? 0f : 1f, deltaTime / (moving ? RiseSeconds : SettleSeconds));
             _ringClock += deltaTime / (moving ? RingSecondsMoving : RingSecondsIdle);
             if (_blend <= 0.001f)
             {
                 return 0f;
             }
 
-            return _blend * (SinkWorld + (BobWorld * Mathf.Sin(Time.time * BobSpeed)));
+            float sink = Mathf.Lerp(SinkMovingWorld, SinkIdleWorld, _settle);
+            return _blend * (sink + (BobWorld * (1f - (0.6f * _settle)) * Mathf.Sin(Time.time * BobSpeed)));
         }
 
         /// <summary>
@@ -104,15 +127,27 @@ namespace CUBE.Integrated
             float width = BandWidthPixels / _pixelsPerUnit;
             float bodyHeight = Mathf.Max(pixel, waterTop - bottom - pixel);
 
-            _bandBody.transform.localPosition = new Vector3(0f, bottom, 0f);
-            _bandBody.transform.localScale = new Vector3(width, bodyHeight, 1f);
-            _bandBody.color = new Color(BandBody.r, BandBody.g, BandBody.b, BandBody.a * _blend);
-            _bandBody.sortingOrder = bodyOrder + 1;
+            _submergeMask.transform.localPosition = new Vector3(0f, bottom, 0f);
+            _submergeMask.transform.localScale = new Vector3(width, bodyHeight, 1f);
+            _body.maskInteraction = SpriteMaskInteraction.VisibleOutsideMask;
 
-            _bandRim.transform.localPosition = new Vector3(0f, waterTop - pixel, 0f);
-            _bandRim.transform.localScale = new Vector3(width, pixel, 1f);
-            _bandRim.color = new Color(BandRim.r, BandRim.g, BandRim.b, BandRim.a * _blend);
-            _bandRim.sortingOrder = bodyOrder + 2;
+
+            // 수면 반사: 수면을 기준으로 몸을 위아래로 뒤집어 옅게 비춘다(디렉터 요청 2026-12-19).
+            if (body.sprite != null)
+            {
+                Vector3 delta = body.transform.position - groundPosition;
+                float height = Vector3.Dot(delta, up);
+                Vector3 lateral = delta - (up * height);
+                Vector3 bodyScale = body.transform.lossyScale;
+                _reflection.sprite = body.sprite;
+                _reflection.flipX = body.flipX;
+                _reflection.transform.rotation = body.transform.rotation;
+                _reflection.transform.position = groundPosition + lateral - (up * height);
+                _reflection.transform.localScale = new Vector3(bodyScale.x, -bodyScale.y, bodyScale.z);
+                float shimmer = 0.85f + (0.15f * Mathf.Sin(Time.time * 3.1f));
+                _reflection.color = new Color(0.62f, 0.80f, 0.95f, ReflectionAlpha * _blend * shimmer);
+                _reflection.sortingOrder = bodyOrder - 2;
+            }
 
             Quaternion flat = Quaternion.FromToRotation(Vector3.back, up);
             for (int i = 0; i < RingCount; i++)
@@ -137,8 +172,13 @@ namespace CUBE.Integrated
 
         private void SetVisible(bool visible)
         {
-            _bandBody.enabled = visible;
-            _bandRim.enabled = visible;
+            _submergeMask.enabled = visible;
+            if (!visible)
+            {
+                _body.maskInteraction = SpriteMaskInteraction.None;
+            }
+
+            _reflection.enabled = visible;
             foreach (SpriteRenderer ring in _rings)
             {
                 ring.enabled = visible;

@@ -645,6 +645,34 @@ namespace CUBE.WorldSelect
             }
         }
 
+        // 물 칸의 어느 가장자리가 마른 땅·징검돌과 맞닿았는가: 비트 1 = 면 오른쪽(+), 2 = 왼쪽(-), 4 = 앞쪽(+), 8 = 뒤쪽(-).
+        // 셰이더가 이 비트로 해안선을 따라 이어지는 거품 띠를 그린다(셰이더의 faceR·faceF 와 같은 축).
+        private int LakeShoreEdgeMask(Int3 face)
+        {
+            Vector3 right = ToVector(_faceFrame.Right);
+            Vector3 forward = ToVector(_faceFrame.Forward);
+            int mask = 0;
+            for (int i = 0; i < 4; i++)
+            {
+                int du = i == 0 ? 1 : i == 1 ? -1 : 0;
+                int dv = i == 2 ? 1 : i == 3 ? -1 : 0;
+                if (_surface.LakeCarveAt(face.X + du, face.Z + dv) != 0)
+                {
+                    continue;
+                }
+
+                Int3 a = _surface.FaceCellToWorldCell(face);
+                Int3 b = _surface.FaceCellToWorldCell(new Int3(face.X + du, face.Y, face.Z + dv));
+                var step = new Vector3(b.X - a.X, b.Y - a.Y, b.Z - a.Z);
+                float r = Vector3.Dot(step, right);
+                float f = Vector3.Dot(step, forward);
+                mask |= r > 0.5f ? 1 : r < -0.5f ? 2 : 0;
+                mask |= f > 0.5f ? 4 : f < -0.5f ? 8 : 0;
+            }
+
+            return mask;
+        }
+
         private static VoxelFaceDirection PocDirectionOf(Int3 n)
         {
             return n.X > 0 ? VoxelFaceDirection.PosX
@@ -720,11 +748,12 @@ namespace CUBE.WorldSelect
                         int place = (key >> PocKeyPlaceShift) & PocKeyPlaceMask;
                         // 기포는 파지 않는 칸(마른 땅·물가·징검돌)과 맞닿은 물 칸 전부에 일정하게 단다.
                         Int3 face = _surface.WorldCellToFaceCell(cell);
-                        bool foam = _surface.LakeCarveAt(face.X + 1, face.Z) == 0 || _surface.LakeCarveAt(face.X - 1, face.Z) == 0
-                            || _surface.LakeCarveAt(face.X, face.Z + 1) == 0 || _surface.LakeCarveAt(face.X, face.Z - 1) == 0;
+                        int edgeMask = LakeShoreEdgeMask(face);
+                        bool foam = edgeMask != 0;
                         int waterKind = _surface.WaterDepthAt(face.X * Refine, face.Z * Refine) > 2 ? 2 : 1;
+                        float depth01 = (_surface.LakeCarveAt(face.X, face.Z) - 1) / (float)(DetailSurface.LakeCarveMaxCells - 1);
                         water.ColorOffset = ((key >> PocKeyColorBits) & PocKeyBiomeMask) * CompCount;
-                        AddPocRect(water, new VoxelQuad(cell, up, 1, 1, key), color, place, 0, foam, true, offset, frameRight, frameUp, frameForward, 1f, waterKind);
+                        AddPocRect(water, new VoxelQuad(cell, up, 1, 1, key), color, place, 0, foam, true, offset, frameRight, frameUp, frameForward, 1f, waterKind, depth01, edgeMask);
                         quads++;
                     }
                 }
@@ -1050,6 +1079,7 @@ namespace CUBE.WorldSelect
 
             builder.ColorOffset = 0;
             AddPocCaveProps(builder, offset, frameRight, frameUp, frameForward);
+            AddPocLakeKelp(builder, offset, frameRight, frameUp, frameForward);
             var chunk = new GameObject($"VoxelPoc {key.x},{key.y},{key.z}");
             chunk.transform.SetParent(_root, false);
             BuildLakeWaterLayer(chunk, x0, y0, z0, x1, y1, z1, offset, frameRight, frameUp, frameForward);
@@ -1212,7 +1242,7 @@ namespace CUBE.WorldSelect
         }
 
         // 병합한 직사각형 면 하나를 메시에 더한다. 면 크기는 칸(=Refine 블록) 단위이고 UV 는 월드 연속이라 도트 밀도는 그대로다.
-        private static void AddPocRect(MeshBuilder builder, VoxelQuad quad, int color, int place, int ao, bool foam, bool markWater, float offset, Vector3 frameRight, Vector3 frameUp, Vector3 frameForward, float unit, int waterKind = 0)
+        private static void AddPocRect(MeshBuilder builder, VoxelQuad quad, int color, int place, int ao, bool foam, bool markWater, float offset, Vector3 frameRight, Vector3 frameUp, Vector3 frameForward, float unit, int waterKind = 0, float waterDepth01 = 0f, int edgeMask = 0)
         {
             Int3 n = VoxelFaceMesher.Normal(quad.Direction);
             var normal = new Vector3(n.X, n.Y, n.Z);
@@ -1247,7 +1277,8 @@ namespace CUBE.WorldSelect
                     waterMark += 0.2f;
                 }
 
-                builder.Info = new Vector2(100f + waterMark, 0f);
+                // info.y: 호수 바닥 = -0.3(셰이더가 푸른 기운·빛무늬), 물 면 = 수심 0~0.4, 그 밖 = 0. 반올림하면 0 이라 기존 해석에는 영향이 없다.
+                builder.Info = new Vector2(100f + edgeMask + waterMark, !markWater ? -0.3f : waterKind > 0 ? waterDepth01 * 0.4f : 0f);
                 int decoded = place ^ PocPlaceOpenDefault;
                 var weights = new Vector3((decoded & 3) / 3f, ((decoded >> 2) & 3) / 3f, ((decoded >> 4) & 3) / 3f);
                 builder.SetPlaces(weights, weights, weights, weights);
