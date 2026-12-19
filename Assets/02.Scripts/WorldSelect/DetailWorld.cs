@@ -327,6 +327,7 @@ namespace CUBE.WorldSelect
         /// <summary>비교용 초원 한 구간에 파스텔 재질·촘촘한 단차 시안을 적용한다. null 이면 원래 표시로 복원한다.</summary>
         public void SetLookProfile(DetailLookProfile comparison)
         {
+            bool lookChanged = !ReferenceEquals(_lookProfile, comparison);
             _lookProfile = comparison;
             SwapGrainMaterials(comparison);
             _trees.Clear();
@@ -381,6 +382,13 @@ namespace CUBE.WorldSelect
             foreach (Vector2Int key in _chunks.Keys)
             {
                 _signatures[key] = -1;
+            }
+
+            // 복셀 구획은 만들 때 재질 객체를 쥐므로, 시안이 나중에 적용되면 먼저 만든 구획이 옛 Lit 재질(회색 판)로 남는다.
+            // 시안이 바뀐 경우에만 다음 틱에 복셀 구획을 다시 만든다(2026-12-19 수정 지형 회색 판).
+            if (lookChanged && (_pocChunks.Count > 0 || _pocQueue.Count > 0))
+            {
+                _pocVersion = -1;
             }
         }
 

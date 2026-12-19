@@ -90,6 +90,8 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
 
             // 큰 블록 시험(F11): 1이면 블록 경계선과 블록별 밝기 차이를 그린다. 전역 값이라 머티리얼과 무관. PROVISIONAL(확정 아님).
             float _GtBlockGrid;
+            // 블록(복셀 칸)마다 명도·색조를 4단계로 살짝 흔드는 전역 세기(GraytailAtmosphereDriver 가 넣는다). 0 이면 끈다. PROVISIONAL(확정 아님).
+            float _GtCellVar;
             // 소품 모드 잔무늬(전역): 바닥 텍스처와 같은 도트 크기가 되도록 코드가 한 번 정한다. 재질마다 두지 않아 먼저 만든 재질도 따라간다.
             TEXTURE2D(_GtPropGrain);
             SAMPLER(sampler_GtPropGrain);
@@ -135,6 +137,10 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 float4 _GtFaceF;
             CBUFFER_END
 
+            // 복셀 정점 AO(메시 정점 색 r: 1 = 열림, 0 = 가장 어두움)가 색을 누르는 전역 세기(GraytailAtmosphereDriver 가 넣는다). 0 이면 끈다.
+            // 정점 색이 없는 메시는 흰색(1)이라 영향이 없다. PROVISIONAL(확정 아님): 세기는 시험값이다.
+            float _GtVertexAO;
+
             struct Attributes
             {
                 float4 positionOS : POSITION;
@@ -143,6 +149,7 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 float2 info : TEXCOORD1;
                 float3 place : TEXCOORD2;
                 float3 ledge : TEXCOORD3;
+                half4 color : COLOR;
             };
 
             struct Varyings
@@ -155,6 +162,7 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 float2 info : TEXCOORD4;
                 float3 place : TEXCOORD5;
                 float3 ledge : TEXCOORD6;
+                half vertexAO : TEXCOORD7;
             };
 
             // 턱 구간 문턱. MeadowLedges.SoilFrom / StoneFrom 과 같은 값이다.
@@ -285,6 +293,7 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 output.info = input.info;
                 output.place = input.place;
                 output.ledge = input.ledge;
+                output.vertexAO = input.color.r;
                 return output;
             }
 
@@ -476,6 +485,19 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                     float jitter = 0.94 + GtHash21(cellId * 1.37) * 0.12;
                     albedo *= jitter * (1.0 - edgeLine * 0.32);
                 }
+
+                // 블록별 색 변주: 같은 재질의 블록도 칸마다 명도와 따뜻함·차가움이 조금씩 다르다(마인크래프트식 불규칙함). 면이 속한 고체 칸(법선 반대쪽)으로 칸을 정해
+                // 윗면·옆면이 같은 블록이면 같은 값을 쓰고, 4단계로 끊어 도트 느낌을 지킨다. 물·소품(plain)은 건드리지 않는다.
+                if (!plain && _WaterMat < 0.5 && _GtCellVar > 0.001)
+                {
+                    float cellSize = max(0.05, _VoxelStep);
+                    float3 cellId = floor((pos - N * (cellSize * 0.25)) / cellSize);
+                    float hv = floor(GtHash21(cellId.xz * 0.73 + cellId.y * 1.91 + 3.1) * 4.0) / 3.0;
+                    float hw = floor(GtHash21(cellId.zx * 1.37 + cellId.y * 0.57 + 8.9) * 4.0) / 3.0;
+                    float value = (hv - 0.5) * 0.24;
+                    float warmth = (hw - 0.5) * 0.16;
+                    half3 cellTint = half3(1.0 + value + warmth, 1.0 + value, 1.0 + value - warmth);
+                    albedo *= lerp(half3(1, 1, 1), cellTint, _GtCellVar);                }
 
                 // 햇빛 + 구름 그림자
                 float4 shadowCoord = TransformWorldToShadowCoord(pos);
@@ -779,6 +801,8 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                     color = lerp(color, lerp(color * 0.26, outerRock, 0.55), saturate(_GtCave * 0.92));
                 }
 
+                // 복셀 정점 AO: 모서리·틈의 접촉 그림자. 안개 전에 곱해 먼 곳은 안개에 묻힌다.
+                color *= lerp(1.0, saturate(input.vertexAO), _GtVertexAO);
                 color = GtApplyFog(color, input.positionWS);
                 return half4(color, _FadeAlpha);
             }

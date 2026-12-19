@@ -63,13 +63,13 @@ namespace CUBE.World
                 return BiomeProp.None;
             }
 
-            int roll = Hash(source.X, source.Y, source.Z, SaltProp) % 1000;
-            roll = InCluster(source) ? roll * 10 / 33 : roll * 10 / 3;
+            // 굴림(0..999)에 100 을 곱해 계열별 군집 밀도(%)와 같은 단위로 비교한다. 계열마다 군집이 따로 있어 같은 자리에 몰리지 않는다.
+            int roll = (Hash(source.X, source.Y, source.Z, SaltProp) % 1000) * 100;
             int[] table = PropPermille[(int)biome];
             int accumulated = 0;
             for (int series = 0; series < table.Length; series++)
             {
-                accumulated += table[series];
+                accumulated += table[series] * SeriesDensityPercent(source, (PropSeries)(series + 1));
                 if (roll >= accumulated)
                 {
                     continue;

@@ -10,8 +10,8 @@ namespace CUBE.Tests.EditMode
     /// </summary>
     public class CaveNetworkGoldenTests
     {
-        [TestCase(1, "open=3708706 hash=84FB5CB935E4AC4E rooms=173 entrances=69:-4531947275362296380 naturals=54")]
-        [TestCase(7, "open=4162047 hash=0E7CF81BC3D97F16 rooms=187 entrances=70:-1178758637432167221 naturals=54")]
+        [TestCase(1, "open=3845519 hash=42809E872331E9B0 rooms=173 entrances=69:-4531947275362296380 naturals=54")]
+        [TestCase(7, "open=4313882 hash=6E77CAF9BA342614 rooms=189 entrances=70:3995417538196476508 naturals=54")]
         public void Caves_DefaultSlotSize_MatchRecordedFingerprint(int seed, string expected)
         {
             RunLayout layout = RunLayout.ForSeed(seed);
@@ -28,7 +28,7 @@ namespace CUBE.Tests.EditMode
             }
 
             actual.Append($" entrances={caves.Entrances.Count}:{entranceSum} naturals={caves.NaturalCaves.Count}");
-            Assert.AreEqual(expected, actual.ToString());
+            Assert.AreEqual(expected, actual.ToString(), $"실제 지문: {actual}");
         }
     }
 }

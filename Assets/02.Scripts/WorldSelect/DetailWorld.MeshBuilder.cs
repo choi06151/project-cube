@@ -21,6 +21,28 @@ namespace CUBE.WorldSelect
             private bool _hasLedges;
             private readonly List<int>[] _triangles;
 
+            // 정점 AO: 켜면 정점마다 색 r 에 밝기(1 = 열림)를 싣는다. 단계(0~3)별 밝기. PROVISIONAL(확정 아님).
+            private static readonly float[] AoBrightness = { 1f, 0.66f, 0.46f, 0.30f };
+            private readonly List<Color> _aoColors = new();
+            private readonly Vector3[] _aoCorners = new Vector3[4];
+            private Vector3 _aoAxisA;
+            private Vector3 _aoAxisB;
+            private int _aoSignature = -1;
+
+            /// <summary>true 면 면마다 정점 색(AO 밝기)을 함께 쓴다. 서명을 주지 않은 면은 열림(흰색)이다.</summary>
+            public bool UseVertexAo { get; set; }
+
+            /// <summary>
+            /// 다음 면 한 장의 정점 AO. 서명은 <see cref="VoxelAmbientOcclusion.Signature"/> 형식이고, 축 a·b 는 서명이 쓴 접선 축(면과 같은 공간)이다.
+            /// 쓰고 나면 해제된다.
+            /// </summary>
+            public void SetAo(Vector3 axisA, Vector3 axisB, int signature)
+            {
+                _aoAxisA = axisA;
+                _aoAxisB = axisB;
+                _aoSignature = signature;
+            }
+
             /// <summary>지금까지 쌓은 정점 수.</summary>
             public int VertexCount => _vertices.Count;
 
@@ -79,6 +101,8 @@ namespace CUBE.WorldSelect
                 _hasPlaces = false;
                 _ledges.Clear();
                 _hasLedges = false;
+                _aoColors.Clear();
+                _aoSignature = -1;
                 Info = NoInfo;
                 foreach (List<int> triangles in _triangles)
                 {
@@ -203,6 +227,28 @@ namespace CUBE.WorldSelect
                 _hasPlaces = false;
                 _hasLedges = false;
 
+                if (UseVertexAo)
+                {
+                    _aoCorners[0] = v0;
+                    _aoCorners[1] = v1;
+                    _aoCorners[2] = v2;
+                    _aoCorners[3] = v3;
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float brightness = 1f;
+                        if (_aoSignature >= 0)
+                        {
+                            Vector3 offset = _aoCorners[i] - faceCenter;
+                            int level = VoxelAmbientOcclusion.CornerOf(_aoSignature, Vector3.Dot(offset, _aoAxisA) >= 0f, Vector3.Dot(offset, _aoAxisB) >= 0f);
+                            brightness = AoBrightness[level];
+                        }
+
+                        _aoColors.Add(new Color(brightness, brightness, brightness, 1f));
+                    }
+
+                    _aoSignature = -1;
+                }
+
                 int slot = ColorOffset != 0 && color >= CompGrass ? color + ColorOffset : color;
                 List<int> triangles = _triangles[slot] ??= new List<int>();
                 triangles.Add(start);
@@ -225,6 +271,11 @@ namespace CUBE.WorldSelect
                     mesh.SetUVs(1, _infos);
                     mesh.SetUVs(2, _places);
                     mesh.SetUVs(3, _ledges);
+                }
+
+                if (UseVertexAo && _aoColors.Count == _vertices.Count)
+                {
+                    mesh.SetColors(_aoColors);
                 }
 
                 usedColors.Clear();

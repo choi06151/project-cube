@@ -41,6 +41,9 @@ namespace CUBE.WorldSelect
             // 버섯 숲
             SporeMoss, LaceWhite, AmanitaRed, SporeWhite, Puffball, GlowTeal, Chanterelle, MyceliumTeal, RottenBark,
             CapRose, CapApricot, CapPlum, StemCream,
+            // 굴 안 바닥·벽 색조(군계 9 + 지하 공간 6 세트, DetailWorld.CaveStyle.cs). 번호 범위만 잡아 둔다.
+            CaveTint,
+            CaveTintEnd = CaveTint + CaveTintColorCount - 1,
             Count,
         }
 
@@ -54,6 +57,11 @@ namespace CUBE.WorldSelect
 
         private static Color PropColorValue(PropColor color)
         {
+            if (color >= PropColor.CaveTint && color <= PropColor.CaveTintEnd)
+            {
+                return CaveTintValue((int)color - (int)PropColor.CaveTint);
+            }
+
             switch (color)
             {
                 case PropColor.MeadowGrass: return new Color(0.56f, 0.70f, 0.38f);

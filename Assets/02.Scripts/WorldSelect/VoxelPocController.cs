@@ -188,6 +188,10 @@ namespace CUBE.WorldSelect
                     }
 
                     log.AppendLine($"{Time.time:F1}s face={explorer.ActiveSurface.FaceNormal} pos=({p.x:F1},{p.y:F1},{p.z:F1}) moved={moved:F1} grounded={grounded} frameMax={maxFrame * 1000f:F0}ms{(jump ? " JUMP" : string.Empty)}{(airTime > 1.5f ? " AIR" : string.Empty)}");
+                    if (moved < 0.3f)
+                    {
+                        log.AppendLine($"   STALL {explorer.DiagnosticState()}");
+                    }
                 }
             }
 

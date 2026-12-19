@@ -77,6 +77,10 @@ namespace CUBE.World
         private const int SaltBranchLength = 126;
         private const int SaltRoomSize = 127;
         private const int SaltWasteLanding = 128;
+        private const int SaltRough = 130;
+        // PROVISIONAL(확정 아님): 굴 벽 가장자리 칸 1000 중 이만큼이 감실·옆 공동의 중심이 된다(디렉터 2026-12-19 "완전 1자").
+        private const int RoughPerMille = 28;
+        private const int RoughBigPercent = 25;
 
         // 이웃 노드로 가는 방향(절반만: 반대 방향은 같은 선). 면 대각선 6개와 몸 대각선 4개.
         private static readonly Int3[] Offsets =
@@ -890,6 +894,8 @@ namespace CUBE.World
                 }
             }
 
+            Roughen(cells, face, index, attempt, firstLanding, deepest);
+
             // 한 굴이 너무 크거나 다른 면 지면에 닿으면 이 자리를 버린다.
             int limit = _world - 1 - latMin;
             foreach (Int3 cell in cells)
@@ -900,6 +906,150 @@ namespace CUBE.World
                 }
 
                 if (cell.Z >= firstLanding - TunnelHeight && _depthOf(Map(face, cell.X, cell.Y, cell.Z)) < _topDepth)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // 곧은 통로·방 벽에 감실과 옆 공동을 판다. 이미 열린 칸에 붙여서만 파므로 연결과 입구는 그대로다.
+        // 바닥 높이는 중심 칸 바닥에 맞추고 위로만 부풀려, 걷는 바닥은 평평하게 남고 벽과 천장만 울퉁불퉁해진다. 방 경계 상자(Commit)는 건드리지 않는다.
+        private void Roughen(List<Int3> cells, int face, int index, int attempt, int firstLanding, int deepest)
+        {
+            var open = new HashSet<Int3>(cells);
+            var original = new HashSet<Int3>(cells);
+            int count = cells.Count;
+            Rugged(cells, open, original, count, face, index, attempt, firstLanding, deepest);
+            for (int i = 0; i < count; i++)
+            {
+                Int3 c = cells[i];
+                if (c.Z < firstLanding)
+                {
+                    continue;
+                }
+
+                if (open.Contains(new Int3(c.X + 1, c.Y, c.Z)) && open.Contains(new Int3(c.X - 1, c.Y, c.Z))
+                    && open.Contains(new Int3(c.X, c.Y + 1, c.Z)) && open.Contains(new Int3(c.X, c.Y - 1, c.Z)))
+                {
+                    continue;
+                }
+
+                int roll = Value(SaltRough, (c.X * 31) + face, (c.Y * 31) + index, (c.Z * 7) + attempt);
+                if (roll % 1000 >= RoughPerMille)
+                {
+                    continue;
+                }
+
+                int radius = (roll / 1000) % 100 < RoughBigPercent ? 3 : 2;
+                // 걷는 바닥 높이를 바꾸지 않도록: 중심은 바닥 줄이고, 반지름 안 열의 바닥이 모두 같은 높이(경사·계단 아님)일 때만 판다.
+                if (original.Contains(new Int3(c.X, c.Y, c.Z + 1)) || !FlatAround(original, c, radius))
+                {
+                    continue;
+                }
+
+                for (int dx = -radius; dx <= radius; dx++)
+                {
+                    for (int dy = -radius; dy <= radius; dy++)
+                    {
+                        for (int rise = 0; rise <= radius; rise++)
+                        {
+                            double reach = (((double)dx * dx) + ((double)dy * dy) + ((double)rise * rise)) / ((double)radius * radius);
+                            if (reach > 1.0)
+                            {
+                                continue;
+                            }
+
+                            var cell = new Int3(c.X + dx, c.Y + dy, c.Z - rise);
+                            if (open.Add(cell))
+                            {
+                                cells.Add(cell);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 거친 면(디렉터 2026-12-19 "상하좌우 다 조금씩"): 벽은 바깥으로, 천장은 위로 한 칸씩 들쭉날쭉 파고, 평평한 바닥은 2×2 무더기로 한 칸 낮춘다.
+        // 낮춘 곳은 이웃과 높이 차가 1칸뿐이라 걸어 다니고, 경사·계단·벽 옆(단차가 있는 자리)은 건드리지 않는다. 파기만 해서 연결은 그대로다. PROVISIONAL(확정 아님): 비율은 시험값.
+        private void Rugged(List<Int3> cells, HashSet<Int3> open, HashSet<Int3> original, int count, int face, int index, int attempt, int firstLanding, int deepest)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Int3 c = cells[i];
+                if (c.Z < firstLanding)
+                {
+                    continue;
+                }
+
+                int key = (attempt * 977) + face;
+                for (int side = 0; side < 4; side++)
+                {
+                    var next = new Int3(c.X + RoughSides[side].X, c.Y + RoughSides[side].Y, c.Z);
+                    if (!original.Contains(next) && Value(SaltRough + 1, next.X, next.Y, (next.Z * 7) + key) % 100 < 32 && open.Add(next))
+                    {
+                        cells.Add(next);
+                    }
+                }
+
+                var above = new Int3(c.X, c.Y, c.Z - 1);
+                if (!original.Contains(above))
+                {
+                    int roll = Value(SaltRough + 2, c.X, c.Y, (c.Z * 7) + key) % 100;
+                    if (roll < 36 && open.Add(above))
+                    {
+                        cells.Add(above);
+                        var higher = new Int3(c.X, c.Y, c.Z - 2);
+                        if (roll < 10 && open.Add(higher))
+                        {
+                            cells.Add(higher);
+                        }
+                    }
+                }
+
+                var below = new Int3(c.X, c.Y, c.Z + 1);
+                if (c.Z + 1 <= deepest && !original.Contains(below) && IsFlatFloor(original, c)
+                    && Value(SaltRough + 3, c.X >> 1, c.Y >> 1, (c.Z * 7) + key) % 100 < 30 && open.Add(below))
+                {
+                    cells.Add(below);
+                }
+            }
+        }
+
+        private static bool FlatAround(HashSet<Int3> original, Int3 c, int radius)
+        {
+            for (int dx = -radius; dx <= radius; dx++)
+            {
+                for (int dy = -radius; dy <= radius; dy++)
+                {
+                    if (original.Contains(new Int3(c.X + dx, c.Y + dy, c.Z + 1)) || original.Contains(new Int3(c.X + dx, c.Y + dy, c.Z - 1)) && !original.Contains(new Int3(c.X + dx, c.Y + dy, c.Z)))
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        private static readonly Int3[] RoughSides = { new Int3(1, 0, 0), new Int3(-1, 0, 0), new Int3(0, 1, 0), new Int3(0, -1, 0) };
+
+        // 이 바닥 칸 둘레 네 방향이 모두 같은 높이의 바닥이거나 곧은 벽이라 한 칸 낮춰도 단차가 1칸을 넘지 않는가.
+        private static bool IsFlatFloor(HashSet<Int3> original, Int3 c)
+        {
+            if (original.Contains(new Int3(c.X, c.Y, c.Z + 1)))
+            {
+                return false;
+            }
+
+            for (int side = 0; side < 4; side++)
+            {
+                int x = c.X + RoughSides[side].X;
+                int y = c.Y + RoughSides[side].Y;
+                bool sameLevel = original.Contains(new Int3(x, y, c.Z));
+                if (sameLevel ? original.Contains(new Int3(x, y, c.Z + 1)) : original.Contains(new Int3(x, y, c.Z - 1)) || original.Contains(new Int3(x, y, c.Z + 1)))
                 {
                     return false;
                 }

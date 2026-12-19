@@ -69,14 +69,6 @@ namespace CUBE.World
             }
 
             var list = new List<CaveRoomThemeInfo>(terrain.CaveRooms.Count);
-            DungeonTheme[] dungeonPool =
-            {
-                DungeonTheme.AbandonedMine,
-                DungeonTheme.ArchiveRuins,
-                DungeonTheme.UndergroundCemetery,
-                DungeonTheme.RootCave,
-            };
-
             for (int i = 0; i < terrain.CaveRooms.Count; i++)
             {
                 CaveRoom room = terrain.CaveRooms[i];
@@ -100,11 +92,33 @@ namespace CUBE.World
                     continue;
                 }
 
-                DungeonTheme picked = dungeonPool[Math.Abs(terrain.Seed + (i * 31)) % dungeonPool.Length];
+                DungeonTheme picked = ThemeForRoom(terrain.Seed, i, room);
                 list.Add(new CaveRoomThemeInfo(i, room, picked, ThemeDisplayName(picked)));
             }
 
             return new CaveRoomThemePlan(list);
+        }
+
+        private static readonly DungeonTheme[] DungeonPool =
+        {
+            DungeonTheme.AbandonedMine,
+            DungeonTheme.ArchiveRuins,
+            DungeonTheme.UndergroundCemetery,
+            DungeonTheme.RootCave,
+        };
+
+        /// <summary>
+        /// 방 하나의 기본 테마(코어 전실 판정 제외). 개미굴 방은 <see cref="DungeonTheme.AntColony"/>,
+        /// 던전 방은 시드와 방 번호로 4종 중 하나. 지형 외관이 계획 없이 같은 결과를 얻도록 공개한다.
+        /// </summary>
+        public static DungeonTheme ThemeForRoom(int seed, int roomIndex, CaveRoom room)
+        {
+            if (room.Kind != CaveRoomKind.Dungeon)
+            {
+                return DungeonTheme.AntColony;
+            }
+
+            return DungeonPool[Math.Abs(seed + (roomIndex * 31)) % DungeonPool.Length];
         }
 
         private static bool IsCoreEntranceRoom(CaveRoom room, CoreEntrancePlan corePlan)

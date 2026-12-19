@@ -48,6 +48,8 @@ namespace CUBE.Art
         private static readonly int BloomThresholdId = Shader.PropertyToID("_BloomThreshold");
         private static readonly int VignetteId = Shader.PropertyToID("_Vignette");
         private static readonly int MoodId = Shader.PropertyToID("_GtMood");
+        private static readonly int VertexAoId = Shader.PropertyToID("_GtVertexAO");
+        private static readonly int CellVarId = Shader.PropertyToID("_GtCellVar");
         private static readonly int CaveId = Shader.PropertyToID("_GtCave");
         private static readonly int CutRockColorId = Shader.PropertyToID("_GtCutRockColor");
         private static readonly int RoofTintId = Shader.PropertyToID("_GtRoofTint");
@@ -95,6 +97,12 @@ namespace CUBE.Art
         private bool _hasCurrent;
         private Vector2 _shaftDir = Vector2.up;
         private bool _hasShaftDir;
+
+        /// <summary>복셀 정점 AO(모서리·틈 접촉 그림자) 세기(0 = 끔, 1 = 기본). 전후 비교용. PROVISIONAL(확정 아님).</summary>
+        public float VertexAo { get; set; } = 1f;
+
+        /// <summary>블록(복셀 칸)별 명도·색조 변주 세기(0 = 끔, 1 = 기본). 전후 비교용. PROVISIONAL(확정 아님).</summary>
+        public float CellVariation { get; set; } = 1f;
 
         /// <summary>안개를 켜고 끈다(비교용). 끄면 지형 셰이더가 안개를 건너뛴다.</summary>
         public bool FogEnabled { get; set; } = true;
@@ -165,6 +173,8 @@ namespace CUBE.Art
             fogColor.a = Mathf.Lerp(outdoorFogAlpha, CaveFogAlpha, cave);
             Shader.SetGlobalFloat(MoodId, Mood);
             Shader.SetGlobalFloat(CaveId, cave);
+            Shader.SetGlobalFloat(VertexAoId, VertexAo);
+            Shader.SetGlobalFloat(CellVarId, CellVariation);
             Shader.SetGlobalColor(CutRockColorId, new Color(cutRock.r, cutRock.g, cutRock.b, 1f));
             Shader.SetGlobalColor(RoofTintId, new Color(roofTint.r, roofTint.g, roofTint.b, CaveRoofAlpha * cave));
             Vector2 dimTarget = biome == BiomeKind.Forest ? MoodDimForest : MoodDimDefault;

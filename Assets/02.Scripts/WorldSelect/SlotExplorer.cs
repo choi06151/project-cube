@@ -66,7 +66,7 @@ namespace CUBE.WorldSelect
         /// <summary>
         /// 도착 지점 가까운 둘레 지형이 만들어졌는가(반경 <see cref="ArrivalCoreShare"/> 안 구획 전부 + 서 있는 곳 충돌). 구름 로딩이 이게 참이 된 뒤에 걷힌다.
         /// </summary>
-        public bool IsArrivalReady => _world != null && _world.CountUnbuiltChunks(_u, _v, StreamRadius(ArrivalViewHalfHeight) * ArrivalCoreShare) == 0 && _world.HasUsableCollision(_u, _v, _cave.NeedsFullCollision);
+        public bool IsArrivalReady => _world != null && _world.CountUnbuiltChunks(_u, _v, StreamRadius(ArrivalViewHalfHeight) * ArrivalCoreShare) == 0 && _world.HasUsableCollision(_u, _v, _cave.NeedsFullCollision) && _world.PocNearVisualReady;
 
         // PROVISIONAL(확정 아님): 구름이 걷히기 위해 다 만들어져야 하는 반경 비율. 바깥 고리는 구름이 걷히는 동안·탐험 중 이어 만든다(지면 높이 타일이 처음엔 타일당 약 0.2초라 전부 기다리면 수십 초).
         private const float ArrivalCoreShare = 0.5f;
@@ -139,6 +139,12 @@ namespace CUBE.WorldSelect
         private readonly CavePresence _cave = new();
         private int _pendingFallDamage;
         private Vector3 _safeCanonical;
+
+        // 마지막으로 딛은 자리의 발 높이(블록). 이보다 VoidFallRescueBlocks 넘게 더 내려가면 충돌이 없는 곳으로 빠진 것으로 보고 되돌린다.
+        private float _safeFeet;
+
+        // PROVISIONAL(확정 아님): 허공 추락 구조 기준(블록). 옛 기준(-4)은 발 높이가 2000대라 절대 걸리지 않았다. 절벽 낙하는 이보다 훨씬 짧다.
+        private const float VoidFallRescueBlocks = 160f;
         private float _airHeight;
         private bool _visible;
         private Int3? _edgeRequest;
@@ -723,8 +729,9 @@ namespace CUBE.WorldSelect
             if (_motor.Grounded)
             {
                 _safeCanonical = _motor.Position;
+                _safeFeet = _shownFeet;
             }
-            else if (_shownFeet < -4f)
+            else if (_shownFeet < _safeFeet - VoidFallRescueBlocks)
             {
                 // 충돌이 비어 있는 곳으로 빠졌다면 마지막으로 딛은 자리로 되돌린다.
                 _motor.Teleport(_safeCanonical, CubeNormal);
@@ -821,6 +828,7 @@ namespace CUBE.WorldSelect
             Vector3 position = _world.ToCanonical(_u, _feet, _v) + (up * (CapsuleMotor.Skin * 2f));
             _motor.Teleport(position, up);
             _safeCanonical = _motor.Position;
+            _safeFeet = _feet;
             _stepLag = 0f;
             _groundLift = 0f;
             _cameraLift = 0f;
@@ -887,6 +895,7 @@ namespace CUBE.WorldSelect
         /// <summary>실시간 시안 체험용 지형 재질·단차 오버라이드를 모든 면에 적용한다(null 이면 기본으로 복원).</summary>
         public void SetLookProfile(DetailLookProfile comparison)
         {
+            bool lookChanged = !ReferenceEquals(_lookProfile, comparison);
             _lookProfile = comparison;
             foreach (FaceContext context in _faceContexts)
             {
@@ -895,11 +904,30 @@ namespace CUBE.WorldSelect
 
             if (_world != null)
             {
+                if (lookChanged)
+                {
+                    RestandAfterLookChange();
+                }
+
                 // 룩이 바뀌면 보이는 구획이 모두 다시 만들어진다. 한 프레임에 몰면 1초 넘게 멈추므로 시간 제한을 두고,
                 // 남은 것은 한동안 프레임당 예산을 키워 따라잡는다(기존 메시는 새 재질로 보이다가 순서대로 교체된다).
                 _world.Stream(_u, _v, StreamRadius(ViewHalfHeight), ArrivalChunkBudget, LookCatchUpMilliseconds);
                 _lookCatchUpFrames = LookCatchUpFrames;
             }
+        }
+
+        // 시안(높이 필터: 둔덕·단·암반)은 진입 직후에 적용돼 지면 높이가 스폰 때 읽은 값과 달라진다. 그대로 두면 캐릭터가 새 지면 안쪽에서 시작해
+        // (속이 막힌 충돌 메시는 안쪽을 밀어내지 않는다) 허공으로 떨어진다(2026-12-19 재현: 필터 전 2346, 후 2348 → 약 1000블록 추락).
+        // 같은 자리 근처에서 새 지면 위의 서 있을 곳을 다시 찾아 물리 위치를 옮긴다.
+        private void RestandAfterLookChange()
+        {
+            if (!FindStandingSpot(Mathf.FloorToInt(_u), Mathf.FloorToInt(_v), 4 * DetailWorld.Refine))
+            {
+                return;
+            }
+
+            _shownFeet = _feet;
+            TeleportMotor(true);
         }
 
         public void Dispose()

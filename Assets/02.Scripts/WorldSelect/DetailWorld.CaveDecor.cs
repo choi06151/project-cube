@@ -73,9 +73,26 @@ namespace CUBE.WorldSelect
             private readonly int _h;
             private readonly int _v;
             private readonly MeshBasis _basis;
+            private readonly Vector3 _origin;
+            private readonly bool _free;
+
+            /// <summary>복셀 월드용: 열 좌표 대신 면 위의 한 점(월드 단위)에 소품을 놓는다.</summary>
+            public DecorSpot(MeshBuilder builder, Vector3 origin, MeshBasis basis)
+            {
+                _world = null;
+                _builder = builder;
+                _u = 0;
+                _h = 0;
+                _v = 0;
+                _basis = basis;
+                _origin = origin;
+                _free = true;
+            }
 
             public DecorSpot(DetailWorld world, MeshBuilder builder, int u, int h, int v, MeshBasis basis)
             {
+                _origin = default;
+                _free = false;
                 _world = world;
                 _builder = builder;
                 _u = u;
@@ -86,13 +103,14 @@ namespace CUBE.WorldSelect
 
             public void Box(float x, float y, float z, float sx, float sy, float sz, PropColor color)
             {
-                Vector3 center = _world.ToPosition(_u + 0.5f + x, _h + 1f + y + (sy * 0.5f), _v + 0.5f + z);
-                _builder.AddBox(center, new Vector3(sx, sy, sz), PC(color), _basis);
+                Box(x, y, z, sx, sy, sz, PC(color));
             }
 
             public void Box(float x, float y, float z, float sx, float sy, float sz, int paletteColor)
             {
-                Vector3 center = _world.ToPosition(_u + 0.5f + x, _h + 1f + y + (sy * 0.5f), _v + 0.5f + z);
+                Vector3 center = _free
+                    ? _origin + (_basis.Transform(new Vector3(x, y + (sy * 0.5f), z)) * BlockSize)
+                    : _world.ToPosition(_u + 0.5f + x, _h + 1f + y + (sy * 0.5f), _v + 0.5f + z);
                 _builder.AddBox(center, new Vector3(sx, sy, sz), paletteColor, _basis);
             }
         }

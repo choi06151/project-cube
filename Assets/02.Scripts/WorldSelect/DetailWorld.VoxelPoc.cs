@@ -810,6 +810,9 @@ namespace CUBE.WorldSelect
             builder.BlockUvFirst = _lookProfile != null && _lookProfile.Meadow ? CompDirt : -1;
             builder.BlockUvLast = CompGrassSide + 2;
             builder.UseSecondUv = _lookProfile != null && _lookProfile.Graytail;
+            // 정점 AO 는 시안 v3(Graytail) 셰이더만 읽는다. 다른 셰이더에는 정점 색이 의미 없으니 키·메시를 건드리지 않는다.
+            _pocKeyAo = _lookProfile != null && _lookProfile.Graytail;
+            builder.UseVertexAo = _pocKeyAo;
             _pocKeyPerBiome = _lookProfile != null && _lookProfile.Graytail && _lookProfile.BiomeLooks != null;
             _pocKeyWorld = _surface.CoarseWidthInCells;
             _pocKeyEdge = _surface.Terrain.EdgeRadius;
@@ -838,7 +841,7 @@ namespace CUBE.WorldSelect
                 VoxelQuad quad = _pocQuads[q];
                 int biomeIndex = (quad.Key >> PocKeyColorBits) & PocKeyBiomeMask;
                 builder.ColorOffset = biomeIndex * CompCount;
-                AddPocRect(builder, quad, quad.Key & PocKeyColorMask, quad.Key >> PocKeyPlaceShift, offset, frameRight, frameUp, frameForward, 1f);
+                AddPocQuad(builder, quad, offset, frameRight, frameUp, frameForward, 1f);
                 faces += quad.Width * quad.Height;
             }
 
@@ -846,11 +849,12 @@ namespace CUBE.WorldSelect
             {
                 VoxelQuad quad = _pocFineQuads[q];
                 builder.ColorOffset = ((quad.Key >> PocKeyColorBits) & PocKeyBiomeMask) * CompCount;
-                AddPocRect(builder, quad, quad.Key & PocKeyColorMask, quad.Key >> PocKeyPlaceShift, offset, frameRight, frameUp, frameForward, 0.5f);
+                AddPocQuad(builder, quad, offset, frameRight, frameUp, frameForward, 0.5f);
                 faces += quad.Width * quad.Height;
             }
 
             builder.ColorOffset = 0;
+            AddPocCaveProps(builder, offset, frameRight, frameUp, frameForward);
             if (faces == 0)
             {
                 return;
@@ -890,8 +894,61 @@ namespace CUBE.WorldSelect
         private const int PocKeyPlaceShift = PocKeyColorBits + PocKeyBiomeBits;
         private const int PocPlaceOpenDefault = 3 << 4; // 장소 없음 = 빈터 3단계(0, 0, 1). 키에는 이것과 XOR 해서 담아 0 이 기본이 되게 한다.
 
+        // 정점 AO 서명(8비트)을 장소 비중 위에 싣는다(총 28비트, 키는 음수가 되지 않는다). 서명이 같은 이웃 면만 합쳐진다.
+        private const int PocKeyPlaceMask = (1 << 6) - 1;
+        // 수면 윗면의 물가 거품 비트(1비트): 마른 땅·징검돌과 맞닿은 물 칸. 합쳐도 물가 한 줄만 거품 표식을 받는다.
+        private const int PocKeyFoamShift = PocKeyPlaceShift + 6;
+        private const int PocKeyAoShift = PocKeyFoamShift + 1;
+
+        // 이번 구획에서 키에 정점 AO 서명을 싣는지. 꺼져 있으면 서명은 항상 0 이라 병합이 예전과 같다.
+        private bool _pocKeyAo;
+        private Func<int, int, int, bool> _pocFineSolidFn;
+
+        // 하위칸(칸 좌표 x 2 + 하위 번호) 고체 판정: 스킨 칸은 하위칸 비트, 아니면 굵은 칸 판정.
+        private bool PocFineSolid(int fx, int fy, int fz)
+        {
+            int cx = fx >> 1;
+            int cy = fy >> 1;
+            int cz = fz >> 1;
+            int mask = PocSkinAt(cx, cy, cz);
+            if (mask >= 0)
+            {
+                return ((mask >> ((fx & 1) | ((fy & 1) << 1) | ((fz & 1) << 2))) & 1) != 0;
+            }
+
+            return PocCachedSolid(cx, cy, cz);
+        }
+
+        // 병합 사각형 하나를 메시에 더한다. 정점 AO 서명이 균일하지 않으면 합쳐진 면의 보간이 틀리므로 칸 하나씩 쪼개 서명을 그대로 준다.
+        private void AddPocQuad(MeshBuilder builder, VoxelQuad quad, float offset, Vector3 frameRight, Vector3 frameUp, Vector3 frameForward, float unit)
+        {
+            int color = quad.Key & PocKeyColorMask;
+            int place = (quad.Key >> PocKeyPlaceShift) & PocKeyPlaceMask;
+            int ao = quad.Key >> PocKeyAoShift;
+            bool foam = ((quad.Key >> PocKeyFoamShift) & 1) != 0;
+            if (_pocKeyAo && quad.Width * quad.Height > 1 && !VoxelAmbientOcclusion.IsUniform(ao))
+            {
+                VoxelAmbientOcclusion.Axes(quad.Direction, out Int3 a, out Int3 b);
+                for (int i = 0; i < quad.Width; i++)
+                {
+                    for (int j = 0; j < quad.Height; j++)
+                    {
+                        var cell = new Int3(quad.Cell.X + (a.X * i) + (b.X * j), quad.Cell.Y + (a.Y * i) + (b.Y * j), quad.Cell.Z + (a.Z * i) + (b.Z * j));
+                        AddPocRect(builder, new VoxelQuad(cell, quad.Direction, 1, 1, quad.Key), color, place, ao, foam, offset, frameRight, frameUp, frameForward, unit);
+                    }
+                }
+
+                return;
+            }
+
+            AddPocRect(builder, quad, color, place, ao, foam, offset, frameRight, frameUp, frameForward, unit);
+        }
+
         // 마지막 PocFaceColor 호출이 정한 윗면 장소 비중(키 형식). 장소를 쓰지 않으면 0.
         private int _pocPlace;
+
+        // 마지막 PocFaceColor 호출이 정한 수면 물가 거품 여부. 수면 윗면이 아니면 false.
+        private bool _pocFoam;
 
         // 렌더 캐시의 세분화 칸 하위칸 비트(없으면 -1). 구획 둘레 1칸 밖은 읽지 않는다(없음 취급).
         private int PocSkinAt(int x, int y, int z)
@@ -923,7 +980,8 @@ namespace CUBE.WorldSelect
             var air = new Int3(parent.X + n.X, parent.Y + n.Y, parent.Z + n.Z);
             _surface.FineColumnOf(new Int3(fx, fy, fz), out int fineU, out int fineV);
             int color = PocFaceColor(solidForColor, air, n, _pocKeyEdge, _pocKeyWorld, out BiomeKind biome, fineU, fineV);
-            return (_pocPlace << PocKeyPlaceShift) | ((_pocKeyPerBiome ? 1 + (int)biome : 0) << PocKeyColorBits) | color;
+            int ao = _pocKeyAo ? VoxelAmbientOcclusion.Signature(_pocFineSolidFn ??= PocFineSolid, fx, fy, fz, direction) : 0;
+            return (ao << PocKeyAoShift) | ((_pocFoam ? 1 : 0) << PocKeyFoamShift) | (_pocPlace << PocKeyPlaceShift) | ((_pocKeyPerBiome ? 1 + (int)biome : 0) << PocKeyColorBits) | color;
         }
 
         // 병합 키: 담당 면이 아니면 -1, 맞으면 (군계 번호 << 10) | 색 번호(색 번호는 10비트: 시안 재질 번호가 255를 넘는다). 같은 키의 이웃 노출면만 합쳐진다.
@@ -938,11 +996,12 @@ namespace CUBE.WorldSelect
             Int3 n = VoxelFaceMesher.Normal(direction);
             var air = new Int3(x + n.X, y + n.Y, z + n.Z);
             int color = PocFaceColor(cell, air, n, _pocKeyEdge, _pocKeyWorld, out BiomeKind biome);
-            return (_pocPlace << PocKeyPlaceShift) | ((_pocKeyPerBiome ? 1 + (int)biome : 0) << PocKeyColorBits) | color;
+            int ao = _pocKeyAo ? VoxelAmbientOcclusion.Signature(_pocSolidFn ??= PocCachedSolid, x, y, z, direction) : 0;
+            return (ao << PocKeyAoShift) | ((_pocFoam ? 1 : 0) << PocKeyFoamShift) | (_pocPlace << PocKeyPlaceShift) | ((_pocKeyPerBiome ? 1 + (int)biome : 0) << PocKeyColorBits) | color;
         }
 
         // 병합한 직사각형 면 하나를 메시에 더한다. 면 크기는 칸(=Refine 블록) 단위이고 UV 는 월드 연속이라 도트 밀도는 그대로다.
-        private static void AddPocRect(MeshBuilder builder, VoxelQuad quad, int color, int place, float offset, Vector3 frameRight, Vector3 frameUp, Vector3 frameForward, float unit)
+        private static void AddPocRect(MeshBuilder builder, VoxelQuad quad, int color, int place, int ao, bool foam, float offset, Vector3 frameRight, Vector3 frameUp, Vector3 frameForward, float unit)
         {
             Int3 n = VoxelFaceMesher.Normal(quad.Direction);
             var normal = new Vector3(n.X, n.Y, n.Z);
@@ -966,12 +1025,22 @@ namespace CUBE.WorldSelect
             if (horizontal)
             {
                 // 기존 열 경로는 윗면마다 면 정보(벽·낭떠러지 마스크)와 장소 비중을 싣는다. 합쳐진 윗면은 평평한 빈터로 읽게 한다. PROVISIONAL(확정 아님): 턱·나무 그늘 비중은 아직 없다.
-                // 수면은 셰이더가 물 반짝임·거품을 읽도록 깊이 표식(소수부)을 싣는다. 물가 거품은 아직 없다. PROVISIONAL(확정 아님)
+                // 수면은 셰이더가 물 반짝임·거품을 읽도록 깊이 표식(소수부)을 싣는다. 물가(거품) 칸은 열 경로(WaterInfoFraction)와 같이 +0.2 다. PROVISIONAL(확정 아님)
                 float waterMark = color == WaterShallow ? 0.15f : color == WaterDeep ? 0.25f : 0f;
+                if (foam && waterMark > 0f)
+                {
+                    waterMark += 0.2f;
+                }
+
                 builder.Info = new Vector2(100f + waterMark, 0f);
                 int decoded = place ^ PocPlaceOpenDefault;
                 var weights = new Vector3((decoded & 3) / 3f, ((decoded >> 2) & 3) / 3f, ((decoded >> 4) & 3) / 3f);
                 builder.SetPlaces(weights, weights, weights, weights);
+            }
+
+            if (builder.UseVertexAo)
+            {
+                builder.SetAo(a, b, ao);
             }
 
             builder.AddRect(center, normal, side, sideLen, otherLen, horizontal, color, Mathf.RoundToInt(sideLen * Refine), Mathf.RoundToInt(otherLen * Refine));
@@ -982,6 +1051,7 @@ namespace CUBE.WorldSelect
         {
             biome = BiomeKind.Grass;
             _pocPlace = 0;
+            _pocFoam = false;
             bool cutAir = _pocCut != null && _pocCut.Contains(air) && _surface.IsSolidWorldCell(air);
             if (cutAir)
             {
@@ -994,7 +1064,7 @@ namespace CUBE.WorldSelect
             bool top = PocIsTop(solid, normal, edge, world);
             if (!outer)
             {
-                return top ? CaveFloor + (solid.Y % 3) : CaveWall + (solid.Y % 3);
+                return CaveSurfaceColor(solid, air, top);
             }
 
             // 열 좌표를 먼저 정한다(하위칸 면은 호출자가 준 세밀 열, 큰 칸 면은 칸의 첫 세밀 열).
@@ -1113,6 +1183,7 @@ namespace CUBE.WorldSelect
         // 지표 윗면의 구역·물·물가 색(없으면 -1). fineU/fineV 가 음수면 큰 칸의 첫 세밀 열을 쓴다.
         private int PocZoneTopColor(Int3 solid, int fineU, int fineV)
         {
+            bool coarse = fineU < 0;
             if (fineU < 0)
             {
                 Int3 face = _surface.WorldCellToFaceCell(solid);
@@ -1123,6 +1194,21 @@ namespace CUBE.WorldSelect
             fineU = Mathf.Clamp(fineU, 0, _surface.Width - 1);
             fineV = Mathf.Clamp(fineV, 0, _surface.Width - 1);
             int waterDepth = _surface.WaterDepthAt(fineU, fineV);
+            int color = PocZoneTopColorRaw(fineU, fineV, waterDepth);
+
+            // 수면이면(구역 색 경로로 나온 수면 포함) 물가 거품 여부를 정한다: 큰 칸은 칸 폭(Refine 열)만큼 떨어진 이웃을, 하위칸은 바로 옆 열을 본다.
+            if (waterDepth > 0 && (color == WaterShallow || color == WaterDeep))
+            {
+                int reach = coarse ? Refine : 1;
+                _pocFoam = IsWaterEdgeNeighbor(fineU + reach, fineV) || IsWaterEdgeNeighbor(fineU - 1, fineV)
+                    || IsWaterEdgeNeighbor(fineU, fineV + reach) || IsWaterEdgeNeighbor(fineU, fineV - 1);
+            }
+
+            return color;
+        }
+
+        private int PocZoneTopColorRaw(int fineU, int fineV, int waterDepth)
+        {
             int zone = ZoneTopColor(fineU, fineV, waterDepth);
             if (zone >= 0)
             {
@@ -1179,7 +1265,97 @@ namespace CUBE.WorldSelect
         private bool _pocCollisionStarted;
 
         /// <summary>복셀 충돌 구획이 모두 만들어졌는가(꺼져 있으면 항상 true).</summary>
-        public bool PocCollisionReady => !VoxelPocSettings.Enabled || (_pocCollisionStarted && _pocCollisionQueue.Count == 0);
+        public bool PocCollisionReady => !VoxelPocSettings.Enabled || (_pocCollisionStarted && !PocCollisionPendingNear());
+
+        // 스트리밍 중에는 창 가장자리에서 계속 새 구획이 대기열에 들어온다. 대기열이 하나라도 남았다고 걷기를 멈추면 구획 경계를 넘을 때마다 멈춘다(2026-12-19 확인).
+        // 그래서 플레이어(초점) 둘레 두 구획 안에 아직 안 만든 구획이 있을 때만 "준비 안 됨"으로 본다. 창이 아직 새 초점을 따라오지 못했을 때도 준비 안 됨이다.
+        private bool PocCollisionPendingNear()
+        {
+            if (!VoxelPocSettings.Streaming || !VoxelPocSettings.HasFocus)
+            {
+                return _pocCollisionQueue.Count > 0;
+            }
+
+            Vector3 f = VoxelPocSettings.Focus;
+            var chunk = new Vector3Int(Mathf.FloorToInt(f.x / PocChunkCells), Mathf.FloorToInt(f.y / PocChunkCells), Mathf.FloorToInt(f.z / PocChunkCells));
+            if (_pocWindowChunk != chunk || _pocWindowVersion != VoxelPocSettings.Version)
+            {
+                return true;
+            }
+
+            float limit = 2f * PocChunkCells;
+            if (!PocWindowHasChunkNear(f, limit))
+            {
+                return true; // 초점 둘레에 요청된 구획이 하나도 없으면 충돌이 없는 것이지 준비된 것이 아니다(큐브를 뚫고 떨어지던 원인, 2026-12-19).
+            }
+
+            for (int i = 0; i < _pocCollisionQueue.Count; i++)
+            {
+                if (PocChunkDistance(_pocCollisionQueue[i], f) < limit * limit)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// 플레이어(초점) 둘레 두 구획 안의 복셀 화면 메시가 모두 만들어졌는가(꺼져 있으면 항상 true).
+        /// 충돌만 준비되고 메시가 아직이면 투명한 바닥 위에 선 채 허공에 뜬 것처럼 보인다(2026-12-19 디렉터 신고). 도착 로딩이 이것도 기다린다.
+        /// </summary>
+        public bool PocNearVisualReady
+        {
+            get
+            {
+                if (!VoxelPocSettings.Enabled)
+                {
+                    return true;
+                }
+
+                if (!VoxelPocSettings.Streaming || !VoxelPocSettings.HasFocus)
+                {
+                    return _pocQueue.Count == 0;
+                }
+
+                Vector3 f = VoxelPocSettings.Focus;
+                var chunk = new Vector3Int(Mathf.FloorToInt(f.x / PocChunkCells), Mathf.FloorToInt(f.y / PocChunkCells), Mathf.FloorToInt(f.z / PocChunkCells));
+                if (_pocWindowChunk != chunk || _pocWindowVersion != VoxelPocSettings.Version)
+                {
+                    return false;
+                }
+
+                float limit = 2f * PocChunkCells;
+                if (!PocWindowHasChunkNear(f, limit))
+                {
+                    return false;
+                }
+
+                for (int i = 0; i < _pocQueue.Count; i++)
+                {
+                    if (PocChunkDistance(_pocQueue[i], f) < limit * limit)
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+        }
+
+        // 창이 요청한 구획(만들었거나 대기 중) 가운데 초점에서 limit 안에 드는 것이 하나라도 있는가.
+        private bool PocWindowHasChunkNear(Vector3 focus, float limit)
+        {
+            foreach (Vector3Int key in _pocRequested)
+            {
+                if (PocChunkDistance(key, focus) < limit * limit)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         /// <summary>복셀 충돌 구획 수(진단용).</summary>
         public int PocCollisionChunkCount => _pocCollision.Count;
