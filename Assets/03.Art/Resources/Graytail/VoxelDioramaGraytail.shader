@@ -305,6 +305,85 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 return step(nB, cut);
             }
 
+            // 호수 바닥(정점 표식 info.y = -0.3): 위에 물이 얹혀 있으니 푸른 기운을 띠고, 물 면의 빛무늬(카우스틱)가 천천히 일렁인다.
+            // PROVISIONAL(확정 아님): 색·세기·크기는 시험값이다.
+            half3 ApplyLakeBed(half3 color, float2 plane, float lit)
+            {
+                float tc = _Time.y;
+                float2 cp = floor(plane * 7.0);
+                float c1 = sin(cp.x * 0.83 + tc * 0.9 + sin(cp.y * 0.61 + tc * 0.6) * 1.7);
+                float c2 = sin(cp.y * 0.97 - tc * 0.7 + sin(cp.x * 0.53 - tc * 0.45) * 1.5);
+                float caustic = step(1.45, c1 + c2);
+                color = lerp(color, color * half3(0.80, 0.94, 1.0), 0.55 * _WaterLife);
+                color += half3(0.50, 0.72, 0.78) * caustic * 0.30 * lit * _WaterLife;
+
+                return color;
+            }
+
+            // 해안선 거품: 땅과 맞닿은 가장자리(shoreMask 비트)를 따라 이어지는 띠. shoreMask 가 0 이면 칸 전체에 흩뿌린 거품.
+            half3 ApplyShoreFoam(half3 color, float2 plane, float2 wp, float t, float lit, int shoreMask)
+            {
+                float surge = 0.5 + 0.5 * sin(t * 1.3 + wp.x * 0.31 + wp.y * 0.23);
+                float n = GtHash21(wp * 0.8 + floor(t * 1.5) * 0.31);
+                // 거품은 물결 조각보다 촘촘하고 순백에 가깝게 해 해안선을 따라 띠로 읽히게 한다. 밀려올 때(surge↑) 더 많다.
+                float foam = step(0.50 - 0.28 * surge, n);
+                if (shoreMask != 0)
+                {
+                    // 해안선을 따라 이어지는 거품 띠: 땅과 맞닿은 가장자리에서 한 줄로 밀려왔다 빠지고, 바깥에 얇은 잔줄이 뒤따른다. 도트 단위로 끊는다.
+                    float2 sc = frac(plane / max(0.05, _VoxelStep));
+                    float d = 1.0;
+                    if ((shoreMask & 1) != 0) d = min(d, 1.0 - sc.x);
+                    if ((shoreMask & 2) != 0) d = min(d, sc.x);
+                    if ((shoreMask & 4) != 0) d = min(d, 1.0 - sc.y);
+                    if ((shoreMask & 8) != 0) d = min(d, sc.y);
+                    d = floor(d * 16.0) / 16.0;
+                    float reach = 0.14 + 0.16 * surge;
+                    float jagLine = (GtHash21(floor(plane * 16.0) * 0.53) - 0.5) * 0.10;
+                    float band = step(d, reach + jagLine);
+                    float trail = step(abs(d - (reach + 0.20)), 0.04) * step(0.45, n);
+                    foam = max(band, trail * 0.8);
+                }
+                return lerp(color, half3(0.97, 0.99, 1.0) * (0.80 + 0.20 * lit), foam * 0.92 * _WaterLife);
+            }
+
+            // 호수 물 면: 수심 색·알파, 너울, 하늘·해 반사, 반짝임, 해안 거품. outAlpha 는 수심에 따라 바뀐다.
+            half3 ApplyLakeSurface(half3 color, inout float outAlpha, float2 info, float2 plane, float3 pos, float3 faceUp, float lit, Light mainLight)
+            {
+                // 수심 표식(info.y = 0 ~ 0.4): 물가는 맑고 투명하게, 깊을수록 짙은 푸른색에 덜 비치게 한다.
+                float depthT = saturate(info.y / 0.4);
+                color = lerp(color, color * half3(0.58, 0.78, 0.98), depthT * 0.85 * _WaterLife);
+                outAlpha = lerp(_FadeAlpha * 0.72, min(1.0, _FadeAlpha * 1.30), depthT);
+                float wf = info.x - round(info.x);
+                bool foamCell = wf > 0.3;
+                int shoreMask = (int)round(info.x - 100.0);
+                float t = _Time.y;
+                float2 wp = floor(plane * 6.0);
+                float w = sin(wp.x * 0.9 + t * 1.1 + sin(wp.y * 0.7 + t * 0.5) * 2.0) + sin(wp.y * 1.3 - t * 0.8 + wp.x * 0.3);
+                half3 skyW = half3(0.80, 0.92, 1.0) * (0.62 + 0.38 * lit);
+                float3 Vw = normalize(_WorldSpaceCameraPos.xyz - pos);
+                // 느린 너울: 큰 물결이 지나가며 수면 밝기가 두 단계로 일렁인다.
+                float swell = sin(plane.x * 0.5 + t * 0.4) * sin(plane.y * 0.43 - t * 0.3);
+                color *= 1.0 + floor(swell * 2.0) * 0.025 * _WaterLife;
+                // 하늘 반사: 시선이 낮을수록 수면이 하늘빛을 비춘다.
+                float fres = pow(1.0 - saturate(dot(faceUp, Vw)), 3.0);
+                color = lerp(color, skyW, fres * 0.30 * _WaterLife);
+                color = lerp(color, skyW, step(1.62, w) * 0.34 * _WaterLife);
+                color *= 1.0 - step(w, -1.55) * 0.10 * _WaterLife;
+                // 해 반사 길: 해가 비치는 방향의 수면은 밝게 번들거리고 반짝임이 몰린다(세 단계로 끊는다).
+                float sunSpec = pow(saturate(dot(reflect(-Vw, faceUp), mainLight.direction)), 28.0);
+                float sunBand = floor(sunSpec * 3.0) / 3.0;
+                color += mainLight.color.rgb * sunBand * 0.16 * lit * _WaterLife;
+                float glintChance = 0.012 + sunSpec * 0.30;
+                float glint = step(1.0 - glintChance, GtHash21(wp * 0.37 + floor(t * 2.0) * 1.7)) * lit;
+                color = lerp(color, half3(1.0, 1.0, 0.96), glint * 0.80 * _WaterLife);
+                if (foamCell)
+                {
+                    color = ApplyShoreFoam(color, plane, wp, t, lit, shoreMask);
+                }
+
+                return color;
+            }
+
             half4 frag(Varyings input) : SV_Target
             {
                 float3 N = normalize(input.normalWS);
@@ -766,68 +845,12 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 // PROVISIONAL(확정 아님): 색·세기·크기는 시험값이다.
                 if (!plain && isTop && input.info.x > 99.0 && input.info.y < -0.2 && _WaterLife > 0.001)
                 {
-                    float tc = _Time.y;
-                    float2 cp = floor(plane * 7.0);
-                    float c1 = sin(cp.x * 0.83 + tc * 0.9 + sin(cp.y * 0.61 + tc * 0.6) * 1.7);
-                    float c2 = sin(cp.y * 0.97 - tc * 0.7 + sin(cp.x * 0.53 - tc * 0.45) * 1.5);
-                    float caustic = step(1.45, c1 + c2);
-                    color = lerp(color, color * half3(0.80, 0.94, 1.0), 0.55 * _WaterLife);
-                    color += half3(0.50, 0.72, 0.78) * caustic * 0.30 * lit * _WaterLife;
+                    color = ApplyLakeBed(color, plane, lit);
                 }
 
                 if (isTop && (!plain || _WaterMat > 0.5) && input.info.x > 99.0 && waterMark > 0.1 && _WaterLife > 0.001)
                 {
-                    // 수심 표식(info.y = 0 ~ 0.4): 물가는 맑고 투명하게, 깊을수록 짙은 푸른색에 덜 비치게 한다.
-                    float depthT = saturate(input.info.y / 0.4);
-                    color = lerp(color, color * half3(0.58, 0.78, 0.98), depthT * 0.85 * _WaterLife);
-                    outAlpha = lerp(_FadeAlpha * 0.72, min(1.0, _FadeAlpha * 1.30), depthT);
-                    float wf = waterMark;
-                    bool foamCell = wf > 0.3;
-                    float t = _Time.y;
-                    float2 wp = floor(plane * 6.0);
-                    float w = sin(wp.x * 0.9 + t * 1.1 + sin(wp.y * 0.7 + t * 0.5) * 2.0) + sin(wp.y * 1.3 - t * 0.8 + wp.x * 0.3);
-                    half3 skyW = half3(0.80, 0.92, 1.0) * (0.62 + 0.38 * lit);
-                    float3 Vw = normalize(_WorldSpaceCameraPos.xyz - pos);
-                    // 느린 너울: 큰 물결이 지나가며 수면 밝기가 두 단계로 일렁인다.
-                    float swell = sin(plane.x * 0.5 + t * 0.4) * sin(plane.y * 0.43 - t * 0.3);
-                    color *= 1.0 + floor(swell * 2.0) * 0.025 * _WaterLife;
-                    // 하늘 반사: 시선이 낮을수록 수면이 하늘빛을 비춘다.
-                    float fres = pow(1.0 - saturate(dot(faceUp, Vw)), 3.0);
-                    color = lerp(color, skyW, fres * 0.30 * _WaterLife);
-                    color = lerp(color, skyW, step(1.62, w) * 0.34 * _WaterLife);
-                    color *= 1.0 - step(w, -1.55) * 0.10 * _WaterLife;
-                    // 해 반사 길: 해가 비치는 방향의 수면은 밝게 번들거리고 반짝임이 몰린다(세 단계로 끊는다).
-                    float sunSpec = pow(saturate(dot(reflect(-Vw, faceUp), mainLight.direction)), 28.0);
-                    float sunBand = floor(sunSpec * 3.0) / 3.0;
-                    color += mainLight.color.rgb * sunBand * 0.16 * lit * _WaterLife;
-                    float glintChance = 0.012 + sunSpec * 0.30;
-                    float glint = step(1.0 - glintChance, GtHash21(wp * 0.37 + floor(t * 2.0) * 1.7)) * lit;
-                    color = lerp(color, half3(1.0, 1.0, 0.96), glint * 0.80 * _WaterLife);
-                    if (foamCell)
-                    {
-                        float surge = 0.5 + 0.5 * sin(t * 1.3 + wp.x * 0.31 + wp.y * 0.23);
-                        float n = GtHash21(wp * 0.8 + floor(t * 1.5) * 0.31);
-                        // 거품은 물결 조각보다 촘촘하고 순백에 가깝게 해 해안선을 따라 띠로 읽히게 한다. 밀려올 때(surge↑) 더 많다.
-                        float foam = step(0.50 - 0.28 * surge, n);
-                        int shoreMask = (int)round(input.info.x - 100.0);
-                        if (shoreMask != 0)
-                        {
-                            // 해안선을 따라 이어지는 거품 띠: 땅과 맞닿은 가장자리에서 한 줄로 밀려왔다 빠지고, 바깥에 얇은 잔줄이 뒤따른다. 도트 단위로 끊는다.
-                            float2 sc = frac(plane / max(0.05, _VoxelStep));
-                            float d = 1.0;
-                            if ((shoreMask & 1) != 0) d = min(d, 1.0 - sc.x);
-                            if ((shoreMask & 2) != 0) d = min(d, sc.x);
-                            if ((shoreMask & 4) != 0) d = min(d, 1.0 - sc.y);
-                            if ((shoreMask & 8) != 0) d = min(d, sc.y);
-                            d = floor(d * 16.0) / 16.0;
-                            float reach = 0.14 + 0.16 * surge;
-                            float jagLine = (GtHash21(floor(plane * 16.0) * 0.53) - 0.5) * 0.10;
-                            float band = step(d, reach + jagLine);
-                            float trail = step(abs(d - (reach + 0.20)), 0.04) * step(0.45, n);
-                            foam = max(band, trail * 0.8);
-                        }
-                        color = lerp(color, half3(0.97, 0.99, 1.0) * (0.80 + 0.20 * lit), foam * 0.92 * _WaterLife);
-                    }
+                    color = ApplyLakeSurface(color, outAlpha, input.info, plane, pos, faceUp, lit, mainLight);
                 }
 
                 // 동굴 내부 진입 시: 굴 바깥 둘레에 남은 지상 표면 지형(!plain)을 심층 암석 톤으로 차분히 눌러 지하 통로에 시선이 모이게 한다(Octopath II / Core Keeper 프레이밍).
