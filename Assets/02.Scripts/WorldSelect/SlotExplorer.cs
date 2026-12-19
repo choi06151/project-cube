@@ -104,7 +104,6 @@ namespace CUBE.WorldSelect
         private readonly Transform _space;
         private Quaternion _view = Quaternion.identity;
         private readonly SpriteRenderer _sprite;
-        private readonly SpriteRenderer _reflection;
 
         // PROVISIONAL(확정 아님): 경계에 도달하기 전에 이웃 지면 메시를 준비하는 거리(상세 블록).
         private const float EdgePreloadBand = 240f;
@@ -201,18 +200,6 @@ namespace CUBE.WorldSelect
                 ? _sheetSprites[0]
                 : CUBE.Shared.PlaceholderHeroSprite.Create();
             _sprite = AddSprite("Sprite", sprite);
-            // 호수 위에서만 켜지는 수면 반사: 몸을 물 아래로 뒤집어 옅게 비춘다(디렉터 요청 2026-12-19).
-            _reflection = AddSprite("Reflection", sprite);
-            _reflection.sortingOrder = _sprite.sortingOrder - 1;
-            _reflection.enabled = false;
-            // 반사는 파낸 바닥 지형에 깊이로 가려지면 안 보이므로 깊이 판정 없이 그린다(몸 아래 한 사람 키 정도만 퍼지는 작은 효과).
-            Shader spriteShader = Shader.Find("Sprites/Default");
-            if (spriteShader != null)
-            {
-                var reflectionMaterial = new Material(spriteShader) { name = "LakeReflection", hideFlags = HideFlags.HideAndDontSave };
-                reflectionMaterial.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
-                _reflection.sharedMaterial = reflectionMaterial;
-            }
 
             Spawn(slotPosition);
 
@@ -1238,53 +1225,7 @@ namespace CUBE.WorldSelect
 
             // 걷는 동안 살짝 통통 튄다(시트 캐릭터는 걷기 프레임에 이미 흔들림이 있다).
             float bob = _walkClock > 0f && _sheetSprites == null ? Mathf.Abs(Mathf.Sin(Time.time * 12f)) * 0.06f : 0f;
-            float spriteY = bob + LakeFloatOffset();
-            _sprite.transform.localPosition = new Vector3(0f, spriteY, 0f);
-            UpdateLakeReflection(spriteY);
-        }
-
-        // 수면 반사: 수면(=발 기준 0)을 기준으로 위아래를 뒤집은 스프라이트를 옅은 푸른빛으로 깔고, 일렁임에 맞춰 알파가 숨 쉰다.
-        // PROVISIONAL(확정 아님): 세기·색.
-        private const float ReflectionAlpha = 0.55f;
-
-        private void UpdateLakeReflection(float spriteY)
-        {
-            bool show = _lakeFloatBlend > 0.01f && _sprite.enabled && _sprite.sprite != null;
-            _reflection.enabled = show;
-            if (!show)
-            {
-                return;
-            }
-
-            _reflection.sprite = _sprite.sprite;
-            _reflection.flipX = _sprite.flipX;
-            float shimmer = 0.85f + (0.15f * Mathf.Sin(Time.time * 3.1f));
-            _reflection.color = new Color(0.62f, 0.80f, 0.95f, ReflectionAlpha * _lakeFloatBlend * shimmer);
-            Transform t = _reflection.transform;
-            t.localScale = new Vector3(1f, -1f / 0.8165f, 1f);
-            t.localPosition = new Vector3(0f, Mathf.Max(0.03f, -spriteY), 0f);
-        }
-
-        // 호수 위에서는 몸이 수면에 살짝 잠긴 채 천천히 위아래로 일렁인다(충돌은 수면 높이 그대로라 화면 위치만 바꾼다).
-        // PROVISIONAL(확정 아님): 잠김 깊이·일렁임 폭·주기·전환 속도.
-        private const float LakeFloatSink = 0.10f;
-        private const float LakeFloatBobAmplitude = 0.05f;
-        private const float LakeFloatBobRate = 2.4f;
-        private const float LakeFloatBlendRate = 6f;
-        private float _lakeFloatBlend;
-
-        private float LakeFloatOffset()
-        {
-            int refine = _surface.Width / Mathf.Max(1, _surface.CoarseWidthInCells);
-            bool onWater = _motor != null && _motor.Grounded
-                && _surface.LakeCarveAt((int)_u / refine, (int)_v / refine) > 0;
-            _lakeFloatBlend = Mathf.MoveTowards(_lakeFloatBlend, onWater ? 1f : 0f, LakeFloatBlendRate * Time.deltaTime);
-            if (_lakeFloatBlend <= 0f)
-            {
-                return 0f;
-            }
-
-            return _lakeFloatBlend * (-LakeFloatSink + (Mathf.Sin(Time.time * LakeFloatBobRate) * LakeFloatBobAmplitude));
+            _sprite.transform.localPosition = new Vector3(0f, bob, 0f);
         }
     }
 }

@@ -131,7 +131,6 @@ namespace CUBE.Integrated
             _submergeMask.transform.localScale = new Vector3(width, bodyHeight, 1f);
             _body.maskInteraction = SpriteMaskInteraction.VisibleOutsideMask;
 
-
             // 수면 반사: 수면을 기준으로 몸을 위아래로 뒤집어 옅게 비춘다(디렉터 요청 2026-12-19).
             if (body.sprite != null)
             {
