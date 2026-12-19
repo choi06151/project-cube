@@ -1,6 +1,7 @@
 ﻿# 프로젝트 상태 / 인계
 
 ## 현재 요약 (2026-12-18)
+- 2026-12-19 **[구현: 수면 반사 보강 1·2·3 — 화면 일부 확인, 커밋 전]** 셰이더 `ApplyLakeSurface` 에 하늘 반사 강화(0.30→0.36) + 도트 단위 구름 조각 반사(`cloud`), 새 `ApplyShoreReflection`: 땅·징검돌·수련잎에 맞닿은 물 칸에 뒤집힌 어두운 그림자 도장(물결로 가장자리 일렁임). PROVISIONAL 시험값. Unity 콘솔 셰이더 오류 없음, 캡처 `08-sky-reflection.png`(비 오는 장면이라 효과 구분 어려움). **미검증**: 맑은 날씨에서의 구름·그림자 세기, 거품 띠와의 겹침.
 - 2026-12-19 **[리팩터: 호수 셰이더 함수 분리 — 동작 불변]** `VoxelDioramaGraytail.shader` 의 호수 바닥 빛무늬·물 면·해안 거품을 `ApplyLakeBed`·`ApplyLakeSurface`·`ApplyShoreFoam` 으로 분리(frag 에서는 호출만). Unity 콘솔에 셰이더 컴파일 오류 없음, 캡처(`production/evidence/20261219-lake-depth/07-shader-split.png`)에서 물·빛무늬·수초·반사·몸 마스크 정상. **미검증**: 분리 전후 픽셀 단위 비교, 거품 띠(캡처 위치에 물가 없음), `verify.ps1 -Batch`.
 - 2026-12-19 **[리팩터: GroundGimmickView 호수 수중 연출 분리 — 동작 불변, 컴파일만 확인]** `TickLakeLife`·`TryRandomLakeColumn`과 관련 상수·필드를 `GroundGimmickView.LakeLife.cs`(부분 클래스)로 이동. 호수 재질 사본은 `DetailWorld.Dispose` 에서 해제(`ReleaseLakeMaterials`). `check-view-compile` PASS. **미검증**: Unity 재컴파일·화면. 남은 후보: 셰이더 함수 분리.
 - 2026-12-19 **[리팩터: 호수 코드 정리 — 동작 불변, 컴파일만 확인]** ① `SlotExplorer` 의 미사용 호수 일렁임·반사(`_reflection`, `LakeFloatOffset`, `UpdateLakeReflection`) 삭제 ② `PlayerFloatView.Layout` 빈 줄 정리 ③ `DetailWorld.VoxelPoc.cs` 의 호수 구간(~200줄)을 `DetailWorld.Lake.cs`(부분 클래스)로 이동. `check-view-compile` PASS. **미검증**: Unity 재컴파일·화면. 남은 후보: 구획 캐시 이중 순회, 재질 사본 해제, `GroundGimmickView` 호수 효과 분리, 셰이더 함수 분리.

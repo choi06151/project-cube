@@ -346,6 +346,27 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 return lerp(color, half3(0.97, 0.99, 1.0) * (0.80 + 0.20 * lit), foam * 0.92 * _WaterLife);
             }
 
+            // 땅·징검돌·수련잎 반사 도장: 땅과 맞닿은 물 칸에 그 땅의 뒤집힌 그림자를 어둡게 깐다. 물결에 따라 가장자리가 도트 단위로 일렁여 그림처럼 읽힌다.
+            // PROVISIONAL(확정 아님): 길이·어둡기는 시험값이다.
+            half3 ApplyShoreReflection(half3 color, float2 plane, float2 wp, float t, int shoreMask)
+            {
+                if (shoreMask == 0)
+                {
+                    return color;
+                }
+
+                float2 sc = frac(plane / max(0.05, _VoxelStep));
+                float d = 1.0;
+                if ((shoreMask & 1) != 0) d = min(d, 1.0 - sc.x);
+                if ((shoreMask & 2) != 0) d = min(d, sc.x);
+                if ((shoreMask & 4) != 0) d = min(d, 1.0 - sc.y);
+                if ((shoreMask & 8) != 0) d = min(d, sc.y);
+                d = floor(d * 8.0) / 8.0;
+                float wobble = sin(wp.x * 1.1 + wp.y * 0.8 + t * 1.3) * 0.5 + 0.5;
+                float stamp = step(d, 0.75 - 0.30 * wobble);
+                return color * (1.0 - stamp * 0.20 * _WaterLife);
+            }
+
             // 호수 물 면: 수심 색·알파, 너울, 하늘·해 반사, 반짝임, 해안 거품. outAlpha 는 수심에 따라 바뀐다.
             half3 ApplyLakeSurface(half3 color, inout float outAlpha, float2 info, float2 plane, float3 pos, float3 faceUp, float lit, Light mainLight)
             {
@@ -366,7 +387,11 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 color *= 1.0 + floor(swell * 2.0) * 0.025 * _WaterLife;
                 // 하늘 반사: 시선이 낮을수록 수면이 하늘빛을 비춘다.
                 float fres = pow(1.0 - saturate(dot(faceUp, Vw)), 3.0);
-                color = lerp(color, skyW, fres * 0.30 * _WaterLife);
+                color = lerp(color, skyW, fres * 0.36 * _WaterLife);
+                // 구름 반사: 도트 단위로 끊은 구름 조각이 천천히 흘러가며 수면에 비친다. 시선이 낮을수록 또렷하다.
+                // PROVISIONAL(확정 아님): 크기·속도·세기는 시험값이다.
+                float cloud = step(0.60, GtValueNoise(floor(plane * 2.2) * 0.55 + float2(t * 0.12, t * 0.05)));
+                color = lerp(color, half3(0.96, 0.98, 1.0), cloud * (0.08 + 0.30 * fres) * _WaterLife);
                 color = lerp(color, skyW, step(1.62, w) * 0.34 * _WaterLife);
                 color *= 1.0 - step(w, -1.55) * 0.10 * _WaterLife;
                 // 해 반사 길: 해가 비치는 방향의 수면은 밝게 번들거리고 반짝임이 몰린다(세 단계로 끊는다).
@@ -378,6 +403,7 @@ Shader "CUBE/Comparison/VoxelDioramaGraytail"
                 color = lerp(color, half3(1.0, 1.0, 0.96), glint * 0.80 * _WaterLife);
                 if (foamCell)
                 {
+                    color = ApplyShoreReflection(color, plane, wp, t, shoreMask);
                     color = ApplyShoreFoam(color, plane, wp, t, lit, shoreMask);
                 }
 
