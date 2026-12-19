@@ -799,6 +799,7 @@ namespace CUBE.WorldSelect
 
             _chunks.Clear();
             ReleaseGrainMaterials();
+            ReleaseLakeMaterials();
             foreach (Material material in _materials)
             {
                 UnityEngine.Object.Destroy(material);

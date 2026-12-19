@@ -22,6 +22,23 @@ namespace CUBE.WorldSelect
         private readonly Dictionary<Material, Material> _pocWaterMaterials = new();
         private readonly Dictionary<Material, Material> _pocBedMaterials = new();
 
+        // 호수 재질 사본은 구획이 공유하므로 월드를 닫을 때 한 번에 지운다.
+        private void ReleaseLakeMaterials()
+        {
+            foreach (Material copy in _pocWaterMaterials.Values)
+            {
+                UnityEngine.Object.Destroy(copy);
+            }
+
+            foreach (Material copy in _pocBedMaterials.Values)
+            {
+                UnityEngine.Object.Destroy(copy);
+            }
+
+            _pocWaterMaterials.Clear();
+            _pocBedMaterials.Clear();
+        }
+
         // 깊은 호수 바닥 재질: 깊은 물색 재질의 사본을 어둡게 해 깊이가 더 읽히게 한다.
         private Material LakeBedMaterial(Material source)
         {
