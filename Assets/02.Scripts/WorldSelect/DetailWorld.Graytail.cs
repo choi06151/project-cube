@@ -585,7 +585,10 @@ namespace CUBE.WorldSelect
 
             MeadowBox(builder, u, v, ground, Cx, 3.5f, Cz, new Vector3(3.6f, 5f, 2.6f), CompBark);
             MeadowBox(builder, u, v, ground, Cx, 3.5f, Cz, new Vector3(2.6f, 5f, 3.6f), CompBark + 1);
-            float trunkTop = 6f + extra;
+            AddTrunkFoot(builder, u, v, ground);
+            bool forest = shaped && UseForestLook(u, v);
+            ForestShape forestShape = forest ? ForestShapeOf(kind, hash) : ForestShape.Oak;
+            float trunkTop = forest ? ForestTrunkTop(forestShape, extra) : 6f + extra;
             MeadowBox(builder, u, v, ground, Cx, 6f + ((trunkTop - 6f) * 0.5f) + 1.5f, Cz, new Vector3(2.4f, 3f + (trunkTop - 6f), 2.4f), CompBark);
 
             // 수관 심: 잎 빌보드 사이로 하늘이 비치지 않게 어두운 덩어리를 깐다.
@@ -593,7 +596,15 @@ namespace CUBE.WorldSelect
             int dark = kind == TreeKind.Blossom ? LeafBlossom + 2 : kind == TreeKind.Autumn ? LeafAutumn + 2 : CompLeaf + 2;
             if (shaped)
             {
-                AddMeadowCrown(builder, u, v, ground, crownBase, spread, mirror, dark, hash, fadeGroup);
+                if (forest)
+                {
+                    AddForestCrown(builder, u, v, ground, forestShape, crownBase, spread, mirror, dark, hash, fadeGroup);
+                }
+                else
+                {
+                    AddMeadowCrown(builder, u, v, ground, crownBase, spread, mirror, dark, hash, fadeGroup);
+                }
+
                 FinishFadeTree(builder, fadeGroup, u, v, ground, trunkTop);
                 builder = chunkBuilder;
                 AddContactShadow(u, v, ground, Cx, Cz, 7.2f, 0.6f);
@@ -675,6 +686,7 @@ namespace CUBE.WorldSelect
                     if ((hash >> 9) % 3 == 0 && !nearCliff)
                     {
                         AddMeadowRockSmall(builder, u, v, height, hash);
+                        AddSnowRockCap(builder, u, v, height, hash, 2);
                         AddContactShadow(u, v, height, 1f, 1f, 2.4f, 0.55f);
                     }
 
@@ -688,11 +700,13 @@ namespace CUBE.WorldSelect
                     if (((hash >> 3) & 1) == 0)
                     {
                         AddMeadowRockTall(builder, u, v, height, hash);
+                        AddSnowRockCap(builder, u, v, height, hash, 0);
                         AddContactShadow(u, v, height, 1.5f, 1.5f, 4.2f, 0.7f);
                     }
                     else
                     {
                         AddMeadowRockFlat(builder, u, v, height, hash);
+                        AddSnowRockCap(builder, u, v, height, hash, 1);
                         AddContactShadow(u, v, height, 2f, 1.4f, 4.8f, 0.65f);
                     }
 
@@ -701,6 +715,11 @@ namespace CUBE.WorldSelect
                     AddBillboard(baseTufts[(hash >> 3) % baseTufts.Length], u, v, height, 3.2f, 0f, 0.4f, 0.85f);
                     break;
                 case Decoration.Bush:
+                    if (UseForestLook(u, v))
+                    {
+                        break; // 디렉터 지시(2026-12-20): 숲의 덤불 덩어리 제거
+                    }
+
                     Sprite[] bushes = MeadowBillboardSprites.Bushes;
                     AddBillboard(bushes[(hash >> 4) % bushes.Length], u, v, height, 1f, 0f, 1f, 1f);
                     AddContactShadow(u, v, height, 1f, 1f, 2.2f, 0.45f);
@@ -745,6 +764,13 @@ namespace CUBE.WorldSelect
                 return;
             }
 
+            AddForestFloorCell(builder, u, v, source);
+            AddSnowFloorCell(builder, u, v, source);
+            AddDesertFloorCell(builder, u, v, source);
+            AddVolcanoFloorCell(builder, u, v, source);
+            AddCrystalFloorCell(builder, u, v, source);
+            AddMushroomFloorCell(builder, u, v, source);
+
             if (u % ClusterSpacing != 0 || v % ClusterSpacing != 0)
             {
                 return;
@@ -780,7 +806,11 @@ namespace CUBE.WorldSelect
             if (IsTopEdge(u, v, height) && hash % 100 < EdgeClusterPercent + 12)
             {
                 // 절벽 윗모서리 수풀: 3D 각진 선을 부드럽게 감싼다.
-                AddBillboard(bushes[(hash >> 2) % bushes.Length], u, v, height, 1.2f, 0f, 1.2f, 1f);
+                if (!UseForestLook(u, v))
+                {
+                    AddBillboard(bushes[(hash >> 2) % bushes.Length], u, v, height, 1.2f, 0f, 1.2f, 1f);
+                }
+
                 AddBillboard(tufts[hash % tufts.Length], u, v, height, 3f, 0f, 1.4f, 0.95f);
                 if ((hash >> 9) % 3 == 0)
                 {

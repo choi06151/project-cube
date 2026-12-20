@@ -65,6 +65,8 @@ Shader "CUBE/Comparison/GraytailScreenPost"
             CBUFFER_END
             // 비에 젖은 정도(전역, WeatherView). 비 오는 날은 빛줄기를 지운다.
             float _GtWetness;
+            // 사막 열기 아지랑이 세기(전역, GraytailAtmosphereDriver). 화면 위쪽(먼 곳)일수록 가로로 일렁인다.
+            float _GtHeat;
 
             struct Attributes
             {
@@ -122,6 +124,8 @@ Shader "CUBE/Comparison/GraytailScreenPost"
                     return half4(Grade(raw.rgb, uv), 1.0);
                 }
 
+                // 열기 아지랑이: 멀리(화면 위쪽)일수록 가로로 살짝 일렁인다. 플레이어 표식 픽셀은 위에서 이미 빠져나갔다. PROVISIONAL(확정 아님).
+                uv.x += sin((uv.y * 110.0) + (_Time.y * 2.4)) * 0.0011 * _GtHeat * smoothstep(0.15, 0.75, uv.y);
                 float3 center = Src(uv);
 
                 // 틸트시프트: 초점선(플레이어)에서 화면 위·아래로 멀어질수록 흐려진다.

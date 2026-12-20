@@ -608,33 +608,97 @@ namespace CUBE.WorldSelect
             }
         }
 
-        // 기둥선인장: 키(4~8칸)와 팔 개수·방향이 다르다. 꽃은 일부만 단다.
+        // 기둥선인장(2026-12-20 사막 퀄리티 업): 키 5~10칸의 능선 몸통 위에 둥근 머리, 높이를 엇갈린 L자 팔 1~3개, 꽃 색 변주(분홍·노랑·주황).
+        // 네 번에 한 번은 낮고 둥근 통선인장이다. 발치는 언제나 2x2 칸(충돌과 같다). PROVISIONAL(확정 아님).
         private static void BuildSaguaro(Dictionary<Vector3Int, int> voxels, int hash)
         {
-            int body = PC(PropColor.SaguaroGreen);
+            // 몸 색 변주: 진한 초록 / 청록 / 연두. 가시 점은 모래빛 한 칸씩.
+            int tone = (hash >> 26) % 3;
+            int body = PC(tone == 1 ? PropColor.AgaveBlue : PropColor.SaguaroGreen);
             int shade = PC(PropColor.SaguaroDark);
-            int top = 4 + ((hash >> 2) % 5);
-            FillVoxels(voxels, 0, 1, 0, top, 0, 1, body);
-            FillVoxels(voxels, 1, 1, 0, top - 1, 1, 1, shade);
-            if ((hash >> 5) % 3 != 0)
+            int light = PC(tone == 2 ? PropColor.BarrelGreen : PropColor.PearGreen);
+            int spine = PC(PropColor.DryGrass);
+            int flowerRoll = (hash >> 20) % 4;
+            int flower = PC(flowerRoll < 2 ? PropColor.CactusFlower : flowerRoll == 2 ? PropColor.Dandelion : PropColor.CapApricot);
+
+            if (((hash >> 3) & 3) == 0)
             {
-                voxels[new Vector3Int((hash >> 6) & 1, top + 1, 0)] = PC(PropColor.CactusFlower);
+                // 통선인장: 가운데가 불룩한 짧은 몸통, 꼭대기에 꽃 고리.
+                int height = 2 + ((hash >> 6) & 1);
+                FillVoxels(voxels, 0, 1, 0, height, 0, 1, body);
+                voxels[new Vector3Int(1, height, 1)] = shade;
+                for (int y = 1; y < height; y++)
+                {
+                    voxels[new Vector3Int(-1, y, 0)] = light;
+                    voxels[new Vector3Int(-1, y, 1)] = body;
+                    voxels[new Vector3Int(2, y, 0)] = body;
+                    voxels[new Vector3Int(2, y, 1)] = shade;
+                    voxels[new Vector3Int(0, y, -1)] = light;
+                    voxels[new Vector3Int(1, y, -1)] = body;
+                    voxels[new Vector3Int(0, y, 2)] = body;
+                    voxels[new Vector3Int(1, y, 2)] = shade;
+                }
+
+                voxels[new Vector3Int(0, height + 1, 0)] = flower;
+                voxels[new Vector3Int(1, height + 1, 1)] = flower;
+                if (((hash >> 8) & 1) == 0)
+                {
+                    voxels[new Vector3Int(1, height + 1, 0)] = flower;
+                }
+
+                return;
             }
 
-            int arms = (hash >> 8) % 8 == 0 ? 0 : 1 + ((hash >> 12) & 1);
-            bool alongZ = ((hash >> 10) & 1) != 0;
+            int top = 5 + ((hash >> 2) % 6);
+            for (int y = 0; y <= top; y++)
+            {
+                voxels[new Vector3Int(0, y, 0)] = light;
+                voxels[new Vector3Int(1, y, 0)] = (y & 1) == 0 ? body : light;
+                voxels[new Vector3Int(0, y, 1)] = (y & 1) == 0 ? light : body;
+                voxels[new Vector3Int(1, y, 1)] = shade;
+                if (y % 3 == 1 && y > 1)
+                {
+                    voxels[new Vector3Int(0, y, 0)] = spine;
+                }
+            }
+
+            // 둥근 머리: 꼭대기 한 칸 위는 앞쪽 두 칸만 남겨 뭉툭하게 마감한다.
+            voxels[new Vector3Int(0, top + 1, 0)] = body;
+            voxels[new Vector3Int(1, top + 1, 0)] = body;
+            voxels[new Vector3Int(0, top + 1, 1)] = shade;
+            if ((hash >> 5) % 4 != 0)
+            {
+                voxels[new Vector3Int((hash >> 6) & 1, top + 2, (hash >> 7) & 1)] = flower;
+            }
+
+            int arms = (hash >> 8) % 9 == 0 ? 0 : 1 + ((hash >> 12) % 3);
             for (int arm = 0; arm < arms; arm++)
             {
-                int side = arm == 0 ? -1 : 2;
-                int low = 2 + ((hash >> (11 + arm)) & 1);
-                int high = Mathf.Min(top, low + 2 + ((hash >> (13 + arm)) & 1));
-                int depth = (hash >> (15 + arm)) & 1;
-                int tip = arm == 0 ? side - 1 : side + 1;
-                voxels[alongZ ? new Vector3Int(depth, low, side) : new Vector3Int(side, low, depth)] = shade;
+                // 팔 0: -x쪽, 1: +x쪽, 2: -z쪽. 높이를 엇갈려 서로 겹치지 않게 한다.
+                int low = Mathf.Clamp(2 + (arm * 2) + ((hash >> (14 + arm)) & 1), 2, Mathf.Max(2, top - 3));
+                int rise = 2 + ((hash >> (17 + arm)) % 3);
+                int high = Mathf.Min(top, low + rise);
+                int depth = (hash >> (22 + arm)) & 1;
+                for (int reach = 1; reach <= 2; reach++)
+                {
+                    Vector3Int stub = arm == 0 ? new Vector3Int(-reach, low, depth)
+                        : arm == 1 ? new Vector3Int(1 + reach, low, depth)
+                        : new Vector3Int(depth, low, -reach);
+                    voxels[stub] = reach == 1 ? shade : body;
+                }
+
                 for (int y = low; y <= high; y++)
                 {
-                    voxels[alongZ ? new Vector3Int(depth, y, tip) : new Vector3Int(tip, y, depth)] = body;
+                    Vector3Int stem = arm == 0 ? new Vector3Int(-2, y, depth)
+                        : arm == 1 ? new Vector3Int(3, y, depth)
+                        : new Vector3Int(depth, y, -2);
+                    voxels[stem] = (y & 1) == 0 ? body : light;
                 }
+
+                Vector3Int bud = arm == 0 ? new Vector3Int(-2, high + 1, depth)
+                    : arm == 1 ? new Vector3Int(3, high + 1, depth)
+                    : new Vector3Int(depth, high + 1, -2);
+                voxels[bud] = (hash >> (25 + arm)) % 3 == 0 ? flower : body;
             }
         }
 

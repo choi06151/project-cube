@@ -14,6 +14,15 @@ float4 _GtCloudAxisV;
 float _GtCloudShade;
 // 그늘 들어올림(0 = 원래, 1 = 조정): 그늘의 바닥 밝기를 올려 밑동·풀·캐릭터가 그늘에서도 갈리게 한다. 전역 값이 없으면 0 이라 원래 모습이다.
 float _GtShadeLift;
+// 숲 수관 빛 얼룩 세기(0 = 없음, 1 = 숲). GraytailAtmosphereDriver 가 서 있는 군계로 넣는다.
+float _GtDapple;
+float _GtDesertGround; // 사막 바닥 색 지대·모래 물결 세기. 사막 가중치와 같다.
+float _GtGrassGround; // 초원 바닥 색 지대·들꽃 점 세기. 초원 가중치와 같다.
+float _GtMushroomGround; // 버섯숲 바닥 색 지대·균사 빛 세기. 버섯숲 가중치와 같다.
+float _GtCrystalGround; // 수정 지대 바닥 색 지대·수정 맥 빛 세기. 수정 가중치와 같다.
+float _GtVolcanoGround; // 화산 바닥 색 지대·용암 균열 빛 세기. 화산 가중치와 같다.
+float _GtSnowGround; // 설원 바닥 색 지대·반짝임 세기. 설원 가중치와 같다.
+float _GtForestGround; // 숲 바닥 색 지대(이끼·낙엽·맨흙 길) 세기. 숲 가중치와 같다.
 // 비에 젖은 정도(WeatherView, 0~1).
 float _GtWetness;
 // 비가 지금 내리는가(0~1). 젖음과 달리 그치면 바로 0 으로 내려가 바닥 물 튀김을 멈춘다.
@@ -102,7 +111,16 @@ float GtCloudMask(float3 positionWS)
     float2 snapped = floor(plane * 16.0) / 16.0;
     float2 q = snapped * _GtCloudParams.x + _GtCloudDir.xy * (_Time.y * _GtCloudParams.y);
     float n = GtValueNoise(q) * 0.65 + GtValueNoise(q * 2.13 + 7.3) * 0.35;
-    return smoothstep(_GtCloudParams.z, _GtCloudParams.w, n);
+    float mask = smoothstep(_GtCloudParams.z, _GtCloudParams.w, n);
+    if (_GtDapple > 0.001)
+    {
+        // 숲: 수관 틈으로 드는 빛 얼룩. 구름보다 잘고(월드 약 1.3 칸) 느리게 일렁이며, 얼룩 밖은 그늘이다.
+        float2 d = snapped * 0.78 + float2(0.6, 0.3) * (_Time.y * 0.05);
+        float dn = GtValueNoise(d) * 0.6 + GtValueNoise(d * 2.3 + 3.1) * 0.4;
+        mask = min(mask, lerp(1.0, smoothstep(0.40, 0.58, dn), _GtDapple));
+    }
+
+    return mask;
 }
 
 // 국소 점광원들이 더하는 따뜻한 빛(rgb). normalWS 가 광원을 향할수록 강하다.

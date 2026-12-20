@@ -187,9 +187,10 @@ namespace CUBE.WorldSelect
                 Petals = new[] { C(0.90f, 0.42f, 0.14f), C(0.95f, 0.64f, 0.20f), C(0.78f, 0.22f, 0.14f), C(0.96f, 0.80f, 0.40f) },
                 Sun = C(1.00f, 0.74f, 0.56f),
                 SunIntensity = 1.35f,
-                Highlight = C(1.14f, 0.92f, 0.76f),
-                Shade = C(0.66f, 0.58f, 0.64f),
-                Sky = C(0.42f, 0.30f, 0.28f),
+                // 2026-12-20 화산 조명: 하늘·안개를 붉은 재구름빛으로, 그늘은 붉은 기를 더해 용암빛이 번진 듯하게. PROVISIONAL(확정 아님).
+                Highlight = C(1.20f, 0.88f, 0.68f),
+                Shade = C(0.72f, 0.54f, 0.58f),
+                Sky = C(0.58f, 0.30f, 0.24f),
             };
 
             // 호수 둘레: 젖은 청록 이끼와 점토.
@@ -232,10 +233,10 @@ namespace CUBE.WorldSelect
                 BbOutline = C(0.22f, 0.20f, 0.12f),
                 Petals = new[] { C(0.86f, 0.46f, 0.34f), C(0.92f, 0.76f, 0.40f), C(0.80f, 0.34f, 0.44f), C(0.94f, 0.88f, 0.62f) },
                 Sun = C(1.05f, 0.92f, 0.70f),
-                SunIntensity = 1.10f,
+                SunIntensity = 1.28f, // PROVISIONAL(확정 아님): 밝은 사막(디렉터 2026-12-20)
                 Highlight = C(1.12f, 0.98f, 0.76f),
-                Shade = C(0.52f, 0.46f, 0.58f),
-                Sky = C(0.78f, 0.68f, 0.54f),
+                Shade = C(0.68f, 0.62f, 0.68f),
+                Sky = C(0.92f, 0.85f, 0.70f),
             };
 
             // 수정: 보랏빛 회청 지면, 청록 결정 알갱이, 서늘한 빛.
@@ -255,10 +256,11 @@ namespace CUBE.WorldSelect
                 BbOutline = C(0.12f, 0.16f, 0.32f),
                 Petals = new[] { C(0.50f, 0.86f, 0.90f), C(0.74f, 0.60f, 0.92f), C(0.90f, 0.62f, 0.84f), C(0.62f, 0.76f, 0.96f) },
                 Sun = C(1.00f, 0.96f, 1.02f),
-                SunIntensity = 1.00f,
-                Highlight = C(1.04f, 1.03f, 1.08f),
-                Shade = C(0.62f, 0.62f, 0.76f),
-                Sky = C(0.40f, 0.38f, 0.52f),
+                // 2026-12-20 수정 조명: 칙칙한 회보라를 걷어 내고 하늘·그늘을 맑은 남보라로, 햇빛은 살짝 밝게. PROVISIONAL(확정 아님).
+                SunIntensity = 1.12f,
+                Highlight = C(1.10f, 1.04f, 1.20f),
+                Shade = C(0.64f, 0.62f, 0.86f),
+                Sky = C(0.48f, 0.42f, 0.70f),
             };
 
             // 버섯숲: 자줏빛 이끼 지면, 분홍·크림 갓.
@@ -278,10 +280,11 @@ namespace CUBE.WorldSelect
                 BbOutline = C(0.22f, 0.11f, 0.20f),
                 Petals = new[] { C(0.92f, 0.70f, 0.78f), C(0.94f, 0.86f, 0.72f), C(0.80f, 0.56f, 0.86f), C(0.96f, 0.62f, 0.62f) },
                 Sun = C(1.00f, 0.88f, 0.94f),
-                SunIntensity = 1.00f,
-                Highlight = C(1.08f, 0.96f, 0.96f),
-                Shade = C(0.64f, 0.60f, 0.68f),
-                Sky = C(0.52f, 0.44f, 0.52f),
+                // 2026-12-20 버섯숲 조명: 하늘·그늘을 몽환적인 분홍 라일락빛으로, 햇빛은 따뜻하게. PROVISIONAL(확정 아님).
+                SunIntensity = 1.10f,
+                Highlight = C(1.14f, 0.98f, 1.02f),
+                Shade = C(0.70f, 0.60f, 0.80f),
+                Sky = C(0.66f, 0.48f, 0.66f),
             };
 
             return table;

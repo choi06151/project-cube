@@ -43,6 +43,55 @@ namespace CUBE.WorldSelect
             Additive = true,
         };
 
+        /// <summary>숲의 낙엽: 수관 높이에서 흔들리며 천천히 떨어지는 주황·갈색 도트(반딧불과 별개 입자). PROVISIONAL(확정 아님).</summary>
+        public static AmbientParticleLook ForestLeaves { get; } = new()
+        {
+            ColorA = new Color(0.92f, 0.52f, 0.18f, 0.95f),
+            ColorB = new Color(0.62f, 0.38f, 0.16f, 0.90f),
+            HalfWidth = 12f,
+            Height = 9f,
+            Lift = 0f,
+            Velocity = new Vector3(0.7f, -0.8f, 0.35f),
+            Width = Dot * 2.5f,
+            Wobble = 0.9f,
+            WobbleSpeed = 1.4f,
+            Twinkle = 0f,
+            Density = 0.3f,
+        };
+
+        /// <summary>설원의 나무 눈가루: 수관 높이에서 덩어리째 떨어지는 흰 도트(눈보라 입자와 별개). PROVISIONAL(확정 아님).</summary>
+        public static AmbientParticleLook SnowPuffs { get; } = new()
+        {
+            ColorA = new Color(0.98f, 0.99f, 1.00f, 0.95f),
+            ColorB = new Color(0.84f, 0.90f, 0.98f, 0.90f),
+            HalfWidth = 12f,
+            Height = 9f,
+            Lift = 0f,
+            Velocity = new Vector3(0.4f, -1.2f, 0.25f),
+            Width = Dot * 2.2f,
+            Wobble = 0.5f,
+            WobbleSpeed = 1.1f,
+            Twinkle = 0f,
+            Density = 0.3f,
+        };
+
+        /// <summary>사막의 바람 모래: 맑은 날에도 낮게 옆으로 흐르는 가는 모래 줄. PROVISIONAL(확정 아님).</summary>
+        public static AmbientParticleLook SandDrift { get; } = new()
+        {
+            ColorA = new Color(0.96f, 0.82f, 0.56f, 0.45f),
+            ColorB = new Color(0.88f, 0.70f, 0.46f, 0.35f),
+            HalfWidth = 13f,
+            Height = 2.8f,
+            Lift = 0.2f,
+            Velocity = new Vector3(5.5f, -0.15f, 1.2f),
+            Length = 0.7f,
+            Width = Dot * 0.9f,
+            Wobble = 0.25f,
+            WobbleSpeed = 1.6f,
+            Twinkle = 0f,
+            Density = 0.5f,
+        };
+
         /// <summary>바람 폭풍: 바람 방향(면 좌표계, 길이 1)으로 낮게 흐르는 가는 반투명 줄.</summary>
         public static AmbientParticleLook WindFor(Vector3 direction)
         {
@@ -170,12 +219,12 @@ namespace CUBE.WorldSelect
             {
                 ColorA = new Color(1.00f, 0.55f, 0.18f, 0.95f),
                 ColorB = new Color(0.40f, 0.36f, 0.36f, 0.70f),
-                Height = 4f,
-                Velocity = new Vector3(0.4f, 0.9f, 0.2f),
+                Height = 7f,
+                Velocity = new Vector3(0.5f, 1.1f, 0.25f),
                 Wobble = 0.35f,
                 WobbleSpeed = 1.6f,
-                Twinkle = 0.6f,
-                Density = 0.6f,
+                Twinkle = 0.8f,
+                Density = 0.95f,
             };
             // 호수: 물가 위 하얀 날벌레(작게 깜빡인다).
             table[(int)BiomeKind.Lake] = new AmbientParticleLook
@@ -210,13 +259,13 @@ namespace CUBE.WorldSelect
             {
                 ColorA = new Color(0.55f, 0.95f, 1.00f, 0.90f),
                 ColorB = new Color(0.82f, 0.66f, 1.00f, 0.85f),
-                Height = 3f,
+                Height = 5f,
                 Lift = 0.3f,
                 Velocity = new Vector3(0.05f, 0.25f, 0.05f),
                 Wobble = 0.25f,
                 WobbleSpeed = 0.8f,
                 Twinkle = 1f,
-                Density = 0.5f,
+                Density = 0.85f,
                 Additive = true,
             };
             // 버섯숲: 천천히 피어오르는 분홍·크림 포자.
@@ -224,13 +273,14 @@ namespace CUBE.WorldSelect
             {
                 ColorA = new Color(1.00f, 0.78f, 0.88f, 0.80f),
                 ColorB = new Color(1.00f, 0.94f, 0.82f, 0.70f),
-                Height = 3.2f,
+                Height = 5f,
                 Lift = 0.2f,
                 Velocity = new Vector3(0.12f, 0.35f, 0.08f),
                 Wobble = 0.4f,
                 WobbleSpeed = 0.6f,
-                Twinkle = 0.4f,
-                Density = 0.6f,
+                Twinkle = 0.8f,
+                Density = 0.95f,
+                Additive = true,
             };
             return table;
         }

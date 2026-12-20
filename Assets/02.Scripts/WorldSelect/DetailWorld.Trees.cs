@@ -43,8 +43,12 @@ namespace CUBE.WorldSelect
                 int height = _surface.HeightAt(u, v);
                 bool walkableGround = height > 0 && height <= _surface.RockHeight && !_surface.IsWaterAt(u, v);
                 // 시안 v3 의 두툼한 절벽 단에서는 줄기 발치가 단 경계에 걸쳐 공중에 뜨지 않게 거의 평평한 땅만 쓴다.
-                int footTolerance = _lookProfile != null && _lookProfile.Terrace != null
-                    && _lookProfile.ContainsOnFace(_surface.FaceNormal, u, v) ? 1 : PropScale;
+                // 숲도 같다(디렉터 2026-12-20 "공중에 떠 있는 나무"): 기존 허용 폭 PropScale(4)이면 4x4 발치 한쪽이 최대 4칸 낮은 비탈에도 서서 줄기가 허공에 뜬다
+                // (측정: 숲 나무 138그루 중 발치 높이 차 2칸 이상이 45그루). PROVISIONAL(확정 아님).
+                bool terraceLook = _lookProfile != null && _lookProfile.Terrace != null
+                    && _lookProfile.ContainsOnFace(_surface.FaceNormal, u, v);
+                bool forestGround = _biomes != null && SlotBiomeAt(_surface.SourceColumn(u, v)) == BiomeKind.Forest;
+                int footTolerance = terraceLook || forestGround ? 1 : PropScale;
                 for (int du = 0; du < PropScale && walkableGround; du++)
                 {
                     for (int dv = 0; dv < PropScale && walkableGround; dv++)
@@ -122,6 +126,12 @@ namespace CUBE.WorldSelect
             var voxels = new Dictionary<Vector3Int, int>();
             if (tree.Kind == TreeKind.Pine && SlotBiomeAt(_surface.SourceColumn(u, v)) == BiomeKind.Snow)
             {
+                if (UseSnowLook(u, v))
+                {
+                    AddSnowFir(builder, u, v, ground, Hash(new Int3(u, v, 9), 6));
+                    return;
+                }
+
                 BuildSnowPine(voxels, Hash(new Int3(u, v, 9), 6));
                 EmitVoxels(builder, u, v, ground, voxels, true, BuildPurpose.Screen);
                 return;

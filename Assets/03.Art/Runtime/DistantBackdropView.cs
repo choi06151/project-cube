@@ -30,6 +30,8 @@ namespace CUBE.Art
         private static readonly int RidgeId = Shader.PropertyToID("_Ridge");
         private static readonly int ScrollId = Shader.PropertyToID("_Scroll");
         private static readonly int Scroll2Id = Shader.PropertyToID("_Scroll2");
+        private static readonly int TreesId = Shader.PropertyToID("_Trees");
+        private static readonly int MesaId = Shader.PropertyToID("_Mesa");
 
         private readonly GameObject _quad;
         private readonly Mesh _mesh;
@@ -41,6 +43,16 @@ namespace CUBE.Art
         private float _cloudScroll;
         private Vector4 _ridge = new(0.05f, 0.3f, 2f, 0.5f);
         private float _horizon = 0.8f;
+        private float _trees;
+        private float _mesa;
+        private static readonly int ConesId = Shader.PropertyToID("_Cones");
+        private float _cones;
+        private static readonly int SpiresId = Shader.PropertyToID("_Spires");
+        private float _spires;
+        private static readonly int CapsId = Shader.PropertyToID("_Caps");
+        private float _caps;
+        private static readonly int MeadowId = Shader.PropertyToID("_Meadow");
+        private float _meadow;
 
         /// <param name="parent">원경 오브젝트를 붙일 부모.</param>
         public DistantBackdropView(Transform parent)
@@ -157,6 +169,25 @@ namespace CUBE.Art
             _material.SetColor(RimColorId, rim);
             _material.SetColor(CloudColorId, cloud);
             _material.SetVector(RidgeId, _ridge);
+            // 침엽수 띠는 설원·빙원에서만 선다(군계 경계에서는 이웃 비중만큼 섞는다). PROVISIONAL(확정 아님).
+            float treesTarget = Mathf.Lerp(TreesFor(biome), TreesFor(neighbor), neighborWeight);
+            _trees = Mathf.Lerp(_trees, treesTarget, k);
+            _material.SetFloat(TreesId, _trees);
+            float mesaTarget = Mathf.Lerp(biome == BiomeKind.Desert ? 1f : 0f, neighbor == BiomeKind.Desert ? 1f : 0f, neighborWeight);
+            _mesa = Mathf.Lerp(_mesa, mesaTarget, k);
+            _material.SetFloat(MesaId, _mesa);
+            float coneTarget = Mathf.Lerp(biome == BiomeKind.Volcano ? 1f : 0f, neighbor == BiomeKind.Volcano ? 1f : 0f, neighborWeight);
+            _cones = Mathf.Lerp(_cones, coneTarget, k);
+            _material.SetFloat(ConesId, _cones);
+            float spireTarget = Mathf.Lerp(biome == BiomeKind.Crystal ? 1f : 0f, neighbor == BiomeKind.Crystal ? 1f : 0f, neighborWeight);
+            _spires = Mathf.Lerp(_spires, spireTarget, k);
+            _material.SetFloat(SpiresId, _spires);
+            float capTarget = Mathf.Lerp(biome == BiomeKind.Mushroom ? 1f : 0f, neighbor == BiomeKind.Mushroom ? 1f : 0f, neighborWeight);
+            _caps = Mathf.Lerp(_caps, capTarget, k);
+            _material.SetFloat(CapsId, _caps);
+            float meadowTarget = Mathf.Lerp(biome == BiomeKind.Grass ? 1f : 0f, neighbor == BiomeKind.Grass ? 1f : 0f, neighborWeight);
+            _meadow = Mathf.Lerp(_meadow, meadowTarget, k);
+            _material.SetFloat(MeadowId, _meadow);
             _material.SetVector(ScrollId, new Vector4(_farScroll, _nearScroll, _cloudScroll, (int)biome * 7.31f));
         }
 
@@ -176,6 +207,11 @@ namespace CUBE.Art
             {
                 UnityEngine.Object.Destroy(_quad);
             }
+        }
+
+        private static float TreesFor(BiomeKind biome)
+        {
+            return biome == BiomeKind.Snow || biome == BiomeKind.Ice ? 1f : 0f;
         }
 
         // (높이, 뾰족함, 빈도, 구름). PROVISIONAL(확정 아님).

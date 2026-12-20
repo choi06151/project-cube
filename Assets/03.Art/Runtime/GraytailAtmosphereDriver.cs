@@ -71,6 +71,24 @@ namespace CUBE.Art
         // 무드 조명 밝기 배율(그늘, 햇빛). 숲은 수관 그늘이 화면 대부분이라 한 단 밝게 둔다. PROVISIONAL(확정 아님).
         private static readonly Vector2 MoodDimDefault = new(0.58f, 0.76f);
         private static readonly Vector2 MoodDimForest = new(0.72f, 0.86f);
+        private static readonly int DappleId = Shader.PropertyToID("_GtDapple");
+        private static readonly int ForestGroundId = Shader.PropertyToID("_GtForestGround");
+        private static readonly int SnowGroundId = Shader.PropertyToID("_GtSnowGround");
+        private float _snowGround;
+        private static readonly int DesertGroundId = Shader.PropertyToID("_GtDesertGround");
+        private float _desertGround;
+        private static readonly int VolcanoGroundId = Shader.PropertyToID("_GtVolcanoGround");
+        private float _volcanoGround;
+        private static readonly int CrystalGroundId = Shader.PropertyToID("_GtCrystalGround");
+        private float _crystalGround;
+        private static readonly int MushroomGroundId = Shader.PropertyToID("_GtMushroomGround");
+        private float _mushroomGround;
+        private static readonly int GrassGroundId = Shader.PropertyToID("_GtGrassGround");
+        private float _grassGround;
+        private static readonly int HeatId = Shader.PropertyToID("_GtHeat");
+        // 숲에서 태양 광선(후처리 빛줄기)을 키우는 배수(비 오는 날은 셰이더가 지운다). PROVISIONAL(확정 아님).
+        private const float ForestShaftBoost = 1.8f;
+        private float _dapple;
         private Vector2 _moodDim = MoodDimDefault;
         private float _groundDetail;
         private Vector3 _detailA = new(1.55f, 1.55f, 1.0f);
@@ -171,6 +189,32 @@ namespace CUBE.Art
             // 무드에서는 먼 곳을 하늘색 안개로 밝히면 어두운 바탕이 들뜨므로 안개를 줄이고, 동굴 안에서는 먼 통로가 심층 어둠으로 자연스럽게 잠기게 한다.
             float outdoorFogAlpha = Mathf.Clamp01(_current.FogStrength + (RainFogBoost * wet)) * Mathf.Lerp(1f, MoodFogScale, Mood);
             fogColor.a = Mathf.Lerp(outdoorFogAlpha, CaveFogAlpha, cave);
+            // 숲 수관 빛 얼룩: 숲 비율만큼, 동굴 안에서는 끈다. 군계가 바뀌면 서서히 옮겨 간다.
+            float forestWeight = (biome == BiomeKind.Forest ? 1f - otherWeight : 0f) + (otherBiome == BiomeKind.Forest ? otherWeight : 0f);
+            float dappleTarget = ForestLookSwitch.Enabled ? forestWeight * (1f - cave) : 0f;
+            _dapple = Mathf.Lerp(_dapple, dappleTarget, _hasCurrent ? blend : 1f);
+            Shader.SetGlobalFloat(DappleId, _dapple);
+            Shader.SetGlobalFloat(ForestGroundId, _dapple);
+            float snowWeight = (biome == BiomeKind.Snow ? 1f - otherWeight : 0f) + (otherBiome == BiomeKind.Snow ? otherWeight : 0f);
+            float snowTarget = SnowLookSwitch.Enabled ? snowWeight * (1f - cave) : 0f;
+            _snowGround = Mathf.Lerp(_snowGround, snowTarget, _hasCurrent ? blend : 1f);
+            Shader.SetGlobalFloat(SnowGroundId, _snowGround);
+            float desertWeight = (biome == BiomeKind.Desert ? 1f - otherWeight : 0f) + (otherBiome == BiomeKind.Desert ? otherWeight : 0f);
+            _desertGround = Mathf.Lerp(_desertGround, desertWeight * (1f - cave), _hasCurrent ? blend : 1f);
+            Shader.SetGlobalFloat(DesertGroundId, _desertGround);
+            Shader.SetGlobalFloat(HeatId, _desertGround * (1f - Mathf.Clamp01(wet * 2f)));
+            float volcanoWeight = (biome == BiomeKind.Volcano ? 1f - otherWeight : 0f) + (otherBiome == BiomeKind.Volcano ? otherWeight : 0f);
+            _volcanoGround = Mathf.Lerp(_volcanoGround, volcanoWeight * (1f - cave), _hasCurrent ? blend : 1f);
+            Shader.SetGlobalFloat(VolcanoGroundId, _volcanoGround);
+            float crystalWeight = (biome == BiomeKind.Crystal ? 1f - otherWeight : 0f) + (otherBiome == BiomeKind.Crystal ? otherWeight : 0f);
+            _crystalGround = Mathf.Lerp(_crystalGround, crystalWeight * (1f - cave), _hasCurrent ? blend : 1f);
+            Shader.SetGlobalFloat(CrystalGroundId, _crystalGround);
+            float mushroomWeight = (biome == BiomeKind.Mushroom ? 1f - otherWeight : 0f) + (otherBiome == BiomeKind.Mushroom ? otherWeight : 0f);
+            _mushroomGround = Mathf.Lerp(_mushroomGround, mushroomWeight * (1f - cave), _hasCurrent ? blend : 1f);
+            Shader.SetGlobalFloat(MushroomGroundId, _mushroomGround);
+            float grassWeight = (biome == BiomeKind.Grass ? 1f - otherWeight : 0f) + (otherBiome == BiomeKind.Grass ? otherWeight : 0f);
+            _grassGround = Mathf.Lerp(_grassGround, grassWeight * (1f - cave), _hasCurrent ? blend : 1f);
+            Shader.SetGlobalFloat(GrassGroundId, _grassGround);
             Shader.SetGlobalFloat(MoodId, Mood);
             Shader.SetGlobalFloat(CaveId, cave);
             Shader.SetGlobalFloat(VertexAoId, VertexAo);
@@ -230,10 +274,10 @@ namespace CUBE.Art
                 case BiomeKind.Forest: return (new Vector3(1.55f, 1.55f, 1.00f), new Vector3(0.58f, 0.72f, 0.66f), new Vector3(1.90f, 1.20f, 0.55f)); // 풀잎 / 이끼 / 낙엽
                 case BiomeKind.Grass: return (new Vector3(1.45f, 1.45f, 0.95f), new Vector3(0.70f, 0.82f, 0.66f), new Vector3(1.70f, 1.35f, 1.45f)); // 풀잎 / 짙은 풀 / 작은 꽃
                 case BiomeKind.Lake: return (new Vector3(1.40f, 1.45f, 0.95f), new Vector3(0.64f, 0.80f, 0.80f), new Vector3(1.45f, 1.40f, 1.10f)); // 풀잎 / 젖은 흙 / 조약돌
-                case BiomeKind.Snow: return (new Vector3(1.10f, 1.12f, 1.18f), new Vector3(0.80f, 0.87f, 1.02f), new Vector3(0.92f, 0.95f, 1.06f)); // 반짝 눈 / 푸른 골 / 발자국 그늘
+                case BiomeKind.Snow: return (new Vector3(1.12f, 1.12f, 1.14f), new Vector3(0.92f, 0.94f, 1.0f), new Vector3(0.95f, 0.96f, 1.0f)); // 반짝 눈 / 옅은 푸른 골(얼음 느낌 줄임) / 발자국 그늘
                 case BiomeKind.Ice: return (new Vector3(1.22f, 1.26f, 1.32f), new Vector3(0.76f, 0.86f, 1.04f), new Vector3(1.35f, 1.40f, 1.45f)); // 서리결 / 깊은 얼음 / 반짝임
                 case BiomeKind.Volcano: return (new Vector3(1.30f, 1.00f, 0.85f), new Vector3(0.58f, 0.56f, 0.60f), new Vector3(2.10f, 0.95f, 0.40f)); // 녹슨 재 / 짙은 재 / 불씨
-                case BiomeKind.Desert: return (new Vector3(1.18f, 1.12f, 0.95f), new Vector3(0.84f, 0.72f, 0.62f), new Vector3(1.25f, 1.08f, 0.85f)); // 모래결 / 붉은 모래 / 자갈
+                case BiomeKind.Desert: return (new Vector3(1.18f, 1.12f, 0.95f), new Vector3(0.95f, 0.87f, 0.77f), new Vector3(1.25f, 1.08f, 0.85f)); // 모래결 / 붉은 모래 / 자갈
                 case BiomeKind.Crystal: return (new Vector3(1.20f, 1.10f, 1.35f), new Vector3(0.72f, 0.75f, 0.90f), new Vector3(1.35f, 1.05f, 1.90f)); // 운모결 / 푸른 회색 / 수정 조각
                 case BiomeKind.Mushroom: return (new Vector3(1.25f, 1.10f, 1.25f), new Vector3(0.64f, 0.54f, 0.72f), new Vector3(1.50f, 1.35f, 0.95f)); // 균사 / 보라 이끼 / 포자
                 default: return (Vector3.one, Vector3.one, Vector3.one);
@@ -278,11 +322,11 @@ namespace CUBE.Art
         {
             switch (biome)
             {
-                case BiomeKind.Desert: return new Color(0.36f, 0.28f, 0.20f, 1f);
+                case BiomeKind.Desert: return new Color(0.52f, 0.44f, 0.35f, 1f); // PROVISIONAL(확정 아님): 사막 그늘을 밝게
                 case BiomeKind.Volcano: return new Color(0.22f, 0.18f, 0.19f, 1f);
                 case BiomeKind.Crystal: return new Color(0.25f, 0.21f, 0.36f, 1f);
                 case BiomeKind.Mushroom: return new Color(0.25f, 0.19f, 0.31f, 1f);
-                case BiomeKind.Snow: return new Color(0.28f, 0.33f, 0.42f, 1f);
+                case BiomeKind.Snow: return new Color(0.36f, 0.38f, 0.43f, 1f); // PROVISIONAL(확정 아님): 푸른 그늘을 약하게
                 case BiomeKind.Ice: return new Color(0.22f, 0.32f, 0.44f, 1f);
                 case BiomeKind.Lake: return new Color(0.20f, 0.28f, 0.33f, 1f);
                 case BiomeKind.Forest: return new Color(0.19f, 0.26f, 0.21f, 1f);
@@ -295,6 +339,22 @@ namespace CUBE.Art
         {
             _hasCurrent = false;
             _hasShaftDir = false;
+            _dapple = 0f;
+            Shader.SetGlobalFloat(DappleId, 0f);
+            Shader.SetGlobalFloat(ForestGroundId, 0f);
+            _snowGround = 0f;
+            Shader.SetGlobalFloat(SnowGroundId, 0f);
+            _desertGround = 0f;
+            Shader.SetGlobalFloat(DesertGroundId, 0f);
+            _volcanoGround = 0f;
+            Shader.SetGlobalFloat(VolcanoGroundId, 0f);
+            _crystalGround = 0f;
+            Shader.SetGlobalFloat(CrystalGroundId, 0f);
+            _mushroomGround = 0f;
+            Shader.SetGlobalFloat(MushroomGroundId, 0f);
+            _grassGround = 0f;
+            Shader.SetGlobalFloat(GrassGroundId, 0f);
+            Shader.SetGlobalFloat(HeatId, 0f);
             CaveAmount = 0f;
             Shader.SetGlobalVector(FogAnchorId, Vector4.zero);
             Shader.SetGlobalFloat(MoodId, 0f);
@@ -341,7 +401,7 @@ namespace CUBE.Art
             _shaftDir = _hasShaftDir ? Vector2.Lerp(_shaftDir, screen, 1f - Mathf.Exp(-2f * Time.unscaledDeltaTime)) : screen;
             _hasShaftDir = true;
             Vector2 shaftDir = _shaftDir.sqrMagnitude < 0.0004f ? screen : _shaftDir.normalized;
-            post.SetVector(ShaftId, new Vector4(shaftDir.x, shaftDir.y, day * low * ShaftScale * outdoor, ShaftSpeed));
+            post.SetVector(ShaftId, new Vector4(shaftDir.x, shaftDir.y, day * low * ShaftScale * outdoor * (1f + ((ForestShaftBoost - 1f) * _dapple)), ShaftSpeed));
             post.SetColor(ShaftColorId, sunColor);
         }
     }

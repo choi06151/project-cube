@@ -133,7 +133,7 @@ namespace CUBE.World
                     }
 
                     bool inGrove = SmoothNoise1000(source, ForestGrovePeriod, SaltForestGrove) >= ForestGroveThreshold;
-                    chance = inGrove ? 84 : 36;
+                    chance = inGrove ? 84 : 62; // PROVISIONAL(확정 아님): 군락 밖 36 -> 62 (숲 퀄리티 업 2026-12-20, 군락 밖이 휑하다는 평가)
                     break;
                 case BiomeKind.Grass:
                     chance = zone == SurfaceZone.Plain ? 5 : 0;

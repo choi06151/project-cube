@@ -20,6 +20,8 @@ namespace CUBE.WorldSelect
         private static readonly Dictionary<BiomeKind, Sprite[]> BushCache = new();
         private static readonly Dictionary<BiomeKind, Sprite[]> ShortTuftCache = new();
         private static readonly Dictionary<BiomeKind, Sprite[]> TallTuftCache = new();
+        private static readonly Dictionary<BiomeKind, Sprite[]> FernCache = new();
+        private static readonly Dictionary<BiomeKind, Sprite[]> BellCache = new();
         private static Sprite _shadowBlob;
 
         // 빌보드를 만들 때 쓰는 군계 색. 시안 v3 가 서 있는 군계에 맞춰 바꾼다. 기본은 초원(원본 색).
@@ -49,6 +51,12 @@ namespace CUBE.WorldSelect
 
         /// <summary>절벽 모서리·바위 곁 수풀(2종). 피벗 아래 가운데.</summary>
         public static Sprite[] Bushes => Cached(BushCache, BuildBushes);
+
+        /// <summary>숲 바닥의 고사리(3종, 부챗살로 휘는 잎). 피벗 아래 가운데.</summary>
+        public static Sprite[] Ferns => Cached(FernCache, BuildFerns);
+
+        /// <summary>숲 바닥의 방울꽃(흰색·연보라·연파랑 3색, 휘어진 줄기 끝에 늘어진 종). 피벗 아래 가운데.</summary>
+        public static Sprite[] Bells => Cached(BellCache, BuildBells);
 
         /// <summary>부드럽고 진한 접지 그림자(바닥에 눕혀 쓴다). 피벗 가운데.</summary>
         public static Sprite ShadowBlob => _shadowBlob != null ? _shadowBlob : (_shadowBlob = BuildShadowBlob());
@@ -113,7 +121,16 @@ namespace CUBE.WorldSelect
                     }
                 }
 
-                canvas.ShadeBlades(random, look.BbDark, look.BbMid, look.BbLight, look.BbOutline);
+                if (_look == BiomeKind.Forest)
+                {
+                    // 숲 풀: 군계 어두운 색 + 외곽선색이라 밝은 숲 바닥에서 검은 얼룩으로 떠서(디렉터 2026-12-20) 고사리와 같이 밝힌다. PROVISIONAL.
+                    canvas.ShadeBlades(random, Warm(look.BbLight, 1.1f), Warm(look.BbLight, 1.45f), Warm(look.BbLight, 1.85f), look.BbMid, 0.92f);
+                }
+                else
+                {
+                    canvas.ShadeBlades(random, look.BbDark, look.BbMid, look.BbLight, look.BbOutline);
+                }
+
                 result[i] = canvas.ToSprite(new Vector2(0.5f, 0f));
             }
 
@@ -197,6 +214,101 @@ namespace CUBE.WorldSelect
                 }
 
                 canvas.ShadeFlowers(look.BbDark, look.BbMid, petals[i], Rgb(0.90f, 0.78f, 0.45f), look.BbOutline);
+                result[i] = canvas.ToSprite(new Vector2(0.5f, 0f));
+            }
+
+            return result;
+        }
+
+        // 고사리: 밑동 한 점에서 좌우로 부챗살처럼 뻗어 끝이 처지는 잎 여섯~여덟 장, 잎마다 양옆 작은 잎. 숲 퀄리티 업(2026-12-20) PROVISIONAL.
+        private static Sprite[] BuildFerns(GraytailBiomeLook look)
+        {
+            var result = new Sprite[3];
+            for (int i = 0; i < result.Length; i++)
+            {
+                const int Width = 26;
+                const int Height = 17;
+                var canvas = new Canvas(Width, Height);
+                var random = new SeededRandom(7000 + (i * 47));
+                int fronds = 6 + i;
+                for (int f = 0; f < fronds; f++)
+                {
+                    float spreadT = fronds == 1 ? 0.5f : f / (float)(fronds - 1);
+                    float angle = Mathf.Lerp(-72f, 72f, spreadT) + (random.Next(11) - 5);
+                    float length = 8f + random.Next(6) - (Mathf.Abs(angle) * 0.03f);
+                    float sin = Mathf.Sin(angle * Mathf.Deg2Rad);
+                    float cos = Mathf.Cos(angle * Mathf.Deg2Rad);
+                    for (int s = 0; s <= (int)length * 2; s++)
+                    {
+                        float t = s / (length * 2f);
+                        float x = (Width * 0.5f) + (sin * t * length * 1.15f);
+                        float y = (cos * t * length) - (t * t * length * 0.45f) + 1f;
+                        int px = Mathf.RoundToInt(x);
+                        int py = Mathf.RoundToInt(y);
+                        canvas.Set(px, py, 1);
+                        // 잎자루 위쪽으로는 작은 잎이 양옆에 붙는다(끝으로 갈수록 짧다).
+                        if (t > 0.25f && s % 2 == 0)
+                        {
+                            canvas.Set(px - 1, py, 1);
+                            canvas.Set(px + 1, py, 1);
+                        }
+                    }
+                }
+
+                // 바닥 풀보다 한 단 밝게: 어두운 색 그대로면 바닥 그늘에 묻혀 납작한 검은 얼룩으로 보인다.
+                // 잎이 1~3도트라 전부 가장자리로 읽혀 어둡게 눌리니, 눌림을 줄이고 밝은 노랑 초록 바닥(숲 색 지대)에 어울리게 한층 더 밝힌다.
+                canvas.ShadeBlades(random, Warm(look.BbLight, 1.1f), Warm(look.BbLight, 1.45f), Warm(look.BbLight, 1.85f), look.BbMid, 0.92f);
+                result[i] = canvas.ToSprite(new Vector2(0.5f, 0f));
+            }
+
+            return result;
+        }
+
+        // 방울꽃: 휘어진 줄기 셋, 줄기 끝 가까이 늘어진 종 서너 개. 값 2 = 종, 3 = 종 입구.
+        private static Sprite[] BuildBells(GraytailBiomeLook look)
+        {
+            Color[] petals = { Rgb(0.95f, 0.96f, 0.90f), Rgb(0.70f, 0.62f, 0.92f), Rgb(0.52f, 0.66f, 0.94f) };
+            var result = new Sprite[petals.Length];
+            for (int i = 0; i < result.Length; i++)
+            {
+                var canvas = new Canvas(22, 19);
+                var random = new SeededRandom(8000 + (i * 59));
+                for (int s = 0; s < 3; s++)
+                {
+                    int x0 = 4 + (s * 6) + random.Next(3);
+                    int top = 10 + random.Next(6);
+                    int lean = random.Next(2) == 0 ? 1 : -1;
+                    int x = x0;
+                    for (int y = 0; y < top; y++)
+                    {
+                        // 위로 갈수록 한쪽으로 휜다.
+                        if (y > top / 2 && y % 3 == 0)
+                        {
+                            x += lean;
+                        }
+
+                        canvas.Set(x, y, 1);
+                    }
+
+                    // 끝 가까이 줄기 옆에 종이 매달린다.
+                    int bells = 3 + random.Next(2);
+                    for (int b = 0; b < bells; b++)
+                    {
+                        int by = top - 2 - (b * 2);
+                        if (by < 4)
+                        {
+                            break;
+                        }
+
+                        int bx = x + (lean * (b % 2 == 0 ? 1 : -1));
+                        canvas.Set(bx, by, 2);
+                        canvas.Set(bx, by - 1, 2);
+                        canvas.Set(bx + 1, by - 1, 2);
+                        canvas.Set(bx, by - 2, 3);
+                    }
+                }
+
+                canvas.ShadeFlowers(look.BbDark, look.BbMid, petals[i], Rgb(0.78f, 0.84f, 0.62f), look.BbOutline);
                 result[i] = canvas.ToSprite(new Vector2(0.5f, 0f));
             }
 

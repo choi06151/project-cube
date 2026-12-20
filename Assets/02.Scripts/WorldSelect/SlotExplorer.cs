@@ -490,7 +490,8 @@ namespace CUBE.WorldSelect
         public WeatherKind StandingWeather => _weather != null ? _weather.AtWorldCell(StandingWorldGridCell) : WeatherKind.Clear;
 
         /// <summary>서 있는 곳이 호수 물가 모래 띠(기슭)인가. 모래 발자국이 남는 자리다.</summary>
-        public bool StandingOnBeach => _surface.IsShoreAt(Mathf.FloorToInt(_u), Mathf.FloorToInt(_v));
+        public bool StandingOnBeach => _surface.IsShoreAt(Mathf.FloorToInt(_u), Mathf.FloorToInt(_v))
+            || (StandingBiome == BiomeKind.Desert && StandingZone == SurfaceZone.Plain); // 사막 평지 모래 발자국(2026-12-20)
 
         /// <summary>지금 발밑 열의 지표 구역(수레길·용암 홈·빙판 등).</summary>
         public SurfaceZone StandingZone =>_surface.ZoneAt(Mathf.FloorToInt(_u), Mathf.FloorToInt(_v));

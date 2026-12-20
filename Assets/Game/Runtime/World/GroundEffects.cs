@@ -117,6 +117,9 @@ namespace CUBE.World
                 case SurfaceZone.Shore:
                     // 물가 젖은 모래 띠: 비가 와도 남는다(디렉터 요청 2026-12-15). 마른 바닥 나머지는 남기지 않는다.
                     return onBeach ? TrailKind.Sand : TrailKind.None;
+                case SurfaceZone.Plain:
+                    // 사막 평지(2026-12-20 디렉터 요청): 모래 평지도 발자국이 남는다. 호출자가 사막 평지일 때만 onBeach 를 켠다.
+                    return onBeach ? TrailKind.Sand : TrailKind.None;
                 case SurfaceZone.ShallowWater:
                 case SurfaceZone.DeepWater:
                     return TrailKind.Water;

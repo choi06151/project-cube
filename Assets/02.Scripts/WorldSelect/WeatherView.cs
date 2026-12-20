@@ -34,6 +34,12 @@ namespace CUBE.WorldSelect
         // 빗줄기와 군계별 떠다니는 입자(먼지·포자·꽃가루·반짝이·눈송이·불티). 셰이더가 움직인다.
         private readonly AmbientParticleField _rain;
         private readonly AmbientParticleField _motes;
+        // 숲 전용 떨어지는 낙엽(맑은 날).
+        private readonly AmbientParticleField _leaves;
+        // 설원 전용 나무 눈가루(맑은 날).
+        private readonly AmbientParticleField _snowPuffs;
+        // 사막 전용 바람 모래(맑은 날).
+        private readonly AmbientParticleField _sandDrift;
         // 바람 폭풍: 바람 방향으로 흐르는 가는 반투명 줄(셰이더 입자). 예전의 불투명 상자 줄은 화면을 긋고 가려서 바꿨다.
         private readonly AmbientParticleField _windField;
         private Vector3 _windLookDirection;
@@ -72,6 +78,12 @@ namespace CUBE.WorldSelect
             _rain = new AmbientParticleField(_root, "RainStreaks", RainCount, 7);
             _rain.SetLook(AmbientParticleLook.Rain);
             _motes = new AmbientParticleField(_root, "AmbientMotes", MoteCount, 11);
+            _leaves = new AmbientParticleField(_root, "ForestLeaves", MoteCount, 17);
+            _leaves.SetLook(AmbientParticleLook.ForestLeaves);
+            _snowPuffs = new AmbientParticleField(_root, "SnowPuffs", MoteCount, 19);
+            _snowPuffs.SetLook(AmbientParticleLook.SnowPuffs);
+            _sandDrift = new AmbientParticleField(_root, "SandDrift", MoteCount, 23);
+            _sandDrift.SetLook(AmbientParticleLook.SandDrift);
 
             _windField = new AmbientParticleField(_root, "WindStreaks", WindCount, 13);
 
@@ -136,6 +148,11 @@ namespace CUBE.WorldSelect
             bool inCave = explorer.InCave;
             _motes.SetLook(inCave ? AmbientParticleLook.CaveDust : AmbientParticleLook.ForBiome(explorer.StandingBiome));
             _motes.Tick(center, basis, inCave || (weather == WeatherKind.Clear && !underRoof));
+            bool leavesFall = !inCave && !underRoof && weather == WeatherKind.Clear
+                && ForestLookSwitch.Enabled && explorer.StandingBiome == BiomeKind.Forest;
+            _leaves.Tick(center, basis, leavesFall);
+            _sandDrift.Tick(center, basis, !inCave && !underRoof && weather == WeatherKind.Clear && explorer.StandingBiome == BiomeKind.Desert);
+            _snowPuffs.Tick(center, basis, !inCave && !underRoof && weather == WeatherKind.Clear && SnowLookSwitch.Enabled && explorer.StandingBiome == BiomeKind.Snow);
             explorer.BillboardFocus.GustScale = inCave ? 0.2f : weather == WeatherKind.WindStorm ? 2.2f : weather == WeatherKind.Clear ? 1f : 1.4f;
 
             if (weather == WeatherKind.WindStorm && !underRoof)
@@ -192,6 +209,9 @@ namespace CUBE.WorldSelect
             SetRainFall(0f);
             _rain.Dispose();
             _motes.Dispose();
+            _leaves.Dispose();
+            _snowPuffs.Dispose();
+            _sandDrift.Dispose();
             _windField.Dispose();
             UnityEngine.Object.Destroy(_warningMaterial);
             UnityEngine.Object.Destroy(_boltMaterial);
