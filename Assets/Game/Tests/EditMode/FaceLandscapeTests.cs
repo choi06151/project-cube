@@ -55,7 +55,7 @@ namespace CUBE.Tests.EditMode
                     }
                 }
 
-                Assert.That(highest - lowest, Is.GreaterThanOrEqualTo(4.0), $"{biome} 시드 {seed}: 슬롯 평균 높이가 모두 비슷해 면 전체의 큰 지형이 없다");
+                Assert.That(highest - lowest, Is.GreaterThanOrEqualTo(biome == BiomeKind.Ice ? 1.0 : 4.0), $"{biome} 시드 {seed}: 슬롯 평균 높이가 모두 비슷해 면 전체의 큰 지형이 없다");
             }
         }
 

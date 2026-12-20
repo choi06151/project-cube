@@ -17,7 +17,7 @@ namespace CUBE.WorldSelect
             {
                 BiomeKind.Forest => new Color(0.24f, 0.50f, 0.32f, 1f),
                 BiomeKind.Snow => new Color(0.86f, 0.91f, 0.98f, 1f),
-                BiomeKind.Ice => new Color(0.54f, 0.84f, 0.96f, 1f),
+                BiomeKind.Ice => new Color(0.62f, 0.80f, 0.96f, 1f),
                 BiomeKind.Volcano => new Color(0.36f, 0.24f, 0.24f, 1f),
                 BiomeKind.Lake => new Color(0.30f, 0.68f, 0.78f, 1f),
                 BiomeKind.Desert => new Color(0.90f, 0.74f, 0.50f, 1f),
@@ -70,7 +70,7 @@ namespace CUBE.WorldSelect
             {
                 BiomeKind.Forest => new Color(0.31f, 0.38f, 0.20f, 1f),
                 BiomeKind.Snow => new Color(0.95f, 0.93f, 0.87f, 1f),
-                BiomeKind.Ice => new Color(0.56f, 0.82f, 0.86f, 1f),
+                BiomeKind.Ice => new Color(0.70f, 0.84f, 0.96f, 1f),
                 BiomeKind.Volcano => new Color(0.17f, 0.16f, 0.17f, 1f),
                 BiomeKind.Lake => new Color(0.44f, 0.70f, 0.52f, 1f),
                 BiomeKind.Desert => new Color(0.93f, 0.75f, 0.54f, 1f),
@@ -93,7 +93,7 @@ namespace CUBE.WorldSelect
             {
                 BiomeKind.Forest => new[] { C(0.22f, 0.27f, 0.15f), C(0.40f, 0.26f, 0.17f), C(0.55f, 0.38f, 0.22f), C(0.34f, 0.37f, 0.39f), C(0.27f, 0.33f, 0.28f) },
                 BiomeKind.Snow => new[] { C(0.96f, 0.94f, 0.89f), C(0.60f, 0.69f, 0.78f), C(0.76f, 0.82f, 0.88f), C(0.28f, 0.28f, 0.30f), C(0.40f, 0.40f, 0.42f) },
-                BiomeKind.Ice => new[] { C(0.72f, 0.90f, 0.95f), C(0.40f, 0.73f, 0.78f), C(0.93f, 0.98f, 1.00f), C(0.09f, 0.17f, 0.30f), C(0.30f, 0.40f, 0.48f) },
+                BiomeKind.Ice => new[] { C(0.88f, 0.94f, 0.99f), C(0.52f, 0.72f, 0.92f), C(0.95f, 0.98f, 1.00f), C(0.26f, 0.40f, 0.60f), C(0.82f, 0.93f, 1.00f) },
                 BiomeKind.Volcano => new[] { C(0.18f, 0.17f, 0.18f), C(0.12f, 0.10f, 0.12f), C(0.26f, 0.24f, 0.25f), C(0.06f, 0.05f, 0.06f), C(0.96f, 0.34f, 0.05f) },
                 BiomeKind.Lake => new[] { C(0.82f, 0.76f, 0.60f), C(0.74f, 0.74f, 0.69f), C(0.33f, 0.40f, 0.40f), C(0.42f, 0.50f, 0.58f), C(0.35f, 0.43f, 0.52f) },
                 BiomeKind.Desert => new[] { C(0.96f, 0.77f, 0.57f), C(0.86f, 0.62f, 0.34f), C(0.74f, 0.47f, 0.27f), C(0.62f, 0.30f, 0.22f), C(0.70f, 0.38f, 0.26f) },
@@ -117,8 +117,9 @@ namespace CUBE.WorldSelect
                 case SurfaceZone.Clearing: color = C(0.55f, 0.42f, 0.25f); return true;
                 case SurfaceZone.PackedSnow: color = C(0.78f, 0.83f, 0.92f); return true;
                 case SurfaceZone.DeepSnow: color = C(0.98f, 0.96f, 0.91f); return true;
-                case SurfaceZone.SmoothIce: color = C(0.45f, 0.80f, 0.84f); return true;
-                case SurfaceZone.Crevasse: color = C(0.04f, 0.11f, 0.22f); return true;
+                // 2026-12-20 디렉터: 얼음판은 옅은 푸른 얼음, 물틈은 검정이 아니라 물로 읽히는 맑은 푸른색(큐브 외관 방향과 맞춤). PROVISIONAL(확정 아님).
+                case SurfaceZone.SmoothIce: color = C(0.66f, 0.82f, 0.95f); return true;
+                case SurfaceZone.Crevasse: color = C(0.22f, 0.46f, 0.70f); return true;
                 case SurfaceZone.FrostRim: color = C(0.96f, 0.99f, 1.00f); return true;
                 case SurfaceZone.Basalt: color = C(0.15f, 0.14f, 0.15f); return true;
                 case SurfaceZone.LavaGroove: color = C(0.96f, 0.36f, 0.05f); emissive = true; return true;

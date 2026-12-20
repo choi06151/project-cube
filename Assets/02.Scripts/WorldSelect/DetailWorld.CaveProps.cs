@@ -207,9 +207,12 @@ namespace CUBE.WorldSelect
                 switch ((BiomeKind)set)
                 {
                     case BiomeKind.Snow:
-                    case BiomeKind.Ice:
                         top = PropColor.IceRibA;
                         tip = PropColor.IceRibB;
+                        break;
+                    case BiomeKind.Ice:
+                        top = PropColor.CobaltIce;
+                        tip = PropColor.FrostGlow;
                         break;
                     case BiomeKind.Volcano:
                         top = PropColor.Basalt;

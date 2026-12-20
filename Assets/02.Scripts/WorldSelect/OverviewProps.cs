@@ -62,8 +62,8 @@ namespace CUBE.WorldSelect
                 PropColor.SnowWhite => C(0.98f, 0.99f, 1.00f),
                 PropColor.SnowShade => C(0.80f, 0.87f, 0.95f),
                 PropColor.IceWhite => C(0.95f, 0.99f, 1.00f),
-                PropColor.IceCyan => C(0.50f, 0.86f, 0.94f),
-                PropColor.IceDeep => C(0.16f, 0.42f, 0.70f),
+                PropColor.IceCyan => C(0.62f, 0.82f, 0.95f),
+                PropColor.IceDeep => C(0.38f, 0.58f, 0.82f),
                 PropColor.Basalt => C(0.13f, 0.12f, 0.14f),
                 PropColor.BasaltLight => C(0.28f, 0.26f, 0.28f),
                 PropColor.Lava => C(1.00f, 0.46f, 0.06f),
@@ -291,26 +291,21 @@ namespace CUBE.WorldSelect
             return s;
         }
 
-        /// <summary>빙판: 한쪽으로 비스듬히 치켜들린 유빙 갈빗대(휘어 오른 얼음판 여러 장).</summary>
-        public static Shape IceRibs(float variant)
+        /// <summary>
+        /// 빙판: 뾰족한 빙산(2026-12-20 콘셉트 시트). 아래는 짙은 코발트, 위로 갈수록 밝아져 꼭대기는 눈처럼 흰색이다.
+        /// 멀리서도 읽히는 큰 실루엣이 목적이라 예전 유빙 갈빗대보다 크게 세운다. PROVISIONAL(확정 아님).
+        /// </summary>
+        public static Shape IceBergs(float variant)
         {
             var s = new Shape(PropCells);
-            s.Box(-4, 4, -1, 3, 0, 0, PropColor.IceCyan);
-            int[] heights = { 5, 8, 9, 8, 5 };
-            for (int i = 0; i < heights.Length; i++)
+            int height = 12 + (int)(variant * 8f);
+            for (int k = 0; k <= height; k++)
             {
-                int u = -4 + (i * 2);
-                int len = heights[i] + (int)(variant * 3f);
-                for (int k = 1; k <= len; k++)
-                {
-                    int v = (k * k) / 9;
-                    PropColor c = k > len - 2 ? PropColor.IceWhite : (k % 3 == 0 ? PropColor.IceDeep : PropColor.IceCyan);
-                    s.Set(u, v, k, c);
-                    if (k < len - 1)
-                    {
-                        s.Set(u, v + 1, k, PropColor.IceWhite);
-                    }
-                }
+                float t = (float)k / height;
+                float radius = 4.6f * Mathf.Pow(1f - t, 0.85f);
+                PropColor c = t > 0.72f ? PropColor.IceWhite : t > 0.38f ? PropColor.IceCyan : PropColor.IceDeep;
+                // 꼭대기가 살짝 기울어 같은 모양이 반복돼 보이지 않게 한다.
+                s.Disc(k, radius, c, k / 7, 0);
             }
 
             return s;

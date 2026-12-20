@@ -132,7 +132,8 @@ namespace CUBE.World
         {
             switch (ZoneAt(point))
             {
-                case SurfaceZone.Crevasse: return CoverPlace.None;
+                case SurfaceZone.ShallowWater:
+                case SurfaceZone.DeepWater: return CoverPlace.None;
                 case SurfaceZone.FrostRim: return CoverPlace.CrackRim;
                 default: return LedgePlaceAt(point, face);
             }

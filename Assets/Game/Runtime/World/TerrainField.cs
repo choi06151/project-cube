@@ -267,7 +267,7 @@ namespace CUBE.World
                 PondPlan pond = state >= LakeShoreState ? PondOn(point) : null;
                 if (state > LakeShoreState)
                 {
-                    int waterSurface = _baseDepth - (pond != null ? pond.Surface : LakeWaterElevation);
+                    int waterSurface = _baseDepth - (pond != null ? pond.Surface : IsIceFace(point) ? IceWaterElevation : LakeWaterElevation);
                     return _everestReady ? RaiseEverest(point, waterSurface) : waterSurface;
                 }
 
@@ -361,13 +361,17 @@ namespace CUBE.World
         private int LakeStateAt(Int3 point)
         {
             int face = SurfaceFaceOf(point);
-            if (face < 0 || (_biomes.FaceBiomes[face] != BiomeKind.Lake && !HasPonds(face)))
+            if (face < 0 || (_biomes.FaceBiomes[face] != BiomeKind.Lake && _biomes.FaceBiomes[face] != BiomeKind.Ice && !HasPonds(face)))
             {
                 return LakeDryState;
             }
 
             int index = SurfaceIndex(point);
-            if (_waterCache[index] == 0 && _biomes.FaceBiomes[face] != BiomeKind.Lake)
+            if (_waterCache[index] == 0 && _biomes.FaceBiomes[face] == BiomeKind.Ice)
+            {
+                _waterCache[index] = (byte)IceWaterStateAt(point, face);
+            }
+            else if (_waterCache[index] == 0 && _biomes.FaceBiomes[face] != BiomeKind.Lake)
             {
                 _waterCache[index] = (byte)PondStateAt(point, face);
             }

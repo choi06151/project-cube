@@ -8,9 +8,12 @@ namespace CUBE.World
         // PROVISIONAL(확정 아님): 구역용 소금·주기·폭은 모두 시험용 임시값이다.
         private const int SaltTallGrass = 48;
 
-        private const int IceGapWidth = 3;
-        private const int IceRimWidth = 2;
-        private const double IceGapDrop = 3.5;
+        // 빙판 물: shelf 노이즈가 IceWaterShelf 아래인 곳이 물, 그 위 IceShoreWidth 띠가 물가(서리 테두리). 수심은 문턱 아래 깊이 × IceDepthSteps.
+        private const double IceWaterShelf = 0.10;
+        private const double IceShoreWidth = 0.03;
+        private const double IceDepthSteps = 14.0;
+        private const double IceEdgeDryWidth = 0.10;
+        private const double IceEdgeDryPush = 8.0;
         private const double LavaGrooveDrop = 5.0;
         private const double MesaRise = 6.5;
         // 사암 메사 기슭이 솟는 폭(칸). 짧을수록 각진 기둥이다. PROVISIONAL(확정 아님).
@@ -86,12 +89,13 @@ namespace CUBE.World
                     return IsPackedSnow(point, face) ? SurfaceZone.PackedSnow : SurfaceZone.DeepSnow;
 
                 case BiomeKind.Ice:
-                    return IceGapState(point, face) switch
-                    {
-                        1 => SurfaceZone.Crevasse,
-                        2 => SurfaceZone.FrostRim,
-                        _ => SurfaceZone.SmoothIce,
-                    };
+                {
+                    int iceDepth = WaterDepthAtSurface(point);
+                    return iceDepth > 2 ? SurfaceZone.DeepWater
+                        : iceDepth > 0 ? SurfaceZone.ShallowWater
+                        : LakeStateAt(point) == LakeShoreState ? SurfaceZone.FrostRim
+                        : SurfaceZone.SmoothIce;
+                }
 
                 case BiomeKind.Volcano:
                     return LavaGrooveWeight(point, face) > 0.5 ? SurfaceZone.LavaGroove : SurfaceZone.Basalt;

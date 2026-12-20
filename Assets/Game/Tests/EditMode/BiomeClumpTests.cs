@@ -97,7 +97,8 @@ namespace CUBE.Tests.EditMode
             }
         }
 
-        [TestCase(BiomeKind.Ice, SurfaceZone.Crevasse)]
+        [TestCase(BiomeKind.Ice, SurfaceZone.ShallowWater)]
+        [TestCase(BiomeKind.Ice, SurfaceZone.DeepWater)]
         [TestCase(BiomeKind.Ice, SurfaceZone.FrostRim)]
         [TestCase(BiomeKind.Volcano, SurfaceZone.LavaGroove)]
         [TestCase(BiomeKind.Lake, SurfaceZone.ShallowWater)]

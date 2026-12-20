@@ -314,7 +314,7 @@ namespace CUBE.WorldSelect
                 BiomeKind.Grass => OverviewProps.MeadowTree(variant),
                 BiomeKind.Forest => OverviewProps.ForestCanopy(variant),
                 BiomeKind.Snow => OverviewProps.SnowPine(variant),
-                BiomeKind.Ice => OverviewProps.IceRibs(variant),
+                BiomeKind.Ice => OverviewProps.IceBergs(variant),
                 BiomeKind.Volcano => OverviewProps.CraterCone(variant),
                 BiomeKind.Desert => zone == SurfaceZone.Sandstone ? OverviewProps.MesaPillar(variant) : OverviewProps.Cactus(variant),
                 BiomeKind.Crystal => OverviewProps.CrystalCluster(variant),

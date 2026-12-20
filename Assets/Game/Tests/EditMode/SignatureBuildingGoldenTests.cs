@@ -10,7 +10,7 @@ namespace CUBE.Tests.EditMode
     /// </summary>
     public class SignatureBuildingGoldenTests
     {
-        [TestCase(1, "sig-volcano-12|12|198,612,603; sig-forest-10|10|585,22,594; sig-snow-4|4|594,594,7; sig-ice-14|14|1164,594,594; sig-lake-16|16|594,1179,594; sig-grass-22|22|594,594,1170; ")]
+        [TestCase(1, "sig-volcano-12|12|198,612,603; sig-forest-10|10|585,22,594; sig-snow-4|4|594,594,7; sig-ice-14|14|1170,639,549; sig-lake-16|16|594,1179,594; sig-grass-22|22|594,594,1170; ")]
         [TestCase(7, "sig-lake-12|12|10,585,603; sig-desert-10|10|594,20,594; sig-grass-4|4|594,594,16; sig-crystal-14|14|1170,594,594; sig-mushroom-16|16|594,1178,585; sig-snow-22|22|594,594,1167; ")]
         public void ForTerrain_DefaultSlotSize_MatchesRecordedSpots(int seed, string expected)
         {

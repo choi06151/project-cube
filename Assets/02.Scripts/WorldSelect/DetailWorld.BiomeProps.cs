@@ -41,6 +41,8 @@ namespace CUBE.WorldSelect
             // 버섯 숲
             SporeMoss, LaceWhite, AmanitaRed, SporeWhite, Puffball, GlowTeal, Chanterelle, MyceliumTeal, RottenBark,
             CapRose, CapApricot, CapPlum, StemCream,
+            // 빙하 동굴(코발트 얼음 + 서리 백색광, 콘셉트 시트 2026-12-20). 기존 번호가 밀리지 않도록 끝에 붙인다.
+            CobaltIce, CobaltIceLight, FrostGlow,
             // 굴 안 바닥·벽 색조(군계 9 + 지하 공간 6 세트, DetailWorld.CaveStyle.cs). 번호 범위만 잡아 둔다.
             CaveTint,
             CaveTintEnd = CaveTint + CaveTintColorCount - 1,
@@ -177,6 +179,10 @@ namespace CUBE.WorldSelect
                 case PropColor.CapRose: return new Color(0.90f, 0.56f, 0.64f);
                 case PropColor.CapApricot: return new Color(0.84f, 0.60f, 0.42f);
                 case PropColor.CapPlum: return new Color(0.60f, 0.36f, 0.52f);
+                // 이름은 코발트지만 값은 옅은 푸른 얼음이다(2026-12-20 디렉터: 남색은 얼음 느낌이 아님).
+                case PropColor.CobaltIce: return new Color(0.48f, 0.68f, 0.90f);
+                case PropColor.CobaltIceLight: return new Color(0.76f, 0.88f, 0.98f);
+                case PropColor.FrostGlow: return new Color(0.88f, 0.96f, 1.00f);
                 default: return new Color(0.95f, 0.91f, 0.83f); // StemCream
             }
         }
@@ -185,7 +191,8 @@ namespace CUBE.WorldSelect
         private static bool IsEmissiveProp(int paletteIndex)
         {
             int rel = paletteIndex - PropBase;
-            return rel == (int)PropColor.FireMoss || rel == (int)PropColor.Ember || rel == (int)PropColor.GlowTeal;
+            return rel == (int)PropColor.FireMoss || rel == (int)PropColor.Ember || rel == (int)PropColor.GlowTeal
+                || rel == (int)PropColor.FrostGlow;
         }
 
         // ── 소품 4종 ──

@@ -18,7 +18,7 @@ namespace CUBE.Tests.EditMode
             { BiomeKind.Grass, new[] { SurfaceZone.Plain, SurfaceZone.CartPath } },
             { BiomeKind.Forest, new[] { SurfaceZone.Grove, SurfaceZone.Clearing } },
             { BiomeKind.Snow, new[] { SurfaceZone.PackedSnow, SurfaceZone.DeepSnow } },
-            { BiomeKind.Ice, new[] { SurfaceZone.SmoothIce, SurfaceZone.Crevasse, SurfaceZone.FrostRim } },
+            { BiomeKind.Ice, new[] { SurfaceZone.SmoothIce, SurfaceZone.FrostRim, SurfaceZone.ShallowWater, SurfaceZone.DeepWater } },
             { BiomeKind.Volcano, new[] { SurfaceZone.Basalt, SurfaceZone.LavaGroove } },
             { BiomeKind.Lake, new[] { SurfaceZone.Shore, SurfaceZone.ShallowWater, SurfaceZone.DeepWater } },
             { BiomeKind.Desert, new[] { SurfaceZone.DuneWindward, SurfaceZone.DuneSlip, SurfaceZone.Sandstone } },
@@ -155,7 +155,8 @@ namespace CUBE.Tests.EditMode
 
         [TestCase(BiomeKind.Grass, SurfaceZone.CartPath)]
         [TestCase(BiomeKind.Lake, SurfaceZone.DeepWater)]
-        [TestCase(BiomeKind.Ice, SurfaceZone.Crevasse)]
+        [TestCase(BiomeKind.Ice, SurfaceZone.ShallowWater)]
+        [TestCase(BiomeKind.Ice, SurfaceZone.DeepWater)]
         [TestCase(BiomeKind.Volcano, SurfaceZone.LavaGroove)]
         public void ForbiddenZones_HoldNoTreesOrProps(BiomeKind biome, SurfaceZone zone)
         {

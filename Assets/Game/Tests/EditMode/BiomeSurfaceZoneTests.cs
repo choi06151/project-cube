@@ -30,7 +30,8 @@ namespace CUBE.Tests.EditMode
             { BiomeKind.Grass, new[] { SurfaceZone.Plain, SurfaceZone.CartPath, SurfaceZone.ShallowWater } },
             { BiomeKind.Forest, new[] { SurfaceZone.Grove, SurfaceZone.Clearing, SurfaceZone.ShallowWater } },
             { BiomeKind.Snow, new[] { SurfaceZone.PackedSnow, SurfaceZone.DeepSnow } },
-            { BiomeKind.Ice, new[] { SurfaceZone.SmoothIce, SurfaceZone.Crevasse, SurfaceZone.FrostRim } },
+            // 빙판은 얼음판과 진짜 물이 섞인다(디렉터 결정 2026-12-20: 검은 물틈 구덩이 대신 호수와 같은 물). 물틈(Crevasse)은 더 만들지 않는다.
+            { BiomeKind.Ice, new[] { SurfaceZone.SmoothIce, SurfaceZone.FrostRim, SurfaceZone.ShallowWater, SurfaceZone.DeepWater } },
             { BiomeKind.Volcano, new[] { SurfaceZone.Basalt, SurfaceZone.LavaGroove } },
             { BiomeKind.Lake, new[] { SurfaceZone.Shore, SurfaceZone.ShallowWater, SurfaceZone.DeepWater } },
             { BiomeKind.Desert, new[] { SurfaceZone.DuneWindward, SurfaceZone.DuneSlip, SurfaceZone.Sandstone } },
@@ -89,7 +90,6 @@ namespace CUBE.Tests.EditMode
         [TestCase(BiomeKind.Grass, SurfaceZone.CartPath, 0.04, 0.30)]
         [TestCase(BiomeKind.Forest, SurfaceZone.Clearing, 0.10, 0.45)]
         [TestCase(BiomeKind.Snow, SurfaceZone.PackedSnow, 0.08, 0.50)]
-        [TestCase(BiomeKind.Ice, SurfaceZone.Crevasse, 0.02, 0.25)]
         [TestCase(BiomeKind.Volcano, SurfaceZone.LavaGroove, 0.03, 0.30)]
         [TestCase(BiomeKind.Desert, SurfaceZone.Sandstone, 0.03, 0.30)]
         [TestCase(BiomeKind.Crystal, SurfaceZone.CrystalVein, 0.03, 0.40)]
@@ -124,10 +124,24 @@ namespace CUBE.Tests.EditMode
         }
 
         [Test]
-        public void IceCrevasse_IsLowerThanIcePlates_AndLavaGroove_IsLowerThanBasalt()
+        public void IceSlots_MixRealWaterAndIce_WithBothShallowAndDeep()
+        {
+            // 호수처럼 한쪽이 물인 것이 아니라 물과 얼음판이 섞인 땅. 물이 대부분은 아니고(호수와 구분), 얼음판도 넓게 남는다.
+            Sample sample = Collect(SetA, BiomeKind.Ice, out _);
+            double water = sample.Fraction(SurfaceZone.ShallowWater) + sample.Fraction(SurfaceZone.DeepWater);
+            Assert.That(water, Is.InRange(0.20, 0.50), $"water share {water:F3}");
+            Assert.That(sample.Fraction(SurfaceZone.ShallowWater), Is.GreaterThan(0.03));
+            Assert.That(sample.Fraction(SurfaceZone.DeepWater), Is.GreaterThan(0.03));
+            Assert.That(sample.Fraction(SurfaceZone.SmoothIce), Is.GreaterThan(0.25), "얼음판이 넓게 남아야 한다");
+            Assert.That(sample.Fraction(SurfaceZone.Crevasse), Is.EqualTo(0.0));
+        }
+
+        [Test]
+        public void IceWater_IsLowerThanIcePlates_AndLavaGroove_IsLowerThanBasalt()
         {
             Sample ice = Collect(SetA, BiomeKind.Ice, out _);
-            Assert.That(ice.MeanElevation(SurfaceZone.Crevasse), Is.LessThan(ice.MeanElevation(SurfaceZone.SmoothIce) - 1.0));
+            Assert.That(ice.MeanElevation(SurfaceZone.ShallowWater), Is.LessThan(ice.MeanElevation(SurfaceZone.SmoothIce) - 1.0));
+            Assert.That(ice.MeanElevation(SurfaceZone.DeepWater), Is.LessThan(ice.MeanElevation(SurfaceZone.SmoothIce) - 1.0));
             Sample volcano = Collect(SetA, BiomeKind.Volcano, out _);
             Assert.That(volcano.MeanElevation(SurfaceZone.LavaGroove), Is.LessThan(volcano.MeanElevation(SurfaceZone.Basalt) - 1.0));
         }

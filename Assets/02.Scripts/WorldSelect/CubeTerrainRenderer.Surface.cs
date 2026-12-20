@@ -44,7 +44,8 @@ namespace CUBE.WorldSelect
             float crack = Mathf.Abs(ValueNoise((x + (warp * 6f)) / 11f, y / 11f, (z + (warp * 6f)) / 11f) - 0.5f);
             float thin = Mathf.Abs(ValueNoise((x + 90f) / 5f, (y + 90f) / 5f, (z + 90f) / 5f) - 0.5f);
             float frost = ValueNoise((x - 70f) / 7f, y / 7f, (z - 70f) / 7f);
-            float v = frost > 0.62f ? 1f : 0.93f;
+            // 눈이 덮인 듯 밝은 자리와 드러난 푸른 얼음의 대비(콘셉트 시트 2026-12-20: 얼음과 눈의 조화).
+            float v = frost > 0.62f ? 1f : 0.88f;
             if (crack < 0.022f)
             {
                 return new Color(0.66f * v, 0.78f * v, 0.92f * v, 1f);

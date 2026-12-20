@@ -118,7 +118,7 @@ namespace CUBE.Tests.EditMode
         public void OtherDryBiomes_HaveNoPonds([ValueSource(nameof(Seeds))] int seed)
         {
             TerrainField field = FieldOf(seed);
-            foreach (BiomeKind biome in new[] { BiomeKind.Snow, BiomeKind.Ice, BiomeKind.Volcano })
+            foreach (BiomeKind biome in new[] { BiomeKind.Snow, BiomeKind.Volcano })
             {
                 Assert.AreEqual(0, PondsOn(field, FaceOf(field, biome), out _).Count, $"시드 {seed} {biome}");
             }

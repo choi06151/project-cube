@@ -1087,8 +1087,8 @@ namespace CUBE.WorldSelect
             {
                 case 0: return new Color(0.72f, 0.58f, 0.36f);    // 초원 수레길(맨흙)
                 case 1: return new Color(0.80f, 0.86f, 0.96f);    // 설원 깊은 신설
-                case 2: return new Color(0.62f, 0.86f, 0.96f);    // 빙판 매끈한 얼음
-                case 3: return new Color(0.07f, 0.16f, 0.30f);    // 빙판 물틈
+                case 2: return new Color(0.66f, 0.82f, 0.95f);    // 빙판 매끈한 얼음(2026-12-20: 옅은 푸른 얼음)
+                case 3: return new Color(0.22f, 0.46f, 0.70f);    // 빙판 물틈(2026-12-20: 검정이 아니라 물로 읽히는 맑은 푸른색)
                 case 4: return new Color(0.96f, 0.98f, 1.00f);    // 눈가루 테두리
                 case 5: return new Color(1.00f, 0.42f, 0.10f);    // 용암 홈(발광)
                 case 6: return new Color(0.10f, 0.09f, 0.11f);    // 비로 굳은 용암 껍질

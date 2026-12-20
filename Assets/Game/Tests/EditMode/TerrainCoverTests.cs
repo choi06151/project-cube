@@ -75,18 +75,24 @@ namespace CUBE.Tests.EditMode
             int total = 0;
             foreach (Sample s in MapOf(seed, BiomeKind.Ice))
             {
-                total++;
+                bool water = s.Zone == SurfaceZone.ShallowWater || s.Zone == SurfaceZone.DeepWater;
+                if (!water)
+                {
+                    total++;
+                }
+
                 counts[s.Place] = counts.TryGetValue(s.Place, out int n) ? n + 1 : 1;
-                Assert.AreEqual(s.Zone == SurfaceZone.Crevasse, s.Place == CoverPlace.None, $"물틈만 비운다 {s.Cell}");
+                Assert.AreEqual(water, s.Place == CoverPlace.None, $"물만 비운다 {s.Cell}");
                 Assert.AreEqual(s.Zone == SurfaceZone.FrostRim, s.Place == CoverPlace.CrackRim, $"서리 테두리 {s.Cell}");
             }
 
-            foreach (CoverPlace place in new[] { CoverPlace.CrackRim, CoverPlace.LedgeFoot, CoverPlace.LedgeTop })
+            // 빙판은 북극 해빙처럼 납작해(디렉터 요청 2026-12-20) 높은 절벽 턱이 거의 없다. 물가 서리 테두리만 넓게 남아야 한다.
+            foreach (CoverPlace place in new[] { CoverPlace.CrackRim })
             {
                 Assert.That(counts.TryGetValue(place, out int n) ? n : 0, Is.GreaterThan(500), $"시드 {seed}: {place} 자리가 거의 없다");
             }
 
-            Assert.That(counts[CoverPlace.Open] / (double)total, Is.GreaterThan(0.5), $"시드 {seed}: 너른 얼음판이 남아야 한다");
+            Assert.That(counts[CoverPlace.Open] / (double)total, Is.GreaterThan(0.5), $"시드 {seed}: 물 밖에 너른 얼음판이 남아야 한다");
         }
 
         [Test]
@@ -215,7 +221,6 @@ namespace CUBE.Tests.EditMode
 
         [TestCase(BiomeKind.Lake, CoverPlace.Waterline)]
         [TestCase(BiomeKind.Lake, CoverPlace.Shallows)]
-        [TestCase(BiomeKind.Ice, CoverPlace.LedgeFoot)]
         [TestCase(BiomeKind.Ice, CoverPlace.CrackRim)]
         [TestCase(BiomeKind.Snow, CoverPlace.LedgeFoot)]
         [TestCase(BiomeKind.Desert, CoverPlace.LedgeFoot)]
@@ -369,6 +374,11 @@ namespace CUBE.Tests.EditMode
                             GroundTone tone = scatter.GroundToneAt(s.Cell, s.Zone, field.WaterDepthAt(s.Cell));
                             if (s.Zone != zone)
                             {
+                                if (biome == BiomeKind.Ice && s.Zone == SurfaceZone.DeepWater)
+                                {
+                                    continue;
+                                }
+
                                 Assert.AreEqual(GroundTone.Base, tone, $"{s.Zone} 은 뜻이 있는 색이라 바꾸지 않는다 {s.Cell}");
                                 continue;
                             }

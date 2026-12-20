@@ -136,9 +136,10 @@ namespace CUBE.WorldSelect
                     s.Box(jx, 0.3f, jz, 0.45f, 0.18f, 0.4f, PropColor.SnowdropWhite);
                     break;
                 case BiomeKind.Ice:
-                    s.Box(jx, 0f, jz, 0.3f, 0.7f, 0.3f, PropColor.IceRibA);
-                    s.Box(jx + 0.3f, 0f, jz + 0.1f, 0.22f, 0.45f, 0.22f, PropColor.IceRibB);
+                    s.Box(jx, 0f, jz, 0.3f, 0.7f, 0.3f, PropColor.CobaltIce);
+                    s.Box(jx + 0.3f, 0f, jz + 0.1f, 0.22f, 0.45f, 0.22f, PropColor.CobaltIceLight);
                     s.Box(jx - 0.25f, 0f, jz - 0.1f, 0.2f, 0.35f, 0.2f, PropColor.IceShard);
+                    s.Box(jx, 0.7f, jz, 0.1f, 0.12f, 0.1f, PropColor.FrostGlow);
                     break;
                 case BiomeKind.Volcano:
                     s.Box(jx, 0f, jz, 0.7f, 0.05f, 0.22f, PropColor.FireMoss);
@@ -185,6 +186,7 @@ namespace CUBE.WorldSelect
                     break;
                 case BiomeKind.Ice:
                     s.Box(jx, 0f, jz, 0.9f, 0.04f, 0.9f, PropColor.IceCrack);
+                    s.Box(jx, 0.04f, jz, 0.6f, 0.03f, 0.06f, PropColor.FrostGlow);
                     break;
                 case BiomeKind.Volcano:
                     s.Box(jx, 0f, jz, 0.5f, 0.24f, 0.4f, PropColor.Basalt);
@@ -228,8 +230,8 @@ namespace CUBE.WorldSelect
                     high = PropColor.SnowLump;
                     break;
                 case BiomeKind.Ice:
-                    low = PropColor.IceRibA;
-                    high = PropColor.IceRibB;
+                    low = PropColor.CobaltIce;
+                    high = PropColor.CobaltIceLight;
                     break;
                 case BiomeKind.Volcano:
                     low = PropColor.Basalt;
@@ -279,9 +281,10 @@ namespace CUBE.WorldSelect
                     break;
                 case BiomeKind.Ice:
                     // 얼어붙은 큰 얼음 기둥.
-                    s.Box(0f, 0f, 0f, 1.2f, 0.6f, 1.2f, PropColor.IceDeep);
-                    s.Box(0f, 0.6f, 0f, 0.9f, 1.4f, 0.9f, PropColor.IceRibB);
+                    s.Box(0f, 0f, 0f, 1.2f, 0.6f, 1.2f, PropColor.CobaltIce);
+                    s.Box(0f, 0.6f, 0f, 0.9f, 1.4f, 0.9f, PropColor.CobaltIceLight);
                     s.Box(0.1f, 2f, 0f, 0.5f, 1.2f, 0.5f, PropColor.IceShard);
+                    s.Box(0f, 0.9f, -0.46f, 0.1f, 1.5f, 0.05f, PropColor.FrostGlow);
                     break;
                 case BiomeKind.Volcano:
                     // 현무암 제단: 윗면에 잉걸불이 비친다.

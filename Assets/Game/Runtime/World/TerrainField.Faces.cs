@@ -363,23 +363,41 @@ namespace CUBE.World
         {
             FacePosition(point, face, out double s, out double t);
             double shelf = Fractal(face, 0, 2.1, 5, s, t);
-            double land = -6.0 + (Cliff(shelf, 0.02, 0.05) * 7.0) + (Cliff(shelf, 0.24, 0.05) * 8.0) + (Cliff(shelf, 0.44, 0.08) * 10.0);
+            // 북극 해빙처럼 낮고 납작하게: 단차는 1~2칸 남짓(디렉터 요청 2026-12-20). PROVISIONAL(확정 아님).
+            double land = -2.0 + (Cliff(shelf, 0.02, 0.05) * 1.5) + (Cliff(shelf, 0.24, 0.05) * 1.5) + (Cliff(shelf, 0.44, 0.08) * 2.5);
             double plate = Signed(SaltIcePlate, Math.Max(26, _featureScale * 3 / 5), point) * 0.8;
-            return (land * _landScale) + plate - (IceGapState(point, face) == 1 ? IceGapDrop : 0.0);
+            return (land * _landScale) + plate;
         }
 
-        // 물틈: 노이즈의 0 등고선을 따라 갈라진 불규칙한 금. 군데군데 끊겨 얼음판이 갇히지 않는다. 0 = 판, 1 = 물틈, 2 = 눈가루 테두리.
-        private int IceGapState(Int3 point, int face)
+        // 빙판의 진짜 물(호수와 같은 상태 값: 1 마른 땅, 2 물가, 3+ = 2 + 수심). 가장 낮은 얼음 단(shelf 가 낮은 곳)이 물에 잠기고,
+        // 면 가장자리 근처는 shelf 를 끌어올려 마른 땅으로 둔다(큐브 모서리·능선이 지형으로 이어지게). PROVISIONAL(확정 아님): 문턱·폭은 시험값이다.
+        private int IceWaterStateAt(Int3 point, int face)
         {
             FacePosition(point, face, out double s, out double t);
-            double crack = Math.Abs(Fractal(face, 1, IceCrackFrequency, 4, s, t)) * WorldSize / (IceCrackFrequency * 3.2);
-            double open = Fractal(face, 2, 5.0, 2, s, t);
-            if (open < -0.12 || crack > IceGapWidth + IceRimWidth)
+            double shelf = Fractal(face, 0, 2.1, 5, s, t);
+            double edge = 0.5 - Math.Max(Math.Abs(s), Math.Abs(t));
+            shelf += Math.Max(0.0, IceEdgeDryWidth - edge) * IceEdgeDryPush;
+            double depth = IceWaterShelf - shelf;
+            if (depth <= -IceShoreWidth)
             {
-                return 0;
+                return LakeDryState;
             }
 
-            return crack < IceGapWidth * Clamp01((open + 0.12) / 0.12) ? 1 : 2;
+            if (depth <= 0.0)
+            {
+                return LakeShoreState;
+            }
+
+            return LakeShoreState + Math.Min(LakeMaxDepth, 1 + (int)Math.Floor(depth * IceDepthSteps));
+        }
+
+        // 빙판 수면 높이: 가장 낮은 얼음 단(-2 × 땅 배율) 보다 2.5칸 아래. 판보다 확실히 낮아 물이 파인 곳으로 읽힌다.
+        private int IceWaterElevation => (int)Math.Round((-2.0 * _landScale) - 2.5);
+
+        private bool IsIceFace(Int3 point)
+        {
+            int face = SurfaceFaceOf(point);
+            return face >= 0 && _biomes.FaceBiomes[face] == BiomeKind.Ice;
         }
 
         // ---- 화산: 비대칭으로 무너진 큰 화산, 분화구에서 흘러내린 용암 강과 저지대의 용암 호수
