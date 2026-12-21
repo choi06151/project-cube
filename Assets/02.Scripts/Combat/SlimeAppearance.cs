@@ -116,7 +116,7 @@ namespace CUBE.CombatView
 
             // 숙였을 때 앞 모서리가 바닥에 파묻히지 않게 그만큼 들어 올린다.
             float lift = Mathf.Abs(Mathf.Sin(pitch * Mathf.Deg2Rad)) * 0.5f * scale.z;
-            _pose.localPosition = new Vector3(shake, brain.Height + lift, 0f);
+            _pose.localPosition = new Vector3(shake, brain.Height + brain.Reaction.Lift + lift, 0f);
             _pose.localRotation = Quaternion.Euler(pitch, 0f, 0f);
             _pose.localScale = scale;
 

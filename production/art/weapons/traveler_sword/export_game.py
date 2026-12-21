@@ -1,10 +1,11 @@
 # X 일섬을 게임용 아틀라스 1장 + JSON 으로 내보낸다. 실행: python export_game.py
 # 좌표: 각 조각의 위치는 "그 프레임의 몸 발밑 지면점" 기준 픽셀(위가 +). 전진(root)은 게임이 플레이어를 옮긴다.
-import os, json
+import os, json, sys
 from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__))
-src=open(os.path.join(HERE,'gen.py'),encoding='utf-8').read()
-exec(src[:src.index('meta={}')])
+sys.path.insert(0, os.path.join(HERE, '..', 'common'))
+from atlas import Pieces, write_atlas
+exec(open(os.path.join(HERE,'engine.py'),encoding='utf-8').read())
 exec(open(os.path.join(HERE,'blade.py'),encoding='utf-8').read())
 # 디렉터 결정 2026-12-21: 화면에는 검과 검 궤적(초승달 cres·일섬선 line)만. 나머지 효과는 게임에 넣지 않고 별첨 시트로 뽑는다.
 EFFECT_KINDS=('ring','shards','dust','burst')
@@ -35,7 +36,7 @@ W=H=900; CX=CY=450      # 늘어난 선이 잘리지 않게 작업 판을 넓힌
 OUT=os.path.normpath(os.path.join(HERE,'..','..','..','..','Assets','03.Art','Resources','Weapons','TravelerSword'))
 os.makedirs(OUT,exist_ok=True)
 BW,BH,BY=120,112,3      # 몸 칸(높이는 56 의 배수: 주인공 톤 셰이더의 세로 음영 주기), 발밑 여백
-images=[]; keys={}
+PIECES=Pieces(); images=PIECES.images
 
 # 몸은 게임이 지금 쓰는 8방향 시트에서 그대로 가져온다(색·얼굴 방향이 평소 모습과 같아야 한다). 시트가 바뀌면 다시 내보낸다.
 CELL=66; SHEET_FOOT=59; IDLE_COL,WALK_COL,RUN_COL=0,4,36
@@ -43,7 +44,7 @@ _res=os.path.join(OUT,'..','..','Player')
 SHEETS={k:Image.open(os.path.join(_res,n)).convert('RGBA') for k,n in (('base','player_default.png'),('diag','player_default_diagonal.png'))}
 ROWS={270:('base',0),315:('diag',0),0:('base',1),45:('diag',1),90:('base',2),135:('diag',2),180:('base',3),225:('diag',3)}
 import importlib.util
-_spec=importlib.util.spec_from_file_location('ilseom_rig',os.path.join(HERE,'rig.py'))
+_spec=importlib.util.spec_from_file_location('ilseom_rig',os.path.join(HERE,'..','common','rig.py'))
 rig=importlib.util.module_from_spec(_spec); _spec.loader.exec_module(rig)
 def body(aim,b):
     if 'rig' in b:               # 공격 동작: 자세 리그(팔은 망토 안)
@@ -63,10 +64,7 @@ def body(aim,b):
         line=im.crop((0,y,w,y+1)); off=round(shear*max(0,foot-y)/55)
         out.paste(line,((BC-w)//2+off,BFOOT-foot+y),line)
     return out
-def add(im):
-    k=(im.size,im.tobytes())
-    if k not in keys: keys[k]=len(images); images.append(im)
-    return keys[k]
+add=PIECES.add
 def trim(layer,ax,ay):
     box=layer.getbbox()
     if not box: return None
@@ -82,7 +80,8 @@ class Ctx8(Ctx):
 GAP=40   # 손과 검 가운데 사이의 최소 거리(도트)
 def acted(c,name,full,first,last):
     """동작 구간에 자세·뛰어오름·팔 목표(그 프레임의 검 자리)를 붙여 그린다."""
-    full=list(full); poses=rig.MOVES[name]
+    full=list(full); poses=list(rig.MOVES[name])
+    poses=poses[:-3]+[poses[-3+i*3//RETURN] for i in range(RETURN)]     # 몸동작의 복귀 3자세를 늘인 길이에 나눠 쓴다.
     assert len(poses)==last-first,(name,len(poses),last-first)
     for k,i in enumerate(range(first,last)):
         f=dict(full[i]); pose,hop=poses[k]
@@ -96,6 +95,16 @@ TEMPO={'Attack1':[75,90,30,130,50,35,35,40],
        'Attack2':[90,30,130,50,35,35,40],
        'Attack3':[200,30,90,40,160,80,50,40,40,45],
        'Special':[60,70,70,80,30,80,40,40,50,130,50,40,40,40]}
+# 디렉터 피드백 2026-12-21 "팟 하고 돌아온다": 검 복귀를 3프레임에서 8프레임의 부드러운 곡선으로 늘린다.
+# 복귀 구간은 이동·다음 타로 끊을 수 있어 조작은 느려지지 않는다. PROVISIONAL(확정 아님).
+RETURN=MOTION['returnFrames']
+TEMPO={name:ms[:-3]+[40]*RETURN for name,ms in TEMPO.items()}
+def smooth(u): return u*u*(3-2*u)
+def timeline(seq):
+    end=seq[-1]; root=end['b']['fwd']; last=end['sw']
+    head=[I(110,i) for i in range(5)]
+    back=[F(40,('ret',last,root,smooth((i+1)/RETURN)),B(fwd=root),ghost=2 if i<RETURN//2 else 0) for i in range(RETURN)]
+    return head+seq+back+[I(110,i,root) for i in range(6)], len(head), len(head)+len(seq)+len(back)
 for d in ('E','NE','N','NW','W','SW','S','SE'):
     c=Ctx8(d)
     idle=render(c,[dict(I(110,i),aura=0) for i in range(8)])     # 검 주위 점 고리도 효과라 뺀다.
@@ -105,12 +114,12 @@ for d in ('E','NE','N','NW','W','SW','S','SE'):
         full,a0,a1=timeline(X_ATK[:b]); jobs.append((name,acted(c,name,full,a0+a,a1),True))
     full,s0,s1=timeline(X_SP); jobs.append(('Special',acted(c,'Special',full,s0,s1),True))
     for name,fr,acting in jobs:
-        frames=[]; base=fr[0]['root']
+        frames=[]; base=fr[0]['root']; push=(0,0)
         if name in TEMPO: assert len(TEMPO[name])==len(fr),(name,len(fr))
         for k,f in enumerate(fr):
             if name in TEMPO: f['ms']=TEMPO[name][k]
             rx,rd=f['root']; ax,ay=round(CX+rx), round(CY-rd*SQ+GROUND)
-            out=dict(ms=f['ms'],shake=f['shake'],behind=bool(f['behind']),
+            out=dict(ms=f['ms'],angle=round(f['ang'],1),shake=f['shake'],behind=bool(f['behind']),
                      rootX=round(rx-base[0],2),rootY=round(rd-base[1],2))
             for n in ('shadow','after','back','weapon','front'):
                 t=trim(f['L'][n],ax,ay)
@@ -129,14 +138,18 @@ for d in ('E','NE','N','NW','W','SW','S','SE'):
                 hx,hy=f['hand']
                 out['hand']=True; out['handX']=round(hx-CELL/2); out['handY']=round(SHEET_FOOT-hy+hop)
                 # 검은 손에서 GAP 이상 떨어뜨린다. 쥔 것처럼 보이지 않게(마지막 복귀 3프레임은 대기 자리로 돌아가므로 제외).
-                if 'weapon' in out and len(frames)<len(fr)-3:
+                if 'weapon' in out and len(frames)<len(fr)-RETURN:
                     w=out['weapon']; im=images[w['i']]
-                    vx=w['x']+im.width/2-out['handX']; vy=w['y']+im.height/2-out['handY']; gap=math.hypot(vx,vy)
+                    vx=w['x']+im.width/2-out['handX']; vy=w['y']+im.height/2-out['handY']; gap=math.hypot(vx,vy); push=(0,0)
                     if gap<GAP:
                         ux,uy=(vx/gap,vy/gap) if gap>1 else (math.cos(math.radians(c.aim)),0.5)
                         dx,dy=round(ux*(GAP-gap)),round(uy*(GAP-gap))
                         # 검만 민다. back 에는 궤적의 뒤쪽 절반이 있어 같이 밀면 앞쪽 절반과 끊겨 보인다.
-                        w['x']+=dx; w['y']+=dy
+                        w['x']+=dx; w['y']+=dy; push=(dx,dy)
+                elif 'weapon' in out:
+                    # 밀어 둔 거리는 복귀하면서 서서히 푼다(첫 복귀 프레임에서 튀지 않게).
+                    left=1-smooth((len(frames)-(len(fr)-RETURN)+1)/RETURN)
+                    out['weapon']['x']+=round(push[0]*left); out['weapon']['y']+=round(push[1]*left)
             frames.append(out)
         clips.append(dict(name=name,direction=d,frames=frames))
 check_motion(clips)
@@ -179,22 +192,7 @@ def write_effect_sheets():
     print('vfx sheets',len(info),sorted(info))
 write_effect_sheets()
 MOTION['restHands']=[rest_hand(d) for d in ('E','NE','N','NW','W','SW','S','SE')]
-# 선반 채우기
-order=sorted(range(len(images)),key=lambda i:-images[i].size[1])
-AW=4096; x=y=rowh=0; pos={}
-for i in order:
-    w,h=images[i].size
-    if x+w+2>AW: x=0; y+=rowh+2; rowh=0
-    pos[i]=(x,y); x+=w+2; rowh=max(rowh,h)
-AH=y+rowh
-assert AH<=4096, AH
-# 게임은 (동작 이름, 방향)으로 찾는다. 하나라도 빠지면 공격이 멈추므로 내보내기 전에 확인한다.
-assert {(c['name'],c['direction']) for c in clips}=={(n,d) for n in ('Idle','Attack1','Attack2','Attack3','Special') for d in ('E','NE','N','NW','W','SW','S','SE')}
-atlas=Image.new('RGBA',(AW,AH))
-for i,(px,py) in pos.items(): atlas.paste(images[i],(px,py))
-atlas.save(f'{OUT}/atlas.png')
-rects=[dict(x=pos[i][0],y=AH-pos[i][1]-images[i].size[1],w=images[i].size[0],h=images[i].size[1]) for i in range(len(images))]
-json.dump(dict(motion=MOTION,rects=rects,clips=clips),open(f'{OUT}/motion.json','w',encoding='utf-8'),separators=(',',':'))
-print('images',len(images),'atlas',AW,AH,'colors ok')
+AH=write_atlas(OUT,images,4096,MOTION,clips)
+print('images',len(images),'atlas',4096,AH,'colors ok')
 for cl in clips:
     if cl['direction']=='E': print(cl['name'],len(cl['frames']),sum(f['ms'] for f in cl['frames']),'ms root',cl['frames'][-1]['rootX'])

@@ -13,6 +13,9 @@ namespace CUBE.Combat
         private const float SquashDecay = 4f;
         private const float SquashCycles = 1.25f;
 
+        /// <summary>강조해도 이보다 더 납작해지지 않는다.</summary>
+        public const float MaxSquash = 0.45f;
+
         private CombatVector _direction;
         private float _distance;
         private float _knockSeconds;
@@ -20,9 +23,27 @@ namespace CUBE.Combat
         private float _amount;
         private float _squashSeconds;
         private float _squashTime;
+        private float _popHeight;
+        private float _popSeconds;
+        private float _popTime;
 
-        /// <summary>넉백이나 스쿼시가 아직 진행 중인가.</summary>
-        public bool Active => _knockTime < _knockSeconds || _squashTime < _squashSeconds;
+        /// <summary>넉백·스쿼시·뜨기가 아직 진행 중인가.</summary>
+        public bool Active => _knockTime < _knockSeconds || _squashTime < _squashSeconds || _popTime < _popSeconds;
+
+        /// <summary>맞아서 떠오른 높이(월드). 그림만 올리며 판정 자리는 그대로다.</summary>
+        public float Lift
+        {
+            get
+            {
+                if (_popTime >= _popSeconds)
+                {
+                    return 0f;
+                }
+
+                float x = _popTime / _popSeconds;
+                return 4f * _popHeight * x * (1f - x);
+            }
+        }
 
         /// <summary>세로 배율. 맞은 직후 1 보다 작고(납작), 곧 1 보다 커졌다가 1 로 돌아온다.</summary>
         public float ScaleY
@@ -59,6 +80,26 @@ namespace CUBE.Combat
             _squashTime = _amount > 0f && _squashSeconds > 0f ? 0f : _squashSeconds;
         }
 
+        /// <summary>
+        /// 무거운 타격이었다. 방금 <see cref="Trigger"/> 한 찌그러짐을 <paramref name="squashBoost"/> 배로 키우고,
+        /// 밀리는 대상이면 <paramref name="popHeight"/> 만큼 띄운다. 진행 중인 반응이 없으면 아무것도 하지 않는다.
+        /// </summary>
+        public void Impact(float squashBoost, float popHeight, float popSeconds)
+        {
+            if (_squashTime >= _squashSeconds)
+            {
+                return;
+            }
+
+            _amount = Math.Min(MaxSquash, _amount * Math.Max(0f, squashBoost));
+            if (_distance > 0f && popHeight > 0f && popSeconds > 0f)
+            {
+                _popHeight = popHeight;
+                _popSeconds = popSeconds;
+                _popTime = 0f;
+            }
+        }
+
         /// <summary>시간을 진행하고 이번에 밀린 거리(지면 평면)를 돌려준다. 합은 정확히 넉백 거리다.</summary>
         public CombatVector Advance(float deltaTime)
         {
@@ -77,6 +118,11 @@ namespace CUBE.Combat
                 _squashTime = Math.Min(_squashSeconds, _squashTime + deltaTime);
             }
 
+            if (_popTime < _popSeconds)
+            {
+                _popTime = Math.Min(_popSeconds, _popTime + deltaTime);
+            }
+
             return moved;
         }
 
@@ -85,6 +131,7 @@ namespace CUBE.Combat
         {
             _knockTime = _knockSeconds;
             _squashTime = _squashSeconds;
+            _popTime = _popSeconds;
             _amount = 0f;
         }
 

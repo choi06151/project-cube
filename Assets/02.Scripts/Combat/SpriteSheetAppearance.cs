@@ -112,7 +112,7 @@ namespace CUBE.CombatView
             float squashY = brain.Reaction.ScaleY;
             float squashWide = brain.Reaction.ScaleXZ;
             _body.transform.SetPositionAndRotation(
-                ground + Vector3.up * brain.Height + viewOffset + view * (Vector3.up * (FeetBelowPivot * (squashY - 1f))),
+                ground + Vector3.up * (brain.Height + brain.Reaction.Lift) + viewOffset + view * (Vector3.up * (FeetBelowPivot * (squashY - 1f))),
                 view);
             _body.transform.localScale = new Vector3(squashWide, squashY, 1f);
 

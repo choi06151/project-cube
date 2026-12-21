@@ -23,7 +23,17 @@ namespace CUBE.Combat
         /// <summary>공격 버튼을 한 번 눌렀다.</summary>
         public void Press() => _pressed = true;
 
-        /// <summary>예약과 단계를 버린다(대시·특수기·피격 불능 등).</summary>
+        /// <summary>대시로 휘두름을 끊었다. 예약한 누름만 버리고, 콤보를 잇는 시간을 다시 준다.</summary>
+        public void Interrupt()
+        {
+            _pressed = false;
+            if (_left > 0f)
+            {
+                _left = _windowSeconds;
+            }
+        }
+
+        /// <summary>예약과 단계를 버린다(특수기·무기 내려놓기·사망 등).</summary>
         public void Reset()
         {
             _pressed = false;

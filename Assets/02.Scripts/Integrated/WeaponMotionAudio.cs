@@ -24,9 +24,11 @@ namespace CUBE.Integrated
         private readonly AudioClip _hit;
         private readonly AudioClip _dash;
         private readonly AudioSource _source;
+        private readonly float _pitch;
 
-        public WeaponMotionAudio(Transform parent, string sound)
+        public WeaponMotionAudio(Transform parent, string sound, float pitch)
         {
+            _pitch = pitch > 0f ? pitch : 1f;
             _swing = Resources.Load<AudioClip>($"{Root}{sound}_Swing");
             _heavy = Resources.Load<AudioClip>($"{Root}{sound}_Heavy");
             _hit = Resources.Load<AudioClip>($"{Root}{sound}_Hit");
@@ -52,7 +54,7 @@ namespace CUBE.Integrated
                 return;
             }
 
-            _source.pitch = pitch + Random.Range(-PitchJitter, PitchJitter);
+            _source.pitch = (pitch * _pitch) + Random.Range(-PitchJitter, PitchJitter);
             _source.PlayOneShot(clip, volume);
         }
     }

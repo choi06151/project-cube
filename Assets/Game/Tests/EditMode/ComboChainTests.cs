@@ -50,6 +50,31 @@ namespace CUBE.Tests
         }
 
         [Test]
+        public void Interrupt_KeepsTheNextStageButDropsTheBufferedPress()
+        {
+            var combo = new ComboChain(3, Window);
+            combo.Press();
+            combo.Tick(false, 0.01f);
+            combo.Press();
+            combo.Interrupt();
+            Assert.AreEqual(-1, combo.Tick(false, 0.01f), "끊기 전에 누른 것은 버린다");
+            combo.Press();
+            Assert.AreEqual(1, combo.Tick(false, 0.01f));
+        }
+
+        [Test]
+        public void Interrupt_DoesNotReviveAnExpiredCombo()
+        {
+            var combo = new ComboChain(3, Window);
+            combo.Press();
+            combo.Tick(false, 0.01f);
+            combo.Tick(false, Window + 0.1f);
+            combo.Interrupt();
+            combo.Press();
+            Assert.AreEqual(0, combo.Tick(false, 0.01f));
+        }
+
+        [Test]
         public void Reset_DropsTheBufferedPressAndTheStage()
         {
             var combo = new ComboChain(3, Window);

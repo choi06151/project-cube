@@ -287,7 +287,7 @@ def render(c,seq):
                 q=math.radians(t); ex,ey=15*math.cos(q),4.5*math.sin(q); tl=math.radians(20)
                 col=M3 if ph<70 else M2 if ph<150 else M1
                 (ImageDraw.Draw(L['back']) if math.sin(q)>0 else d).point((sx+ex*math.cos(tl)-ey*math.sin(tl), sy-3-(ex*math.sin(tl)+ey*math.cos(tl))+6),fill=col)
-        out.append(dict(L=L,body=(bx,by,bim),behind=(dp-rd)>4,shake=f['shake'],ms=f['ms'],root=(rx,rd)))
+        out.append(dict(L=L,body=(bx,by,bim),behind=(dp-rd)>4,shake=f['shake'],ms=f['ms'],root=(rx,rd),ang=ang))
         hist.append((sx,sy,ang)); bhist.append((bx,by,bim))
     return out
 

@@ -14,6 +14,10 @@ namespace CUBE.CombatView
         public string help;
         /// <summary>효과음 클립 앞이름.</summary>
         public string sound;
+        /// <summary>효과음을 트는 빠르기. 낮을수록 묵직하다. 0이면 1.</summary>
+        public float pitch;
+        /// <summary>맞은 적이 찌그러지고 뜨는 세기. 0이면 1.</summary>
+        public float heft;
         public int chargeFrames;
         /// <summary>특수기가 나가기까지 누르는 시간(초). 0이면 방식의 기본값.</summary>
         public float holdSeconds;
