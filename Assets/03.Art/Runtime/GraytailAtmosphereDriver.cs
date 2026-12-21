@@ -156,7 +156,7 @@ namespace CUBE.Art
             foreach (GroundWeight ground in _grounds)
             {
                 float weight = (ground.Biome == biome ? 1f - otherWeight : 0f) + (ground.Biome == otherBiome ? otherWeight : 0f);
-                ground.Value = Mathf.Lerp(ground.Value, IsGroundLookEnabled(ground.Biome) ? weight * (1f - cave) : 0f, blend);
+                ground.Value = Mathf.Lerp(ground.Value, weight * (1f - cave), blend);
                 Shader.SetGlobalFloat(ground.Id, ground.Value);
                 if (ground.Biome == BiomeKind.Forest)
                 {
@@ -168,16 +168,6 @@ namespace CUBE.Art
                 {
                     Shader.SetGlobalFloat(HeatId, ground.Value * (1f - Mathf.Clamp01(wet * 2f)));
                 }
-            }
-        }
-
-        private static bool IsGroundLookEnabled(BiomeKind biome)
-        {
-            switch (biome)
-            {
-                case BiomeKind.Forest: return ForestLookSwitch.Enabled;
-                case BiomeKind.Snow: return SnowLookSwitch.Enabled;
-                default: return true;
             }
         }
 

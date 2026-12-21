@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CUBE.WorldSelect
 {
     /// <summary>
-    /// 설원 바닥층(2026-12-20 설원 퀄리티 업, <see cref="SnowLookSwitch"/>): 눈더미·눈 덮인 바위·앙상한 덤불·얼음 웅덩이·눈 쌓인 통나무와 그루터기를
+    /// 설원 바닥층(2026-12-20 설원 퀄리티 업): 눈더미·눈 덮인 바위·앙상한 덤불·얼음 웅덩이·눈 쌓인 통나무와 그루터기를
     /// 군집으로 놓는다. 원본 칸(2x2 블록)마다 한 번 굴리며, 굴림은 칸 좌표 해시라 결정적이다. 빌보드 풀은 쓰지 않는다(숲에서 배경과 안 어울렸다).
     /// PROVISIONAL(확정 아님): 확률(1/1000)·군집 비율·크기는 모두 시험값이다.
     /// </summary>
@@ -111,7 +111,7 @@ namespace CUBE.WorldSelect
         // 설원의 큰 바위·작은 돌 윗면에 눈이 소복이 쌓인 덮개를 얹는다. kind: 0 키 큰 바위, 1 납작 바위, 2 작은 돌(AddMeadowRock* 와 같은 좌표).
         private void AddSnowRockCap(MeshBuilder builder, int u, int v, int height, int hash, int kind)
         {
-            if (!SnowLookSwitch.Enabled || SlotBiomeAt(_surface.SourceColumn(u, v)) != BiomeKind.Snow)
+            if (SlotBiomeAt(_surface.SourceColumn(u, v)) != BiomeKind.Snow)
             {
                 return;
             }

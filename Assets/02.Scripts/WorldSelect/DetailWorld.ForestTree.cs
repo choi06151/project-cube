@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CUBE.WorldSelect
 {
     /// <summary>
-    /// 숲 나무의 수형(2026-12-20 숲 퀄리티 업, <see cref="ForestLookSwitch"/>): 층층 침엽수·넓은 층층 활엽수·키 큰 가는 나무·드물게 큰 고목.
+    /// 숲 나무의 수형(2026-12-20 숲 퀄리티 업): 층층 침엽수·넓은 층층 활엽수·키 큰 가는 나무·드물게 큰 고목.
     /// 충돌 줄기(4x4 칸)는 그대로이고 그 위의 줄기 높이·수관만 달라진다. 수관은 납작한 복셀 원반을 층으로 쌓아 윤곽을 만든다.
     /// PROVISIONAL(확정 아님): 층 수·반지름·높이는 모두 시험값이다.
     /// </summary>
@@ -20,7 +20,7 @@ namespace CUBE.WorldSelect
 
         private bool UseForestLook(int u, int v)
         {
-            return ForestLookSwitch.Enabled && UseVoxelCrowns && SlotBiomeAt(_surface.SourceColumn(u, v)) == BiomeKind.Forest;
+            return UseVoxelCrowns && SlotBiomeAt(_surface.SourceColumn(u, v)) == BiomeKind.Forest;
         }
 
         // 줄기 발치 둘레(뿌리가 닿는 6x6 칸)에 줄기 칸보다 낮은 땅이 있으면 그 깊이까지 줄기를 내려 뻗는다. 비탈에서 줄기 밑이 허공에 뜨는 것을 막는다(디렉터 2026-12-20).

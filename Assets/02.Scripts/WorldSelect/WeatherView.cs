@@ -149,10 +149,10 @@ namespace CUBE.WorldSelect
             _motes.SetLook(inCave ? AmbientParticleLook.CaveDust : AmbientParticleLook.ForBiome(explorer.StandingBiome));
             _motes.Tick(center, basis, inCave || (weather == WeatherKind.Clear && !underRoof));
             bool leavesFall = !inCave && !underRoof && weather == WeatherKind.Clear
-                && ForestLookSwitch.Enabled && explorer.StandingBiome == BiomeKind.Forest;
+                && explorer.StandingBiome == BiomeKind.Forest;
             _leaves.Tick(center, basis, leavesFall);
             _sandDrift.Tick(center, basis, !inCave && !underRoof && weather == WeatherKind.Clear && explorer.StandingBiome == BiomeKind.Desert);
-            _snowPuffs.Tick(center, basis, !inCave && !underRoof && weather == WeatherKind.Clear && SnowLookSwitch.Enabled && explorer.StandingBiome == BiomeKind.Snow);
+            _snowPuffs.Tick(center, basis, !inCave && !underRoof && weather == WeatherKind.Clear && explorer.StandingBiome == BiomeKind.Snow);
             explorer.BillboardFocus.GustScale = inCave ? 0.2f : weather == WeatherKind.WindStorm ? 2.2f : weather == WeatherKind.Clear ? 1f : 1.4f;
 
             if (weather == WeatherKind.WindStorm && !underRoof)

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CUBE.WorldSelect
 {
     /// <summary>
-    /// 설원 전나무(2026-12-20 설원 퀄리티 업, <see cref="SnowLookSwitch"/>): 숲 수관처럼 납작한 복셀 원반을 층층이 쌓고,
+    /// 설원 전나무(2026-12-20 설원 퀄리티 업): 숲 수관처럼 납작한 복셀 원반을 층층이 쌓고,
     /// 각 층 윗면은 눈, 가장자리 가지 끝은 초록으로 남긴다. 충돌 줄기(4x4 칸)는 그대로다.
     /// PROVISIONAL(확정 아님): 층 수·반지름·눈 덮임 비율은 모두 시험값이다.
     /// </summary>
@@ -12,7 +12,7 @@ namespace CUBE.WorldSelect
     {
         private bool UseSnowLook(int u, int v)
         {
-            return SnowLookSwitch.Enabled && UseVoxelCrowns && SlotBiomeAt(_surface.SourceColumn(u, v)) == BiomeKind.Snow;
+            return UseVoxelCrowns && SlotBiomeAt(_surface.SourceColumn(u, v)) == BiomeKind.Snow;
         }
 
         // 눈 덮인 층층 전나무 한 그루. builder 는 이 나무 전용 메시다.
