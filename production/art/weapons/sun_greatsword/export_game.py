@@ -4,16 +4,17 @@
 import json
 import math
 import os
+import sys
 
 from PIL import Image, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ART = os.path.dirname(HERE)
-V5_GEN = os.path.join(ART, 'sun-greatsword-motion-v5', 'gen.py')
-with open(V5_GEN, encoding='utf-8') as handle:
-    _source = handle.read()
+sys.path.insert(0, os.path.join(HERE, '..', 'common'))
+from atlas import Pieces, write_atlas  # noqa: E402
+ART = os.path.normpath(os.path.join(HERE, '..', '..', 'candidates'))
 _here = HERE
-exec(_source[:_source.index('\nimages = render(combo())')])
+with open(os.path.join(HERE, 'engine.py'), encoding='utf-8') as handle:
+    exec(handle.read())
 HERE = _here
 
 CW, CH, OX0, G0 = 760, 640, 380, 420
@@ -339,7 +340,8 @@ def turned_face(face, direction):
 
 
 # ---------- 내보내기 ----------
-images, keys = [], {}
+PIECES = Pieces()
+images = PIECES.images
 # 몸·검에 붙지 않는 효과. 생긴 자리(월드)에 남아 제 수명대로 재생된다.
 effects, effect_keys, effect_kinds = [], {}, []
 # 디렉터 2026-12-21: 화면에는 검의 궤적만 보인다. 효과 픽셀은 게임에 넣지 않고 별첨 시트로 뽑는다.
@@ -349,12 +351,7 @@ AIR_KINDS = ('ring', 'dust', 'rocks', 'shards', 'skid')  # 캐릭터 앞에 덮�
 EFFECT_LIFE = 1500                                  # 가장 오래 남는 효과(균열 1.4초)보다 길게.
 
 
-def add(image):
-    key = (image.size, image.tobytes())
-    if key not in keys:
-        keys[key] = len(images)
-        images.append(image)
-    return keys[key]
+add = PIECES.add
 
 
 def trim(layer):
@@ -678,31 +675,9 @@ for clip in clips:
                 value['i'] = used.setdefault(value['i'], len(used))
 images = [images[old] for old in used]
 
-# 선반 채우기
-order = sorted(range(len(images)), key=lambda i: -images[i].size[1])
-AW, x, y, row, pos = 4096, 0, 0, 0, {}
-for i in order:
-    w, h = images[i].size
-    if x + w + 2 > AW:
-        x, y, row = 0, y + row + 2, 0
-    pos[i] = (x, y)
-    x += w + 2
-    row = max(row, h)
-AH = y + row
-print('images', len(images), 'atlas', AW, AH, 'effects', len(effects))
-assert AH <= 8192, AH
-
-PALETTE_FILE = os.path.join(ART, 'weapon-palette-v1', 'palette.txt')
 OUT = os.path.normpath(os.path.join(ART, '..', '..', '..', 'Assets', '03.Art', 'Resources', 'Weapons', 'SunGreatsword'))
-os.makedirs(OUT, exist_ok=True)
-atlas = Image.new('RGBA', (AW, AH))
-for i, (px, py) in pos.items():
-    atlas.paste(images[i], (px, py))
-atlas.save(os.path.join(OUT, 'atlas.png'))
-rects = [dict(x=pos[i][0], y=AH - pos[i][1] - images[i].size[1], w=images[i].size[0], h=images[i].size[1])
-         for i in range(len(images))]
-with open(os.path.join(OUT, 'motion.json'), 'w', encoding='utf-8') as handle:
-    json.dump(dict(motion=MOTION, rects=rects, clips=clips, effects=effects), handle, separators=(',', ':'))
+AH = write_atlas(OUT, images, 8192, MOTION, clips, effects=effects)
+print('images', len(images), 'atlas', 4096, AH, 'effects', len(effects))
 
 
 def paste_piece(cell, piece, ox, oy):

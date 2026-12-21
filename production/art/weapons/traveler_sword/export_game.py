@@ -1,10 +1,11 @@
 # X 일섬을 게임용 아틀라스 1장 + JSON 으로 내보낸다. 실행: python export_game.py
 # 좌표: 각 조각의 위치는 "그 프레임의 몸 발밑 지면점" 기준 픽셀(위가 +). 전진(root)은 게임이 플레이어를 옮긴다.
-import os, json
+import os, json, sys
 from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__))
-src=open(os.path.join(HERE,'gen.py'),encoding='utf-8').read()
-exec(src[:src.index('meta={}')])
+sys.path.insert(0, os.path.join(HERE, '..', 'common'))
+from atlas import Pieces, write_atlas
+exec(open(os.path.join(HERE,'engine.py'),encoding='utf-8').read())
 exec(open(os.path.join(HERE,'blade.py'),encoding='utf-8').read())
 # 디렉터 결정 2026-12-21: 화면에는 검과 검 궤적(초승달 cres·일섬선 line)만. 나머지 효과는 게임에 넣지 않고 별첨 시트로 뽑는다.
 EFFECT_KINDS=('ring','shards','dust','burst')
@@ -35,7 +36,7 @@ W=H=900; CX=CY=450      # 늘어난 선이 잘리지 않게 작업 판을 넓힌
 OUT=os.path.normpath(os.path.join(HERE,'..','..','..','..','Assets','03.Art','Resources','Weapons','TravelerSword'))
 os.makedirs(OUT,exist_ok=True)
 BW,BH,BY=120,112,3      # 몸 칸(높이는 56 의 배수: 주인공 톤 셰이더의 세로 음영 주기), 발밑 여백
-images=[]; keys={}
+PIECES=Pieces(); images=PIECES.images
 
 # 몸은 게임이 지금 쓰는 8방향 시트에서 그대로 가져온다(색·얼굴 방향이 평소 모습과 같아야 한다). 시트가 바뀌면 다시 내보낸다.
 CELL=66; SHEET_FOOT=59; IDLE_COL,WALK_COL,RUN_COL=0,4,36
@@ -43,7 +44,7 @@ _res=os.path.join(OUT,'..','..','Player')
 SHEETS={k:Image.open(os.path.join(_res,n)).convert('RGBA') for k,n in (('base','player_default.png'),('diag','player_default_diagonal.png'))}
 ROWS={270:('base',0),315:('diag',0),0:('base',1),45:('diag',1),90:('base',2),135:('diag',2),180:('base',3),225:('diag',3)}
 import importlib.util
-_spec=importlib.util.spec_from_file_location('ilseom_rig',os.path.join(HERE,'rig.py'))
+_spec=importlib.util.spec_from_file_location('ilseom_rig',os.path.join(HERE,'..','common','rig.py'))
 rig=importlib.util.module_from_spec(_spec); _spec.loader.exec_module(rig)
 def body(aim,b):
     if 'rig' in b:               # 공격 동작: 자세 리그(팔은 망토 안)
@@ -63,10 +64,7 @@ def body(aim,b):
         line=im.crop((0,y,w,y+1)); off=round(shear*max(0,foot-y)/55)
         out.paste(line,((BC-w)//2+off,BFOOT-foot+y),line)
     return out
-def add(im):
-    k=(im.size,im.tobytes())
-    if k not in keys: keys[k]=len(images); images.append(im)
-    return keys[k]
+add=PIECES.add
 def trim(layer,ax,ay):
     box=layer.getbbox()
     if not box: return None
@@ -194,22 +192,7 @@ def write_effect_sheets():
     print('vfx sheets',len(info),sorted(info))
 write_effect_sheets()
 MOTION['restHands']=[rest_hand(d) for d in ('E','NE','N','NW','W','SW','S','SE')]
-# 선반 채우기
-order=sorted(range(len(images)),key=lambda i:-images[i].size[1])
-AW=4096; x=y=rowh=0; pos={}
-for i in order:
-    w,h=images[i].size
-    if x+w+2>AW: x=0; y+=rowh+2; rowh=0
-    pos[i]=(x,y); x+=w+2; rowh=max(rowh,h)
-AH=y+rowh
-assert AH<=4096, AH
-# 게임은 (동작 이름, 방향)으로 찾는다. 하나라도 빠지면 공격이 멈추므로 내보내기 전에 확인한다.
-assert {(c['name'],c['direction']) for c in clips}=={(n,d) for n in ('Idle','Attack1','Attack2','Attack3','Special') for d in ('E','NE','N','NW','W','SW','S','SE')}
-atlas=Image.new('RGBA',(AW,AH))
-for i,(px,py) in pos.items(): atlas.paste(images[i],(px,py))
-atlas.save(f'{OUT}/atlas.png')
-rects=[dict(x=pos[i][0],y=AH-pos[i][1]-images[i].size[1],w=images[i].size[0],h=images[i].size[1]) for i in range(len(images))]
-json.dump(dict(motion=MOTION,rects=rects,clips=clips),open(f'{OUT}/motion.json','w',encoding='utf-8'),separators=(',',':'))
-print('images',len(images),'atlas',AW,AH,'colors ok')
+AH=write_atlas(OUT,images,4096,MOTION,clips)
+print('images',len(images),'atlas',4096,AH,'colors ok')
 for cl in clips:
     if cl['direction']=='E': print(cl['name'],len(cl['frames']),sum(f['ms'] for f in cl['frames']),'ms root',cl['frames'][-1]['rootX'])

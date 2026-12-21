@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using CUBE.Combat;
 using CUBE.CombatView;
 using CUBE.Player;
@@ -13,27 +13,7 @@ namespace CUBE.Integrated
     /// </summary>
     internal sealed partial class ComboWeaponMotion
     {
-        // 파고들기: 겨눈 쪽 좌우 60도 안의 가장 가까운 적. 거리·간격은 도트 단위.
-        private const float AssistBasePixels = 100f;
-        private const float AssistReachPixels = 70f;
-        private const float AssistDashReachPixels = 130f;
-        private const float AssistStopPixels = 45f;
-        private const float AssistConeCos = 0.5f;
-        // 콤보 2타부터는 겨눈 쪽에 적이 없으면 옆까지(약 100도) 돌아선다.
-        private const float AssistFollowConeCos = -0.2f;
-        private const float AssistSeconds = 0.07f;
-        private const float DashStrikePixels = 110f;
-        private const float DashStrikeSeconds = 0.09f;
         private const float DashStrikeWindowSeconds = 0.15f;
-        // 밀어내기(월드 거리). 원래 밀림이 없는 적(붙박이·중장)은 움직이지 않는다.
-        private const float LaunchLight = 0.35f;
-        private const float LaunchHeavy = 1.5f;
-        private const float LaunchSeconds = 0.14f;
-        // 맞은 적: 찌그러짐 배수(보통·마지막 타)와 마지막 타에 뜨는 높이(월드)·시간. 무기의 heft 를 곱한다.
-        private const float SquashLight = 1.3f;
-        private const float SquashHeavy = 1.6f;
-        private const float PopHeight = 0.3f;
-        private const float PopSeconds = 0.26f;
         // 카메라: 맞는 순간 앞으로 당기는 비율과 풀리는 시간, 돌진 때 뒤처지는 거리(돌진 거리 비율).
         private const float PunchLight = 0.018f;
         private const float PunchHeavy = 0.06f;
@@ -148,75 +128,6 @@ namespace CUBE.Integrated
             return input;
         }
 
-        // 콤보 한 타를 시작할 때: 앞의 적에게 파고들거나, 대시 베기면 곧장 앞으로 뻗는다.
-        private void CloseIn()
-        {
-            bool dashStrike = _dashStrike;
-            _dashStrike = false;
-            float unit = Unit;
-            float reach = (dashStrike ? AssistDashReachPixels : AssistReachPixels) * unit;
-            float range = (AssistBasePixels * unit) + reach;
-            bool found = NearestTarget(AssistConeCos, range, out CombatVector toward, out float best, out float radius)
-                || (_stage > 0 && NearestTarget(AssistFollowConeCos, range, out toward, out best, out radius));
-
-            if (found)
-            {
-                _forward = toward;
-                _facing = OctantToward(toward);
-                _reach = MeleeReach.ApproachDistance(best, radius, AssistStopPixels * unit, reach);
-                _assisted = true;
-                if (_reach > 0.01f)
-                {
-                    Player.Lunge(toward, _reach, AssistSeconds);
-                }
-            }
-            else if (dashStrike)
-            {
-                _reach = DashStrikePixels * unit;
-                _assisted = true;
-                Player.Lunge(_forward, _reach, DashStrikeSeconds);
-            }
-        }
-
-        private bool NearestTarget(float coneCos, float range, out CombatVector toward, out float distance, out float radius)
-        {
-            CombatVector from = Flat(Player.Position);
-            toward = default;
-            distance = float.MaxValue;
-            radius = 0f;
-            foreach (WeaponTarget target in _host.Targets)
-            {
-                CombatVector offset = target.Brain.Position - from;
-                if (offset.Length < distance && MeleeReach.CanCloseIn(offset, _forward, range, coneCos, target.Radius))
-                {
-                    distance = offset.Length;
-                    toward = offset.Normalized;
-                    radius = target.Radius;
-                }
-            }
-
-            return distance < float.MaxValue;
-        }
-
-        // 월드 방향에 가장 가까운 화면 8방향.
-        private int OctantToward(CombatVector direction)
-        {
-            int nearest = _facing;
-            float best = float.MinValue;
-            for (int octant = 0; octant < 8; octant++)
-            {
-                CombatVector screen = _host.ScreenDirection(octant, _camera);
-                float dot = (screen.X * direction.X) + (screen.Z * direction.Z);
-                if (dot > best)
-                {
-                    best = dot;
-                    nearest = octant;
-                }
-            }
-
-            return nearest;
-        }
-
         private void PlayStart()
         {
             _audio ??= new WeaponMotionAudio(Player.Body.transform.parent, _data.sound, _data.pitch);
@@ -251,38 +162,6 @@ namespace CUBE.Integrated
             _punchAt = Time.time;
             _host.Feel(Finisher ? HitFeelKind.Hurt : HitFeelKind.Kill, _forward);
             _audio?.Hit();
-        }
-
-        private void Launch(EnemyBrain brain)
-        {
-            float heft = _data.heft > 0f ? _data.heft : 1f;
-            brain.Reaction.Impact((Finisher ? SquashHeavy : SquashLight) * heft, Finisher ? PopHeight * heft : 0f, PopSeconds);
-
-            if (brain.Stats.KnockbackDistance <= 0f)
-            {
-                return;
-            }
-
-            float distance = Finisher ? LaunchHeavy : LaunchLight;
-            _launches.Add(new Pushed { Brain = brain, Push = new EasedPush(_forward * distance, LaunchSeconds) });
-        }
-
-        // 전투 시간으로 민다. 히트스톱 동안 멈췄다가 튕겨 나간다.
-        private void TickLaunches(float deltaTime)
-        {
-            for (int i = _launches.Count - 1; i >= 0; i--)
-            {
-                Pushed pushed = _launches[i];
-                pushed.Brain.ApplyPush(pushed.Push.Step(deltaTime));
-                if (pushed.Push.Done)
-                {
-                    _launches.RemoveAt(i);
-                }
-                else
-                {
-                    _launches[i] = pushed;
-                }
-            }
         }
 
         // 부유력이 드러나는 정도. 보통 타는 힘줄기와 출렁임, 마지막 타 직전과 모으기에는 떨림·고리·돌까지. 대기 중에는 없다.

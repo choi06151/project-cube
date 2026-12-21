@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using CUBE.Combat;
 using CUBE.CombatView;
 using CUBE.Player;
@@ -80,7 +80,7 @@ namespace CUBE.Integrated
 
         private DetailPlayer Player => _host.Player;
 
-        private bool Swinging => _clip != null && _frame < _clip.frames.Length - _data.returnFrames;
+        private bool Swinging => _clip != null && SwingRules.IsSwinging(_frame, _clip.frames.Length, _data.returnFrames);
 
         // 길게 눌러 쓰는 특수기가 없는 무기는 누르는 즉시 콤보를 넣는다.
         private bool HasSpecial => _data.chargeFrames > 0;
@@ -121,7 +121,6 @@ namespace CUBE.Integrated
         public PlayerInput Tick(PlayerInput input, Camera camera, float deltaTime)
         {
             TickLaunches(deltaTime);
-            _view.TickEffects(deltaTime);
             PlayerMotion motion = Player.Motion;
             Player.ActionSpeedScale = 1f;
             if (_host.IsDead || input.Dash || motion.Action >= PlayerAction.DashStart)
@@ -168,7 +167,7 @@ namespace CUBE.Integrated
             }
 
             // 마지막 타격 다음 프레임부터는 걸어서 끊을 수 있다. 예약해 둔 다음 타가 있으면 바로 이어진다.
-            if (moving && _clip != null && !Special && _frame > LastHitFrame(_data.combo[_stage]) + 1)
+            if (moving && _clip != null && !Special && SwingRules.CanWalkCut(_frame, LastHitFrame(_data.combo[_stage])))
             {
                 _clip = null;
             }
@@ -180,7 +179,8 @@ namespace CUBE.Integrated
             }
 
             // 타격이 끝난 휘두름은 점프로도 끊는다. 예약해 둔 다음 타는 이번 틱에 시작하지 않아야 점프가 나간다.
-            bool jumpCut = input.Jump && _clip != null && !Special && _frame > LastHitFrame(_data.combo[_stage]);
+            bool jumpCut = input.Jump && _clip != null && !Special
+                && SwingRules.CanJumpCut(_frame, LastHitFrame(_data.combo[_stage]));
             if (jumpCut)
             {
                 _clip = null;
@@ -240,7 +240,6 @@ namespace CUBE.Integrated
                 _arriving = false;
             }
 
-            _view.RenderEffects(Player.Body, camera);
             PlayerMotion motion = Player.Motion;
             if (_host.IsDead || motion.Action > PlayerAction.Attack)
             {
@@ -295,21 +294,7 @@ namespace CUBE.Integrated
             if (_view != null)
             {
                 _view.Hide();
-                _view.ClearEffects();
             }
-        }
-
-        private bool IsHitFrame(int index)
-        {
-            foreach (WeaponMotionData.Hit hit in (Special ? _data.special : _data.combo[_stage]).hits)
-            {
-                if (hit.frame == index)
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         private static int LastHitFrame(WeaponMotionData.Step step) => step.hits[step.hits.Length - 1].frame;
@@ -418,33 +403,6 @@ namespace CUBE.Integrated
             }
         }
 
-        // 판정을 재는 자리. 휘두르며 옆·뒤로 미끄러진 만큼 따라가고, 앞으로 파고든 거리는 판정 길이가 이미 센다.
-        private CombatVector HitOrigin()
-        {
-            CombatVector origin = Flat(_origin);
-            if (Special)
-            {
-                return origin;
-            }
-
-            CombatVector moved = Flat(Player.Position) - origin;
-            float along = (moved.X * _forward.X) + (moved.Z * _forward.Z);
-            return origin + moved - (_forward * Mathf.Max(0f, along));
-        }
-
-        // 실제로 지나온 거리까지의 적을 한 번씩 벤다. 벽에 막히면 막힌 곳까지만 닿는다.
-        private void Sweep()
-        {
-            CombatVector moved = Flat(Player.Position) - Flat(_origin);
-            float travelled = Mathf.Max(0f, (moved.X * _forward.X) + (moved.Z * _forward.Z));
-            float unit = Unit;
-            if (Cut(SweepStartPixels * unit, travelled + (SweepReachPixels * unit), SweepHalfPixels * unit, SweepDamage, _passed))
-            {
-                _sinceStrike = 0f;
-                _host.FlushHits();
-            }
-        }
-
         private void Advance(float deltaTime)
         {
             _time += deltaTime;
@@ -460,92 +418,6 @@ namespace CUBE.Integrated
                     Enter(_frame + 1);
                 }
             }
-        }
-
-        // 새 프레임에 들어갈 때 한 번: 앞으로 옮기고 판정한다.
-        private void Enter(int index)
-        {
-            FloatingWeaponView.Frame previous = _clip.frames[_frame];
-            FloatingWeaponView.Frame frame = _clip.frames[index];
-            _frame = index;
-            float unit = Unit;
-            _view.Spawn(frame, AnchorOf(frame, unit));
-            float step = new Vector2(frame.rootX - previous.rootX, frame.rootY - previous.rootY).magnitude;
-            if (step > 0.5f && !_assisted && !(Special && Dashes))
-            {
-                Player.Lunge(_forward, step * unit, StepSeconds);
-            }
-
-            WeaponMotionData.Hit[] hits = (Special ? _data.special : _data.combo[_stage]).hits;
-            for (int i = 0; i < hits.Length; i++)
-            {
-                WeaponMotionData.Hit hit = hits[i];
-                if (hit.frame != index)
-                {
-                    continue;
-                }
-
-                // 고유 효과는 휘두름 한 번에 한 번, 첫 판정에 붙는다.
-                bool opens = i == 0 && !Special;
-                if (opens)
-                {
-                    _struck.Clear();
-                    _host.BeginSwing(_forward);
-                }
-
-                _sinceStrike = 0f;
-                Strike(hit.start * unit, (hit.end * unit) + _reach, hit.half * unit, hit.damage);
-                if (opens)
-                {
-                    _host.EndSwing(HitOrigin(), _forward, _struck, Finisher);
-                }
-            }
-        }
-
-        // 그 프레임에서 발이 놓일 자리. 전진(Lunge)은 몇 틱에 걸쳐 움직이므로 지금 자리가 아니라 도착할 자리를 쓴다.
-        private Vector3 AnchorOf(FloatingWeaponView.Frame frame, float unit)
-        {
-            float travelled = _assisted ? _reach : new Vector2(frame.rootX, frame.rootY).magnitude * unit;
-            Vector3 feet = _origin + (new Vector3(_forward.X, 0f, _forward.Z) * travelled);
-            return Player.Body.transform.position + (feet - Player.Position);
-        }
-
-        private void Strike(float from, float to, float half, float scale)
-        {
-            if (!Cut(from, to, half, scale, null))
-            {
-                Miss();
-            }
-
-            _host.StrikeOthers(HitOrigin(), _forward, to, scale);
-            _host.FlushHits();
-        }
-
-        // 시작 자리에서 잰 띠 안의 적을 벤다. once 가 있으면 거기 든 적은 건너뛰고 벤 적을 담는다.
-        private bool Cut(float from, float to, float half, float scale, HashSet<EnemyBrain> once)
-        {
-            bool landed = false;
-            CombatVector origin = HitOrigin();
-            _targets.Clear();
-            _targets.AddRange(_host.Targets);
-            foreach (WeaponTarget target in _targets)
-            {
-                if (MeleeReach.InStrip(target.Brain.Position - origin, _forward, from, to, half, target.Radius)
-                    && (once == null || once.Add(target.Brain))
-                    && _host.Strike(target, scale, origin))
-                {
-                    landed = true;
-                    _struck.Add(target);
-                    Launch(target.Brain);
-                }
-            }
-
-            if (landed)
-            {
-                Land();
-            }
-
-            return landed;
         }
     }
 }
