@@ -370,6 +370,31 @@ namespace CUBE.Workshop
             _session.EquipNow(WeaponCatalog.ById(weaponId));
         }
 
+        /// <summary>코어 파츠 하나를 그 면에 바로 낀다.</summary>
+        public void EquipCorePart(BiomeKind biome, TriCoreFace face) => _session.EquipCoreNow(biome, face);
+
+        /// <summary>한 군계 파츠를 세 면 모두에 낀다(같은 군계 3면 시험).</summary>
+        public void EquipCoreBiome(BiomeKind biome)
+        {
+            foreach (TriCoreFace face in new[] { TriCoreFace.Mobility, TriCoreFace.Skill, TriCoreFace.Fate })
+            {
+                _session.EquipCoreNow(biome, face);
+            }
+        }
+
+        /// <summary>코어 파츠를 발밑에 떨어뜨린다. F 로 줍는다.</summary>
+        public void DropCorePartAtFeet(BiomeKind biome, TriCoreFace face)
+        {
+            _session.Pickups.DropCorePart(face, biome, PlaceOnFloor(_session.Player.Position));
+            _session.Log(CombatEventKind.Workshop, $"{CorePartCatalog.NameOf(biome, face)} 발밑에 드롭");
+        }
+
+        /// <summary>코어 세 면을 비운다.</summary>
+        public void ClearCore() => _session.ClearCoreParts();
+
+        /// <summary>R 스킬 대기를 없앤다.</summary>
+        public void ResetSkillCooldown() => _session.ResetSkillCooldown();
+
         /// <summary>무기를 발밑에 떨어뜨린다. F 로 줍는다.</summary>
         public void DropWeaponAtFeet(string weaponId)
         {

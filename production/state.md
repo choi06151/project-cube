@@ -3508,3 +3508,10 @@ OverviewCellsPerSlot 33, BuildingCells 1, 그림자 잔량 0.12, `_FillColor`, L
 - 대체·미구현: 덩굴 갈고리의 벽·절벽 당기기(적에게 끌려가기로 대체), 공명 점멸의 턱 돌파, 사막의 적 통과(무적만), 용암 "보행"은 면역으로, 수면 "보행"은 속도 증가로 대체.
 - 검증: verify-logic PASS(최신 실행), 뷰 컴파일 PASS. 게임 화면·Unity -Batch 미검증.
 - **코어 파츠 27종 전부 코드 연결 완료**(1~3단계). 모두 실제 플레이 확인 전이다.
+
+### 작업장 재구성 (2026-12-21, 디렉터: 기획이 바뀌는 중이라 구현된 것 기준으로)
+- 커밋·푸시·병합: `14772437`(코어 HUD·파츠 27종)을 `choi06151/플레이어-무기-전투-작업`에 푸시하고 main에 fast-forward 병합·푸시했다.
+- `WorkshopPanel` 탭을 [코어 파츠 / 무기 / 적 / 환경·상태 / 옛 기획]으로 개편. 새 "코어 파츠" 탭: 9군계×3면 27칸 선택, 장착·발밑 드롭·세 면 모두 이 군계·코어 비우기·R 대기 없애기, 선택 파츠 효과 문구.
+  상태 줄에 코어 세 면과 R 대기 추가. "환경·상태"는 기존 발동 조건에 바닥 구역(눈길·빙판·용암) 버튼을 합쳤다. "옛 기획"은 누적 아이템과 진화·시너지·효과 표(옛 구조 그대로 보존).
+- `CombatWorkshop`: EquipCorePart/EquipCoreBiome/DropCorePartAtFeet/ClearCore/ResetSkillCooldown. `CombatSession`: EquipCoreNow/ClearCoreParts/ResetSkillCooldown/SkillCooldownRemaining.
+- 검증: 뷰 컴파일 PASS(Workshop 포함). 작업장 화면·Unity 미검증. 이 변경은 아직 커밋하지 않았다.

@@ -78,6 +78,29 @@ namespace CUBE.Integrated
             public SpriteRenderer Ring;
         }
 
+        /// <summary>R 스킬이 다시 쓸 수 있게 되기까지 남은 초.</summary>
+        public float SkillCooldownRemaining => _skillCooldown.Remaining;
+
+        /// <summary>작업장용: 주운 것처럼 그 면의 파츠를 바로 바꾼다(빠진 파츠는 버린다).</summary>
+        public void EquipCoreNow(BiomeKind part, TriCoreFace face)
+        {
+            Core.Equip(face, part);
+            ShowCoreParts();
+            Log(CombatEventKind.Workshop, $"코어 {face}: {CorePartCatalog.NameOf(part, face)} 장착");
+        }
+
+        /// <summary>작업장용: 세 면을 모두 비우고 R 대기도 처음으로 돌린다.</summary>
+        public void ClearCoreParts()
+        {
+            Core.Clear();
+            ShowCoreParts();
+            _skillCooldown.Reset();
+            Log(CombatEventKind.Workshop, "코어 비우기");
+        }
+
+        /// <summary>작업장용: R 스킬 대기를 없앤다.</summary>
+        public void ResetSkillCooldown() => _skillCooldown.Reset();
+
         /// <summary>왼면 스킬 파츠의 이름(HUD용). 비어 있으면 null.</summary>
         public string CoreSkillName => Core.SkillBiome is { } biome ? CorePartCatalog.NameOf(biome, TriCoreFace.Skill) : null;
 

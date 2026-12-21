@@ -23,7 +23,8 @@ namespace CUBE.Workshop
         private const float EventsHeight = 250f;
         private const string SearchName = "WorkshopSearch";
 
-        private static readonly string[] TabNames = { "무기", "누적 아이템", "적", "발동 조건", "상태·진화" };
+        private static readonly string[] TabNames = { "코어 파츠", "무기", "적", "환경·상태", "옛 기획" };
+        private static readonly string[] LegacyNames = { "누적 아이템", "진화·시너지" };
         private static readonly Color HitColor = new(1f, 0.86f, 0.55f);
         private static readonly Color ItemColor = new(0.55f, 0.95f, 0.72f);
         private static readonly Color PlayerColor = new(1f, 0.58f, 0.55f);
@@ -56,6 +57,9 @@ namespace CUBE.Workshop
         private int _mutationIndex;
         private int _spawnPoint;
         private int _synergyBiome;
+        private int _coreBiome;
+        private int _coreFace;
+        private int _legacyTab;
 
         public WorkshopPanel(CombatWorkshop workshop)
         {
@@ -161,10 +165,10 @@ namespace CUBE.Workshop
             switch (_tab)
             {
                 case 0:
-                    DrawWeapons(content);
+                    DrawCore(content);
                     break;
                 case 1:
-                    DrawItems(content);
+                    DrawWeapons(content);
                     break;
                 case 2:
                     DrawEnemies(content);
@@ -173,7 +177,7 @@ namespace CUBE.Workshop
                     DrawConditions(content);
                     break;
                 default:
-                    DrawStatusTest(content);
+                    DrawLegacy(content);
                     break;
             }
 
@@ -189,6 +193,7 @@ namespace CUBE.Workshop
             string text = $"<b>무기</b>  {weapon.Id} {weapon.DisplayName}\n"
                 + $"<b>스탯</b>  체력 {session.PlayerHealth.Current}/{session.PlayerHealth.Max}{shield} · 공격력 {weapon.Damage + stats.AttackPower}"
                 + $" · 이동 {stats.MoveSpeed:0.00}배 · 공속 {stats.AttackSpeed:0.00}배\n"
+                + $"<b>코어</b>  {CoreText(session)}\n"
                 + $"<b>누적 {session.Items.Count}종</b>  {ItemNames(session)}\n"
                 + $"<b>적</b>  {EnemyStates(session)}";
             float height = _small.CalcHeight(new GUIContent(text), width);
@@ -220,6 +225,120 @@ namespace CUBE.Workshop
             }
 
             return y + 40f;
+        }
+
+        // 삼면 코어 파츠 27종: 군계 한 줄에 윗면·왼면·오른면. 칸을 누르면 고르고, 아래 버튼으로 장착·드롭한다.
+        private void DrawCore(Rect outer)
+        {
+            _scrolls[0] = GUI.BeginScrollView(outer, _scrolls[0], new Rect(0f, 0f, outer.width - 18f, 640f));
+            DrawCoreBody(new Rect(0f, 0f, outer.width - 18f, 640f));
+            GUI.EndScrollView();
+        }
+
+        private void DrawCoreBody(Rect rect)
+        {
+            CombatSession session = _workshop.Session;
+            float half = (rect.width - 4f) / 2f;
+            if (GUI.Button(new Rect(rect.x, rect.y, half, 30f), "코어 비우기", _button))
+            {
+                _workshop.ClearCore();
+            }
+
+            if (GUI.Button(new Rect(rect.x + half + 4f, rect.y, half, 30f), "R 스킬 대기 없애기", _button))
+            {
+                _workshop.ResetSkillCooldown();
+            }
+
+            float y = rect.y + 36f;
+            float nameWidth = 64f;
+            float cell = (rect.width - nameWidth - 8f) / 3f;
+            GUI.Label(new Rect(rect.x, y, nameWidth, 22f), "군계", _small);
+            string[] faces = { "윗면·기동", "왼면·스킬(R)", "오른면·운명" };
+            for (int f = 0; f < 3; f++)
+            {
+                GUI.Label(new Rect(rect.x + nameWidth + (f * (cell + 4f)), y, cell, 22f), faces[f], _small);
+            }
+
+            y += 24f;
+            const float rowHeight = 34f;
+            for (int b = 0; b < BiomeMap.BiomeCount; b++)
+            {
+                var biome = (BiomeKind)b;
+                GUI.Label(new Rect(rect.x, y, nameWidth, rowHeight - 2f), BiomeMap.DisplayName(biome), _label);
+                for (int f = 0; f < 3; f++)
+                {
+                    var face = (TriCoreFace)f;
+                    bool equipped = session.Core[face] == biome;
+                    bool selected = _coreBiome == b && _coreFace == f;
+                    string mark = equipped ? "● " : selected ? "▶ " : string.Empty;
+                    if (GUI.Button(new Rect(rect.x + nameWidth + (f * (cell + 4f)), y, cell, rowHeight - 2f), mark + CorePartCatalog.NameOf(biome, face), _button))
+                    {
+                        _coreBiome = b;
+                        _coreFace = f;
+                    }
+                }
+
+                y += rowHeight;
+            }
+
+            var picked = (BiomeKind)_coreBiome;
+            var pickedFace = (TriCoreFace)_coreFace;
+            string detail = $"<b>{CorePartCatalog.NameOf(picked, pickedFace)}</b>  ({BiomeMap.DisplayName(picked)} · {faces[_coreFace]})\n{CorePartCatalog.EffectOf(picked, pickedFace)}";
+            float detailHeight = Mathf.Max(48f, _small.CalcHeight(new GUIContent(detail), rect.width));
+            GUI.Label(new Rect(rect.x, y + 2f, rect.width, detailHeight), detail, _small);
+            y += detailHeight + 6f;
+            float third = (rect.width - 8f) / 3f;
+            if (GUI.Button(new Rect(rect.x, y, third, 32f), "이 파츠 장착", _button))
+            {
+                _workshop.EquipCorePart(picked, pickedFace);
+            }
+
+            if (GUI.Button(new Rect(rect.x + third + 4f, y, third, 32f), "발밑 드롭", _button))
+            {
+                _workshop.DropCorePartAtFeet(picked, pickedFace);
+            }
+
+            if (GUI.Button(new Rect(rect.x + ((third + 4f) * 2f), y, third, 32f), "세 면 모두 이 군계", _button))
+            {
+                _workshop.EquipCoreBiome(picked);
+            }
+
+            y += 38f;
+            if (y < rect.yMax)
+            {
+                GUI.Label(
+                    new Rect(rect.x, y, rect.width, rect.yMax - y),
+                    "R 은 왼면 파츠, 우클릭 대시·점프는 윗면 파츠, 오른면 파츠는 타격·처치에 저절로 발동한다. 효과가 문구보다 줄어든 곳은 설명에 적혀 있다. 공명(순수·부분·혼돈)은 아직 없다.",
+                    _small);
+            }
+        }
+
+        private static string CoreText(CombatSession session)
+        {
+            string Face(TriCoreFace face) => session.Core[face] is { } biome ? CorePartCatalog.NameOf(biome, face) : "비어 있음";
+            string cooldown = session.SkillCooldownRemaining > 0f ? $" · R {session.SkillCooldownRemaining:0.0}초" : session.Core.SkillBiome != null ? " · R 준비" : string.Empty;
+            return $"{Face(TriCoreFace.Mobility)} / {Face(TriCoreFace.Skill)} / {Face(TriCoreFace.Fate)}{cooldown}";
+        }
+
+        // 기획이 바뀌기 전의 누적 아이템·진화·시너지 시험. 새 기획으로 옮겨 가는 동안 남겨 둔다.
+        private void DrawLegacy(Rect rect)
+        {
+            int tab = GUI.Toolbar(new Rect(rect.x, rect.y, rect.width, 28f), _legacyTab, LegacyNames, _button);
+            if (tab != _legacyTab)
+            {
+                _legacyTab = tab;
+                _releaseFocus = true;
+            }
+
+            var inner = new Rect(rect.x, rect.y + 34f, rect.width, rect.height - 34f);
+            if (_legacyTab == 0)
+            {
+                DrawItems(inner);
+            }
+            else
+            {
+                DrawStatusTest(inner);
+            }
         }
 
         private void DrawWeapons(Rect rect)
@@ -401,35 +520,17 @@ namespace CUBE.Workshop
             GUI.Label(new Rect(rect.x, y, rect.width, 40f), "도감 아이템은 효과 표 id 와 달라 이 열이 비므로 표의 옛 id 를 직접 준다.", _small);
             y += 44f;
 
-            GUI.Label(new Rect(rect.x, y, rect.width, 24f), "버프·디버프 (플레이어 상태 줄, 하트 아래)", _small);
-            y += 26f;
-            if (GUI.Button(new Rect(rect.x, y, half, 32f), "보호막 1겹 (버프)", _button))
-            {
-                _workshop.GiveShield();
-            }
-
-            if (GUI.Button(new Rect(rect.x + half + 4f, y, half, 32f), _workshop.Rain ? "비: 켜짐 (젖음)" : "비: 꺼짐 (젖음)", _button))
-            {
-                _workshop.SetRain(!_workshop.Rain);
-            }
-
-            y += 36f;
-            SurfaceZone[] zones = { SurfaceZone.Plain, SurfaceZone.LavaGroove, SurfaceZone.DeepSnow, SurfaceZone.SmoothIce };
-            foreach (SurfaceZone zone in zones)
-            {
-                string mark = _workshop.GroundZone == zone ? "● " : string.Empty;
-                if (GUI.Button(new Rect(rect.x, y, rect.width, 30f), $"{mark}바닥: {CombatWorkshop.GroundName(zone)}", _button))
-                {
-                    _workshop.SetGround(zone);
-                }
-
-                y += 34f;
-            }
-
-            GUI.Label(new Rect(rect.x, y, rect.width, 40f), "화상 피해·빙판 관성은 작업장에서 일어나지 않고 상태 줄과 이동 배율만 시험한다.", _small);
+            GUI.Label(new Rect(rect.x, y, rect.width, 40f), "보호막·비·바닥 시험은 환경·상태 탭으로 옮겼다.", _small);
         }
 
-        private void DrawConditions(Rect rect)
+        private void DrawConditions(Rect outer)
+        {
+            _scrolls[3] = GUI.BeginScrollView(outer, _scrolls[3], new Rect(0f, 0f, outer.width - 18f, 820f));
+            DrawConditionsBody(new Rect(0f, 0f, outer.width - 18f, 820f));
+            GUI.EndScrollView();
+        }
+
+        private void DrawConditionsBody(Rect rect)
         {
             float y = rect.y;
             float half = (rect.width - 4f) / 2f;
@@ -487,8 +588,26 @@ namespace CUBE.Workshop
             }
 
             y += 36f;
-            GUI.Label(new Rect(rect.x, y, rect.width, 24f), "강한 착지(005·069·098·106)의 발동 조건이다.", _small);
-            y += 34f;
+            GUI.Label(new Rect(rect.x, y, rect.width, 24f), "강한 착지(005·069·098·106)의 발동 조건이며 설피 도약의 착지 충격파도 시험한다.", _small);
+            y += 30f;
+            GUI.Label(new Rect(rect.x, y, rect.width, 24f), "바닥(눈길 감속·빙판 가속·용암 면역 등 기동 파츠 시험)", _small);
+            y += 26f;
+            SurfaceZone[] zones = { SurfaceZone.Plain, SurfaceZone.LavaGroove, SurfaceZone.DeepSnow, SurfaceZone.SmoothIce };
+            for (int z = 0; z < zones.Length; z++)
+            {
+                string mark = _workshop.GroundZone == zones[z] ? "● " : string.Empty;
+                if (GUI.Button(new Rect(rect.x + ((z % 2) * (half + 4f)), y, half, 30f), $"{mark}{CombatWorkshop.GroundName(zones[z])}", _button))
+                {
+                    _workshop.SetGround(zones[z]);
+                }
+
+                if (z % 2 == 1)
+                {
+                    y += 34f;
+                }
+            }
+
+            y += 4f;
             if (GUI.Button(new Rect(rect.x, y, rect.width, 32f), "지금 장비·아이템·적을 시작 조건으로 쓰기", _button))
             {
                 _workshop.UseCurrentAsSetup();
@@ -573,7 +692,7 @@ namespace CUBE.Workshop
             _weapons.Clear();
             foreach (Weapon weapon in WeaponCatalog.All)
             {
-                if (WorkshopCatalog.Matches(_queries[0], weapon.Id, weapon.DisplayName))
+                if (WorkshopCatalog.Matches(_queries[1], weapon.Id, weapon.DisplayName))
                 {
                     _weapons.Add(weapon);
                 }
@@ -583,7 +702,7 @@ namespace CUBE.Workshop
             foreach (ItemDefinition item in ThreeBiomeCatalogData.Catalog.All)
             {
                 if ((!_onlyWorking || ItemEffectCatalog.Of(item.Id).Status == ItemEffectStatus.Implemented)
-                    && WorkshopCatalog.Matches(_queries[1], item.Id, ThreeBiomeCatalogData.NameOf(item.Id)))
+                    && WorkshopCatalog.Matches(_queries[4], item.Id, ThreeBiomeCatalogData.NameOf(item.Id)))
                 {
                     _items.Add(item);
                 }
