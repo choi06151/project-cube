@@ -1,6 +1,7 @@
 ﻿# 프로젝트 상태 / 인계
 
 ## 현재 요약 (2026-12-18)
+- 2026-12-21 **[큐브 화면 굴 입구 주황 테두리 제거, 화면 확인 대기, 커밋 전]** 디렉터 지시. `CubeTerrainRenderer.cs` 의 `MouthRing`(팔레트 9, 반경 16칸)을 없앰. 어두운 구멍(반경 8칸)은 큰 입구 식별용으로 유지(PRD §1). view 컴파일 오류 0. 미검증: 화면(Play 후 큐브 화면에서 확인), `verify.ps1 -Batch`.
 - 2026-12-21 **[큐브 화면 숲 색 = 확대 화면 색, 화면 확인 대기, 커밋 전]** 임시 올리브·청록 톤을 빼고 `GraytailBiomeLook.For(Forest)` 의 잎 3색·껍질색(과 잎 재질의 명암 배율)을 읽는다(`OverviewProps.cs`). 미검증: 화면.
 - 2026-12-21 **[큐브 화면 버섯 숲: 확대 화면 기준, 화면 확인 대기, 커밋 전]** 디렉터 지시 '실제 확대화면 기반'. `DetailWorld.MushroomFloor` 의 구성(먼지버섯·청록 발광 밭·버섯 무리·요정 고리·거대 버섯)과 색상값(로즈·자두·살구·광대버섯 빨강 등)을 `OverviewProps.MushroomShelves` 에 옮김, 숲과 같은 군락·빈터 배치(간격 6칸). 컴파일 오류 0. **미검증: 버섯 면 화면**(촬영한 배치에 버섯 면이 보이지 않았고, 에디터를 디렉터가 조작 중이라 중단). 재검증: Play 후 버섯 숲 면 캡처.
 - 2026-12-21 **[큐브 화면 숲 다양화, 확인 대기, 커밋 전]** (worktree `UnityPluginTest-cube`, 빙판은 디렉터 지시로 보류) 나무 4종(덤불·활엽수·원뿔·쌍둥이 수관) × 잎 색 3톤, 노이즈 군락·빈터, 나무 간격 8→4칸(건물 둘레는 8 유지). `OverviewProps.cs`·`CubeTerrainRenderer.Props.cs`. 모든 값 PROVISIONAL(확정 아님). 증거 `production/evidence/20261221-cube-exterior/forest-top.png`(구름 끈 상태), 콘솔 오류 0. 미검증: 다른 시드·층 회전 뒤 모양, `verify.ps1 -Batch`. Notion 미반영(확인 전).

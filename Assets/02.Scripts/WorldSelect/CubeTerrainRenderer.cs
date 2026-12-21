@@ -23,7 +23,7 @@ namespace CUBE.WorldSelect
 
         private const int SnowColor = 7;
         private const int MouthDark = 8;
-        private const int MouthRing = 9;
+        // 9 는 예전 굴 입구 주황 테두리 자리(폐기, 사용하지 않는다).
         // 호수 수면(얕은 물·깊은 물)·물가 기슭 색(PROVISIONAL).
         private const int LakeShallowColor = 10;
         private const int LakeDeepColor = 11;
@@ -43,9 +43,8 @@ namespace CUBE.WorldSelect
         private const int SkinLayers = 1;
         private const int MidLayers = 1;
 
-        // 굴 입구 표시: 입구에서 이 칸 수 안은 어두운 구멍색, 그 바깥 이 칸 수까지는 주황 테두리. 멀리서도 입구가 보이게 한다. PROVISIONAL(확정 아님).
+        // 굴 입구 표시: 입구에서 이 칸 수 안은 어두운 구멍색. 멀리서도 입구가 보이게 한다. PROVISIONAL(확정 아님).
         private const int MouthDarkRadius = 8;
-        private const int MouthRingRadius = 16;
 
         // 에베레스트 높이의 이 백분율보다 위는 눈 색. PROVISIONAL(확정 아님).
         private const int SnowLinePercent = 55;
@@ -576,7 +575,7 @@ namespace CUBE.WorldSelect
             return BiomeBase + ((int)biome * 4) + tier;
         }
 
-        // 개미굴 큰 입구(면마다 2~3개) 가까이의 칸이면 구멍/테두리 색 번호, 아니면 -1. 작은 자연 동굴 입구는 큐브 화면에 그리지 않는다(탐험 화면에서 발견).
+        // 개미굴 큰 입구(면마다 2~3개) 가까이의 칸이면 구멍 색 번호, 아니면 -1. 작은 자연 동굴 입구는 큐브 화면에 그리지 않는다(탐험 화면에서 발견).
         private static int MouthColor(TerrainField terrain, Int3 cell)
         {
             int best = int.MaxValue;
@@ -590,12 +589,7 @@ namespace CUBE.WorldSelect
                 best = Math.Min(best, (dx * dx) + (dy * dy) + (dz * dz));
             }
 
-            if (best <= MouthDarkRadius * MouthDarkRadius)
-            {
-                return MouthDark;
-            }
-
-            return best <= MouthRingRadius * MouthRingRadius ? MouthRing : -1;
+            return best <= MouthDarkRadius * MouthDarkRadius ? MouthDark : -1;
         }
 
         // 면이 향한 방향이 그 빈칸에서 가장 가까운 큐브 면의 바깥 방향인가(모서리처럼 거리가 같으면 윗면으로 본다).
