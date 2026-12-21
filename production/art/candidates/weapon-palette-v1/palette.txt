@@ -1,0 +1,15 @@
+# 무기 팔레트 v1 — 2026-12-21 디렉터 확정
+# 이름 색(암→명)
+ink 1a1426 332a45
+metal 4a4f66 7d879e b9c4d4 f4f1e4
+wood 4a2c2a 7a4a33 b57a4a
+gold a8621f e0a83a ffe27a
+grass 2f7a3a 5fbf4a d4f58a
+forest 1f4a3a 2f8059 86dca0
+snow 5b5f94 a3a8d6 f3efff
+ice 2f6fb0 6cc4ee ddfaff
+volcano 8c1c24 f0502a ffc845
+lake 14347a 2458c8 4fb4ff
+desert 0d6470 1aa7a8 86f0d8
+crystal 6a2fb0 b45cf0 f2c8ff
+mushroom 56701a a8d420 eeff7a

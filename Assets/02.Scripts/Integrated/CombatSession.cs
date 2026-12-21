@@ -47,6 +47,7 @@ namespace CUBE.Integrated
 
         private float _playerFlash;
         private Vector3 _worldAimDirection = Vector3.forward;
+        private CombatVector _bodyForward = new(0f, -1f);
 
         public CombatSession(Transform host, CombatSpriteSet sprites, ICombatSurroundings surroundings = null)
         {
@@ -84,6 +85,8 @@ namespace CUBE.Integrated
 
         public PlayerWeaponView WeaponView { get; private set; }
 
+        public PlayerCoreView CoreView { get; private set; }
+
         /// <summary>날아가는 중인 플레이어 투척물·적 발사체 수.</summary>
         public int ShotCount => _playerShots.Count + _enemyShots.Count + _knockedShots.Count;
 
@@ -101,6 +104,7 @@ namespace CUBE.Integrated
             Pickups.ResetRun();
             Chests.Clear();
             Weapon.Clear();
+            SetIlseomTrial(false);
             PlayerHealth = new Health(PlayerMaxHealth);
             _strike.Update(false, 0, StrikeFrame);
             _playerFlash = 0f;
@@ -119,6 +123,12 @@ namespace CUBE.Integrated
             Player.Reset(position);
             WeaponView = Player.Body.transform.parent.gameObject.AddComponent<PlayerWeaponView>();
             WeaponView.Configure(_sprites.SwingArc, sheet);
+            CoreView = Player.Body.transform.parent.gameObject.AddComponent<PlayerCoreView>();
+            Pickups.SwordIcon = TravelerSwordIcon;
+            if (_swordHeld)
+            {
+                SetIlseomTrial(true);
+            }
         }
 
         /// <summary>플레이어와 바닥에 놓인 것을 화면에서 치운다(아이템·장비·체력은 남는다).</summary>
@@ -137,7 +147,12 @@ namespace CUBE.Integrated
 
             _zoneView.Clear();
             _reactionView.Clear();
+            bool keepSword = _swordHeld;
+            SetIlseomTrial(false);
+            _swordHeld = keepSword;
+            _ilseom = null;
             WeaponView = null;
+            CoreView = null;
         }
 
         /// <summary>날아가는 것과, 무기가 땅·적에게 남긴 것을 모두 지운다.</summary>
@@ -177,6 +192,7 @@ namespace CUBE.Integrated
         /// <summary>카메라 자리를 정한 뒤에 불러 흔들림을 더한다. 카메라는 매 프레임 새로 놓이므로 되돌릴 필요가 없다.</summary>
         public void ShakeCamera(Camera camera)
         {
+            ApplyIlseomCamera(camera);
             if (_feel.Shake == 0f || Player == null)
             {
                 return;
@@ -496,8 +512,20 @@ namespace CUBE.Integrated
 
             // 색 곱하기로는 하얗게 못 만들고 붉은색도 어두워져서 물들일 색을 따로 넘긴다. 전역 값은 재질과 달리 자동 변환되지 않아 선형으로 바꿔 준다.
             Shader.SetGlobalVector(HeroFlashId, flash.linear);
+            _bodyForward = FacingDirection(Player.Motion.Facing, camera).Normalized;
             WeaponView.SetFlash(flash);
-            WeaponView.Render(Player.Motion, Player.Body, camera, HeldWeapon());
+            WeaponView.Render(Player.Motion, Player.Body, camera, IlseomTrial ? null : HeldWeapon());
+            if (IlseomTrial)
+            {
+                ReactIlseomCore();
+            }
+
+            CoreView.Render(Player.Motion, Player.Body, camera, Player.Position, Player.Up);
+            if (IlseomTrial)
+            {
+                PresentIlseom(camera);
+            }
+
             _zoneView.Render(_arts.Zones, camera);
             _reactionView.Render(_reactions.Zones, camera);
         }
@@ -508,7 +536,8 @@ namespace CUBE.Integrated
         /// <param name="push">맞아서 밀려날 방향. 모르면 생략하며, 그때는 움찔하기만 한다.</param>
         public void DamageFromAttacker(int amount, int attackerId, CombatVector toAttacker, string source, CombatVector push = default)
         {
-            CombatVector facing = Flat(_worldAimDirection).Normalized;
+            // 등 뒤는 몸이 보는 쪽의 반대다(평소에는 마우스가 아니라 이동 방향을 본다).
+            CombatVector facing = _bodyForward;
             if (_reactions.TryAbsorbFromBehind(push, facing))
             {
                 ShowBanner("등 쪽 보호막으로 피해 흡수!");
@@ -634,6 +663,11 @@ namespace CUBE.Integrated
                 return false;
             }
 
+            if (entry.IsSword)
+            {
+                return PickUpSword(entry);
+            }
+
             if (TryMergeSameWeapon(entry.Weapon))
             {
                 Pickups.MarkTaken(entry);
@@ -647,6 +681,12 @@ namespace CUBE.Integrated
             }
 
             Pickups.MarkTaken(entry);
+            if (IlseomTrial)
+            {
+                SetIlseomTrial(false);
+                Pickups.DropSword(Player.Position);
+            }
+
             if (dropped != null)
             {
                 _arts.Cancel(dropped);

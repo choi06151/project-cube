@@ -13,7 +13,7 @@ namespace CUBE.Player
         public const float WalkSpeed = 9.5f;
         public const float RunSpeed = 14f;
         // 디렉터 요청(2026-12-09): 대시를 과감하게(5.5 → 14). 점프는 2026-12-11 부터 실제 물리다(<see cref="AirbornePhysics"/>).
-        public const float DashDistance = 14f;
+        public const float DashDistance = 10f;
         public const float DashTravelSeconds = 0.22f;
         public const float DashCooldown = 0.25f;
 
@@ -44,6 +44,9 @@ namespace CUBE.Player
         // 달리기 중 걷기 애니메이션 재생 배율.
         private const float RunAnimationRate = 1.45f;
         private const float Epsilon = 0.00001f;
+
+        private bool _running;
+        private int _diagonal = -1;
 
         private static readonly float[][] FrameSeconds =
         {
@@ -93,6 +96,15 @@ namespace CUBE.Player
         /// <summary>지금까지 시작한 공격 수. 공격이 끊김 없이 이어져도 새 휘두름을 구분하게 해 준다.</summary>
         public int AttackCount { get; private set; }
 
+        /// <summary>달리기 입력으로 걷는 중인지. 뛰는 그림을 고를 때 쓴다.</summary>
+        public bool IsRunning => _running && Action == PlayerAction.Walk;
+
+        /// <summary>
+        /// 대각선으로 걷거나 대시하거나 그렇게 움직이다 선 상태면 <see cref="EightWay"/> 방향 번호(1·3·5·7), 아니면 -1.
+        /// 몸 그림을 고를 때만 쓰고 <see cref="Facing"/> 과 판정은 4방향 그대로다.
+        /// </summary>
+        public int DiagonalOctant => Action != PlayerAction.Attack ? _diagonal : -1;
+
         /// <summary>현재 동작의 그림 번호.</summary>
         public int Frame
         {
@@ -128,9 +140,31 @@ namespace CUBE.Player
         /// </summary>
         public void RotateView(float cameraYawDegrees)
         {
+            // 게임은 매 프레임 부른다. 돌지 않은 프레임에는 대각선 기억을 건드리지 않는다.
+            if (Math.Abs(cameraYawDegrees) <= Epsilon)
+            {
+                return;
+            }
+
             _heading += cameraYawDegrees;
             double radians = _heading * Math.PI / 180.0;
-            Facing = FacingFor((float)Math.Cos(radians), (float)Math.Sin(radians));
+            float x = (float)Math.Cos(radians);
+            float y = (float)Math.Sin(radians);
+            Facing = FacingFor(x, y);
+            int octant = EightWay.Index(x, y, -1);
+            _diagonal = octant % 2 == 1 ? octant : -1;
+        }
+
+        /// <summary>화면 기준 (<paramref name="x"/>, <paramref name="y"/>) 쪽을 보게 한다(바깥에서 구동하는 공격 동작용).</summary>
+        public void FaceToward(float x, float y)
+        {
+            _diagonal = -1;
+            if (Length(x, y) > Epsilon)
+            {
+                Face(x, y);
+                int octant = EightWay.Index(x, y, -1);
+                _diagonal = octant % 2 == 1 ? octant : -1;
+            }
         }
 
         /// <summary>한 프레임 진행한다.</summary>
@@ -165,13 +199,12 @@ namespace CUBE.Player
 
             if (input.Dash && !IsDashing && _cooldown <= Epsilon)
             {
-                // 대시는 커서 조준을 쓰지 않고 WASD(없으면 바라보는 방향)를 따른다(디렉터 결정 2026-12-09).
-                PlayerInput keys = input;
-                keys.AimX = 0f;
-                keys.AimY = 0f;
-                Aim(keys, out _dashX, out _dashY);
+                // 대시는 커서 쪽을 보며 그쪽으로 간다. 조준이 없으면 WASD, 그것도 없으면 바라보는 방향(디렉터 결정 2026-12-21).
+                Aim(input, out _dashX, out _dashY);
                 Face(_dashX, _dashY);
                 Enter(PlayerAction.DashStart);
+                int dashOctant = EightWay.Index(_dashX, _dashY, 0);
+                _diagonal = dashOctant % 2 == 1 ? dashOctant : -1;
                 // 걷던 속도가 남으면 대시 거리가 달라진다.
                 _velocityX = 0f;
                 _velocityY = 0f;
@@ -291,18 +324,16 @@ namespace CUBE.Player
                 Enter(next);
             }
 
-            bool running = input.Run && next == PlayerAction.Walk;
-            _time += deltaTime * (running ? RunAnimationRate : 1f);
-            MoveToward(input, running ? RunSpeed : WalkSpeed, deltaTime);
+            _running = input.Run && next == PlayerAction.Walk;
+            _time += deltaTime * (_running ? RunAnimationRate : 1f);
+            MoveToward(input, _running ? RunSpeed : WalkSpeed, deltaTime);
 
-            // 디렉터 결정(2026-12-10): 마우스 조준이 있으면 평소에도 마우스 방향을 바라보고, 걷는 방향은 WASD 그대로 유지한다.
-            if (Length(input.AimX, input.AimY) > Epsilon)
-            {
-                Face(input.AimX, input.AimY);
-            }
-            else if (next == PlayerAction.Walk)
+            // 디렉터 결정(2026-12-21): 평소에는 WASD 로 움직이는 쪽을 보고, 마우스 쪽은 공격할 때만 본다(StartAttack).
+            if (next == PlayerAction.Walk)
             {
                 Face(input.MoveX, input.MoveY);
+                int octant = EightWay.Index(input.MoveX, input.MoveY, 0);
+                _diagonal = octant % 2 == 1 ? octant : -1;
             }
         }
 
@@ -364,6 +395,10 @@ namespace CUBE.Player
         {
             Action = action;
             _time = 0f;
+            if (action == PlayerAction.Attack)
+            {
+                _diagonal = -1;
+            }
         }
 
         private void Aim(PlayerInput input, out float x, out float y)

@@ -409,15 +409,15 @@ namespace CUBE.Art
                     continue;
                 }
 
-                // 접지 그림자: 적(Look2D)은 몸 뿌리, 플레이어(DetailPlayer/Sprite)는 그 뿌리 밑에 깐다.
-                Transform root = parent.name == "Look2D" ? parent.parent : parent.name == "DetailPlayer" ? parent : null;
+                // 접지 그림자: 적(Look2D)의 몸 뿌리 밑에 깐다. 플레이어는 그림만 움직이므로 HeroDepthOcclusion 이 따로 옮긴다.
+                Transform root = parent.name == "Look2D" ? parent.parent : null;
                 if (root != null && !_blobs.ContainsKey(root))
                 {
                     var blob = new GameObject("GraytailContactShadow");
                     blob.transform.SetParent(root, false);
                     blob.transform.localPosition = new Vector3(0f, 0.04f, 0f);
                     blob.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-                    blob.transform.localScale = Vector3.one * (parent.name == "DetailPlayer" ? 1.7f : 2.0f);
+                    blob.transform.localScale = Vector3.one * 2.0f;
                     var renderer = blob.AddComponent<SpriteRenderer>();
                     renderer.sprite = MeadowBillboardSprites.ShadowBlob;
                     renderer.sharedMaterial = DecalMaterial;

@@ -57,3 +57,6 @@ tools/**/obj/
 
 # Unity profiler dumps (hundreds of MB)
 /ProfilerCaptures/
+
+# 그림 생성기(production/art)의 파이썬 캐시
+__pycache__/

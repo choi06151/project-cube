@@ -57,6 +57,8 @@ namespace CUBE.Art
         private static readonly Color CaveSunCoolTint = new(0.76f, 0.84f, 0.98f);
         private readonly GraytailMoodLights _moodLights = new();
         private static readonly int PostBypassId = Shader.PropertyToID("_Bypass");
+        private static readonly int HeroSunTintId = Shader.PropertyToID("_CubeHeroSunTint");
+        private static readonly int HeroShadeTintId = Shader.PropertyToID("_CubeHeroShadeTint");
         private MeadowV3Rig _v3Rig;
         private bool _terraceWasActive;
         private bool _explorerSheetOff;
@@ -202,7 +204,8 @@ namespace CUBE.Art
                         true,
                         explorer.InCave,
                         explorer.BillboardFocus,
-                        explorer.CaveSeeThrough && !explorer.InCave);
+                        explorer.CaveSeeThrough && !explorer.InCave,
+                        explorer.GroundFocus);
                 }
 
                 if (_sun != null && _sunSetByUs)
@@ -408,6 +411,7 @@ namespace CUBE.Art
             o.LipStrength = 0.85f;
             o.HighlightTint = look.Highlight;
             o.ShadowTint = look.Shade;
+            ApplyHeroTone(look);
             o.BillboardMaterial = _v3Rig.BillboardMaterial;
             o.ShadowDecalMaterial = _v3Rig.DecalMaterial;
 
@@ -447,6 +451,13 @@ namespace CUBE.Art
             }
 
             return o;
+        }
+
+        // 플레이어 도트가 지형과 같은 햇빛색·그늘색을 받게 한다(GraytailHeroSprite). PROVISIONAL(확정 아님).
+        private static void ApplyHeroTone(GraytailBiomeLook look)
+        {
+            Shader.SetGlobalColor(HeroSunTintId, look.Highlight);
+            Shader.SetGlobalColor(HeroShadeTintId, look.Shade);
         }
 
         private BiomeLookSet BuildBiomeLookSet(BiomeKind biome)
@@ -497,6 +508,7 @@ namespace CUBE.Art
             {
                 _lookBiome = biome;
                 MeadowBillboardSprites.Look = biome;
+                ApplyHeroTone(GraytailBiomeLook.For(biome));
             }
 
             GraytailBiomeLook look = GraytailBiomeLook.For(_lookBiome);

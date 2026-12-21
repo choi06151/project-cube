@@ -35,6 +35,8 @@ Shader "CUBE/Comparison/GraytailHeroXRay"
                 float4 _MainTex_ST;
             CBUFFER_END
 
+            static const float DepthSlack = 0.8; // PROVISIONAL(확정 아님): 이 거리(월드)보다 더 앞에 있는 것만 가림
+
             float4 _CubeHeroFlash;
             float _GtHeroXRay;
 
@@ -55,7 +57,11 @@ Shader "CUBE/Comparison/GraytailHeroXRay"
             Varyings vert(Attributes input)
             {
                 Varyings output;
-                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                float3 world = TransformObjectToWorld(input.positionOS.xyz);
+                output.positionCS = TransformWorldToHClip(world);
+                // 화면 위치는 그대로 두고 깊이만 카메라 쪽으로 당겨 비교한다. 몸 바로 앞의 동반 큐브·무기는 가림으로 치지 않는다.
+                float4 nearer = TransformWorldToHClip(world + (normalize(GetCameraPositionWS() - world) * DepthSlack));
+                output.positionCS.z = nearer.z / nearer.w * output.positionCS.w;
                 output.uv = TRANSFORM_TEX(input.uv, _MainTex);
                 output.color = input.color * unity_SpriteColor;
                 return output;

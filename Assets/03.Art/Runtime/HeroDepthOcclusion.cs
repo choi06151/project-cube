@@ -66,6 +66,25 @@ namespace CUBE.Art
         private readonly List<Material> _originalMaterials = new();
         private readonly Material _xrayMaterial;
         private SpriteRenderer _xray;
+        private readonly Material _shadowMaterial;
+        private SpriteRenderer _shadow;
+        private MeshRenderer _contact;
+
+        // Cast = 햇빛 반대쪽으로 눕는 실루엣(본 그림자), Contact = 발바닥에만 까는 작은 접지 그림자.
+        // 접지 그림자를 크게·진하게 하면 그림자가 두 개로 보인다(디렉터 2026-12-21).
+        private static readonly bool CastShadowEnabled = true;
+        private static readonly bool ContactShadowEnabled = true;
+
+        // PROVISIONAL(확정 아님): 발밑 접지 그림자의 지름(월드). 높이 뜨면 이 비율까지 줄다가 사라진다.
+        private const float ContactSize = 0.95f;
+        private const float ContactMinScale = 0.5f;
+
+        // PROVISIONAL(확정 아님): 이 높이(m)만큼 뜨면 그림자가 사라진다.
+        private const float ShadowFadeHeight = 6f;
+        private const float SpritePullHeight = 0.25f;
+        private static readonly int ShadowPivotId = Shader.PropertyToID("_ShadowPivot");
+        private static readonly int ShadowGroundId = Shader.PropertyToID("_ShadowGround");
+        private static readonly int ShadowUpId = Shader.PropertyToID("_ShadowUp");
         private float _nextScan;
         private BillboardFocus _focus;
 
@@ -76,6 +95,10 @@ namespace CUBE.Art
             _worldRoot = worldRoot;
             _heroMaterial = heroShader != null
                 ? new Material(heroShader) { name = "Graytail_HeroSprite", hideFlags = HideFlags.HideAndDontSave }
+                : null;
+            Shader shadowShader = Resources.Load<Shader>("Graytail/GraytailHeroShadow");
+            _shadowMaterial = shadowShader != null
+                ? new Material(shadowShader) { name = "Graytail_HeroShadow", hideFlags = HideFlags.HideAndDontSave }
                 : null;
             Shader xrayShader = Resources.Load<Shader>("Graytail/GraytailHeroXRay");
             _xrayMaterial = xrayShader != null
@@ -92,7 +115,7 @@ namespace CUBE.Art
         /// (디렉터 결정 2026-12-13: 원형은 동굴 안에서만, 지상은 반투명).
         /// </param>
         /// <param name="focus">플레이어 몸통 위치를 알려 줄 빌보드 상태(탐험 화면의 <see cref="SlotExplorer.BillboardFocus"/>).</param>
-        public void Tick(Camera camera, Vector3 faceUp, bool cutoutOn, bool inCave, BillboardFocus focus, bool inPit = false)
+        public void Tick(Camera camera, Vector3 faceUp, bool cutoutOn, bool inCave, BillboardFocus focus, bool inPit = false, Vector3? ground = null)
         {
             if (_focus != focus && _focus != null)
             {
@@ -107,6 +130,7 @@ namespace CUBE.Art
             }
 
             SpriteRenderer hero = ActiveHero();
+            SyncShadow(hero, faceUp, ground);
             if (!cutoutOn || hero == null || hero.sprite == null || camera == null)
             {
                 Shader.SetGlobalVector(DotId, new Vector4(DotWorld, 0f, 0f, 0f));
@@ -167,6 +191,7 @@ namespace CUBE.Art
             Shader.SetGlobalVector(GhostId, Vector4.zero);
             Shader.SetGlobalFloat(XRayId, 0f);
             SyncXRay(null, false);
+            SyncShadow(null, Vector3.up, null);
         }
 
         /// <summary>재질 정리.</summary>
@@ -182,6 +207,93 @@ namespace CUBE.Art
             {
                 Object.Destroy(_xrayMaterial);
             }
+
+            if (_shadowMaterial != null)
+            {
+                Object.Destroy(_shadowMaterial);
+            }
+        }
+
+        // 햇빛 반대쪽 바닥에 눕는 그림자. 높이 뜰수록 조금 작고 옅어진다.
+        private void SyncShadow(SpriteRenderer hero, Vector3 faceUp, Vector3? ground)
+        {
+            SyncContact(hero, faceUp, ground);
+            if (_shadow != null && (hero == null || _shadow.transform.parent != hero.transform))
+            {
+                Object.Destroy(_shadow.gameObject);
+                _shadow = null;
+            }
+
+            if (!CastShadowEnabled || hero == null || hero.sprite == null || _shadowMaterial == null)
+            {
+                return;
+            }
+
+            if (_shadow == null)
+            {
+                // 이름 "Bb": 시안 v3 조명 보정이 색을 덮어쓰지 않는다.
+                var go = new GameObject("Bb");
+                go.transform.SetParent(hero.transform, false);
+                _shadow = go.AddComponent<SpriteRenderer>();
+                _shadow.sharedMaterial = _shadowMaterial;
+                _shadow.sortingOrder = 1; // 정렬 0 인 지형보다 뒤에 그려야 바닥에 곱해진다.
+                _shadow.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                _shadow.receiveShadows = false;
+            }
+
+            Vector3 up = faceUp.sqrMagnitude > 0.01f ? faceUp.normalized : Vector3.up;
+            Transform t = hero.transform;
+            // 지면을 받지 못한 평평한 방에서는 뿌리가 발밑에 있다.
+            Vector3 floor = ground ?? (t.parent != null ? t.parent.position : t.position);
+            // 스프라이트는 카메라 쪽으로 살짝 당겨 놓아 서 있어도 조금 떠 있는 것으로 읽힌다. 그만큼은 뜬 높이에서 뺀다.
+            float lift = Mathf.Max(0f, Vector3.Dot(t.position - floor, up) - SpritePullHeight);
+            Vector3 feet = floor;
+            float height = Mathf.Max(0.05f, hero.sprite.bounds.max.y * Mathf.Abs(t.lossyScale.y));
+            _shadowMaterial.SetVector(ShadowPivotId, t.position);
+            _shadowMaterial.SetVector(ShadowGroundId, new Vector4(feet.x, feet.y, feet.z, height));
+            _shadowMaterial.SetVector(ShadowUpId, new Vector4(up.x, up.y, up.z, Mathf.Clamp01(1f - (lift / ShadowFadeHeight))));
+
+            _shadow.enabled = hero.enabled;
+            _shadow.sprite = hero.sprite;
+            _shadow.flipX = hero.flipX;
+            _shadow.sortingLayerID = hero.sortingLayerID;
+        }
+
+        // 발바닥 바로 밑의 둥근 그림자. 햇빛 그림자는 옆으로 누워서 이것이 없으면 캐릭터가 떠 보인다.
+        // 플레이어 뿌리는 원점에 머물고 그림만 움직이므로 뿌리의 자식으로 두지 않고 직접 옮긴다.
+        private void SyncContact(SpriteRenderer hero, Vector3 faceUp, Vector3? ground)
+        {
+            if (!ContactShadowEnabled || hero == null || hero.sprite == null)
+            {
+                if (_contact != null)
+                {
+                    Object.Destroy(_contact.gameObject);
+                    _contact = null;
+                }
+
+                return;
+            }
+
+            if (_contact == null)
+            {
+                _contact = ContactShadow.CreateFree("Bb");
+                if (_contact == null)
+                {
+                    return;
+                }
+
+                _contact.transform.SetParent(_worldRoot, false);
+                _contact.sortingOrder = 1;
+            }
+
+            Vector3 up = faceUp.sqrMagnitude > 0.01f ? faceUp.normalized : Vector3.up;
+            Transform t = hero.transform;
+            Vector3 floor = ground ?? (t.parent != null ? t.parent.position : t.position);
+            float near = Mathf.Clamp01(1f - (Mathf.Max(0f, Vector3.Dot(t.position - floor, up) - SpritePullHeight) / ShadowFadeHeight));
+            float size = ContactSize * Mathf.Lerp(ContactMinScale, 1f, near);
+            _contact.transform.SetPositionAndRotation(floor + (up * 0.03f), Quaternion.FromToRotation(Vector3.up, up));
+            _contact.transform.localScale = new Vector3(size, 1f, size);
+            _contact.enabled = hero.enabled && near > 0f;
         }
 
         // 가려진 부분 비추기용 복제 스프라이트를 플레이어에 붙여 같은 그림·뒤집기·색으로 맞춘다.
