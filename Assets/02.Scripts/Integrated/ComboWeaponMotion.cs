@@ -36,6 +36,8 @@ namespace CUBE.Integrated
         private readonly string _key;
         private readonly HashSet<EnemyBrain> _passed = new();
         private readonly List<WeaponTarget> _targets = new();
+        // 이번 판정에서 벤 적. 무기 고유의 뒤따르는 효과가 다시 때리지 않게 넘긴다.
+        private readonly List<WeaponTarget> _struck = new();
 
         private FloatingWeaponView _view;
         private WeaponMotionData _data;
@@ -75,11 +77,22 @@ namespace CUBE.Integrated
 
         private bool Swinging => _clip != null && _frame < _clip.frames.Length - _data.returnFrames;
 
+        // 길게 눌러 쓰는 특수기가 없는 무기는 누르는 즉시 콤보를 넣는다.
+        private bool HasSpecial => _data.chargeFrames > 0;
+
         private bool ShowsCharge => _charging && _held >= ShowChargeSeconds && !Swinging;
 
         private bool Special => _clip != null && _clip.name == SpecialClip;
 
-        private bool Finisher => Special || _stage == _data.combo.Length - 1;
+        // 특수기의 전진이 한 번의 돌진인가(dashPixels), 프레임마다 나뉘어 있는가(rootX).
+        private bool Dashes => _data.dashPixels > 0f;
+
+        private float HoldTime => _data.holdSeconds > 0f ? _data.holdSeconds : HoldSeconds;
+
+        // 프레임마다 전진하는 특수기는 마지막 판정만 무겁게 친다(앞 판정이 적을 멀리 날리면 다음 바퀴가 빗나간다).
+        private bool Finisher => Special
+            ? Dashes || _frame >= LastHitFrame(_data.special)
+            : _stage == _data.combo.Length - 1;
 
         private float Unit => Player.Body.transform.lossyScale.x / FloatingWeaponView.PixelsPerUnit;
 
@@ -103,6 +116,7 @@ namespace CUBE.Integrated
         public PlayerInput Tick(PlayerInput input, Camera camera, float deltaTime)
         {
             TickLaunches(deltaTime);
+            _view.TickEffects(deltaTime);
             PlayerMotion motion = Player.Motion;
             if (_host.IsDead || input.Dash || motion.Action >= PlayerAction.DashStart)
             {
@@ -133,7 +147,7 @@ namespace CUBE.Integrated
                 _clip = null;
             }
 
-            if (Special && _dashTime < DashSeconds + SweepSlackSeconds)
+            if (Special && Dashes && _dashTime < DashSeconds + SweepSlackSeconds)
             {
                 _dashTime += deltaTime;
                 Sweep();
@@ -178,6 +192,7 @@ namespace CUBE.Integrated
 
         public void Present(Camera camera)
         {
+            _view.RenderEffects(Player.Body, camera);
             PlayerMotion motion = Player.Motion;
             if (_host.IsDead || motion.Action > PlayerAction.Attack)
             {
@@ -190,7 +205,7 @@ namespace CUBE.Integrated
             if (ShowsCharge)
             {
                 FloatingWeaponView.Clip special = _view.Find(SpecialClip, _aim);
-                float progress = (_held - ShowChargeSeconds) / (HoldSeconds - ShowChargeSeconds);
+                float progress = (_held - ShowChargeSeconds) / (HoldTime - ShowChargeSeconds);
                 frame = special.frames[Mathf.Clamp((int)(progress * _data.chargeFrames), 0, _data.chargeFrames - 1)];
             }
             else if (_clip != null)
@@ -217,6 +232,7 @@ namespace CUBE.Integrated
             if (_view != null)
             {
                 _view.Hide();
+                _view.ClearEffects();
             }
         }
 
@@ -253,6 +269,17 @@ namespace CUBE.Integrated
         // 짧게 눌렀다 떼면 콤보 한 타, 길게 눌렀다 떼면 특수기다. 휘두르는 중에 누른 것도 받아 둔다.
         private void ReadButton(PlayerInput input, float deltaTime)
         {
+            if (!HasSpecial)
+            {
+                if (input.Attack)
+                {
+                    _aim = EightWay.Index(input.AimX, input.AimY, _heading);
+                    _combo.Press();
+                }
+
+                return;
+            }
+
             if (input.Attack)
             {
                 _charging = true;
@@ -272,7 +299,7 @@ namespace CUBE.Integrated
             }
 
             _charging = false;
-            if (_held >= HoldSeconds)
+            if (_held >= HoldTime)
             {
                 _specialQueued = true;
             }
@@ -306,7 +333,7 @@ namespace CUBE.Integrated
             Enter(first);
 
             // 특수기의 전진은 프레임에 나누지 않고 여기서 한 번에 건다. 벽에서는 밀림과 같이 멈춘다.
-            if (Special)
+            if (Special && Dashes)
             {
                 _passed.Clear();
                 _dashTime = 0f;
@@ -351,20 +378,45 @@ namespace CUBE.Integrated
             FloatingWeaponView.Frame frame = _clip.frames[index];
             _frame = index;
             float unit = Unit;
+            _view.Spawn(frame, AnchorOf(frame, unit));
             float step = new Vector2(frame.rootX - previous.rootX, frame.rootY - previous.rootY).magnitude;
-            if (step > 0.5f && !_assisted && !Special)
+            if (step > 0.5f && !_assisted && !(Special && Dashes))
             {
                 Player.Lunge(_forward, step * unit, StepSeconds);
             }
 
-            foreach (WeaponMotionData.Hit hit in (Special ? _data.special : _data.combo[_stage]).hits)
+            WeaponMotionData.Hit[] hits = (Special ? _data.special : _data.combo[_stage]).hits;
+            for (int i = 0; i < hits.Length; i++)
             {
-                if (hit.frame == index)
+                WeaponMotionData.Hit hit = hits[i];
+                if (hit.frame != index)
                 {
-                    _sinceStrike = 0f;
-                    Strike(hit.start * unit, (hit.end * unit) + _reach, hit.half * unit, hit.damage);
+                    continue;
+                }
+
+                // 고유 효과는 휘두름 한 번에 한 번, 첫 판정에 붙는다.
+                bool opens = i == 0 && !Special;
+                if (opens)
+                {
+                    _struck.Clear();
+                    _host.BeginSwing(_forward);
+                }
+
+                _sinceStrike = 0f;
+                Strike(hit.start * unit, (hit.end * unit) + _reach, hit.half * unit, hit.damage);
+                if (opens)
+                {
+                    _host.EndSwing(Flat(_origin), _forward, _struck, Finisher);
                 }
             }
+        }
+
+        // 그 프레임에서 발이 놓일 자리. 전진(Lunge)은 몇 틱에 걸쳐 움직이므로 지금 자리가 아니라 도착할 자리를 쓴다.
+        private Vector3 AnchorOf(FloatingWeaponView.Frame frame, float unit)
+        {
+            float travelled = _assisted ? _reach : new Vector2(frame.rootX, frame.rootY).magnitude * unit;
+            Vector3 feet = _origin + (new Vector3(_forward.X, 0f, _forward.Z) * travelled);
+            return Player.Body.transform.position + (feet - Player.Position);
         }
 
         private void Strike(float from, float to, float half, float scale)
@@ -392,6 +444,7 @@ namespace CUBE.Integrated
                     && _host.Strike(target, scale, origin))
                 {
                     landed = true;
+                    _struck.Add(target);
                     Launch(target.Brain);
                 }
             }

@@ -25,6 +25,13 @@ namespace CUBE.Integrated
         /// <summary>적이 아닌 것(지형 물체 등)을 친다.</summary>
         void StrikeOthers(CombatVector origin, CombatVector forward, float range, float scale);
 
+        /// <summary>콤보 한 타의 첫 판정 직전.</summary>
+        void BeginSwing(CombatVector forward);
+
+        /// <summary>콤보 한 타의 첫 판정 직후. 무기 고유의 뒤따르는 효과를 낸다.</summary>
+        /// <param name="struck">이번에 벤 적.</param>
+        void EndSwing(CombatVector origin, CombatVector forward, List<WeaponTarget> struck, bool finisher);
+
         /// <summary>이번 판정의 기록을 마무리한다.</summary>
         void FlushHits();
 

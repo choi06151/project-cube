@@ -443,11 +443,11 @@ namespace CUBE.Integrated
                 CycleBodyMode();
             }
 
-            // 임시 시험(2026-12-21): T 로 여행자의 직검 "X 일섬" 을 써 본다. 기본 주인공 외형에서만 켠다.
+            // 임시 시험(2026-12-21): T 로 직검 → 태양의 대검 → 맨손을 바꿔 든다. 기본 주인공 외형에서만 켠다.
+            _combat.MotionBodyAllowed = _bodyMode == 0 && _appearanceOverride == null;
             if (keyboard != null && keyboard.tKey.wasPressedThisFrame)
             {
-                _combat.SetMotionWeapon(!_combat.HoldsMotionWeapon && _bodyMode == 0 && _appearanceOverride == null);
-                Debug.Log($"직검 시험: {(_combat.HoldsMotionWeapon ? "켬" : "끔")} (T)");
+                _combat.CycleTestWeapon();
             }
 
             bool mouseLook = TickMouseLook(explorer, keyboard);
@@ -466,6 +466,10 @@ namespace CUBE.Integrated
             input = _combat.FilterCharge(input, deltaTime);
             bool isWind = !_coreArena.IsInBossArena && explorer.StandingWeather == WeatherKind.WindStorm && !explorer.IsUnderRoof;
             _combat.ApplyInput(input, worldAim, isWind, deltaTime);
+            if (keyboard != null && keyboard.rKey.wasPressedThisFrame)
+            {
+                _combat.TryUseCoreSkill();
+            }
 
             if (_coreArena.IsInBossArena)
             {

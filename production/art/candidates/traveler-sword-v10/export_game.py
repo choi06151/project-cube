@@ -6,8 +6,16 @@ HERE=os.path.dirname(os.path.abspath(__file__))
 src=open(os.path.join(HERE,'gen.py'),encoding='utf-8').read()
 exec(src[:src.index('meta={}')])
 exec(open(os.path.join(HERE,'blade.py'),encoding='utf-8').read())
-# 디렉터 요청(2026-12-21): 터지는 별 모양만 굽지 않는다(피격 효과는 따로 추가한다).
-FX['burst']=lambda *a,**k: None
+# 디렉터 결정 2026-12-21: 화면에는 검과 검 궤적(초승달 cres·일섬선 line)만. 나머지 효과는 게임에 넣지 않고 별첨 시트로 뽑는다.
+EFFECT_KINDS=('ring','shards','dust','burst')
+EFFECT_FX={k:FX[k] for k in EFFECT_KINDS}
+for k in EFFECT_KINDS: FX[k]=lambda *a,**kw: None
+# 디렉터 결정 2026-12-21: 타격 뒤에 남는 옅은 잔궤적(stage 1·2)도 뺀다. 값은 FX 인자 안 stage 의 자리.
+def _strike_only(draw,at): return lambda c,L,*a: draw(c,L,*a) if a[at]==0 else None
+for k,at in (('cres',6),('line',3)): FX[k]=_strike_only(FX[k],at)
+# 디렉터 결정 2026-12-21: 본 일섬 뒤에 X자로 겹쳐 긋는 추가 선(3타·특수기)도 뺀다. 본 일섬선만 좌우 치우침(l)이 0이다.
+_spindle=FX['line']
+FX['line']=lambda c,L,p0,p1,*a: _spindle(c,L,p0,p1,*a) if p0[1]==0 and p1[1]==0 else None
 exec(open(os.path.join(HERE,'weapon.py'),encoding='utf-8').read())
 # 특수기 돌진 거리(도트). 검은 몸에 붙인 채 옮기고 지나간 선·파편은 길이를 늘인다.
 DASH=MOTION['dashPixels']; _k=DASH/max(f['b']['fwd'] for f in X_SP)
@@ -20,6 +28,9 @@ for f in X_SP:
         elif n in ('burst','ring','shards'): a=(a[0]*_k,)+tuple(a[1:])
         _fx.append((n,a))
     f['fx']=_fx
+# 몸 잔상·모으기 반짝임도 굽지 않는다. 시트를 뽑을 때 쓰려고 반짝임 값만 적어 둔다.
+for f in X_ATK+X_SP:
+    f['after']=0; f['glint']=f['charge']; f['charge']=None
 W=H=900; CX=CY=450      # 늘어난 선이 잘리지 않게 작업 판을 넓힌다
 OUT=os.path.normpath(os.path.join(HERE,'..','..','..','..','Assets','03.Art','Resources','Weapons','TravelerSword'))
 os.makedirs(OUT,exist_ok=True)
@@ -87,7 +98,7 @@ TEMPO={'Attack1':[75,90,30,130,50,35,35,40],
        'Special':[60,70,70,80,30,80,40,40,50,130,50,40,40,40]}
 for d in ('E','NE','N','NW','W','SW','S','SE'):
     c=Ctx8(d)
-    idle=render(c,[I(110,i) for i in range(8)])
+    idle=render(c,[dict(I(110,i),aura=0) for i in range(8)])     # 검 주위 점 고리도 효과라 뺀다.
     jobs=[('Idle',idle,False)]
     # 3연속 베기는 클릭마다 한 단계씩 쓰도록 나눈다. 각 단계 끝에는 검이 돌아오는 3프레임이 붙는다.
     for name,a,b in (('Attack1',0,5),('Attack2',5,9),('Attack3',9,len(X_ATK))):
@@ -124,11 +135,49 @@ for d in ('E','NE','N','NW','W','SW','S','SE'):
                     if gap<GAP:
                         ux,uy=(vx/gap,vy/gap) if gap>1 else (math.cos(math.radians(c.aim)),0.5)
                         dx,dy=round(ux*(GAP-gap)),round(uy*(GAP-gap))
-                        for n in ('weapon','back'):
-                            if n in out: out[n]['x']+=dx; out[n]['y']+=dy
+                        # 검만 민다. back 에는 궤적의 뒤쪽 절반이 있어 같이 밀면 앞쪽 절반과 끊겨 보인다.
+                        w['x']+=dx; w['y']+=dy
             frames.append(out)
         clips.append(dict(name=name,direction=d,frames=frames))
 check_motion(clips)
+def write_effect_sheets():
+    """동쪽 방향의 효과를 동작·종류별 가로 시트 + 프레임 시간·피벗(발밑 기준 도트)으로 뽑는다."""
+    folder=os.path.join(HERE,'vfx'); os.makedirs(folder,exist_ok=True)
+    c=Ctx8('E'); info={}
+    times=dict(Attack=TEMPO['Attack1'][:5]+TEMPO['Attack2'][:4]+TEMPO['Attack3'][:7], Special=TEMPO['Special'][:len(X_SP)])
+    for action,seq in (('Attack',X_ATK),('Special',X_SP)):
+        assert len(times[action])==len(seq),(action,len(seq))
+        for kind in EFFECT_KINDS+('glint',):
+            shots=[]
+            for f,ms in zip(seq,times[action]):
+                L={k:blank() for k in ('back','front')}
+                rx,rd=c.g(f['b']['fwd'],0); ax,ay=round(CX+rx),round(CY-rd*SQ+GROUND)
+                if kind=='glint':
+                    if f['glint'] is not None:
+                        x,dp,z,_=sword_screen(c,f['sw']); glints(c,L,CX+x,CY-dp*SQ-z,f['glint'])
+                else:
+                    for name,args in f['fx']:
+                        if name==kind: EFFECT_FX[name](c,L,*args)
+                layer=L['back']; layer.alpha_composite(L['front'])
+                box=layer.getbbox()
+                shots.append((ms, None if not box else (layer.crop(box), box[0]-ax, ay-box[3])))
+            used=[i for i,(_,piece) in enumerate(shots) if piece]
+            if not used: continue
+            shots=shots[used[0]:used[-1]+1]
+            pieces=[p for _,p in shots if p]
+            left=min(x for _,x,_ in pieces); bottom=min(y for _,_,y in pieces)
+            width=max(x+im.width for im,x,_ in pieces)-left; height=max(y+im.height for im,_,y in pieces)-bottom
+            sheet=Image.new('RGBA',(width*len(shots),height))
+            for k,(_,piece) in enumerate(shots):
+                if piece:
+                    im,x,y=piece
+                    sheet.paste(im,(k*width+x-left, height-(y-bottom)-im.height))
+            name=f'VFX_TravelerSword_{action}_{kind.capitalize()}'
+            sheet.save(os.path.join(folder,name+'.png'))
+            info[name]=dict(frameWidth=width,frameHeight=height,startFrame=used[0],ms=[ms for ms,_ in shots],x=left,y=bottom)
+    with open(os.path.join(folder,'vfx.json'),'w',encoding='utf-8') as handle: json.dump(info,handle,indent=1)
+    print('vfx sheets',len(info),sorted(info))
+write_effect_sheets()
 MOTION['restHands']=[rest_hand(d) for d in ('E','NE','N','NW','W','SW','S','SE')]
 # 선반 채우기
 order=sorted(range(len(images)),key=lambda i:-images[i].size[1])

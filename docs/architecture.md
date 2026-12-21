@@ -192,6 +192,7 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 | `Integrated/IWeaponMotion`, `IWeaponMotionHost`, `CombatSession.WeaponMotion` | 무기의 동작 방식 하나와 본체 사이의 창구. 방식이 다른 무기(활·마법)는 `IWeaponMotion` 구현을 더한다 |
 | `Integrated/ComboWeaponMotion`(`.Feel`), `WeaponMotionAudio` | 근접 콤보 방식: 입력·판정 시점·파고들기·밀어내기·카메라/코어 반응·효과음 |
 | `CombatView/FloatingWeaponView`, `WeaponAuraView`, `WeaponPower`, `WeaponMotionData` | `Resources/Weapons/<키>/atlas`·`motion` 을 읽어 그린다. 무기별 값은 생성기의 `weapon.py` 가 `motion.json` 에 넣는다 |
+| `FloatingWeaponView.Effects` | 무기에서 떨어져 나온 효과를 생긴 자리에 남겨 재생한다. 무엇을 굽고 무엇을 따로 둘지는 `docs/design/무기-모션-이펙트-구성.md` |
 | `Runtime/Combat/MeleeReach`, `EasedPush` | 띠 판정·파고들기 거리·밀어내기 감속 계산 |
 
 ## 새 기능을 둘 곳

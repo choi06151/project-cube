@@ -195,6 +195,24 @@ namespace CUBE.Tests
         }
 
         [Test]
+        public void SunGreatsword_FollowUp_SendsTheWave_AndThePillarOnlyWhenAsked()
+        {
+            Weapon weapon = WeaponCatalog.ById("W014");
+            var field = new FakeField();
+            WeaponTarget aside = field.Add(3.6f, 1.6f);
+            var struck = new System.Collections.Generic.List<WeaponTarget>();
+
+            field.Arts.SunGreatswordFollowUp(weapon, WeaponStage.Base, Origin, East, weapon.Damage, struck, pillar: false);
+            field.Run(0.5f);
+            Assert.That(field.Launched, Is.EqualTo(1), "햇살 파동");
+            Assert.That(field.HitsOn(aside), Is.EqualTo(0));
+
+            field.Arts.SunGreatswordFollowUp(weapon, WeaponStage.Base, Origin, East, weapon.Damage, struck, pillar: true);
+            field.Run(0.5f);
+            Assert.That(field.HitsOn(aside), Is.EqualTo(1), "빛기둥");
+        }
+
+        [Test]
         public void SunGreatsword_Evolved_WaveHitsWithFullDamage()
         {
             int damage = WeaponCatalog.ById("W014").Damage;

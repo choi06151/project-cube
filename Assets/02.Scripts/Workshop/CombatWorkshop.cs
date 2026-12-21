@@ -228,6 +228,11 @@ namespace CUBE.Workshop
             _session.Player.TickFlatArena(input, deltaTime, _camera, MovePlayer, SlotScale.BlockSize, PlayerFloorAt);
             _session.ApplyFall(_session.Player.TakeFallDamage());
 
+            if (playKeys != null && playKeys.rKey.wasPressedThisFrame)
+            {
+                _session.TryUseCoreSkill();
+            }
+
             bool dead = _session.PlayerHealth.IsDead;
             if (playKeys != null && playKeys.fKey.wasPressedThisFrame && !dead && !_session.TryPickUpReachable())
             {

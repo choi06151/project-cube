@@ -43,12 +43,16 @@ namespace CUBE.Player
         private float _buffer;
         private float _peak;
         private bool _wasGrounded = true;
+        private int _airJumpsUsed;
 
         /// <summary>점프를 시작하는 초기 수직 속도.</summary>
         public static float JumpSpeed => (float)Math.Sqrt(2f * Gravity * JumpApexHeight);
 
         /// <summary>위쪽 축 속도(양수 = 상승).</summary>
         public float VerticalSpeed { get; private set; }
+
+        /// <summary>공중에서 더 뛸 수 있는 횟수(바람 도약). 땅에 닿으면 다시 채워진다.</summary>
+        public int MaxAirJumps { get; set; }
 
         /// <summary>갓을 펴고 천천히 떨어지는 중인가(우산버섯 창). 오르는 동안에는 상관없다.</summary>
         public bool Gliding { get; set; }
@@ -117,6 +121,7 @@ namespace CUBE.Player
                 _coyote = CoyoteSeconds;
                 VerticalSpeed = 0f;
                 _peak = height;
+                _airJumpsUsed = 0;
             }
             else
             {
@@ -134,6 +139,12 @@ namespace CUBE.Player
                 Grounded = false;
                 _wasGrounded = false;
                 _peak = height;
+            }
+            else if (jumpPressed && !standing && !Plunging && _airJumpsUsed < MaxAirJumps)
+            {
+                VerticalSpeed = JumpSpeed;
+                _airJumpsUsed++;
+                _buffer = 0f;
             }
             else if (!standing)
             {
@@ -180,6 +191,7 @@ namespace CUBE.Player
             _buffer = 0f;
             _peak = height;
             _wasGrounded = true;
+            _airJumpsUsed = 0;
         }
 
         /// <summary>단차 <paramref name="ledgeHeight"/> 를 걸어서 자동으로 오를 수 있는가.</summary>

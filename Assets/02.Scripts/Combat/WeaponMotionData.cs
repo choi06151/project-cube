@@ -15,8 +15,14 @@ namespace CUBE.CombatView
         /// <summary>효과음 클립 앞이름.</summary>
         public string sound;
         public int chargeFrames;
+        /// <summary>특수기가 나가기까지 누르는 시간(초). 0이면 방식의 기본값.</summary>
+        public float holdSeconds;
         public int returnFrames;
         public float dashPixels;
+        /// <summary>대기 때 몸 가운데에서 무기까지의 좌우 거리. 0이면 삼면 코어와 같게 둔다.</summary>
+        public float restPixels;
+        /// <summary>무기 그림에 테두리 빛이 이미 구워져 있어 코어 색 테두리를 덧씌우지 않는다.</summary>
+        public bool ownGlow;
         /// <summary>대기 몸의 손 자리(EightWay 순서).</summary>
         public Point[] restHands;
         public Step[] combo;

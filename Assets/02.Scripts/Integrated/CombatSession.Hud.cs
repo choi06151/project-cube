@@ -33,7 +33,7 @@ namespace CUBE.Integrated
             PlayerStatusHud.Draw(CollectPlayerStatuses());
             BiomeSynergyHud.Draw(Items); // 군계 시너지 열(디렉터 결정 2026-12-16, 발동 아이템 열을 대신한다)
             // 여행자의 직검을 든 동안에는 손에 보이는 것이 검이므로 주무기 칸도 검을 보여 준다(디렉터 요청 2026-12-21).
-            if (HoldsMotionWeapon)
+            if (_holdsTravelerSword)
             {
                 DrawMotionWeaponSlot();
             }
@@ -378,7 +378,11 @@ namespace CUBE.Integrated
         /// <summary>손이 닿는 바닥 무기나 상자의 안내.</summary>
         public void DrawInteractPrompt(Camera camera)
         {
-            if (Pickups.Reachable != null && Pickups.Reachable.IsSword)
+            if (Pickups.Reachable != null && Pickups.Reachable.CorePart is { } part)
+            {
+                InteractPrompt.Draw(camera, Pickups.Reachable.Ground, $"F - {CorePartLabel(part, Pickups.Reachable.CoreFace)} 장착\n{CorePartEffect(part, Pickups.Reachable.CoreFace)}");
+            }
+            else if (Pickups.Reachable != null && Pickups.Reachable.IsSword)
             {
                 InteractPrompt.Draw(camera, Pickups.Reachable.Ground, "F - [일반] 여행자의 직검 장착\n3연속 베기 · 길게 눌러 돌진");
             }

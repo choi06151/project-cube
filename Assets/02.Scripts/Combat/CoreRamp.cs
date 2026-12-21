@@ -12,5 +12,8 @@ namespace CUBE.CombatView
         Desert,
         Crystal,
         Mushroom,
+
+        /// <summary>파츠를 끼우지 않은 면(금속 회색).</summary>
+        Empty,
     }
 }

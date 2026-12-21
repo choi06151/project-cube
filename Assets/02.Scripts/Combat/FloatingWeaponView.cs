@@ -8,7 +8,7 @@ namespace CUBE.CombatView
     /// 부유 무기 표시. 무기별로 구워 둔 아틀라스(몸동작·무기·이펙트·그림자)를 겹쳐 그린다.
     /// 입력과 판정은 갖지 않는다. PROVISIONAL(확정 아님).
     /// </summary>
-    public sealed class FloatingWeaponView : MonoBehaviour
+    public sealed partial class FloatingWeaponView : MonoBehaviour
     {
         private const string ShaderResource = "Weapons/FloatingWeaponSprite";
 
@@ -88,6 +88,8 @@ namespace CUBE.CombatView
                     CutBody(atlas, frame.body);
                 }
             }
+
+            CutEffects(atlas);
 
             _material = new Material(shader);
             _shadow = CreateLayer("WeaponShadow", null);
@@ -175,7 +177,7 @@ namespace CUBE.CombatView
         // 평소에는 없고 검이 크게 움직일 때(휘두르기·모으기)만 씌운다. 치는 순간에는 밝은색으로 두꺼워진다.
         private void ShowGlow(Frame frame, SpriteRenderer body, Camera camera, WeaponPower power, Vector3 moved, float unit)
         {
-            if (!IsActing(power))
+            if (_data.motion.ownGlow || !IsActing(power))
             {
                 foreach (SpriteRenderer glow in _glow)
                 {
@@ -235,7 +237,8 @@ namespace CUBE.CombatView
             var centre = new Vector3(frame.weapon.x + (size.width * 0.5f), frame.weapon.y + (size.height * 0.5f), 0f);
             Vector3 origin =body.transform.position + (view * (centre * unit));
             // 좌우 거리는 구운 자리 대신 삼면 코어와 같게 둔다(어느 쪽인지는 구운 자리를 따른다).
-            centre.x = Mathf.Sign(centre.x) * PlayerCoreView.RestDistance * PixelsPerUnit;
+            float rest = _data.motion.restPixels > 0f ? _data.motion.restPixels : PlayerCoreView.RestDistance * PixelsPerUnit;
+            centre.x = Mathf.Sign(centre.x) * rest;
             Vector3 target = body.transform.position + (view * (centre * unit));
             if (!_floating || (target - _float).sqrMagnitude > SnapDistance * SnapDistance)
             {
@@ -283,7 +286,11 @@ namespace CUBE.CombatView
             _front.enabled = false;
         }
 
-        private void Show(SpriteRenderer layer, Piece piece, SpriteRenderer body, Camera camera, float depth, Vector3 drift)
+        private void Show(SpriteRenderer layer, Piece piece, SpriteRenderer body, Camera camera, float depth, Vector3 drift) =>
+            Show(layer, piece, body.transform.position, body, camera, depth, drift);
+
+        // anchor 는 조각 좌표의 원점(발밑). 크기·정렬·색은 몸을 따른다.
+        private void Show(SpriteRenderer layer, Piece piece, Vector3 anchor, SpriteRenderer body, Camera camera, float depth, Vector3 drift)
         {
             layer.enabled = piece.Exists;
             if (!piece.Exists)
@@ -293,7 +300,7 @@ namespace CUBE.CombatView
 
             float scale = body.transform.lossyScale.x;
             Quaternion view = camera.transform.rotation;
-            Vector3 at = body.transform.position + (view * (new Vector3(piece.x, piece.y, 0f) * (scale / PixelsPerUnit))) + drift;
+            Vector3 at = anchor + (view * (new Vector3(piece.x, piece.y, 0f) * (scale / PixelsPerUnit))) + drift;
             Vector3 eye = camera.transform.position;
             float distance = Vector3.Dot(at - eye, camera.transform.forward);
             float ratio = camera.orthographic || distance <= depth ? 1f : 1f - (depth / distance);
@@ -373,6 +380,7 @@ namespace CUBE.CombatView
             public WeaponMotionData motion;
             public Area[] rects;
             public Clip[] clips;
+            public Effect[] effects;
         }
 
         [Serializable]
@@ -413,6 +421,8 @@ namespace CUBE.CombatView
             public bool hand;
             public int handX;
             public int handY;
+            /// <summary>이 프레임에 들어갈 때 생기는 효과 번호.</summary>
+            public int[] spawns;
         }
 
         /// <summary>아틀라스 조각 하나.</summary>

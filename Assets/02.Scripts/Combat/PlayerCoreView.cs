@@ -62,6 +62,7 @@ namespace CUBE.CombatView
             Ramp(0x0d6470, 0x1aa7a8, 0x86f0d8),
             Ramp(0x6a2fb0, 0xb45cf0, 0xf2c8ff),
             Ramp(0x56701a, 0xa8d420, 0xeeff7a),
+            Ramp(0x4a4f66, 0x7d879e, 0xb9c4d4), // 빈 면: 팔레트의 metal
         };
 
         // 앞 FrameCount 장은 평소, 뒤 FrameCount 장은 한 단계 밝은 그림.
@@ -69,9 +70,9 @@ namespace CUBE.CombatView
         private Texture2D _texture;
         private SpriteRenderer _renderer;
         private MeshRenderer _shadow;
-        private CoreRamp _top = CoreRamp.Crystal;
-        private CoreRamp _left = CoreRamp.Crystal;
-        private CoreRamp _right = CoreRamp.Crystal;
+        private CoreRamp _top = CoreRamp.Empty;
+        private CoreRamp _left = CoreRamp.Empty;
+        private CoreRamp _right = CoreRamp.Empty;
         private Vector3 _position;
         private Vector3 _velocity;
         private Vector3 _lastBody;
@@ -126,7 +127,99 @@ namespace CUBE.CombatView
         }
 
         /// <summary>윗면 군계색의 명암 단계(0 암 ~ 2 명). 무기의 힘 효과가 코어와 같은 색을 쓴다.</summary>
-        public Color32 Glow(int step) => Ramps[(int)_top][step];
+        // PROVISIONAL(확정 아님): 윗면이 비어 있으면 무기 효과는 회색 대신 지금까지의 수정색을 유지한다.
+        public Color32 Glow(int step) => Ramps[(int)(_top == CoreRamp.Empty ? CoreRamp.Crystal : _top)][step];
+
+        private static readonly Sprite[] PartIcons = new Sprite[Ramps.Length * 2];
+
+        // 큐브에서 떼어 낸 윗면 판에 새긴 소용돌이(디렉터 선택 2026-12-21, production/art/candidates/core-part-v1 A 윗면).
+        // k = 먹선, d·m·l = 군계 암·중·명.
+        private static readonly string[] PartArt =
+        {
+            "..........dd..........",
+            "........ddlldd........",
+            "......ddlllllldd......",
+            ".....dlllllllllld.....",
+            "...ddllllddddlllldd...",
+            ".ddllllldlllldllllldd.",
+            "dlllllldllddlldllllllk",
+            "dmmlllllldllldlllllddk",
+            "dmmmmllllldddllllddddk",
+            "dmmmmmlllllllllldddddk",
+            ".kdmmmmmlllllldddddkk.",
+            "...kdmmmmmlldddddkk...",
+            ".....dmmmmmdddddk.....",
+            "......kdmmmdddkk......",
+            "........kdmdkk........",
+            "..........kk..........",
+        };
+
+        // 스킬 파츠는 코어의 왼면 모양으로 세운 판이다(놓일 면의 방향, 디렉터 2026-12-21). 바깥으로 퍼지는 문양을 새긴다.
+        private static readonly string[] SkillArt =
+        {
+            ".mmm.............",
+            "mmmmmm...........",
+            "mlmmmmmm.........",
+            "mlllmmmmmk.......",
+            "mlllllmmmmmk.....",
+            "mlddllllmmmmmk...",
+            "mlllllddllmmmmdk.",
+            "mlllddddllllmmdk.",
+            "mlllddddlllllmdk.",
+            "mlddddddddddlmdk.",
+            "mlllllddddlllmdk.",
+            "kkllllddddlllmdk.",
+            "..kkllddlllllmdk.",
+            "....kkllllddlmdk.",
+            "......kklllllmdk.",
+            "........kklllmdk.",
+            "..........kklmdk.",
+            "............kkk..",
+        };
+
+        private static readonly Color32 PartInk = new(0x1a, 0x14, 0x26, 255);
+
+        /// <summary>바닥에 놓인 파츠 그림: 문양을 새긴 군계색 판.</summary>
+        public static Sprite PartIcon(CoreRamp ramp, bool skill)
+        {
+            int slot = (int)ramp + (skill ? Ramps.Length : 0);
+            if (PartIcons[slot] != null)
+            {
+                return PartIcons[slot];
+            }
+
+            string[] art = skill ? SkillArt : PartArt;
+            int width = art[0].Length;
+            int height = art.Length;
+            var pixels = new Color32[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    char dot = art[y][x];
+                    if (dot != '.')
+                    {
+                        // 텍스처는 아래가 0 이라 뒤집는다.
+                        pixels[((height - 1 - y) * width) + x] =
+                            dot == 'k' ? PartInk : Ramps[(int)ramp][dot == 'd' ? 0 : dot == 'm' ? 1 : 2];
+                    }
+                }
+            }
+
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.DontUnloadUnusedAsset,
+            };
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            Sprite icon = Sprite.Create(
+                texture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), ArtPixelsPerUnit, 0, SpriteMeshType.FullRect);
+            icon.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            PartIcons[slot] = icon;
+            return icon;
+        }
 
         /// <summary>세 면의 군계 색을 바꾼다.</summary>
         public void SetFaces(CoreRamp top, CoreRamp left, CoreRamp right)
@@ -259,7 +352,10 @@ namespace CUBE.CombatView
             {
                 int originX = (frame * (CubeWidth + (Margin * 2))) + Margin;
                 PaintCube(pixels, originX, frame % FrameCount, frame >= FrameCount ? 1 : 0);
-                PaintSparks(pixels, originX, frame % FrameCount);
+                if (_left != CoreRamp.Empty || _right != CoreRamp.Empty)
+                {
+                    PaintSparks(pixels, originX, frame % FrameCount);
+                }
             }
 
             _texture.SetPixels32(pixels);
@@ -363,7 +459,8 @@ namespace CUBE.CombatView
             // 면마다 작은 문양 하나. 차례로 흰빛으로 맥동해 살아 있는 물건처럼 보이게 한다.
             for (int i = 0; i < faces.Length; i++)
             {
-                if (faces[i] == null)
+                CoreRamp ramp = i == 0 ? _top : (i - 1) % 2 == 0 ? _left : _right;
+                if (faces[i] == null || ramp == CoreRamp.Empty)
                 {
                     continue;
                 }

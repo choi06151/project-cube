@@ -149,8 +149,19 @@ namespace CUBE.Combat
         private void SwingSunGreatsword(Weapon weapon, WeaponStage stage, CombatVector origin, CombatVector facing, int damage)
         {
             List<WeaponTarget> struck = Slash(weapon, origin, facing, damage);
-            LaunchWave(weapon, origin, facing, struck, SunWaveRange, stage == WeaponStage.Base ? 1 : damage, SunWaveSpeed);
             bool third = NextSwing(weapon.Id, SunPillarEvery) == SunPillarEvery;
+            SunGreatswordFollowUp(weapon, stage, origin, facing, damage, struck, third);
+        }
+
+        /// <summary>
+        /// 태양의 대검의 베기 뒤에 이어지는 것: 햇살 파동, 각성한 해의 광선, <paramref name="pillar"/> 면 빛기둥.
+        /// 콤보 동작은 베기 판정을 스스로 하고 이것만 부른다.
+        /// </summary>
+        /// <param name="struck">이번 베기에 이미 맞은 적. 파동과 광선이 건너뛴다.</param>
+        public void SunGreatswordFollowUp(
+            Weapon weapon, WeaponStage stage, CombatVector origin, CombatVector facing, int damage, List<WeaponTarget> struck, bool pillar)
+        {
+            LaunchWave(weapon, origin, facing, struck, SunWaveRange, stage == WeaponStage.Base ? 1 : damage, SunWaveSpeed);
             if (stage == WeaponStage.Awakened)
             {
                 List<WeaponTarget> lit = Around(origin, SunBeamReach);
@@ -162,7 +173,7 @@ namespace CUBE.Combat
                     _field.Strike(weapon, lit[0], damage, origin, melee: false);
                 }
 
-                if (third)
+                if (pillar)
                 {
                     CombatVector fall = StopAtWall(origin, origin + (facing * SunFallDistance));
                     AddZone(WeaponZoneKind.Ripple, weapon, fall, SunFallRadius, SunFallDelay + 0.3f);
@@ -172,11 +183,11 @@ namespace CUBE.Combat
                 return;
             }
 
-            if (third)
+            if (pillar)
             {
-                CombatVector pillar = StopAtWall(origin, origin + (facing * SunPillarDistance));
-                AddZone(WeaponZoneKind.Ripple, weapon, pillar, SunPillarRadius, 0.5f);
-                StrikeAll(weapon, Around(pillar, SunPillarRadius), damage * 2, pillar, melee: false);
+                CombatVector spot = StopAtWall(origin, origin + (facing * SunPillarDistance));
+                AddZone(WeaponZoneKind.Ripple, weapon, spot, SunPillarRadius, 0.5f);
+                StrikeAll(weapon, Around(spot, SunPillarRadius), damage * 2, spot, melee: false);
             }
         }
 
