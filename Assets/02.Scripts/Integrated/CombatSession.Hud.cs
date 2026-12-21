@@ -33,9 +33,9 @@ namespace CUBE.Integrated
             PlayerStatusHud.Draw(CollectPlayerStatuses());
             BiomeSynergyHud.Draw(Items); // 군계 시너지 열(디렉터 결정 2026-12-16, 발동 아이템 열을 대신한다)
             // 여행자의 직검을 든 동안에는 손에 보이는 것이 검이므로 주무기 칸도 검을 보여 준다(디렉터 요청 2026-12-21).
-            if (IlseomTrial && _ilseom != null)
+            if (HoldsMotionWeapon)
             {
-                DrawTravelerSwordSlot();
+                DrawMotionWeaponSlot();
             }
             else
             {
@@ -60,11 +60,11 @@ namespace CUBE.Integrated
             DrawWeaponInfo();
         }
 
-        // 직검은 아직 무기 카탈로그에 없어 숙련·진화 조건이 없다. 이름 색(일반 등급)과 설명은 PROVISIONAL(확정 아님).
-        private void DrawTravelerSwordSlot()
+        // 동작 무기는 아직 무기 카탈로그에 없어 숙련·진화 조건이 없다. 이름 색(일반 등급)과 설명은 PROVISIONAL(확정 아님).
+        private void DrawMotionWeaponSlot()
         {
-            EquipSlotHud.Draw(_ilseom.Icon);
-            WeaponInfoHud.Draw("여행자의 직검", null, 0, null, 0f, GradePalette.ColorOf(ItemGrade.Common), "3연속 베기 · 길게 눌러 돌진");
+            EquipSlotHud.Draw(_motion.Icon);
+            WeaponInfoHud.Draw(_motion.DisplayName, null, 0, null, 0f, GradePalette.ColorOf(ItemGrade.Common), _motion.Summary);
         }
 
         // 하트 아래 상태 줄(디렉터 요청 2026-12-16): 지금 플레이어에게 실제로 걸린 효과만 모은다(노면 효과·보호막).

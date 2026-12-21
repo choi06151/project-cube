@@ -104,7 +104,7 @@ namespace CUBE.Integrated
             Pickups.ResetRun();
             Chests.Clear();
             Weapon.Clear();
-            SetIlseomTrial(false);
+            SetMotionWeapon(false);
             PlayerHealth = new Health(PlayerMaxHealth);
             _strike.Update(false, 0, StrikeFrame);
             _playerFlash = 0f;
@@ -125,9 +125,9 @@ namespace CUBE.Integrated
             WeaponView.Configure(_sprites.SwingArc, sheet);
             CoreView = Player.Body.transform.parent.gameObject.AddComponent<PlayerCoreView>();
             Pickups.SwordIcon = TravelerSwordIcon;
-            if (_swordHeld)
+            if (_motionHeld)
             {
-                SetIlseomTrial(true);
+                SetMotionWeapon(true);
             }
         }
 
@@ -147,10 +147,10 @@ namespace CUBE.Integrated
 
             _zoneView.Clear();
             _reactionView.Clear();
-            bool keepSword = _swordHeld;
-            SetIlseomTrial(false);
-            _swordHeld = keepSword;
-            _ilseom = null;
+            bool keepWeapon = _motionHeld;
+            SetMotionWeapon(false);
+            _motionHeld = keepWeapon;
+            _motion = null;
             WeaponView = null;
             CoreView = null;
         }
@@ -192,7 +192,7 @@ namespace CUBE.Integrated
         /// <summary>카메라 자리를 정한 뒤에 불러 흔들림을 더한다. 카메라는 매 프레임 새로 놓이므로 되돌릴 필요가 없다.</summary>
         public void ShakeCamera(Camera camera)
         {
-            ApplyIlseomCamera(camera);
+            ActiveMotion?.ApplyCamera(camera);
             if (_feel.Shake == 0f || Player == null)
             {
                 return;
@@ -514,17 +514,11 @@ namespace CUBE.Integrated
             Shader.SetGlobalVector(HeroFlashId, flash.linear);
             _bodyForward = FacingDirection(Player.Motion.Facing, camera).Normalized;
             WeaponView.SetFlash(flash);
-            WeaponView.Render(Player.Motion, Player.Body, camera, IlseomTrial ? null : HeldWeapon());
-            if (IlseomTrial)
-            {
-                ReactIlseomCore();
-            }
+            WeaponView.Render(Player.Motion, Player.Body, camera, HoldsMotionWeapon ? null : HeldWeapon());
+            ActiveMotion?.ReactCore();
 
             CoreView.Render(Player.Motion, Player.Body, camera, Player.Position, Player.Up);
-            if (IlseomTrial)
-            {
-                PresentIlseom(camera);
-            }
+            ActiveMotion?.Present(camera);
 
             _zoneView.Render(_arts.Zones, camera);
             _reactionView.Render(_reactions.Zones, camera);
@@ -681,9 +675,9 @@ namespace CUBE.Integrated
             }
 
             Pickups.MarkTaken(entry);
-            if (IlseomTrial)
+            if (HoldsMotionWeapon)
             {
-                SetIlseomTrial(false);
+                SetMotionWeapon(false);
                 Pickups.DropSword(Player.Position);
             }
 

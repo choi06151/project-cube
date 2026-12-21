@@ -3,12 +3,12 @@ using UnityEngine;
 namespace CUBE.Integrated
 {
     /// <summary>
-    /// 일섬 시험의 효과음(휘두름·타격·돌진). 클립은 <c>Assets/04.Audio/Resources/Audio/Combat/</c> 에서 읽는다.
+    /// 콤보 무기의 효과음(휘두름·타격·돌진). 클립은 <c>Assets/04.Audio/Resources/Audio/Combat/</c> 에서 무기의 앞이름으로 읽는다.
     /// 음량·피치는 PROVISIONAL(확정 아님).
     /// </summary>
-    internal sealed class IlseomAudio
+    internal sealed class WeaponMotionAudio
     {
-        private const string Root = "Audio/Combat/Sword_";
+        private const string Root = "Audio/Combat/";
         private const float SwingVolume = 0.5f;
         private const float HeavyVolume = 0.65f;
         private const float HitVolume = 0.75f;
@@ -19,15 +19,19 @@ namespace CUBE.Integrated
         private const float HeavyPitch = 0.86f;
         private const float HitPitch = 0.85f;
 
-        private readonly AudioClip _swing = Resources.Load<AudioClip>(Root + "Swing");
-        private readonly AudioClip _heavy = Resources.Load<AudioClip>(Root + "Heavy");
-        private readonly AudioClip _hit = Resources.Load<AudioClip>(Root + "Hit");
-        private readonly AudioClip _dash = Resources.Load<AudioClip>(Root + "Dash");
+        private readonly AudioClip _swing;
+        private readonly AudioClip _heavy;
+        private readonly AudioClip _hit;
+        private readonly AudioClip _dash;
         private readonly AudioSource _source;
 
-        public IlseomAudio(Transform parent)
+        public WeaponMotionAudio(Transform parent, string sound)
         {
-            var child = new GameObject("IlseomAudio");
+            _swing = Resources.Load<AudioClip>($"{Root}{sound}_Swing");
+            _heavy = Resources.Load<AudioClip>($"{Root}{sound}_Heavy");
+            _hit = Resources.Load<AudioClip>($"{Root}{sound}_Hit");
+            _dash = Resources.Load<AudioClip>($"{Root}{sound}_Dash");
+            var child = new GameObject("WeaponMotionAudio");
             child.transform.SetParent(parent, false);
             _source = child.AddComponent<AudioSource>();
             _source.playOnAwake = false;

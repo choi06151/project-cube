@@ -16,12 +16,16 @@ namespace CUBE.CombatView
         private const float FeetPivotPixels = 6f;
 
         // PROVISIONAL(확정 아님): 자리(56칸 좌표, 왼쪽 위 원점)와 움직임. 부유 무기처럼 등 뒤에 두되, 겹치지 않게 무기보다 위에 둔다.
-        private const float RestSide = 14f;
+        private const float RestSide = 18f;
+        /// <summary>대기 때 몸에서 옆으로 떨어지는 거리(크기 1 기준 월드). 부유 무기도 같은 거리에 뜬다. PROVISIONAL(확정 아님).</summary>
+        public const float RestDistance = RestSide / LogicalPixelsPerUnit;
         private const float RestY = 9f;
         private const float BobPixels = 1.5f;
         private const float BobSpeed = 2.2f;
         private const float FollowSeconds = 0.14f;
         private const float SnapDistance = 2f;
+        /// <summary>몸이 이동한 거리 중 지연 없이 바로 따라가는 비율. 부유 무기도 같이 쓴다. PROVISIONAL(확정 아님).</summary>
+        public const float CarryRatio = 0.85f;
         private const float FramesPerSecond = 7f; // 16장 = 반 바퀴
         private const float WalkSpin = 2f;
         private const float DashSpin = 4f;
@@ -70,6 +74,7 @@ namespace CUBE.CombatView
         private CoreRamp _right = CoreRamp.Crystal;
         private Vector3 _position;
         private Vector3 _velocity;
+        private Vector3 _lastBody;
         private bool _placed;
         private bool _visible;
         // 이번 프레임의 반응. Render 가 쓰고 나면 평소 값으로 돌아간다.
@@ -186,9 +191,16 @@ namespace CUBE.CombatView
             }
             else if (Time.deltaTime > 0f)
             {
+                // 걷는 동안 뒤처지는 거리를 줄인다. 일부러 늦게 따라가는 반응(돌진)은 그대로 둔다.
+                if (_follow <= FollowSeconds)
+                {
+                    _position += (body.transform.position - _lastBody) * CarryRatio;
+                }
+
                 _position = Vector3.SmoothDamp(_position, target, ref _velocity, _follow);
             }
 
+            _lastBody = body.transform.position;
             _animation += Time.deltaTime * FramesPerSecond * _rate * spin;
             _renderer.enabled = true;
             _renderer.sprite = _frames[((int)_animation % FrameCount) + (_bright ? FrameCount : 0)];

@@ -185,6 +185,15 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 - **작은 큐브(셀)** 27개: `CubePlacement` / `SlotPose` / 코드의 `slotId`(0~26). 지형 원본 분할·지형 성격·상자/무기 개수 계획이 이 단위를 쓴다. 이름만 같다고 일괄 치환하지 않는다.
 - 지형·색칠·탐험 화면은 `TerrainField.BiomeAt(원본 칸)` 으로 슬롯 군계를 읽고, 현재 서 있는 슬롯은 `SlotExplorer.StandingFaceSlotId`.
 
+### 부유 무기 동작 (2026-12-21)
+
+| 위치 | 책임 |
+|---|---|
+| `Integrated/IWeaponMotion`, `IWeaponMotionHost`, `CombatSession.WeaponMotion` | 무기의 동작 방식 하나와 본체 사이의 창구. 방식이 다른 무기(활·마법)는 `IWeaponMotion` 구현을 더한다 |
+| `Integrated/ComboWeaponMotion`(`.Feel`), `WeaponMotionAudio` | 근접 콤보 방식: 입력·판정 시점·파고들기·밀어내기·카메라/코어 반응·효과음 |
+| `CombatView/FloatingWeaponView`, `WeaponAuraView`, `WeaponPower`, `WeaponMotionData` | `Resources/Weapons/<키>/atlas`·`motion` 을 읽어 그린다. 무기별 값은 생성기의 `weapon.py` 가 `motion.json` 에 넣는다 |
+| `Runtime/Combat/MeleeReach`, `EasedPush` | 띠 판정·파고들기 거리·밀어내기 감속 계산 |
+
 ## 새 기능을 둘 곳
 - 규칙·수치로 옳고 그름이 정해지는 것 → `CUBE.Runtime` (테스트 먼저).
 - 화면·입력·연출 → `CUBE.WorldSelect` 의 해당 조각. `WorldSelectView` 에 직접 쌓지 않는다(줄 수가 늘면 조각을 새로 만든다).

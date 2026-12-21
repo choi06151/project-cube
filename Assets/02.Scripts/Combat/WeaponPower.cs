@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace CUBE.CombatView
 {
-    /// <summary>이번 프레임에 부유력이 얼마나 드러나는가. <see cref="IlseomView"/> 가 그린다.</summary>
-    public struct IlseomPower
+    /// <summary>이번 프레임에 부유력이 얼마나 드러나는가. <see cref="FloatingWeaponView"/> 가 그린다.</summary>
+    public struct WeaponPower
     {
         /// <summary>손에서 검으로 이어지는 힘줄기 세기(0~1).</summary>
         public float Thread;
