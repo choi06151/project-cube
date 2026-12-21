@@ -59,6 +59,7 @@ namespace CUBE.Integrated
         private void OnEnemyDefeated(BiomeEnemyField.SpawnEntry entry)
         {
             _skillCooldown.NoteKill();
+            ApplyFateOnKill(entry);
             Weapon current = Weapon.Current;
             WeaponStage stage = StageOfWeapon(current);
             int before = Mastery.LevelOf(current.Id, stage);

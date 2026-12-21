@@ -18,6 +18,8 @@ namespace CUBE.CombatView
         public float pitch;
         /// <summary>맞은 적이 찌그러지고 뜨는 세기. 0이면 1.</summary>
         public float heft;
+        /// <summary>벤 적 자리에 타격 효과(<see cref="SheetFxView"/>)를 낸다.</summary>
+        public bool hitSpark;
         public int chargeFrames;
         /// <summary>특수기가 나가기까지 누르는 시간(초). 0이면 방식의 기본값.</summary>
         public float holdSeconds;

@@ -30,6 +30,8 @@ namespace CUBE.Integrated
         private const float SquashLight = 1.3f;
         private const float SquashHeavy = 1.6f;
         private const float PopHeight = 0.3f;
+        // 타격 효과의 높이(도트)와 크기 배율. PROVISIONAL(확정 아님): 인게임에서 보고 정한다.
+        private const float SparkHeightPixels = 18f;
         private const float PopSeconds = 0.26f;
 
         // 콤보 한 타를 시작할 때: 앞의 적에게 파고들거나, 대시 베기면 곧장 앞으로 뻗는다.
@@ -204,6 +206,7 @@ namespace CUBE.Integrated
                     landed = true;
                     _struck.Add(target);
                     Launch(target.Brain);
+                    Spark(target.Brain.Position);
                 }
             }
 
@@ -214,6 +217,19 @@ namespace CUBE.Integrated
 
             return landed;
         }
+        // 벤 적 자리에 타격 효과. 높이·크기는 PROVISIONAL(확정 아님).
+        private void Spark(CombatVector at)
+        {
+            if (_fx == null || _camera == null || !_data.hitSpark)
+            {
+                return;
+            }
+
+            Vector3 position = new(at.X, Player.Position.y + (SparkHeightPixels * Unit), at.Z);
+            Vector3 screen = _camera.transform.InverseTransformDirection(new Vector3(_forward.X, 0f, _forward.Z));
+            _fx.Spawn(SheetFxView.HitSpark, position, Player.Body, 0f, screen.x < 0f);
+        }
+
         private void Launch(EnemyBrain brain)
         {
             float heft = _data.heft > 0f ? _data.heft : 1f;

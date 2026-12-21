@@ -838,7 +838,7 @@ namespace CUBE.Integrated
 
             _audio.Tick(player, explorer, player.Enabled && input.Jump, Clock.Period, deltaTime);
             GroundEffect ground = player.GroundEffect;
-            int burnHearts = _burn.Tick(_combat.PlayerHealth.IsDead ? 0f : ground.BurnPerSecond, deltaTime);
+            int burnHearts = _burn.Tick(_combat.PlayerHealth.IsDead || _combat.LavaImmune ? 0f : ground.BurnPerSecond, deltaTime);
             if (burnHearts > 0)
             {
                 ApplyDirectDamage(burnHearts, "화상");

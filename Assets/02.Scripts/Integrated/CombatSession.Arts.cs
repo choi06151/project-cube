@@ -52,6 +52,8 @@ namespace CUBE.Integrated
             EnemyBrain brain = target.Brain;
             EnemySnapshot before = Snapshot(entry);
             var stateBefore = new TargetState(brain);
+            bool wasFrozen = brain.Status.IsFrozen;
+            bool wasBurning = brain.Status.IsBurning;
             // 처치 시련은 맞기 직전 상태로 센다(이 타격이 거는 상태는 세지 않는다).
             // 반응 아이템이 이 사이에 다른 적을 치면 그 몫은 뒤에 쌓였다 빠지므로 표시 위치부터 읽는다.
             int trialsFrom = _killTrials.Count;
@@ -66,6 +68,7 @@ namespace CUBE.Integrated
             // 밀림·상태는 이 호출이 끝난 뒤에 걸리므로 기록은 동작이 끝나면 한꺼번에 적는다(FlushHits).
             _hits.Add((weapon.DisplayName, entry, before, brain.Health.Current));
             Enemies.NotifyDamaged(entry);
+            ApplyFateOnStrike(entry, wasFrozen, wasBurning, stateBefore.IsWet, from);
             if (melee)
             {
                 _feel.Trigger(brain.Health.IsDead ? HitFeelKind.Kill : HitFeelKind.Melee, brain.Position - from);

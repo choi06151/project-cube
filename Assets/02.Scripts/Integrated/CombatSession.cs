@@ -132,7 +132,6 @@ namespace CUBE.Integrated
             CoreView = Player.Body.transform.parent.gameObject.AddComponent<PlayerCoreView>();
             ShowCoreParts();
             Pickups.SwordIcon = TravelerSwordIcon;
-            Pickups.CorePartIcon = (biome, face) => PlayerCoreView.PartIcon((CoreRamp)(int)biome, face == TriCoreFace.Skill);
             if (_travelerKept)
             {
                 SetTravelerSword(true);
@@ -174,7 +173,9 @@ namespace CUBE.Integrated
             ForgetMotions();
             WeaponView = null;
             CoreView = null;
-            _windRing = null;
+            _skillRing = null;
+            ClearCoreFate();
+            ClearCoreMobility();
         }
 
         /// <summary>날아가는 것과, 무기가 땅·적에게 남긴 것을 모두 지운다.</summary>
@@ -257,6 +258,7 @@ namespace CUBE.Integrated
             Player.MoveSpeedMultiplier = speed + GrowthBonus(Weapon.Current, ItemStat.MoveSpeed);
             Player.Motion.AttackSpeed = Effects.CurrentStats.AttackSpeed + GrowthBonus(Weapon.Current, ItemStat.AttackSpeed);
             LogMovementItems(isMoving, shieldBefore, speedBefore, speed);
+            TickCoreMobility(input, deltaTime);
         }
 
         /// <summary>플레이어 공격 동작을 보고 근접 타격이나 투척을 일으킨다.</summary>
@@ -275,7 +277,7 @@ namespace CUBE.Integrated
             Weapon current = Weapon.Current;
 
             // 공격력 보너스는 여기서 한 번만 더한다(HUD 의 공격력 표시와 같은 값).
-            int damage = StagedDamage(current) + Effects.CurrentStats.AttackPower;
+            int damage = StagedDamage(current) + Effects.CurrentStats.AttackPower + FateAttackBonus();
             if (current.AttackKind == WeaponAttackKind.Melee && WeaponArts.Glides(current) && Player.IsAirborne)
             {
                 // 우산버섯 창: 공중에서 공격하면 갓을 접고 내리꽂는다. 땅에 닿을 때 터진다(TickUmbrella).
@@ -323,6 +325,7 @@ namespace CUBE.Integrated
                 if (projectile.Alive)
                 {
                     ResolveProjectileHits(projectile, owner.y);
+                    SplitThroughStakes(projectile);
                 }
 
                 if (!projectile.Alive)
@@ -555,6 +558,11 @@ namespace CUBE.Integrated
         /// <param name="push">맞아서 밀려날 방향. 모르면 생략하며, 그때는 움찔하기만 한다.</param>
         public void DamageFromAttacker(int amount, int attackerId, CombatVector toAttacker, string source, CombatVector push = default)
         {
+            if (Player != null && IsGhosting())
+            {
+                return;
+            }
+
             // 등 뒤는 몸이 보는 쪽의 반대다(평소에는 마우스가 아니라 이동 방향을 본다).
             CombatVector facing = _bodyForward;
             if (_reactions.TryAbsorbFromBehind(push, facing))
@@ -747,14 +755,9 @@ namespace CUBE.Integrated
             return true;
         }
 
-        private static string CorePartEffect(BiomeKind part, TriCoreFace face) => (part, face) switch
-        {
-            (BiomeKind.Grass, TriCoreFace.Mobility) => "공중에서 한 번 더 점프 · 낙하 피해 없음",
-            (BiomeKind.Grass, TriCoreFace.Skill) => "R: 주변 적 탄 삭제 · 적 밀침",
-            _ => "효과는 아직 없음",
-        };
+        private static string CorePartEffect(BiomeKind part, TriCoreFace face) => CorePartCatalog.EffectOf(part, face);
 
-        // PROVISIONAL(확정 아님): 문구. 이름은 개편안 §3.1 의 초원 파츠 둘만 있다(다른 파츠를 놓게 되면 표로 옮긴다).
+        // PROVISIONAL(확정 아님): 문구. 이름과 효과 문구는 CorePartCatalog(개편안 §3.1).
         private static string CorePartLabel(BiomeKind part, TriCoreFace face)
         {
             string faceName = face switch
@@ -763,13 +766,7 @@ namespace CUBE.Integrated
                 TriCoreFace.Skill => "왼면·스킬",
                 _ => "오른면·운명",
             };
-            string name = (part, face) switch
-            {
-                (BiomeKind.Grass, TriCoreFace.Mobility) => "바람 도약",
-                (BiomeKind.Grass, TriCoreFace.Skill) => "돌풍 방출",
-                _ => BiomeMap.DisplayName(part),
-            };
-            return $"{name} 파츠({faceName})";
+            return $"{CorePartCatalog.NameOf(part, face)} 파츠({faceName})";
         }
 
         /// <summary>바닥을 거치지 않고 바로 든다. 들고 있던 무기는 사라진다. 작업장의 공격감 비교용이다.</summary>
@@ -805,6 +802,7 @@ namespace CUBE.Integrated
             }
 
             LogAcquired("보물상자", result);
+            CloverBonus(Chests.OpenerOf(entry), entry.Spot.Id, entry.Spot.BiomeId, result);
             RecordChestOpened();
             Reveal(entry.Actor, result.Item);
             return true;
@@ -838,8 +836,8 @@ namespace CUBE.Integrated
                 thrown,
                 Flat(position),
                 facing,
-                WeaponArts.ChargedDamage(thrown, StagedDamage(thrown) + Effects.CurrentStats.AttackPower, charge),
-                Effects.ExtraThrowBounces() + WeaponArts.StageBounces(thrown, stage),
+                WeaponArts.ChargedDamage(thrown, StagedDamage(thrown) + Effects.CurrentStats.AttackPower + FateAttackBonus(), charge),
+                Effects.ExtraThrowBounces() + WeaponArts.StageBounces(thrown, stage) + FateBounceBonus(),
                 Effects.ExtraThrowPierces() + WeaponArts.InnatePierces(thrown) + WeaponArts.ChargedPierces(thrown, charge)
                     + WeaponArts.StagePierces(thrown, stage),
                 generation);
@@ -876,6 +874,7 @@ namespace CUBE.Integrated
                     }
 
                     LogProjectileItems(projectile, entry);
+                    SplitShot(projectile);
                     if (!projectile.Alive)
                     {
                         return;

@@ -29,7 +29,7 @@ namespace CUBE.Integrated
         private void TickUmbrella()
         {
             Weapon held = HeldWeapon();
-            Player.Gliding = held != null && WeaponArts.Glides(held) && _plungeWeapon == null;
+            Player.Gliding = (held != null && WeaponArts.Glides(held) && _plungeWeapon == null) || _mushroomGliding;
             if (_plungeWeapon == null)
             {
                 return;

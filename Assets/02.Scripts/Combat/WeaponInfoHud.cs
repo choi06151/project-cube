@@ -186,12 +186,13 @@ namespace CUBE.CombatView
             _dotTexture.Apply();
         }
 
-        internal static void Bar(Rect rect, float fraction, Color color)
+        internal static void Bar(Rect rect, float fraction, Color color, bool fromRight = false)
         {
             GUI.color = HudFade.Tint(BarBack);
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = HudFade.Tint(color);
-            GUI.DrawTexture(new Rect(rect.x, rect.y, Mathf.Round(rect.width * Mathf.Clamp01(fraction)), rect.height), Texture2D.whiteTexture);
+            float filled = Mathf.Round(rect.width * Mathf.Clamp01(fraction));
+            GUI.DrawTexture(new Rect(fromRight ? rect.xMax - filled : rect.x, rect.y, filled, rect.height), Texture2D.whiteTexture);
             GUI.color = HudFade.Tint(Color.white);
         }
     }

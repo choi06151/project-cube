@@ -2,6 +2,10 @@
 
 ## 현재 요약 (2026-12-18)
 
+- 2026-12-21 **[직검 VFX 2차(X 검기·차징 잔상) 철회]** 디렉터 지시로 이번에 넣었던 X 검기·차징 잔상·`SwordWave`·테스트·시트·관련 데이터 필드를 모두 제거함(후보 GIF 는 프로젝트 밖 `pixelfx/records/_cand4/` 에 남음). 타격 스파크(후보 C)는 유지: `SheetFxView`(시트 재생)·`Resources/Fx/HitSparkGold.png`·`WeaponMotionData.hitSpark`·`production/art/weapons/traveler_sword/export_fx.py`. 앞 항목의 `HitSparkView` 는 `SheetFxView` 로 바뀜. **미검증**: 철회 뒤 Unity 컴파일(아래 확인 결과 참조), 인게임.
+
+- 2026-12-21 **[직검 타격 VFX 1차: 후보 C(crit-hit 금색), 인게임 미확인, 커밋 전]** 디렉터가 후보 A/B/C 를 실제 X 일섬 합성 GIF 로 보고 C 선택(GIF: `pixelfx/records/_cand2/`, 프로젝트 밖). 벤 적 자리에서만 한 번 터짐(헛치면 없음): 새 `HitSparkView`(Resources/Fx/HitSparkGold.png 1080x544, 216x136 칸 20장·30fps), `WeaponMotionData.hitSpark`(직검 `motion.json`·`weapon.py` 에 true, 대검은 없음), `ComboWeaponMotion.Spark`. 시트는 무기 팔레트 v1 금색 5색+투명만(알파 이진, 셰이더가 0.5 컷아웃이라 반투명 불가, 글로우 후광 없음). 높이 18도트·크기 1.0 은 PROVISIONAL(확정 아님). `check-view-compile` PASS, **Unity 컴파일은 미확인**(Editor.log 는 다른 프로젝트 SkyCastle 의 것이었음). **미검증**: 인게임 화면(Unity MCP 연결 안 됨 → 캡처 없음, 디렉터 확인), `verify.ps1 -Batch`, 칼끝 정확한 위치(지금은 적 위치). 남음: 베기 궤적 강화, 특수기 효과, 3타 마무리 효과.
+
 - 2026-12-21 **[코어 파츠 외관: 면 방향대로 떠 있게, 인게임 미확인]** 기동 파츠는 수평 윗면 판, 스킬 파츠는 왼면 모양으로 세운 판. 바닥에서 0.38 띄우고 0.09 흔들림(PROVISIONAL(확정 아님)). `PlayerCoreView.SkillArt`·`WeaponPickup`. `check-view-compile` PASS. **미검증**: 인게임(디렉터 확인).
 
 - 2026-12-21 **[초원 돌풍 방출: R 코어 스킬, 인게임 미확인, 커밋 전]** 초원 스킬 파츠(시작 지점 직검 왼쪽, `F`)를 끼우고 `R`: 반경 4 안의 적 탄 삭제 + 고정되지 않은 필드 적을 2.5 밀어냄. 대기 8초, 처치당 1.5초 단축(수치 전부 PROVISIONAL(확정 아님)). 중간 보스·코어 심장은 밀리지 않고 대기 표시 HUD 없음(배너만). `CoreSkillCooldown`·`TriCore.HasWindBurst`·`CombatSession.CoreSkill.cs`. 증거: FAIL `production/evidence/20261221-165616-logic-windburst-red` → PASS `...165631-logic-windburst-green` 1633/1633(로직 dotnet 검증), `check-view-compile` PASS. **미검증**: Unity 콘솔·인게임(디렉터 확인), Workshop 컴파일, `verify.ps1 -Batch`. 다음: 공명 판정 / 쿨타임 HUD.
@@ -193,6 +197,15 @@
 - 2026-12-17 **[아키텍처 개편 v2] T0 종료 + A1 r1 의존성 설계 — 자체 점검 완료, 외부 독립 검토 대기**: T0 는 r2.1 에서 외부 검토 통과(이력 r1→r2→r2.1), 유효 기준선 r2 측정+r2.1 정정(c65e3333 / r1 증거 967bb486 / r2 HEAD f1db638b, 1454/1454). A1 r1 은 문서만: `docs/architecture-v2-a1.md`(AS-IS), `docs/architecture-v2-a1-target.md`(TO-BE 후보), `docs/architecture.md` 요약. Assets·ProjectSettings·Packages 무변경(Assets 트리 0bf71fa4… 시작=종료), Unity·테스트 재실행 없음. 인용 행 98개 소스 대조 97 일치(1건은 내 대조표 오기). 증거 `production/evidence/20261217-110528-A1-r1/`, 전달본 `outputs/cube-architecture-v2/reviews/A1-r1/`. T0 r2/r2.1 증거는 git 미추적(`git-evidence-status.md`, 커밋 단위 권장 6개; 커밋·푸시는 디렉터 결정). Notion T0 비공개 초안: https://app.notion.com/p/439e0826c84c810bb0def90cf88ffc30 (A1 은 검토 후). 미검증: [추정] 항목(face 전환 stale cave 등), 픽셀 단계. 디렉터 결정 D1~D4(target §10). 다음: 외부 검토 회신 → 통과 시에만 A2.
 - 2026-12-17 **[아키텍처 개편 v2] T0 r2.1 기준선 최종 보완 — 자체 검증 완료, 외부 독립 검토 대기**: 분석 도구와 문서만 변경(게임 코드·씬·설정·r1/r2 원본 무변경, 해시 8개 동일, Unity 재측정·재촬영 없음). r2 외부 검토 지적 5건 대응: (P1) H7 프레임 불일치 — 행 f의 이벤트·상태=프레임 f, 마커·dt=프레임 f-1(대응 불일치 같은 행 130/140(측정 사이클만 116/124)·다음 행 0, dt 에지 검사·상관으로 독립 확인). r2 논리를 정확히 재현한 뒤(게시 통계와 불일치 0) 프레임 번호 기준 새 분석기로 r2p1·r2p2 재분석(세션당 예열 3+측정 20, 방향별 20회, 총 80전환): 전환당 생성 합계 ~761–767ms·적용 ~11.6ms·프레임 작업 중앙 ~11.4ms·프레임당 청크 작업 중앙 ~6.0ms는 그대로, 마지막 적용·안정화까지 +1.7~+7.0ms, 청크별 값은 전부 근사(정확한 값 5760건 중 1·5건), 미배분 120.65/141.164ms→0·중복 0. 자체 검증(합성): r2 논리 FAIL 15(pass 13) → r2.1 PASS 36/36. (P1) 청크 폐기: 키 제거 0건, 생성 결과 폐기·서명 불일치 유지는 직접 측정 불가(간접 지표 0, T4 후속 계측 항목). (P2) H5: 가시성 7개 개념 분리, B 51/35/10/24/3 재확인, 51표본=화면 보임 해석 금지. (P2) 단위: 1칸=0.5 월드 유닛(1 월드 유닛=2칸, 표본 878개 h/h+1 교차 검증). (P2) 진행 문서·입구 설명(입구에서는 OFF가 자연, ON 유지 어려움) 정정. 증거: `production/evidence/20261217-104014-T0-r2.1/review.md`, 전달본 `outputs/cube-architecture-v2/reviews/T0-r2.1/`. 미실행: verify -Batch·verify-logic·뷰 컴파일(게임 코드 무변경이라 r2 기준선 1454/1454 유지), Notion 현황(검토 후). 주의: r2 증거 폴더·전달본이 아직 git 미커밋(디스크가 유일 사본). 다음: 외부 검토 회신 → 통과 시에만 A1. 커밋·푸시는 디렉터 결정.
 - 2026-12-17 **[아키텍처 개편 v2] T0 r2 기준선 보완 — 자체 검증 완료 → 외부 검토 결과 "수정 후 재검토"(이력, 후속 r2.1)**: 코드·씬·설정 변경 없음(해시 7개 시작=종료=r1). r1 지적 P1-1~5 대응: 카메라 고정 오판 원인은 SmoothDamp 꼬리(정지까지 6.5~12.3초, 정착 후 자연 포즈 변동 0; 핀+동결 조건 `posBefore` 차 ≤2.7e-4는 원인 미확정으로 기록), 실제 카메라 투영·청크 메쉬 거리 51표본 모두 불변, A(입구)/B(지붕 아래)/C(횃불 근처) 독립 기준선, 서명 144개 변경(근접 9·원거리 135·통로 0)이나 메쉬 내용 변경 0(전량 중복 재생성), 비용 실측(Editor 디버그: 전환당 생성 ~761ms, 안정화 ~1.35초, 프레임 유휴 4.1ms/작업 11.5ms). 검증: check-view-compile PASS, verify-logic PASS 1454/1454(`20261217-094146-logic-T0-r2`), verify -Batch PASS 1454/1454(`20261217-102427-T0-r2`), 콘솔 오류 0. 증거: `production/evidence/20261217-094105-T0-r2/review.md`, 전달본 `outputs/cube-architecture-v2/reviews/T0-r2/`. 미검증: Player 성능, GPU 시간, 계측 오버헤드, Notion 현황(미작성). 다음: 외부 검토 회신 → 통과 시에만 A1. 커밋·푸시는 디렉터 결정.
+- 2026-12-21 **오른쪽 아래 패널: 레벨·경험치·공격력·속도 → 삼면 코어 정보(디렉터 요청, 시각 작업, 미커밋)**: `PlayerStatHud.Draw` 를 큐브 전체 표시판으로 교체(64x64 도트 큐브, 면마다 파츠 군계색, 스킬 대기 중 큐브가 아래에서 차오르고 가운데에 남은 초/준비 시 R, 면 호버 시 파츠 설명 툴팁, 아래에 스킬 이름). `CombatSession.Hud.cs` `DrawCorePanel`, `PlayerCoreView.RampColor` 추가. 검증: check-view-compile PASS, Unity 재컴파일 오류 0. **미검증**: 실제 전투 화면 캡처(전투 진입 못 함), 아이템 줄 위치. 레벨·경험치 계산 코드(`PlayerLevel`)는 남아 있고 화면에서만 뺐다. 재검증: 전투 진입 후 오른쪽 아래 캡처.
+  - 2차(디렉터 스크린샷 피드백): ① 큐브가 상하 반전이던 것 수정(텍스처 y 뒤집기) ② 왼쪽 주무기 패널의 좌우 반전 배치(선·큰 제목 "삼면 코어"·그림 칸 자리 큐브·왼쪽 면별 파츠 글·아래 스킬 줄과 오른쪽에서 차오르는 막대, 폭=`WeaponInfoHud.PanelWidth`) ③ 큐브 도트 꾸밈(윗변 빛·아랫변 그늘·윗면 파츠 판·왼면 스킬 판 문양). 검증: check-view-compile PASS, Unity 재컴파일 오류 0, 큐브 모양은 파이썬 이식 미리보기로만 확인(게임 화면 미확인).
+  - 3차(큐브 퀄리티 업): 도트 원본 `CoreCubeArt.cs`(64x64, `production/art/core-cube/gen_cube.py` 로 생성: 면 좌표계 경사 테두리·들어간 판·리벳·문양·모서리 둥글림)로 교체, 윗면 판·왼면 스킬 판·오른면 주사위 문양. 검증: check-view-compile PASS, Unity 재컴파일 오류 0, 파이썬 미리보기만(게임 화면 미확인).
+  - 4차(디렉터 "슬롯 말고 강판처럼 전체 장착" + "픽셀 규칙 지켜 재제작"): `gen_cube.py` 재작성 — 면 가장자리를 세로 오프셋으로 밀어 2:1 계단이 깨끗한 선, 면 전체가 한 장의 강판(안쪽 파인 칸 없음), 팔레트(weapon-palette-v1) 색만 사용(램프 3단계+먹선 1a1426·332a45+흰), 안티앨리어싱·디더링·점선 없음, 좌상단 광원(윗변 흰 림·왼쪽 램프 명색 림, 우하단 먹선2), 윗면 마름모 링+보석·왼면 줄무늬 3·오른면 주사위. 쿨타임 어둡게 누르기는 런타임 틴트라 팔레트 검사 대상 아님. 검증: check-view-compile PASS, Unity 재컴파일 오류 0, 파이썬 미리보기만(게임 화면 미확인).
+  - 5차(빈 슬롯 확정: 파인 홈 + K1 가는 L 클립, 디렉터 선택): `production/art/core-cube/gen_empty.py` 가 빈 면 도트(`CoreCubeArt.Empty`)를 뽑고, `PlayerStatHud.PaintCube` 는 면별로 파츠를 끼웠으면 강판(Base)·아니면 빈 슬롯(Empty)을 쓴다. 클립 외톨이 도트를 정리해 뭉개짐을 줄임. 안쪽 벽은 빛 반영(위·왼 벽 그늘, 아래·오른 벽 밝음). 검증: check-view-compile PASS, Unity 재컴파일 오류 0, 파이썬 미리보기만(게임 화면 미확인).
+  - 6차(빈 슬롯 색 P1 "그림자 그릇" 인게임 반영, 디렉터 선택): 프레임 332a45·5b5f94·a3a8d6, 클립 금빛 ffe27a·e0a83a(모두 weapon-palette-v1), `PlayerStatHud.SocketColour`, `gen_empty.py` 가 클립을 g·h 로 내보냄. 검증: check-view-compile PASS, Unity 재컴파일 오류 0, 게임 화면 미확인. **다음: 파츠를 끼운 상태 도트(후보 F1·F2·F3 미리보기 제시, 디렉터 선택 대기).**
+  - 7차(F1 홈 안착 + 파츠 27종 문양 + 숲 파츠 3종 시험 배치, 디렉터 요청): `CoreEmblemArt`(16x16 마스크 27개, `emblems.py`→`gen_emblem_cs.py`), `PlayerStatHud.EmblemColour` 가 판 안쪽에 문양을 사상(윗면 45도·세로 절반, 왼·오른면 전단), `PlayerCoreView.PartIcon(ramp, face)` 바닥 파츠 그림을 문양 판으로 교체(기존 초원 소용돌이·스킬 판 그림은 사라짐), `CorePartCatalog`(이름·효과 27종, 구현은 초원 기동·스킬만), `WorldPickupField` 시작 지점 앞줄에 숲 파츠 3종(덩굴 갈고리·올가미 덫·야행의 눈, 효과 미구현·외형만, PROVISIONAL). 검증: check-view-compile PASS, Unity 재컴파일 오류 0·콘솔 groundTruth 오류 0, 큐브 모양은 같은 계산의 파이썬 이식 미리보기만(게임 화면 미확인). 참고: 콘솔 로그에 12:43경 `WorldSelectView.cs:300` NullReference 966건이 남아 있으나 이번 컴파일 전 플레이 중 발생했고 원인 미확인.
+  - 8차(디렉터 스크린샷 "스티커처럼 떠 있어 부자연": 직검처럼 놓기): 파츠 바닥 그림을 20x30 세로 석판으로 바꾸고 `WorldPickupField.Spawn` 이 `ConfigureIcon`(땅에 꽂힌 모습·주인공 햇빛 셰이더·그림자, 아래 9도트를 땅에 묻음)으로 놓는다. `ConfigureSprite`(뜬 스티커 방식)는 더 이상 쓰이지 않는다. 검증: check-view-compile PASS, Unity 재컴파일 오류 0, 게임 화면 미확인.
+  - 9차(디렉터 "파츠만의 방식 → C 미니 큐브 + 홀로그램"): `CoreHologramArt`(32x32 큐브 홀로그램 4프레임, 끼울 면만 군계 색 판·문양이 선명, 단계형 알파·주사선·깜빡임), `WeaponPickup.ConfigureHologram`(뜬 큐브가 프레임을 돌리고 발밑에 군계색 빛), `WorldPickupField.Spawn` 이 파츠를 홀로그램으로 둔다. 석판 방식(`PartIcon`·`CorePartIcon`)은 제거. 빛기둥은 아직 없음. 검증: check-view-compile PASS, Unity 재컴파일 오류 0, 게임 화면 미확인.
 - 2026-12-16 **[아키텍처 개편 v2] T0 기준선 r1 — 실행 완료 → 외부 검토 결과 "수정 후 재검토"(이력, 후속 r2)**: 코드 변경 없음. 기준 HEAD `c65e3333`(= origin/main, 지형구현·기획·구현 병합 후; 구현 충돌은 지형구현 우선). 같은 시드 1900592945·슬롯 6·(731.5,1762.5,feet 2326)에서 단면 OFF→ON→OFF: 25표본 화면·정규 좌표 최대 차이 0, 청크 서명 144개 전부 변경(H7 기준선, 비용 ms 미측정). `verify.ps1 -Batch` PASS total=1454 passed=1454(`production/evidence/20261216-200802-T0-baseline/results.xml`), 로직 dotnet 1454/1454, 뷰 컴파일 PASS. 증거·검토 자료: `production/evidence/20261216-200454-T0-r1/review.md`. **다음**: 외부 검토 회신(단계 ID T0, r1) 전에는 A1 변경 시작 안 함(읽기 조사만). 미검증: 청크 재생성 ms, 구현 병합 후 지붕 반투명 화면, 입구 좌표와 동일 지점 아님(옆 칸). 진행 시트(이어가기): `production/architecture-v2-progress.md`. 계획 원본: `outputs/cube-architecture-v2/CUBE-architecture-v2.md`.
 - 2026-12-16 **스탯 HUD 정렬(디렉터 요청)**: `경험치` 글자만 막대 왼쪽 끝에 맞춰 왼쪽 정렬(퍼센트 글자 삭제), 스탯 이름은 왼쪽 열·수치는 오른쪽 열로 두 줄을 맞추고 수치의 `x` 를 뺐다(`1.00`, `1.04`). 화면: `production/evidence/2026-12-16-stat-hud-align/1-align.png`. 뷰 컴파일 PASS.
 - 2026-12-16 **시너지 HUD 글자 정리 + 1.3배(디렉터 "시너지 글씨 빼고 전체 1.3배")**: 줄 이름의 " 시너지" 를 뺐다(예: `초원` / `4/6`; 툴팁 제목은 그대로 "○○ 시너지"). 아이콘·글자·줄 간격 전체를 1.3배 더 키움(`IconScale` = 1.2×1.3 = 1.56, 앞선 1.2배 위에 곱한 값으로 해석 — 디렉터 확인 필요, PROVISIONAL(확정 아님)). 화면: `production/evidence/2026-12-16-synergy-icon-1_3x/1-synergy.png`. 뷰 컴파일 PASS.
@@ -3456,3 +3469,42 @@ OverviewCellsPerSlot 33, BuildingCells 1, 그림자 잔량 0.12, `_FillColor`, L
 - 2026-12-19 **도착 직후 허공에 뜸/떨어짐 수정(시각 작업, 미커밋)**: 증상 — 시작 위치 선택 후 로딩·확대를 지나도 지형 없이 플레이어만 허공에 있다. 재현·측정(에디터 플레이, 슬롯 0 면 -Z): 물리 위치 z=+409(표면은 -578) = 큐브를 뚫고 떨어짐, `PocCollisionChunkCount=0`인데 `PocCollisionReady=True`, 복셀 창이 요청한 구획 0개. 원인 두 가지: ① 준비 판정이 "대기열이 비었는가"만 봐서 초점 둘레에 요청된 구획이 하나도 없어도 준비됨으로 판정 → 충돌 없이 물리가 돌아 추락. ② 도착 로딩 조건(`IsArrivalReady`)이 화면용 복셀 메시 준비를 안 봐서 메시 전에 로딩이 걷힘. 또 도착 로딩 중에는 Tick 이 없어 복셀 창 초점이 이전 값으로 남았다.
   - 고친 것: `DetailWorld.VoxelPoc.cs` `PocWindowHasChunkNear` 추가, `PocCollisionPendingNear` 는 초점 둘레 요청 구획이 없으면 "준비 안 됨", 새 `PocNearVisualReady`(초점 둘레 두 구획 메시 완성) 신설, `SlotExplorer.IsArrivalReady` 에 포함, `PrepareArrival` 앞에서 `UpdateVoxelFocus` 로 초점을 도착 지점에 맞춤.
   - 확인: 수정 후 같은 재현에서 물리 z=-576(표면), grounded=True, 로딩 완료(13초) 뒤 캡처 `production/evidence/20261219-arrival-float/04-after-fix.png` 열어 확인 — 지형 위에 선 모습. 수정 전 재현 캡처 `02-arrival.png`(허공). `check-view-compile` PASS, Unity 재컴파일 오류 0. **미검증**: 로딩 시간이 이전보다 길어짐(이 한 번 약 13초, 에디터), 여러 슬롯·면 재진입 반복, `-Batch`. 이 버그는 간헐적이라 1회 통과가 완전한 증거는 아님.
+
+### 코어 파츠 바닥 표시 10차 — 문양판이 높이 뜬다 (2026-12-21, 디렉터 요청)
+- 큐브 파편(S1~S3, 3D 파편 시안)과 홀로그램 큐브 안은 접었다. 파츠는 모서리 깎인 24x32PPU 문양판 하나로만 남기고 무기보다 높이(0.62) 천천히(1.3Hz) 뜬다.
+  발밑은 검은 그림자 대신 군계 밝은색 빛이며 높이 뜰수록 작고 옅다. 3.4초마다 대각선 빛줄기 프레임(1~3)이 판을 훑는다. 수치는 PROVISIONAL.
+- 변경: `CorePlateArt.cs` 신규(`CoreHologramArt.cs` 삭제), `WeaponPickup.ConfigureFloatingPart`, `WorldPickupField.Spawn`.
+- 검증: `check-view-compile.ps1` PASS. 판 그림은 Python 미리보기로만 확인(문양 판독 OK). **게임 화면 캡처 미검증**(MCP 전투 씬 진입 불가), `-Batch` 미실행.
+- 10차 수정(같은 날): 파츠 그림을 문양판 사각형에서 **끼워질 큐브 면 모양 그대로**(위=마름모, 왼·오른=평행사변형, 문양은 HUD와 같은 사상)로 변경. `CorePlateArt.cs`만 수정, 컴파일 PASS.
+  Python 미리보기에서 32칸 큐브 크기에서는 문양(특히 위 면)이 뭉개져 판독이 약함 → 크기 확대 여부는 디렉터 확인 대기. 게임 화면 캡처 미검증.
+- 10차 재수정(같은 날): 면 모양 그림은 문양이 뭉개져 접고, **오른쪽·아래로 3픽셀 두께가 보이는 24x24 석판**으로 변경(파인 홈·금 클립·도드라진 문양). `CorePlateArt.cs`만 수정, 컴파일 PASS. 피벗은 석판 앞면 가운데. 게임 화면 캡처 미검증.
+- 10차 3차 수정(같은 날, 디렉터: HUD 큐브처럼 면 방향대로 맵에 띄움): 파츠를 **면이 바라보는 방향의 두께 3픽셀 석판**으로 변경. 위 면=위를 보고 눕고, 왼=왼쪽 앞, 오른=오른쪽 앞. 큐브와 같은 2:1 등각으로 픽셀마다 광선을 쏴 그림(`CorePlateArt.cs`, 한 변 24). 문양은 앞면에 경사대로 눕고 16→24 최근접 확대(1.5배라 도트 크기가 고르지 않음, 임시).
+  Python 미리보기: 왼·오른 면 문양은 읽히나 위 면(마름모, 2:1 압축)은 뭉개짐. 컴파일 PASS, 게임 화면 캡처 미검증.
+- 10차 4차 수정: 석판 한 변 24→32(문양 정확히 2배, 도트 균일), 표시 크기 축소를 위해 스프라이트 PPU 64(실제 크기 약 0.5유닛, 이전 0.75). **32 PPU 도트 밀도 규칙 예외, PROVISIONAL**(디렉터 요청). 컴파일 PASS, 게임 화면 미검증.
+- 10차 5차 수정: 석판 두께 3→8(정사각 버튼처럼 도톰), PPU 64→80(더 작게, 약 0.4유닛). PROVISIONAL. 컴파일 PASS, 게임 화면 미검증.
+
+### 코어 파츠 기능 1단계 — 왼면 스킬 9종 (2026-12-21, 디렉터 "파츠별 기능 전부 구현")
+- R 스킬을 왼면 파츠 군계별로 분기(`CombatSession.CoreSkill.cs` 재작성, 대기 8초·처치 -1.5초 공통). 수치 모두 PROVISIONAL.
+  초원 돌풍(탄 삭제·밀침) / 숲 올가미(전방 부채꼴 고정 2.5s) / 설원 눈보라(둔화 3s→동결 1.2s) / 빙판 거울 방패(정면 탄 3배 반사) /
+  화산 분화(반경 3.5 피해 3+화상 3s) / 호수 급류(전방 부채꼴 젖음 5s+밀침) / 사막 유사(반경 5 앞 한 점으로 흡입+둔화) /
+  수정 말뚝(앞 3칸에 6초 기둥: 0.5초마다 근처 적 2피해·적 탄 삭제) / 버섯 환각 포자(환각 4s+중독 2겹).
+- 기존 버그 수정: 돌풍 밀침이 구조체 복사본을 진행시켜 끝나지 않던 문제 → 진행한 값을 목록에 다시 저장.
+- 미구현(문구만): 숲 올가미의 "표식 부여", 수정 말뚝의 광선·번개 굴절(지금은 탄 삭제+지짐). 기동 8종·운명 9종 전부 미구현 상태.
+- 검증: `check-view-compile` PASS. 게임 화면 미검증(MCP 전투 씬 진입 불가). `-Batch` 미실행.
+
+### 코어 파츠 기능 2단계 — 오른면 운명 패시브 9종 (2026-12-21)
+- 새 파일: `CoreFateRules.cs`(계산 규칙, Runtime), `CombatSession.CoreFate.cs`(훅), `CoreFateRulesTests.cs`(9건). `EnemyStatus`에 화상 겹(BurnStacks)·중독 배수(PoisonStackMultiplier) 추가, `ItemArts.BoostHealing`, `TriCore.FateBiome`.
+- 훅 위치: 무기 타격(`IWeaponField.Strike`) / 처치(`OnEnemyDefeated`) / 던지기 도탄·공격력 / 투사체 명중 / 상자 열기. 수치 모두 PROVISIONAL.
+  초원 클로버(상자 30% 아이템 +1) / 숲 야행의 눈(배후 +2) / 설원 서리 심장(동결 적 타격→파편 4발·해제) / 빙판 프리즘(도탄 +1) /
+  화산 화로(타는 적 타격 시 화상 겹 최대 3·불탄 적 처치 시 폭발) / 호수 진주(젖은 적 +1·회복 1.5배) / 사막 천칭(경험치 10당 공격력 +1 최대 3·처치 경험치 +25%) /
+  수정 분광 핵(투사체가 적·말뚝 명중 시 두 갈래) / 버섯 균사(중독 2배·중독 적 처치 시 보호막).
+- 대체·미구현: 상자 "등급"은 체계가 없어 "추가 아이템"으로 대체, 야행의 눈 "밤 은신" 미구현, 황금 천칭 "코어 조각"은 없어 경험치로 대체, 거울 반사 횟수는 던진 무기 도탄만.
+- 검증: `verify-logic` PASS total=1653 passed=1653 failed=0 (증거 `production/evidence/20261221-224956-logic-core-fate`), 뷰 컴파일 PASS. 이번 테스트는 구현과 함께 작성해 FAIL 선행 증거 없음. 게임 화면 미검증, Unity `-Batch` 미실행.
+
+### 코어 파츠 기능 3단계 — 윗면 기동 8종 (2026-12-21)
+- 새 파일 `CombatSession.CoreMobility.cs`. 훅: `ApplyInput` 끝(`TickCoreMobility`), `DamageFromAttacker` 앞(대시 무적), `TickUmbrella`(활강), 컨트롤러 용암 화상(`LavaImmune`). `PlayerInput.JumpHeld` 추가. 수치 PROVISIONAL.
+  숲 대시 시 조준 방향 적에게 끌려감+고정 0.5s / 설원 눈길 감속 무시+착지 충격파 / 빙판 얼음·물 위 이속 +30% / 화산 용암 면역+대시 경로 피해·화상 /
+  호수 물 위 +30%·대시 무적·주변 적심 / 사막 대시 중 무적 / 수정 대시 때 3.5칸 순간이동+0.2s 무적 / 버섯 점프 홀드 활강+주변 중독. 초원 2단 점프는 기존.
+- 대체·미구현: 덩굴 갈고리의 벽·절벽 당기기(적에게 끌려가기로 대체), 공명 점멸의 턱 돌파, 사막의 적 통과(무적만), 용암 "보행"은 면역으로, 수면 "보행"은 속도 증가로 대체.
+- 검증: verify-logic PASS(최신 실행), 뷰 컴파일 PASS. 게임 화면·Unity -Batch 미검증.
+- **코어 파츠 27종 전부 코드 연결 완료**(1~3단계). 모두 실제 플레이 확인 전이다.

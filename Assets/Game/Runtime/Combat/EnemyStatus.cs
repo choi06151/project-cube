@@ -39,10 +39,27 @@ namespace CUBE.Combat
         /// <summary>계속 다친다(겹마다 더). 이동과 공격은 막지 않는다.</summary>
         public bool IsPoisoned => PoisonStacks > 0;
 
-        /// <summary>중독을 겹으로 쌓는다.</summary>
+        /// <summary>중독이 쌓일 때 곱하는 배수(균사 뿌리는 2). 1 이상이다.</summary>
+        public int PoisonStackMultiplier { get; set; } = 1;
+
+        /// <summary>중독을 겹으로 쌓는다. 쌓이는 양에 <see cref="PoisonStackMultiplier"/> 가 곱해진다.</summary>
         public void ApplyPoison(int stacks = 1)
         {
-            PoisonStacks += Math.Max(0, stacks);
+            PoisonStacks += Math.Max(0, stacks) * Math.Max(1, PoisonStackMultiplier);
+        }
+
+        /// <summary>타는 중 쌓인 화상 겹. 겹마다 한 번에 1 씩 더 다치고, 불이 꺼지면 1 로 돌아간다.</summary>
+        public int BurnStacks { get; private set; } = 1;
+
+        /// <summary>화상을 한 겹 더 쌓는다(최대 <see cref="CoreFateRules.BurnStackCap"/>).</summary>
+        public void AddBurnStack()
+        {
+            if (!IsBurning)
+            {
+                return;
+            }
+
+            BurnStacks = Math.Min(CoreFateRules.BurnStackCap, BurnStacks + 1);
         }
 
         public float BurnRemaining { get; private set; }
@@ -165,7 +182,7 @@ namespace CUBE.Combat
                 while (_burnClock >= BurnTickSeconds)
                 {
                     _burnClock -= BurnTickSeconds;
-                    _lingeringDamage++;
+                    _lingeringDamage += BurnStacks;
                 }
             }
 
@@ -183,6 +200,7 @@ namespace CUBE.Combat
             if (!IsBurning)
             {
                 _burnClock = 0f;
+                BurnStacks = 1;
             }
         }
 
@@ -194,6 +212,7 @@ namespace CUBE.Combat
             WetRemaining = 0f;
             FreezeRemaining = 0f;
             BurnRemaining = 0f;
+            BurnStacks = 1;
             HallucinationRemaining = 0f;
             _burnClock = 0f;
             _poisonClock = 0f;

@@ -11,6 +11,7 @@ MOTION = dict(
     help='X 일섬 (T 해제) · 좌클릭 3단 콤보 · 길게 눌렀다 떼면 돌진',
     sound='Sword',
     pitch=1.14, heft=1.0,
+    hitSpark=True,       # 벤 적 자리에 타격 효과(SheetFxView). PROVISIONAL(확정 아님)
     chargeFrames=4,      # 특수기 앞부분. 누르고 있는 동안 여기서 멈춘다.
     returnFrames=8,      # 클립 끝의 검 복귀 프레임. 여기부터 다음 타·이동으로 끊을 수 있다.
     dashPixels=_DASH,

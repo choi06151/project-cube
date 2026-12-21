@@ -25,6 +25,12 @@ namespace CUBE.Combat
         /// <summary>낙하 피해를 받지 않는가(바람 도약).</summary>
         public bool PreventsFallDamage => HasWindLeap;
 
+        /// <summary>왼면(스킬) 파츠의 군계. 비어 있으면 null이고 R 스킬을 쓸 수 없다.</summary>
+        public BiomeKind? SkillBiome => this[TriCoreFace.Skill];
+
+        /// <summary>오른면(운명) 파츠의 군계. 비어 있으면 null이고 패시브가 없다.</summary>
+        public BiomeKind? FateBiome => this[TriCoreFace.Fate];
+
         /// <summary>돌풍 방출(초원 스킬 파츠)을 쓸 수 있는가.</summary>
         public bool HasWindBurst => this[TriCoreFace.Skill] == BiomeKind.Grass;
 

@@ -223,9 +223,17 @@ namespace CUBE.Combat
             _frosted = false;
         }
 
+        /// <summary>회복량을 1.5배로 올린다(심해 진주).</summary>
+        public bool BoostHealing { get; set; }
+
         /// <summary>체력을 회복시키고 실제로 찬 양을 돌려준다. 아이템이 주는 회복은 모두 이리로 온다.</summary>
         public int Heal(int amount)
         {
+            if (BoostHealing)
+            {
+                amount = CoreFateRules.ScaleHeal(amount);
+            }
+
             int before = Body.Current;
             if (amount <= 0 || Body.IsDead || before >= Body.Max)
             {

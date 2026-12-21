@@ -42,6 +42,7 @@ namespace CUBE.Integrated
         private readonly List<WeaponTarget> _struck = new();
 
         private FloatingWeaponView _view;
+        private SheetFxView _fx;
         private WeaponMotionData _data;
         private ComboChain _combo;
         private FloatingWeaponView.Clip _clip;
@@ -114,6 +115,11 @@ namespace CUBE.Integrated
             }
 
             _data = _view.Motion;
+            if (_data.hitSpark && _fx == null)
+            {
+                _fx = Player.Body.transform.parent.gameObject.AddComponent<SheetFxView>();
+            }
+
             _combo ??= new ComboChain(_data.combo.Length, ComboWindowSeconds);
             return true;
         }

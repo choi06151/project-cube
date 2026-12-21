@@ -59,9 +59,6 @@ namespace CUBE.Integrated
         /// <summary>바닥에 놓인 직검의 그림을 가져온다. 플레이어가 생긴 뒤에만 읽을 수 있어 함수로 받는다.</summary>
         public System.Func<Sprite> SwordIcon { get; set; }
 
-        /// <summary>바닥에 놓인 코어 파츠 그림을 가져온다.</summary>
-        public System.Func<BiomeKind, TriCoreFace, Sprite> CorePartIcon { get; set; }
-
         public PickupEntry Reachable { get; private set; }
 
         /// <summary><see cref="Reachable"/> 까지 땅을 따라 잰 거리.</summary>
@@ -91,6 +88,10 @@ namespace CUBE.Integrated
                 // PROVISIONAL(확정 아님): 시험용 초원 파츠 둘(바람 도약·돌풍 방출)을 직검 양옆에 둔다.
                 AddStarter("starter-core-grass", Weapon.BareHands, starterOrigin, new Vector3(2.5f, 0f, -1f), false, BiomeKind.Grass);
                 AddStarter("starter-core-grass-skill", Weapon.BareHands, starterOrigin, new Vector3(-2.5f, 0f, -1f), false, BiomeKind.Grass, TriCoreFace.Skill);
+                // PROVISIONAL(확정 아님): 시험용 숲 파츠 셋(덩굴 갈고리·올가미 덫·야행의 눈)을 앞줄에 둔다. 효과는 아직 없고 외형만 본다.
+                AddStarter("starter-core-forest", Weapon.BareHands, starterOrigin, new Vector3(-2f, 0f, -3.5f), false, BiomeKind.Forest);
+                AddStarter("starter-core-forest-skill", Weapon.BareHands, starterOrigin, new Vector3(0f, 0f, -4f), false, BiomeKind.Forest, TriCoreFace.Skill);
+                AddStarter("starter-core-forest-fate", Weapon.BareHands, starterOrigin, new Vector3(2f, 0f, -3.5f), false, BiomeKind.Forest, TriCoreFace.Fate);
             }
 
             if (explorer == null || plan == null)
@@ -330,7 +331,8 @@ namespace CUBE.Integrated
             actor.transform.SetPositionAndRotation(entry.Ground, Quaternion.FromToRotation(Vector3.up, entry.Up));
             if (entry.CorePart is { } part)
             {
-                actor.ConfigureSprite(CorePartIcon?.Invoke(part, entry.CoreFace));
+                var ramp = (CoreRamp)(int)part;
+                actor.ConfigureFloatingPart(CorePlateArt.Frames(ramp, (int)entry.CoreFace), CorePlateArt.Glow(ramp)); // 문양판이 높이 뜬다(디렉터 요청 2026-12-21)
             }
             else if (entry.IsSword)
             {

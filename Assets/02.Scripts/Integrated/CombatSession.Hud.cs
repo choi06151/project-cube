@@ -42,10 +42,32 @@ namespace CUBE.Integrated
                 DrawWeaponSlot();
             }
 
-            int total = Experience.TotalEarned;
-            PlayerStats shown = Effects.CurrentStats;
-            PlayerStatHud.Draw(PlayerLevel.LevelFor(total), PlayerLevel.Progress(total), StagedDamage(Weapon.Current) + shown.AttackPower, shown.MoveSpeed, shown.AttackSpeed);
+            DrawCorePanel();
             HudTooltip.DrawPending();
+        }
+
+        // 오른쪽 아래 삼면 코어 패널(디렉터 요청 2026-12-21): 세 면의 파츠와 스킬 대기.
+        private readonly List<PlayerStatHud.CoreHudFace> _coreFaces = new(3);
+
+        private void DrawCorePanel()
+        {
+            _coreFaces.Clear();
+            AddCoreFace(TriCoreFace.Mobility, "윗면");
+            AddCoreFace(TriCoreFace.Skill, "왼면");
+            AddCoreFace(TriCoreFace.Fate, "오른면");
+            PlayerStatHud.Draw(_coreFaces, CoreSkillName, _skillCooldown.Remaining, SkillCooldownSeconds);
+        }
+
+        private void AddCoreFace(TriCoreFace face, string faceName)
+        {
+            if (Core[face] is not { } biome)
+            {
+                _coreFaces.Add(new PlayerStatHud.CoreHudFace(faceName, "비어 있음", CoreRamp.Empty, false, "파츠를 끼우지 않았다."));
+                return;
+            }
+
+            string name = CorePartCatalog.NameOf(biome, face);
+            _coreFaces.Add(new PlayerStatHud.CoreHudFace(faceName, name, (CoreRamp)(int)biome, true, CorePartEffect(biome, face)));
         }
 
         private void DrawWeaponSlot()

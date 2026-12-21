@@ -26,6 +26,7 @@ namespace CUBE.Integrated
                 input.MoveY = (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f);
                 input.Run = keyboard.shiftKey.isPressed;
                 input.Jump = keyboard.spaceKey.wasPressedThisFrame;
+                input.JumpHeld = keyboard.spaceKey.isPressed;
             }
 
             if (mouse == null || camera == null)
