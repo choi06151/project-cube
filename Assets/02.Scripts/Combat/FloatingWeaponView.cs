@@ -5,17 +5,15 @@ using UnityEngine;
 namespace CUBE.CombatView
 {
     /// <summary>
-    /// 여행자의 직검 "X 일섬" 시험 표시. 구워 둔 아틀라스(몸동작·검·이펙트·그림자)를 겹쳐 그린다.
+    /// 부유 무기 표시. 무기별로 구워 둔 아틀라스(몸동작·무기·이펙트·그림자)를 겹쳐 그린다.
     /// 입력과 판정은 갖지 않는다. PROVISIONAL(확정 아님).
     /// </summary>
-    public sealed class IlseomView : MonoBehaviour
+    public sealed class FloatingWeaponView : MonoBehaviour
     {
-        private const string AtlasResource = "Weapons/TravelerSword/ilseom_atlas";
-        private const string DataResource = "Weapons/TravelerSword/ilseom";
-        private const string ShaderResource = "Weapons/TravelerSword/IlseomSprite";
+        private const string ShaderResource = "Weapons/FloatingWeaponSprite";
 
         // 몸 시트(66도트 칸)와 같은 도트 크기.
-        private const float PixelsPerUnit = 28f * 66f / PlayerSheet.FrameSize;
+        public const float PixelsPerUnit = 28f * 66f / PlayerSheet.FrameSize;
         private const float ShadowAlpha = 0.4f;
 
         // 카메라 쪽으로 당기는 거리(월드). 음수는 몸 너머. 화면 위치·크기는 유지한 채 깊이만 바꾼다.
@@ -54,22 +52,26 @@ namespace CUBE.CombatView
         private readonly SpriteRenderer[] _glow = new SpriteRenderer[4];
         private Material _glowMaterial;
         private SpriteRenderer _front;
-        private IlseomAuraView _aura;
+        private WeaponAuraView _aura;
+
+        /// <summary>무기의 동작 값. <see cref="Load"/> 가 성공한 뒤에만 있다.</summary>
+        public WeaponMotionData Motion => _data?.motion;
 
         /// <summary>자원을 읽었는가. 처음 부를 때 만든다.</summary>
-        public bool Load()
+        /// <param name="key">무기 자원 폴더 이름(Resources/Weapons 아래).</param>
+        public bool Load(string key)
         {
             if (_data != null)
             {
                 return true;
             }
 
-            var atlas = Resources.Load<Texture2D>(AtlasResource);
-            var json = Resources.Load<TextAsset>(DataResource);
+            var atlas = Resources.Load<Texture2D>($"Weapons/{key}/atlas");
+            var json = Resources.Load<TextAsset>($"Weapons/{key}/motion");
             var shader = Resources.Load<Shader>(ShaderResource);
             if (atlas == null || json == null || shader == null)
             {
-                Debug.LogError($"X 일섬 시험 자원을 찾지 못했습니다: {AtlasResource}");
+                Debug.LogError($"부유 무기 자원을 찾지 못했습니다: Weapons/{key}");
                 return false;
             }
 
@@ -90,20 +92,20 @@ namespace CUBE.CombatView
             }
 
             _material = new Material(shader);
-            _shadow = CreateLayer("IlseomShadow", null);
+            _shadow = CreateLayer("WeaponShadow", null);
             _shadow.color = new Color(1f, 1f, 1f, ShadowAlpha);
-            _after = CreateLayer("IlseomAfter", _material);
-            _back = CreateLayer("IlseomBack", _material);
-            _weapon = CreateLayer("IlseomWeapon", _material);
+            _after = CreateLayer("WeaponAfter", _material);
+            _back = CreateLayer("WeaponBack", _material);
+            _weapon = CreateLayer("WeaponWeapon", _material);
             _glowMaterial = new Material(shader);
             _glowMaterial.SetFloat("_Solid", 1f);
             for (int i = 0; i < _glow.Length; i++)
             {
-                _glow[i] = CreateLayer("IlseomGlow", _glowMaterial);
+                _glow[i] = CreateLayer("WeaponGlow", _glowMaterial);
             }
 
-            _front = CreateLayer("IlseomFront", _material);
-            _aura = gameObject.AddComponent<IlseomAuraView>();
+            _front = CreateLayer("WeaponFront", _material);
+            _aura = gameObject.AddComponent<WeaponAuraView>();
             _aura.Configure(_material, PixelsPerUnit);
             return true;
         }
@@ -139,7 +141,7 @@ namespace CUBE.CombatView
 
         /// <summary>플레이어 스프라이트를 배치한 뒤에 호출한다. 몸동작이 있는 프레임이면 몸 그림도 바꾼다.</summary>
         /// <param name="idleIndex">대기 클립이면 프레임 번호, 동작 중이면 -1. 대기 때만 검이 늦게 따라오며 떠다닌다.</param>
-        public void Render(Frame frame, SpriteRenderer body, Camera camera, int idleIndex, IlseomPower power)
+        public void Render(Frame frame, SpriteRenderer body, Camera camera, int idleIndex, WeaponPower power)
         {
             if (frame.body.Exists)
             {
@@ -162,20 +164,18 @@ namespace CUBE.CombatView
         }
 
         // 검의 행동이 커진 순간인가. 복귀 프레임(약한 줄)과 대기는 아니다.
-        private static bool IsActing(IlseomPower power) => power.Thread > 0.5f || power.Tension > 0f || power.Snap > 0.4f;
+        private static bool IsActing(WeaponPower power) => power.Thread > 0.5f || power.Tension > 0f || power.Snap > 0.4f;
 
-        // 플레이어 그림의 손 위치(발밑 기준 도트), EightWay 순서. export 의 HANDS(rig.py)와 같은 값이다.
-        private static readonly Vector2[] RestHands =
+        // 대기·걷기 몸에는 손 자리 자료가 없어 방향으로 고른다.
+        private Vector2 RestHand(Vector2 aim)
         {
-            new(2f, 16f), new(11f, 12f), new(-14f, 12f), new(-12f, 12f),
-            new(-2f, 16f), new(4f, 16f), new(-5f, 16f), new(-5f, 16f),
-        };
-
-        private static Vector2 RestHand(Vector2 aim) => RestHands[EightWay.Index(aim.x, aim.y, 6)];
+            WeaponMotionData.Point point = _data.motion.restHands[EightWay.Index(aim.x, aim.y, 6)];
+            return new Vector2(point.x, point.y);
+        }
 
         // 검을 단색으로 1도트 밀어 네 번 뒤에 깔면 테두리에 기운이 씌워진 것처럼 보인다.
         // 평소에는 없고 검이 크게 움직일 때(휘두르기·모으기)만 씌운다. 치는 순간에는 밝은색으로 두꺼워진다.
-        private void ShowGlow(Frame frame, SpriteRenderer body, Camera camera, IlseomPower power, Vector3 moved, float unit)
+        private void ShowGlow(Frame frame, SpriteRenderer body, Camera camera, WeaponPower power, Vector3 moved, float unit)
         {
             if (!IsActing(power))
             {
@@ -198,7 +198,7 @@ namespace CUBE.CombatView
             }
         }
 
-        private void DrawAura(Frame frame, SpriteRenderer body, Camera camera, IlseomPower power, Vector3 moved, float unit)
+        private void DrawAura(Frame frame, SpriteRenderer body, Camera camera, WeaponPower power, Vector3 moved, float unit)
         {
             bool acting = IsActing(power);
             Vector2 sword = Vector2.zero;
@@ -368,6 +368,7 @@ namespace CUBE.CombatView
         [Serializable]
         private sealed class Data
         {
+            public WeaponMotionData motion;
             public Area[] rects;
             public Clip[] clips;
         }

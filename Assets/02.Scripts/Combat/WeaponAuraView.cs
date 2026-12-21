@@ -7,7 +7,7 @@ namespace CUBE.CombatView
     /// 부유 검의 힘 표현: 망토에서 검으로 이어지는 염력줄, 치기 직전의 고리, 떠오르는 돌.
     /// 전부 도트 덩어리(반투명 없음)로 그린다. PROVISIONAL(확정 아님).
     /// </summary>
-    public sealed class IlseomAuraView : MonoBehaviour
+    public sealed class WeaponAuraView : MonoBehaviour
     {
         private const float DotSpacing = 7f;
         private const int MaxThreadDots = 20;
@@ -62,7 +62,7 @@ namespace CUBE.CombatView
         /// <param name="sword">검 가운데(몸 발밑 기준 도트).</param>
         /// <param name="behind">검이 몸 너머에 있는가.</param>
         /// <param name="acting">공격 중이라 손에 염력이 씌워지는가. 검 조각이 없는 프레임에도 손에는 남는다.</param>
-        public void Draw(IlseomPower power, Vector2 hand, Vector2 sword, bool behind, bool acting, SpriteRenderer body, Camera camera)
+        public void Draw(WeaponPower power, Vector2 hand, Vector2 sword, bool behind, bool acting, SpriteRenderer body, Camera camera)
         {
             _body = body;
             _camera = camera;
@@ -105,7 +105,7 @@ namespace CUBE.CombatView
         }
 
         // 손에서 검으로 이어지는 가는 염력줄 한 가닥. 눈에 띄는 것은 손과 검의 기운이고 줄은 거든다.
-        private void DrawThread(IlseomPower power, Vector2 hand, Vector2 sword, float depth)
+        private void DrawThread(WeaponPower power, Vector2 hand, Vector2 sword, float depth)
         {
             Vector2 line = sword - hand;
             float length = line.magnitude;
@@ -130,7 +130,7 @@ namespace CUBE.CombatView
 
         // 손에 씌운 염력: 손 그림은 가리지 않고 둘레에 일렁이는 테두리와 위로 피어오르는 불티.
         // 치는 순간과 모으기 끝에는 테두리가 넓어진다. 어두운 망토 위에서 읽히도록 Mid·Light 만 쓴다.
-        private void DrawHand(IlseomPower power, Vector2 hand)
+        private void DrawHand(WeaponPower power, Vector2 hand)
         {
             bool strong = power.Snap > 0.4f || power.Tension > 0.8f;
             float radius = strong ? 7f : 5.5f;
@@ -155,7 +155,7 @@ namespace CUBE.CombatView
             Vector2.Lerp(Vector2.Lerp(from, bend, t), Vector2.Lerp(bend, to, t), t);
 
         // 검을 도는 납작한 고리. 긴장이 커질수록 넓어진다.
-        private void DrawRing(IlseomPower power, Vector2 centre, float depth)
+        private void DrawRing(WeaponPower power, Vector2 centre, float depth)
         {
             float radius = 9f + (13f * power.Tension);
             float turn = Time.time * 14f;
@@ -206,7 +206,7 @@ namespace CUBE.CombatView
         {
             if (_used == _dots.Count)
             {
-                var child = new GameObject("IlseomAura");
+                var child = new GameObject("WeaponAura");
                 child.transform.SetParent(transform, false);
                 var created = child.AddComponent<SpriteRenderer>();
                 created.sprite = _pixel;

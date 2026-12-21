@@ -1,5 +1,5 @@
 // PROVISIONAL(확정 아님): X 일섬 시험용. 검·이펙트를 색 보정 없이 깊이 버퍼에 그리고, 알파 0 으로 플레이어 픽셀 표식을 남긴다.
-Shader "CUBE/Trial/IlseomSprite"
+Shader "CUBE/Weapons/FloatingWeaponSprite"
 {
     Properties
     {

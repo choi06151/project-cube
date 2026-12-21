@@ -2,6 +2,8 @@
 
 ## 현재 요약 (2026-12-18)
 
+- 2026-12-21 **[부유 무기 구조 정리, 브랜치 `refactor/weapon-motion`, 인게임 미확인]** 디렉터 요청(모든 무기 고려). 동작 방식 `IWeaponMotion` + 본체 창구 `IWeaponMotionHost`, 근접 콤보는 `ComboWeaponMotion`. 무기별 값(이름·설명·판정·돌진 거리·손 자리)은 `traveler-sword-v10/weapon.py` → `Resources/Weapons/<키>/motion.json`. 옛 `Ilseom*` 이름 제거. 띠 판정·파고들기 거리·밀어내기 감속은 `Runtime/Combat/MeleeReach`·`EasedPush`(테스트 먼저: FAIL `evidence/20261221-153520-logic-weapon-motion-red` → PASS `...153534-logic-weapon-motion-green`, 분리 후 `...154533-logic-weapon-motion-split` 1620/1620). `check-view-compile` PASS. 동작 값은 바꾸지 않음. **미검증**: Unity 임포트·콘솔·플레이(디렉터 확인: T 또는 F 로 직검 장착 → 3타·돌진·대시 베기·소리·HUD). **남음**: 새 .cs 의 .meta 커밋, 둘째 무기 전 아트 생성기(v7→v10 연쇄 exec)의 공통/무기별 분리.
+
 - 2026-12-21 **[바닥 직검 '스티커' 수정, 인게임 미확인, 커밋 전]** 디렉터 피드백. 등급선·뜬 높이·둥근 그림자 제거, 끝 9도트를 잘라 땅에 꽂고 주인공과 같은 햇빛 셰이더 + 햇빛 그림자 + 작은 접지 그림자(`WeaponPickup.ConfigureIcon`, 값 PROVISIONAL). 다른 바닥 무기는 변경 없음. `check-view-compile` PASS. **미검증**: 인게임(디렉터 확인).
 
 - 2026-12-21 **[시작 지점 직검 줍기, 인게임 미확인, 커밋 전]** 디렉터 요청. 시작 지점의 나뭇가지·돌을 빼고 여행자의 직검 하나를 둠, `F` 로 주우면 장착(들던 무기는 발밑에), 다른 무기를 주우면 직검을 내려놓음. 큐브 화면에 다녀와도 유지, 새 판에서 초기화. 기본 주인공 외형에서만 주울 수 있음. `T` 시험 토글은 남김(T 로 끄면 주운 직검도 사라짐). `WorldPickupField`·`CombatSession(.Ilseom/.Hud).cs`·`WeaponPickup.ConfigureIcon`·컨트롤러. `check-view-compile` PASS. **미검증**: 인게임(디렉터 확인), Unity 배치.

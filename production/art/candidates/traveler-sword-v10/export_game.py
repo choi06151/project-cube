@@ -8,8 +8,9 @@ exec(src[:src.index('meta={}')])
 exec(open(os.path.join(HERE,'blade.py'),encoding='utf-8').read())
 # 디렉터 요청(2026-12-21): 터지는 별 모양만 굽지 않는다(피격 효과는 따로 추가한다).
 FX['burst']=lambda *a,**k: None
-# 특수기 돌진 거리(도트). CombatSession.Ilseom.cs 의 IlseomDashPixels 와 같아야 한다. 검은 몸에 붙인 채 옮기고 지나간 선·파편은 길이를 늘인다.
-DASH=220; _k=DASH/max(f['b']['fwd'] for f in X_SP)
+exec(open(os.path.join(HERE,'weapon.py'),encoding='utf-8').read())
+# 특수기 돌진 거리(도트). 검은 몸에 붙인 채 옮기고 지나간 선·파편은 길이를 늘인다.
+DASH=MOTION['dashPixels']; _k=DASH/max(f['b']['fwd'] for f in X_SP)
 for f in X_SP:
     _shift=f['b']['fwd']*(_k-1); f['b']['fwd']*=_k
     f['sw']=(f['sw'][0]+_shift,)+tuple(f['sw'][1:])
@@ -127,6 +128,8 @@ for d in ('E','NE','N','NW','W','SW','S','SE'):
                             if n in out: out[n]['x']+=dx; out[n]['y']+=dy
             frames.append(out)
         clips.append(dict(name=name,direction=d,frames=frames))
+check_motion(clips)
+MOTION['restHands']=[rest_hand(d) for d in ('E','NE','N','NW','W','SW','S','SE')]
 # 선반 채우기
 order=sorted(range(len(images)),key=lambda i:-images[i].size[1])
 AW=4096; x=y=rowh=0; pos={}
@@ -140,9 +143,9 @@ assert AH<=4096, AH
 assert {(c['name'],c['direction']) for c in clips}=={(n,d) for n in ('Idle','Attack1','Attack2','Attack3','Special') for d in ('E','NE','N','NW','W','SW','S','SE')}
 atlas=Image.new('RGBA',(AW,AH))
 for i,(px,py) in pos.items(): atlas.paste(images[i],(px,py))
-atlas.save(f'{OUT}/ilseom_atlas.png')
+atlas.save(f'{OUT}/atlas.png')
 rects=[dict(x=pos[i][0],y=AH-pos[i][1]-images[i].size[1],w=images[i].size[0],h=images[i].size[1]) for i in range(len(images))]
-json.dump(dict(rects=rects,clips=clips),open(f'{OUT}/ilseom.json','w',encoding='utf-8'),separators=(',',':'))
+json.dump(dict(motion=MOTION,rects=rects,clips=clips),open(f'{OUT}/motion.json','w',encoding='utf-8'),separators=(',',':'))
 print('images',len(images),'atlas',AW,AH,'colors ok')
 for cl in clips:
     if cl['direction']=='E': print(cl['name'],len(cl['frames']),sum(f['ms'] for f in cl['frames']),'ms root',cl['frames'][-1]['rootX'])
