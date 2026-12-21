@@ -1,26 +1,28 @@
-// 큐브를 감싸는 한 겹의 이어진 구름. 무늬와 부풀림을 월드 좌표 노이즈로 만들어 모서리에서 끊기지 않고,
+// 큐브를 감싸는 한 겹의 이어진 구름. 무늬를 월드 좌표 노이즈로 만들어 모서리에서 끊기지 않고,
 // 층을 돌려도 구름은 제자리에 있다. 시작 칸의 땅이 보이는 시선에 걸린 부분만 걷어낸다.
 // 2026-12-13 큐브 전체 화면 2차: 지형이 더 읽히게 구름 양만 줄였다(_Cover 0.58 → 0.645). 3차: 구름 칸(_Grain 33)을 지형 블록(슬롯당 33 칸)과 같게. 큰 칸·부풀림 없음 안은 구멍 난 조각처럼 보여 버렸다. PROVISIONAL(확정 아님).
 // 2026-12-15 구름 이음: 날씨가 다른 슬롯 경계의 틈을 없애고 구름 양·색을 서서히 섞는다. 노이즈는 더 크고 덜 쪼개지게(_Scale 1.0, 2옥타브 비율 0.22, _Cover 0.60). PROVISIONAL(확정 아님).
 // 2026-12-15: 슬롯 날씨 표시. 정점의 오브젝트 좌표로 3×3×3 슬롯 칸을 찾아 _Weather[27](0 맑음, 1 비, 2 바람 폭풍, 3 번개 폭풍)대로
 // 구름 양·색·움직임을 바꾼다. 구름은 월드에 고정이고 날씨도 월드 칸에 고정이라 층을 돌려도 어긋나지 않는다. PROVISIONAL(확정 아님).
+// 2026-12-21 복셀 덩어리: 납작한 반투명 판이 얼음판·관처럼 보여, 껍질 안 복셀 격자를 시선을 따라 걸어 높이 1~3칸의 블록으로 그린다(지형·나무와 같은 문법). PROVISIONAL(확정 아님).
 Shader "CUBE/CloudShell"
 {
     Properties
     {
         _Color ("Light", Color) = (0.97, 0.98, 1, 1)
         _Shade ("Shade", Color) = (0.70, 0.76, 0.90, 1)
-        _Opacity ("Opacity", Range(0, 1)) = 0.92
-        _Thin ("Thin Opacity", Range(0, 1)) = 0.82
-        _Cover ("Cloud Threshold (higher = sparser)", Range(0, 1)) = 0.60
-        _Puff ("Puff Height", Float) = 0.05
+        _Opacity ("Opacity", Range(0, 1)) = 0.96
+        _Thin ("Thin Opacity", Range(0, 1)) = 0.90
+        _Cover ("Cloud Threshold (higher = sparser)", Range(0, 1)) = 0.64
         _Scale ("Noise Scale", Float) = 1.0
         _Drift ("Drift Speed", Float) = 0.012
-        _Grain ("Pixels Per Unit", Float) = 11
+        _Grain ("Voxels Per Unit", Float) = 14
         _ShadowColor ("Shadow Color", Color) = (0.08, 0.10, 0.22, 0.30)
         _ShadowShift ("Shadow Shift", Vector) = (0.07, -0.10, 0.05, 0)
         _ShadowDrop ("Shadow Drop", Float) = 0.045
-        _Thickness ("Slab Thickness", Float) = 0.07
+        _Layers ("Max Voxel Layers", Float) = 3
+        _LayerStep ("Density Per Layer", Float) = 0.075
+        _Lump ("Lump Strength", Float) = 0.28
         _Side ("Side Color", Color) = (0.62, 0.68, 0.84, 1)
         _Spacing ("Slot Spacing", Float) = 1.05
     }
@@ -123,8 +125,8 @@ Shader "CUBE/CloudShell"
             float3 neighbor = cell + e * (next - c);
             int nw = WeatherOf(neighbor.x + 3.0 * neighbor.y + 9.0 * neighbor.z);
 
-            // 寃쎄퀎?좎쓣 吏곸꽑?쇰줈 ?먯? ?딄퀬 ??? 二쇳뙆???몄씠利덈줈 ?섍쾶 ?쒕떎(?붾젆???붿껌 2026-12-15 "媛곸?吏 ?딄쾶").
-            // ?묒そ ?щ’??媛숈? 怨≪꽑???곕룄濡??댁썐??+異?履쎌씠硫?+n, -異?履쎌씠硫?-n 留뚰겮 寃쎄퀎瑜???릿?? PROVISIONAL(?뺤젙 ?꾨떂).
+            // 경계선을 직선으로 두지 않고 저주파 노이즈로 휘게 한다(디렉터 요청 2026-12-15 "각지지 않게").
+            // 양쪽 슬롯이 같은 곡선을 쓰도록 이웃이 +축 쪽이면 +n, -축 쪽이면 -n 만큼 경계를 민다. PROVISIONAL(확정 아님).
             float wobble = (noise(u * 2.6 + dot(e, float3(3.0, 7.0, 11.0))) - 0.5) * 0.6;
             float shifted = d + dir * wobble;
             if (nw != w && shifted < bestD)
@@ -227,9 +229,251 @@ Shader "CUBE/CloudShell"
 
             return color;
         }
+
+        float _Layers;
+        float _LayerStep;
+        // 구름이 깔리기 시작하는 둥근 상자(중심부 반폭, 모서리 반지름). CloudShellView 가 넘긴다.
+        float _Core;
+        float _Radius;
+        float4 _Center;
+        float4 _Normal;
+
+        float _Lump;
+
+        // 덩어리 크기의 잔 노이즈. 큰 판을 뭉게구름 송이로 쪼개고 높낮이를 만든다. PROVISIONAL(확정 아님).
+        float Lump(float3 p)
+        {
+            return noise(p * 5.0 + 41.3) - 0.5;
+        }
+
+        // 시작 칸의 땅에 닿는 시선에 걸린 칸은 통째로 비운다. 구름이 떠 있어도 구멍이 땅과 어긋나지 않는다.
+        bool InStartHole(float3 voxel, float density)
+        {
+            float3 origin = CloudOrigin();
+            float3 view = unity_OrthoParams.w > 0.5
+                ? -UNITY_MATRIX_V[2].xyz
+                : normalize(voxel + origin - _WorldSpaceCameraPos);
+            float facing = dot(view, _Normal.xyz);
+            if (facing >= -0.01)
+            {
+                return false;
+            }
+
+            float travel = (dot(_Center.xyz, _Normal.xyz) + 0.42 - dot(voxel + origin, _Normal.xyz)) / facing;
+            float3 offset = voxel + origin + view * travel - _Center.xyz;
+            float3 sideOffset = abs(offset - dot(offset, _Normal.xyz) * _Normal.xyz);
+            return travel > -0.3 && length(sideOffset) + (density - 0.5) * 0.2 < 0.78;
+        }
+
+        struct CloudHit
+        {
+            float3 voxel;   // 맞은 칸의 중심(오브젝트 좌표)
+            float3 point_;  // 맞은 표면 위치
+            float3 face;    // 맞은 면의 법선
+            float3 up;      // 그 자리의 큐브 바깥 방향
+            float layer;    // 0 = 바닥 칸
+            float height;   // 이 기둥의 칸 수
+            float density;
+        };
+
+        // 껍질 겉(entry)에서 시선(dir)을 따라 복셀 격자를 한 칸씩 걷는다(DDA).
+        bool March(float3 entry, float3 dir, float3 entryNormal, out CloudHit hit)
+        {
+            hit = (CloudHit)0;
+            float size = 1.0 / _Grain;
+            float3 safeDir = sign(dir) * max(abs(dir), 1e-4);
+            safeDir += (1.0 - abs(sign(dir))) * 1e-4;
+            float3 stepDir = sign(safeDir);
+            float3 cell = floor((entry + safeDir * 1e-4) / size);
+            float3 tMax = ((cell + step(0.0, safeDir)) * size - entry) / safeDir;
+            float3 tDelta = size / abs(safeDir);
+            float3 a = abs(entryNormal);
+            float3 face = a.x >= a.y && a.x >= a.z ? float3(sign(entryNormal.x), 0, 0)
+                : (a.y >= a.z ? float3(0, sign(entryNormal.y), 0) : float3(0, 0, sign(entryNormal.z)));
+            float t = 0;
+
+            [loop]
+            for (int k = 0; k < 40; k++)
+            {
+                float3 voxel = (cell + 0.5) * size;
+                float3 core = clamp(voxel, -_Core, _Core);
+                float3 away = voxel - core;
+                float len = length(away);
+                float d = len - _Radius;
+                if (d < 0.0 && k > 0 && dot(away, safeDir) <= 0.0)
+                {
+                    return false; // 땅에 닿았다.
+                }
+
+                if (d >= 0.0 && d < _Layers * size)
+                {
+                    float3 up = away / max(len, 1e-4);
+                    // 한 기둥의 칸들이 같은 값을 읽도록 바닥 면에 눌러 읽는다.
+                    float3 ground = core + up * _Radius;
+                    int w = WeatherOf(SlotOf(voxel));
+                    float lump = Lump(ground);
+                    float density = CloudAt(ground, w) + lump * _Lump * 0.5;
+                    float3 au = abs(up);
+                    float3 axis = au.x >= au.y && au.x >= au.z ? float3(sign(up.x), 0, 0)
+                        : (au.y >= au.z ? float3(0, sign(up.y), 0) : float3(0, 0, sign(up.z)));
+                    int nw;
+                    float blend;
+                    NeighborBlend(voxel, axis, w, nw, blend);
+                    float cover = lerp(CoverOf(w), CoverOf(nw), blend);
+                    // 송이 가운데는 솟고 송이 사이는 낮아진다.
+                    float height = clamp(floor((density - cover) / _LayerStep + lump * _Lump * 14.0) + 1.0, 1.0, _Layers);
+                    if (density >= cover && d < height * size && !InStartHole(voxel, density))
+                    {
+                        hit.voxel = voxel;
+                        hit.point_ = entry + safeDir * t;
+                        hit.face = face;
+                        hit.up = axis;
+                        hit.layer = floor(d / size);
+                        hit.height = height;
+                        hit.density = density;
+                        return true;
+                    }
+                }
+
+                if (tMax.x <= tMax.y && tMax.x <= tMax.z)
+                {
+                    t = tMax.x;
+                    tMax.x += tDelta.x;
+                    cell.x += stepDir.x;
+                    face = float3(-stepDir.x, 0, 0);
+                }
+                else if (tMax.y <= tMax.z)
+                {
+                    t = tMax.y;
+                    tMax.y += tDelta.y;
+                    cell.y += stepDir.y;
+                    face = float3(0, -stepDir.y, 0);
+                }
+                else
+                {
+                    t = tMax.z;
+                    tMax.z += tDelta.z;
+                    cell.z += stepDir.z;
+                    face = float3(0, 0, -stepDir.z);
+                }
+            }
+
+            return false;
+        }
+
+        // 날씨별 색: 맑음 흰색, 비 푸른 회색, 바람 옅은 청록 회색, 번개 어두운 먹구름.
+        fixed4 _Color;
+        fixed4 _Shade;
+        fixed4 _Side;
+        float _Opacity;
+        float _Thin;
+
+        void WeatherColors(int weather, out fixed3 light, out fixed3 shade, out fixed3 sideColor)
+        {
+            light = _Color.rgb;
+            shade = _Shade.rgb;
+            sideColor = _Side.rgb;
+            if (weather == 1)
+            {
+                light = fixed3(0.55, 0.68, 0.90);
+                shade = fixed3(0.28, 0.40, 0.64);
+                sideColor = fixed3(0.22, 0.32, 0.54);
+            }
+            else if (weather == 2)
+            {
+                // 바람: 흰 돌풍 줄이 묻히지 않게 옅은 청록 회색 구름(2026-12-15, 모래빛은 사막 지형과 헷갈려 쓰지 않는다). PROVISIONAL(확정 아님).
+                light = fixed3(0.76, 0.90, 0.90);
+                shade = fixed3(0.44, 0.62, 0.68);
+                sideColor = fixed3(0.34, 0.50, 0.58);
+            }
+            else if (weather == 3)
+            {
+                light = fixed3(0.40, 0.44, 0.58);
+                shade = fixed3(0.17, 0.19, 0.32);
+                sideColor = fixed3(0.12, 0.14, 0.26);
+            }
+        }
+
+        fixed4 CloudColor(CloudHit hit)
+        {
+            float slot = SlotOf(hit.voxel);
+            int w = WeatherOf(slot);
+            int nw;
+            float blend;
+            NeighborBlend(hit.voxel, hit.up, w, nw, blend);
+            fixed3 light;
+            fixed3 shade;
+            fixed3 sideColor;
+            WeatherColors(w, light, shade, sideColor);
+            if (blend > 0.0)
+            {
+                fixed3 otherLight;
+                fixed3 otherShade;
+                fixed3 otherSide;
+                WeatherColors(nw, otherLight, otherShade, otherSide);
+                light = lerp(light, otherLight, blend);
+                shade = lerp(shade, otherShade, blend);
+                sideColor = lerp(sideColor, otherSide, blend);
+            }
+
+            // 윗면은 높은 칸일수록 밝고, 옆면은 빛 쪽과 그늘 쪽을 나눠 블록의 부피가 읽히게 한다.
+            float along = dot(hit.face, hit.up);
+            float3 sun = normalize(float3(-0.55, 0.65, -0.35));
+            fixed3 color;
+            if (along > 0.5)
+            {
+                color = lerp(shade, light, saturate(0.35 + 0.3 * hit.layer));
+                color += (1.0 - color) * 0.18 * max(hit.layer - 1.0, 0.0);
+            }
+            else
+            {
+                // 옆면은 아래 칸일수록 어두워 송이 밑이 그늘진다.
+                color = lerp(sideColor, shade, saturate(dot(hit.face, sun) + 0.35));
+                color = lerp(color, light, 0.16 * hit.layer);
+            }
+
+            float size = 1.0 / _Grain;
+            color += (hash(floor(hit.voxel / size)) - 0.5) * 0.045;
+            color = WeatherFx(w, slot, hit.voxel, hit.up, color);
+            color *= 0.93 + 0.07 * saturate(hit.up.y) - 0.05 * saturate(-hit.up.x);
+            return fixed4(color, hit.layer > 0.5 || hit.height > 1.5 ? _Opacity : _Thin);
+        }
+
+        struct cloudV2f
+        {
+            float4 pos : SV_POSITION;
+            float3 obj : TEXCOORD0;
+            float3 objNormal : TEXCOORD1;
+        };
+
+        cloudV2f cloudVert(appdata_base v)
+        {
+            cloudV2f o;
+            o.pos = UnityObjectToClipPos(v.vertex);
+            o.obj = v.vertex.xyz;
+            o.objNormal = v.normal;
+            return o;
+        }
+
+        fixed4 cloudFrag(cloudV2f i, out float depth : SV_Depth) : SV_Target
+        {
+            float3 dir = unity_OrthoParams.w > 0.5
+                ? mul((float3x3)unity_WorldToObject, -UNITY_MATRIX_V[2].xyz)
+                : i.obj - mul(unity_WorldToObject, float4(_WorldSpaceCameraPos, 1.0)).xyz;
+            CloudHit hit;
+            if (!March(i.obj, normalize(dir), i.objNormal, hit))
+            {
+                discard;
+            }
+
+            // 맞은 블록의 깊이를 써서, 구름보다 높은 나무·지형만 구름 앞에 나온다.
+            float4 clip = UnityObjectToClipPos(float4(hit.point_, 1.0));
+            depth = clip.z / clip.w;
+            return CloudColor(hit);
+        }
         ENDCG
 
-        // 구름 그림자: 구름보다 조금 낮게, 표면을 따라 비켜 깐 어두운 같은 무늬. 구름이 땅에 붙은 눈이 아니라 떠 있어 보이게 한다.
+        // 구름 그림자: 땅 바로 위에, 표면을 따라 비켜 깐 어두운 같은 칸 무늬.
         Pass
         {
             Tags { "LightMode" = "SRPDefaultUnlit" }
@@ -239,6 +483,7 @@ Shader "CUBE/CloudShell"
             Blend SrcAlpha OneMinusSrcAlpha
 
             CGPROGRAM
+            #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
 
@@ -246,40 +491,27 @@ Shader "CUBE/CloudShell"
             float4 _ShadowShift;
             fixed4 _ShadowColor;
 
-            struct v2f
+            cloudV2f vert(appdata_base v)
             {
-                float4 pos : SV_POSITION;
-                float3 world : TEXCOORD0;
-                float3 normal : TEXCOORD1;
-                float3 obj : TEXCOORD2;
-                float3 objNormal : TEXCOORD3;
-            };
-
-            v2f vert(appdata_base v)
-            {
-                v2f o;
-                float3 world = mul(unity_ObjectToWorld, v.vertex).xyz;
-                float3 normal = UnityObjectToWorldNormal(v.normal);
-                world -= normal * _ShadowDrop;
-                o.pos = mul(UNITY_MATRIX_VP, float4(world, 1.0));
-                o.world = world;
-                o.normal = normal;
-                o.obj = v.vertex.xyz;
+                cloudV2f o;
+                // 메시는 구름 맨 윗높이라, 구름 바닥 아래까지 내린다.
+                float3 local = v.vertex.xyz - v.normal * (_Layers / _Grain + _ShadowDrop);
+                o.pos = UnityObjectToClipPos(float4(local, 1.0));
+                o.obj = local;
                 o.objNormal = v.normal;
                 return o;
             }
 
-            fixed4 frag(v2f i) : SV_Target
+            fixed4 frag(cloudV2f i) : SV_Target
             {
-                int w = WeatherOf(SlotOf(i.obj));
                 // 그림자가 드리운 자리의 무늬는 해 반대쪽으로 비켜 있는 구름의 것이다(면을 따라서만 민다).
-                float3 shift = _ShadowShift.xyz - dot(_ShadowShift.xyz, i.normal) * i.normal;
-                float3 cell = (floor((i.world - CloudOrigin() - shift) * _Grain) + 0.5) / _Grain;
-                int shadowNw;
-                float shadowT;
-                NeighborBlend(i.obj - shift, i.objNormal, w, shadowNw, shadowT);
-                float density = CloudAt(cell, w);
-                if (density < lerp(CoverOf(w), CoverOf(shadowNw), shadowT))
+                float3 shift = _ShadowShift.xyz - dot(_ShadowShift.xyz, i.objNormal) * i.objNormal;
+                float3 voxel = (floor((i.obj - shift) * _Grain) + 0.5) / _Grain;
+                int w = WeatherOf(SlotOf(voxel));
+                int nw;
+                float blend;
+                NeighborBlend(voxel, i.objNormal, w, nw, blend);
+                if (CloudAt(voxel, w) + Lump(voxel) * _Lump * 0.5 < lerp(CoverOf(w), CoverOf(nw), blend))
                 {
                     discard;
                 }
@@ -301,170 +533,13 @@ Shader "CUBE/CloudShell"
             Blend SrcAlpha OneMinusSrcAlpha
 
             CGPROGRAM
-            #pragma vertex vert
-            #pragma fragment frag
-
-            fixed4 _Color;
-            fixed4 _Shade;
-            float _Opacity;
-            float _Thin;
-            float _Puff;
-            float4 _Center;
-            float4 _Normal;
-            float _Thickness;
-            fixed4 _Side;
-
-            // 날씨별 색: 맑음 흰색, 비 푸른 회색, 바람 옅은 청록 회색, 번개 어두운 먹구름.
-            void WeatherColors(int weather, out fixed3 light, out fixed3 shade, out fixed3 sideColor)
-            {
-                light = _Color.rgb;
-                shade = _Shade.rgb;
-                sideColor = _Side.rgb;
-                if (weather == 1)
-                {
-                    light = fixed3(0.55, 0.68, 0.90);
-                    shade = fixed3(0.28, 0.40, 0.64);
-                    sideColor = fixed3(0.22, 0.32, 0.54);
-                }
-                else if (weather == 2)
-                {
-                    // 바람: 흰 돌풍 줄이 묻히지 않게 옅은 청록 회색 구름(2026-12-15, 모래빛은 사막 지형과 헷갈려 쓰지 않는다). PROVISIONAL(확정 아님).
-                    light = fixed3(0.76, 0.90, 0.90);
-                    shade = fixed3(0.44, 0.62, 0.68);
-                    sideColor = fixed3(0.34, 0.50, 0.58);
-                }
-                else if (weather == 3)
-                {
-                    light = fixed3(0.40, 0.44, 0.58);
-                    shade = fixed3(0.17, 0.19, 0.32);
-                    sideColor = fixed3(0.12, 0.14, 0.26);
-                }
-            }
-
-            struct v2f
-            {
-                float4 pos : SV_POSITION;
-                float3 world : TEXCOORD0;
-                float3 normal : TEXCOORD1;
-                float3 obj : TEXCOORD2;
-                float3 objNormal : TEXCOORD3;
-            };
-
-            v2f vert(appdata_base v)
-            {
-                v2f o;
-                float3 world = mul(unity_ObjectToWorld, v.vertex).xyz;
-                float3 normal = UnityObjectToWorldNormal(v.normal);
-                int w = WeatherOf(SlotOf(v.vertex.xyz));
-                float puff = w == 3 ? 1.6 : (w == 1 ? 1.3 : 1.0);
-                world += normal * (smoothstep(0.3, 0.75, CloudAt(world - CloudOrigin(), w)) * _Puff * puff);
-                o.pos = mul(UNITY_MATRIX_VP, float4(world, 1.0));
-                o.world = world;
-                o.normal = normal;
-                o.obj = v.vertex.xyz;
-                o.objNormal = v.normal;
-                return o;
-            }
-
-            fixed4 frag(v2f i) : SV_Target
-            {
-                float slot = SlotOf(i.obj);
-                int w = WeatherOf(slot);
-                int nw;
-                float blend;
-                NeighborBlend(i.obj, i.objNormal, w, nw, blend);
-                float cover = lerp(CoverOf(w), CoverOf(nw), blend);
-
-                // 도트 느낌: 무늬를 일정한 크기의 칸 단위로 읽는다.
-                float3 stable = i.world - CloudOrigin();
-                float3 cell = (floor(stable * _Grain) + 0.5) / _Grain;
-                float cut = 0.0;
-                float density = CloudAt(cell, w) - cut;
-
-                // 두께: 윗면에 구름이 없으면 시선을 따라 판 두께만큼 안쪽을 짚어, 거기 구름이 있으면 판의 옆면으로 칠한다.
-                float3 ray = unity_OrthoParams.w > 0.5 ? -UNITY_MATRIX_V[2].xyz : normalize(i.world - _WorldSpaceCameraPos);
-                float sink = max(-dot(ray, i.normal), 0.55);
-                float side = 0;
-                if (density < cover)
-                {
-                    for (int k = 1; k <= 6; k++)
-                    {
-                        float3 inner = stable + ray * (_Thickness * k / 6.0 / sink);
-                        float3 innerCell = (floor(inner * _Grain) + 0.5) / _Grain;
-                        float d = CloudAt(innerCell, w) - cut;
-                        if (d >= cover)
-                        {
-                            density = d;
-                            cell = innerCell;
-                            side = 0.55 + 0.45 * (k / 6.0);
-                            break;
-                        }
-                    }
-                }
-
-                // 드문드문: 밀도가 문턱을 넘는 곳에만 덩어리로 끼고, 나머지는 완전히 비어 땅이 보인다.
-                // 가장자리를 좁게 잘라 번진 안개가 아니라 도트 덩어리로 보이게 한다.
-                float patch = smoothstep(cover, cover + 0.02, density);
-                if (patch <= 0.001)
-                {
-                    discard;
-                }
-
-                fixed3 light;
-                fixed3 shade;
-                fixed3 sideColor;
-                WeatherColors(w, light, shade, sideColor);
-                if (blend > 0.0)
-                {
-                    fixed3 otherLight;
-                    fixed3 otherShade;
-                    fixed3 otherSide;
-                    WeatherColors(nw, otherLight, otherShade, otherSide);
-                    light = lerp(light, otherLight, blend);
-                    shade = lerp(shade, otherShade, blend);
-                    sideColor = lerp(sideColor, otherSide, blend);
-                }
-
-                // 가장자리 한 띠는 그늘색, 안쪽은 밝은 색으로 두 단만 나눠 덩어리의 부피가 보이게 한다.
-                // 2026-12-15 예쁘게: 가장자리 → 안쪽으로 3단 톤(그늘·중간·밝음)을 칸 단위로 끊고, 칸마다 밝기를 조금씩 달리해 복셀 덩어리로 읽히게 한다. PROVISIONAL(확정 아님).
-                float lvl = saturate((density - cover) / 0.14);
-                float tier = min(floor(lvl * 3.0), 2.0) * 0.5;
-                float puff = step(0.4, tier);
-                float jitter = (hash(floor(cell * _Grain)) - 0.5) * 0.07;
-                fixed3 color = lerp(shade, light, tier) + jitter;
-                color += (1.0 - color) * step(0.9, tier) * 0.22 * saturate(dot(light, fixed3(1, 1, 1)) - 0.5);
-                color = side > 0 ? sideColor * (1.08 - 0.2 * side) : color;
-
-                color = WeatherFx(w, slot, cell, i.normal, color);
-
-                // 면마다 밝기를 조금 달리해 큐브 모양이 읽히게 한다.
-                color *= 0.93 + 0.07 * saturate(i.normal.y) - 0.05 * saturate(-i.normal.x);
-                float alpha = patch * lerp(_Thin, _Opacity, puff);
-
-                // 시선이 시작 칸의 땅에 닿는 곳은 걷어낸다. 구름이 떠 있어도 구멍이 땅과 어긋나지 않는다.
-                float3 view = unity_OrthoParams.w > 0.5
-                    ? -UNITY_MATRIX_V[2].xyz
-                    : normalize(cell + CloudOrigin() - _WorldSpaceCameraPos);
-                float facing = dot(view, _Normal.xyz);
-                if (facing < -0.01)
-                {
-                    float travel = (dot(_Center.xyz, _Normal.xyz) + 0.42 - dot(cell + CloudOrigin(), _Normal.xyz)) / facing;
-                    float3 offset = cell + CloudOrigin() + view * travel - _Center.xyz;
-                    float3 sideOffset = abs(offset - dot(offset, _Normal.xyz) * _Normal.xyz);
-                    float edge = length(sideOffset) + (density - 0.5) * 0.2;
-                    if (travel > -0.3)
-                    {
-                        // 칸 전체와 둘레 조금까지는 완전히 비우고, 그 밖에서 구름이 다시 낀다.
-                        alpha *= smoothstep(0.62, 0.9, edge);
-                    }
-                }
-
-                return fixed4(color, alpha);
-            }
+            #pragma target 3.5
+            #pragma vertex cloudVert
+            #pragma fragment cloudFrag
             ENDCG
         }
 
-        // 구름이 덮는 소품(CoverMark 스텐실 1) 자리: 깊이와 상관없이 같은 구름을 그려 소품이 구름 위로 나오지 않게 한다. 나무는 표시가 없어 그대로 나온다.
+        // 구름이 덮는 소품(CoverMark 스텐실 1) 자리: 깊이와 상관없이 같은 구름을 그려 소품이 구름 위로 나오지 않게 한다. 나무도 표시가 있어 덮인다(디렉터 요청 2026-12-21).
         Pass
         {
             Tags { "LightMode" = "UniversalForwardOnly" }
@@ -475,166 +550,9 @@ Shader "CUBE/CloudShell"
             Blend SrcAlpha OneMinusSrcAlpha
 
             CGPROGRAM
-            #pragma vertex vert
-            #pragma fragment frag
-
-            fixed4 _Color;
-            fixed4 _Shade;
-            float _Opacity;
-            float _Thin;
-            float _Puff;
-            float4 _Center;
-            float4 _Normal;
-            float _Thickness;
-            fixed4 _Side;
-
-            // 날씨별 색: 맑음 흰색, 비 푸른 회색, 바람 옅은 청록 회색, 번개 어두운 먹구름.
-            void WeatherColors(int weather, out fixed3 light, out fixed3 shade, out fixed3 sideColor)
-            {
-                light = _Color.rgb;
-                shade = _Shade.rgb;
-                sideColor = _Side.rgb;
-                if (weather == 1)
-                {
-                    light = fixed3(0.55, 0.68, 0.90);
-                    shade = fixed3(0.28, 0.40, 0.64);
-                    sideColor = fixed3(0.22, 0.32, 0.54);
-                }
-                else if (weather == 2)
-                {
-                    // 바람: 흰 돌풍 줄이 묻히지 않게 옅은 청록 회색 구름(2026-12-15, 모래빛은 사막 지형과 헷갈려 쓰지 않는다). PROVISIONAL(확정 아님).
-                    light = fixed3(0.76, 0.90, 0.90);
-                    shade = fixed3(0.44, 0.62, 0.68);
-                    sideColor = fixed3(0.34, 0.50, 0.58);
-                }
-                else if (weather == 3)
-                {
-                    light = fixed3(0.40, 0.44, 0.58);
-                    shade = fixed3(0.17, 0.19, 0.32);
-                    sideColor = fixed3(0.12, 0.14, 0.26);
-                }
-            }
-
-            struct v2f
-            {
-                float4 pos : SV_POSITION;
-                float3 world : TEXCOORD0;
-                float3 normal : TEXCOORD1;
-                float3 obj : TEXCOORD2;
-                float3 objNormal : TEXCOORD3;
-            };
-
-            v2f vert(appdata_base v)
-            {
-                v2f o;
-                float3 world = mul(unity_ObjectToWorld, v.vertex).xyz;
-                float3 normal = UnityObjectToWorldNormal(v.normal);
-                int w = WeatherOf(SlotOf(v.vertex.xyz));
-                float puff = w == 3 ? 1.6 : (w == 1 ? 1.3 : 1.0);
-                world += normal * (smoothstep(0.3, 0.75, CloudAt(world - CloudOrigin(), w)) * _Puff * puff);
-                o.pos = mul(UNITY_MATRIX_VP, float4(world, 1.0));
-                o.world = world;
-                o.normal = normal;
-                o.obj = v.vertex.xyz;
-                o.objNormal = v.normal;
-                return o;
-            }
-
-            fixed4 frag(v2f i) : SV_Target
-            {
-                float slot = SlotOf(i.obj);
-                int w = WeatherOf(slot);
-                int nw;
-                float blend;
-                NeighborBlend(i.obj, i.objNormal, w, nw, blend);
-                float cover = lerp(CoverOf(w), CoverOf(nw), blend);
-
-                // 도트 느낌: 무늬를 일정한 크기의 칸 단위로 읽는다.
-                float3 stable = i.world - CloudOrigin();
-                float3 cell = (floor(stable * _Grain) + 0.5) / _Grain;
-                float cut = 0.0;
-                float density = CloudAt(cell, w) - cut;
-
-                // 두께: 윗면에 구름이 없으면 시선을 따라 판 두께만큼 안쪽을 짚어, 거기 구름이 있으면 판의 옆면으로 칠한다.
-                float3 ray = unity_OrthoParams.w > 0.5 ? -UNITY_MATRIX_V[2].xyz : normalize(i.world - _WorldSpaceCameraPos);
-                float sink = max(-dot(ray, i.normal), 0.55);
-                float side = 0;
-                if (density < cover)
-                {
-                    for (int k = 1; k <= 6; k++)
-                    {
-                        float3 inner = stable + ray * (_Thickness * k / 6.0 / sink);
-                        float3 innerCell = (floor(inner * _Grain) + 0.5) / _Grain;
-                        float d = CloudAt(innerCell, w) - cut;
-                        if (d >= cover)
-                        {
-                            density = d;
-                            cell = innerCell;
-                            side = 0.55 + 0.45 * (k / 6.0);
-                            break;
-                        }
-                    }
-                }
-
-                // 드문드문: 밀도가 문턱을 넘는 곳에만 덩어리로 끼고, 나머지는 완전히 비어 땅이 보인다.
-                // 가장자리를 좁게 잘라 번진 안개가 아니라 도트 덩어리로 보이게 한다.
-                float patch = smoothstep(cover, cover + 0.02, density);
-                if (patch <= 0.001)
-                {
-                    discard;
-                }
-
-                fixed3 light;
-                fixed3 shade;
-                fixed3 sideColor;
-                WeatherColors(w, light, shade, sideColor);
-                if (blend > 0.0)
-                {
-                    fixed3 otherLight;
-                    fixed3 otherShade;
-                    fixed3 otherSide;
-                    WeatherColors(nw, otherLight, otherShade, otherSide);
-                    light = lerp(light, otherLight, blend);
-                    shade = lerp(shade, otherShade, blend);
-                    sideColor = lerp(sideColor, otherSide, blend);
-                }
-
-                // 가장자리 한 띠는 그늘색, 안쪽은 밝은 색으로 두 단만 나눠 덩어리의 부피가 보이게 한다.
-                // 2026-12-15 예쁘게: 가장자리 → 안쪽으로 3단 톤(그늘·중간·밝음)을 칸 단위로 끊고, 칸마다 밝기를 조금씩 달리해 복셀 덩어리로 읽히게 한다. PROVISIONAL(확정 아님).
-                float lvl = saturate((density - cover) / 0.14);
-                float tier = min(floor(lvl * 3.0), 2.0) * 0.5;
-                float puff = step(0.4, tier);
-                float jitter = (hash(floor(cell * _Grain)) - 0.5) * 0.07;
-                fixed3 color = lerp(shade, light, tier) + jitter;
-                color += (1.0 - color) * step(0.9, tier) * 0.22 * saturate(dot(light, fixed3(1, 1, 1)) - 0.5);
-                color = side > 0 ? sideColor * (1.08 - 0.2 * side) : color;
-
-                color = WeatherFx(w, slot, cell, i.normal, color);
-
-                // 면마다 밝기를 조금 달리해 큐브 모양이 읽히게 한다.
-                color *= 0.93 + 0.07 * saturate(i.normal.y) - 0.05 * saturate(-i.normal.x);
-                float alpha = patch * lerp(_Thin, _Opacity, puff);
-
-                // 시선이 시작 칸의 땅에 닿는 곳은 걷어낸다. 구름이 떠 있어도 구멍이 땅과 어긋나지 않는다.
-                float3 view = unity_OrthoParams.w > 0.5
-                    ? -UNITY_MATRIX_V[2].xyz
-                    : normalize(cell + CloudOrigin() - _WorldSpaceCameraPos);
-                float facing = dot(view, _Normal.xyz);
-                if (facing < -0.01)
-                {
-                    float travel = (dot(_Center.xyz, _Normal.xyz) + 0.42 - dot(cell + CloudOrigin(), _Normal.xyz)) / facing;
-                    float3 offset = cell + CloudOrigin() + view * travel - _Center.xyz;
-                    float3 sideOffset = abs(offset - dot(offset, _Normal.xyz) * _Normal.xyz);
-                    float edge = length(sideOffset) + (density - 0.5) * 0.2;
-                    if (travel > -0.3)
-                    {
-                        // 칸 전체와 둘레 조금까지는 완전히 비우고, 그 밖에서 구름이 다시 낀다.
-                        alpha *= smoothstep(0.62, 0.9, edge);
-                    }
-                }
-
-                return fixed4(color, alpha);
-            }
+            #pragma target 3.5
+            #pragma vertex cloudVert
+            #pragma fragment cloudFrag
             ENDCG
         }
     }

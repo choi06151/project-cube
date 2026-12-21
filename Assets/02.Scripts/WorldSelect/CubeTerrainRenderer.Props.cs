@@ -19,6 +19,13 @@ namespace CUBE.WorldSelect
         // 상징물 후보 격자 한 칸(격자 칸 수). 숲(가장 촘촘한 군계)의 간격이다.
         private const int Bucket = 4;
 
+        // 숲·버섯 숲 군락: 나무·버섯끼리 최소 간격(격자 칸), 무리 노이즈 주기, 빈터 문턱, 톤 노이즈 주기. PROVISIONAL(확정 아님).
+        private const int ForestTreeSpacing = 4;
+        private const int MushroomSpacing = 6;
+        private const float ForestClumpScale = 0.13f;
+        private const float ForestClearing = 0.38f;
+        private const float ForestToneScale = 0.07f;
+
         // 상징물 높이 음영의 밑동 밝기와 복셀별 밝기 폭. PROVISIONAL(확정 아님).
         private const float PropShadeBase = 0.72f;
         private const float PropJitter = 0.12f;
@@ -86,7 +93,7 @@ namespace CUBE.WorldSelect
                     }
                 }
 
-                PlaceBiomeProps(terrain, biomes, slotId, dirIndex, axis, sign, t1, t2, top, first, stride, sampleOffset, gridSize, placed, vertices, normals, colors, triangles, contacts);
+                PlaceBiomeProps(terrain, biomes, slotId, dirIndex, axis, sign, t1, t2, top, first, stride, sampleOffset, gridSize, placed, placed.Count, vertices, normals, colors, triangles, contacts);
                 AddMotes(terrain, biomes, slotId, dirIndex, axis, sign, t1, t2, top, first, stride, sampleOffset, gridSize, motes);
             }
 
@@ -184,6 +191,7 @@ namespace CUBE.WorldSelect
             int sampleOffset,
             int gridSize,
             List<Vector2Int> placed,
+            int buildingCount,
             List<Vector3> vertices,
             List<Vector3> normals,
             List<Color> colors,
@@ -206,8 +214,7 @@ namespace CUBE.WorldSelect
                         }
 
                         uint h = Hash(terrain.Seed, slotId, dirIndex, bu, bv);
-                        int jitter = (int)(h % 3u) - 1;
-                        int p = pa + jitter;
+                        int p = pa + (int)(h % 3u) - 1;
                         int q = qa + (int)((h >> 5) % 3u) - 1;
                         if (p < PropEdgeMargin || q < PropEdgeMargin || p >= gridSize - PropEdgeMargin || q >= gridSize - PropEdgeMargin)
                         {
@@ -235,26 +242,56 @@ namespace CUBE.WorldSelect
                             continue;
                         }
 
+                        float variant = ((h >> 20) % 1000u) / 1000f;
+                        int tone = 0;
+                        int treeSpacing = BuildingClearRadius;
+                        if (biome == BiomeKind.Forest || biome == BiomeKind.Mushroom)
+                        {
+                            // 격자에서 더 흩뜨리고, 낮은 주파수 노이즈로 빽빽한 무리와 빈터·가장자리 덤불을 만든다.
+                            p = Mathf.Clamp(p + (int)((h >> 3) % 3u) - 1, PropEdgeMargin, gridSize - PropEdgeMargin - 1);
+                            q = Mathf.Clamp(q + (int)((h >> 8) % 3u) - 1, PropEdgeMargin, gridSize - PropEdgeMargin - 1);
+                            if (top[p, q] == int.MinValue || !IsGentle(top, p, q, gridSize))
+                            {
+                                continue;
+                            }
+
+                            a = top[p, q];
+                            float offset = Hash(terrain.Seed, slotId, dirIndex, 0, 0) % 997u;
+                            float clump = Mathf.PerlinNoise((p * ForestClumpScale) + offset, q * ForestClumpScale);
+                            if (clump < ForestClearing)
+                            {
+                                chance *= 0.2f;
+                                variant *= 0.29f;
+                            }
+                            else if (clump < ForestClearing + 0.08f)
+                            {
+                                variant *= 0.58f;
+                            }
+
+                            float shade = Mathf.PerlinNoise((p * ForestToneScale) - offset, (q * ForestToneScale) + 31.7f);
+                            tone = shade > 0.58f ? 1 : shade < 0.4f ? 2 : 0;
+                            treeSpacing = biome == BiomeKind.Forest ? ForestTreeSpacing : MushroomSpacing;
+                        }
+
                         if (((h >> 10) % 1000u) / 1000f > chance)
                         {
                             continue;
                         }
 
-                        if (NearAny(placed, p, q))
+                        if (NearAny(placed, buildingCount, p, q, treeSpacing))
                         {
                             continue;
                         }
 
-                        float variant = ((h >> 20) % 1000u) / 1000f;
-                        OverviewProps.Shape shape = ShapeFor(biome, zone, variant);
+                        OverviewProps.Shape shape = ShapeFor(biome, zone, variant, tone);
                         if (shape == null)
                         {
                             continue;
                         }
 
-                        // 나무(초원·숲·설원)만 구름 위로 나오고, 나머지 소품은 구름이 덮는다(디렉터 요청 2026-12-15).
+                        // 나무(초원·숲·설원)는 접지 그림자만 다르다. 구름은 나무를 포함한 모든 소품을 덮는다(디렉터 요청 2026-12-21).
                         bool isTree = biome == BiomeKind.Grass || biome == BiomeKind.Forest || biome == BiomeKind.Snow;
-                        EmitShape(shape, axis, sign, t1, t2, p + 0.5f, q + 0.5f, a, gridSize, vertices, normals, colors, triangles, !isTree, contacts);
+                        EmitShape(shape, axis, sign, t1, t2, p + 0.5f, q + 0.5f, a, gridSize, vertices, normals, colors, triangles, isTree, contacts);
                         placed.Add(new Vector2Int(p, q));
                     }
                 }
@@ -299,20 +336,20 @@ namespace CUBE.WorldSelect
                     spacing = 16;
                     break;
                 case BiomeKind.Mushroom:
-                    chance = zone == SurfaceZone.CapShelf ? 0.35f : 0.7f;
-                    spacing = 16;
+                    chance = zone == SurfaceZone.CapShelf ? 0.4f : 0.82f;
+                    spacing = 8;
                     break;
             }
 
             return chance > 0f;
         }
 
-        private static OverviewProps.Shape ShapeFor(BiomeKind biome, SurfaceZone zone, float variant)
+        private static OverviewProps.Shape ShapeFor(BiomeKind biome, SurfaceZone zone, float variant, int tone)
         {
             return biome switch
             {
                 BiomeKind.Grass => OverviewProps.MeadowTree(variant),
-                BiomeKind.Forest => OverviewProps.ForestCanopy(variant),
+                BiomeKind.Forest => OverviewProps.ForestCanopy(variant, tone),
                 BiomeKind.Snow => OverviewProps.SnowPine(variant),
                 BiomeKind.Ice => OverviewProps.IceBergs(variant),
                 BiomeKind.Volcano => OverviewProps.CraterCone(variant),
@@ -340,13 +377,15 @@ namespace CUBE.WorldSelect
             return true;
         }
 
-        private static bool NearAny(List<Vector2Int> placed, int p, int q)
+        // 앞의 buildingCount 개는 시그니처 건물이라 넓게 비우고, 나머지 소품끼리는 propSpacing 만큼만 띄운다.
+        private static bool NearAny(List<Vector2Int> placed, int buildingCount, int p, int q, int propSpacing)
         {
-            foreach (Vector2Int other in placed)
+            for (int i = 0; i < placed.Count; i++)
             {
-                int dp = other.x - p;
-                int dq = other.y - q;
-                if ((dp * dp) + (dq * dq) < BuildingClearRadius * BuildingClearRadius)
+                int dp = placed[i].x - p;
+                int dq = placed[i].y - q;
+                int radius = i < buildingCount ? BuildingClearRadius : propSpacing;
+                if ((dp * dp) + (dq * dq) < radius * radius)
                 {
                     return true;
                 }
@@ -453,11 +492,11 @@ namespace CUBE.WorldSelect
             List<Vector3> normals,
             List<Color> colors,
             List<int>[] triangles,
-            bool coveredByClouds,
+            bool isTree,
             List<ContactDisc> contacts)
         {
-            // 알파 1 = 구름이 덮는 소품 표시(발광 번짐은 1 미만이라 겹치지 않는다). 나무는 구름 위로 나올 수 있어 0.
-            float coverMark = coveredByClouds ? 1f : 0f;
+            // 알파 1 = 구름이 덮는 소품 표시(발광 번짐은 1 미만이라 겹치지 않는다).
+            const float coverMark = 1f;
             float cells = shape.CellsPerVoxel;
             float plane = sign > 0 ? top + 1f : top;
             int tallest = 1;
@@ -480,7 +519,7 @@ namespace CUBE.WorldSelect
                 axis,
                 sign,
                 ((reach + ContactMargin) * cells) / gridSize,
-                coveredByClouds ? ContactStrengthProp : ContactStrengthTree));
+                isTree ? ContactStrengthTree : ContactStrengthProp));
 
             foreach (KeyValuePair<int, PropColor> voxel in shape.Voxels)
             {

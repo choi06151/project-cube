@@ -15,6 +15,8 @@ namespace CUBE.WorldSelect
         private const float Height = 0.05f;
         private const float Roundness = 0.28f;
         private const int Segments = 48;
+        // 셰이더의 _Layers / _Grain 이상이어야 블록 윗부분이 잘리지 않는다.
+        private const float Depth = 0.23f;
 
         private readonly GameObject _shell;
         private readonly Mesh _mesh;
@@ -25,7 +27,10 @@ namespace CUBE.WorldSelect
         public CloudShellView(Transform parent)
         {
             _material = new Material(Resources.Load<Shader>("Clouds/CloudShell"));
-            _mesh = BuildShell(CubeRig.AssembledSpacing + 0.5f + Height);
+            float floorHalf = CubeRig.AssembledSpacing + 0.5f + Height;
+            _material.SetFloat("_Core", floorHalf - Roundness);
+            _material.SetFloat("_Radius", Roundness);
+            _mesh = BuildShell(floorHalf + Depth, Roundness + Depth);
             _shell = new GameObject("CloudShell");
             _shell.transform.SetParent(parent, false);
             _shell.AddComponent<MeshFilter>().sharedMesh = _mesh;
@@ -81,12 +86,12 @@ namespace CUBE.WorldSelect
         }
 
         // 여섯 면의 격자를 둥근 상자에 붙인다. 이웃 면의 가장자리는 위치와 법선이 같아 부풀려도 벌어지지 않는다.
-        private static Mesh BuildShell(float half)
+        private static Mesh BuildShell(float half, float roundness)
         {
             var vertices = new List<Vector3>();
             var normals = new List<Vector3>();
             var triangles = new List<int>();
-            float inner = half - Roundness;
+            float inner = half - roundness;
             for (int axis = 0; axis < 3; axis++)
             {
                 for (int sign = -1; sign <= 1; sign += 2)
@@ -106,7 +111,7 @@ namespace CUBE.WorldSelect
                                 Mathf.Clamp(flat.y, -inner, inner),
                                 Mathf.Clamp(flat.z, -inner, inner));
                             Vector3 normal = (flat - core).normalized;
-                            vertices.Add(core + (normal * Roundness));
+                            vertices.Add(core + (normal * roundness));
                             normals.Add(normal);
                         }
                     }
@@ -138,7 +143,7 @@ namespace CUBE.WorldSelect
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateBounds();
 
-            // 셰이더가 정점을 밖으로 밀어내므로 컬링 경계를 넉넉히 둔다.
+            // 떠다니는 동안 잘려 사라지지 않게 컬링 경계를 넉넉히 둔다.
             Bounds bounds = mesh.bounds;
             bounds.Expand(0.5f);
             mesh.bounds = bounds;

@@ -17,6 +17,8 @@ namespace CUBE.WorldSelect
         Cactus, SandRed, SandOrange, SandCream, SandTop,
         Wood, WoodLight, RoofRed, Stone, StoneLight, Water,
         BrickDark, FishSilver, FlagRed,
+        WoodsShadow, WoodsDark, WoodsMid, WoodsLight, WoodsSun, WoodsBark,
+        CapRose, CapPlum, CapApricot, AmanitaRed, SporeWhite, GlowTeal, MyceliumTeal, SporeMoss, Puffball,
     }
 
     /// <summary>
@@ -39,8 +41,10 @@ namespace CUBE.WorldSelect
 
         public static bool IsEmissive(PropColor color)
         {
-            return color == PropColor.Lava;
+            return color == PropColor.Lava || color == PropColor.GlowTeal;
         }
+
+        private static GraytailBiomeLook Forest => GraytailBiomeLook.For(BiomeKind.Forest);
 
         public static Color ColorOf(PropColor color)
         {
@@ -50,14 +54,31 @@ namespace CUBE.WorldSelect
                 PropColor.ForestDark => C(0.12f, 0.28f, 0.14f),
                 PropColor.ForestMid => C(0.20f, 0.42f, 0.17f),
                 PropColor.ForestLight => C(0.38f, 0.58f, 0.24f),
+                // 숲 색은 확대 화면이 쓰는 색 묶음(GraytailBiomeLook)을 그대로 읽는다. 밝은 면·그늘 면 배율도 확대 화면의 잎 재질과 같다.
+                PropColor.WoodsShadow => Forest.Leaf[2] * new Color(0.80f, 0.86f, 0.92f, 1f),
+                PropColor.WoodsDark => Forest.Leaf[2],
+                PropColor.WoodsMid => Forest.Leaf[0],
+                PropColor.WoodsLight => Forest.Leaf[1],
+                PropColor.WoodsSun => Forest.Leaf[1] * new Color(1.10f, 1.08f, 1.00f, 1f),
+                PropColor.WoodsBark => Forest.Bark[0],
                 PropColor.CrystalViolet => C(0.64f, 0.42f, 0.95f),
                 PropColor.CrystalMint => C(0.42f, 0.95f, 0.80f),
                 PropColor.CrystalPale => C(0.86f, 0.78f, 1.00f),
                 PropColor.CrystalStone => C(0.36f, 0.35f, 0.40f),
                 PropColor.CapRed => C(0.82f, 0.28f, 0.36f),
                 PropColor.CapRim => C(0.92f, 0.55f, 0.58f),
+                // 버섯 숲 색은 확대 화면(DetailWorld.BiomeProps)의 값과 같게 둔다.
+                PropColor.CapRose => C(0.90f, 0.56f, 0.64f),
+                PropColor.CapPlum => C(0.60f, 0.36f, 0.52f),
+                PropColor.CapApricot => C(0.84f, 0.60f, 0.42f),
+                PropColor.AmanitaRed => C(0.88f, 0.22f, 0.24f),
+                PropColor.SporeWhite => C(0.99f, 0.97f, 0.93f),
+                PropColor.GlowTeal => C(0.30f, 0.96f, 0.82f),
+                PropColor.MyceliumTeal => C(0.24f, 0.64f, 0.60f),
+                PropColor.SporeMoss => C(0.30f, 0.62f, 0.58f),
+                PropColor.Puffball => C(0.94f, 0.93f, 0.90f),
                 PropColor.CapSpot => C(0.98f, 0.94f, 0.86f),
-                PropColor.StemCream => C(0.90f, 0.84f, 0.72f),
+                PropColor.StemCream => C(0.95f, 0.91f, 0.83f),
                 PropColor.PineGreen => C(0.10f, 0.34f, 0.26f),
                 PropColor.SnowWhite => C(0.98f, 0.99f, 1.00f),
                 PropColor.SnowShade => C(0.80f, 0.87f, 0.95f),
@@ -160,21 +181,58 @@ namespace CUBE.WorldSelect
         // 군계별 대형 상징물(지면 위 군락 요소). variant 는 0 ~ 1 의 결정적 난수.
         // ---------------------------------------------------------------------------------
 
-        /// <summary>숲: 지면을 덮는 볼록한 다층 수관 덩어리.</summary>
-        public static Shape ForestCanopy(float variant)
+        /// <summary>
+        /// 숲 나무. <paramref name="variant"/> 로 모양 4종(덤불·활엽수·원뿔 나무·쌍둥이 수관), <paramref name="tone"/>(0~2)으로 잎 색 무리를 고른다.
+        /// 0.3 미만의 variant 는 낮은 덤불이라 숲 가장자리와 빈터에 쓴다.
+        /// </summary>
+        public static Shape ForestCanopy(float variant, int tone)
         {
             var s = new Shape(PropCells);
-            int big = variant > 0.55f ? 1 : 0;
-            s.Box(0, 0, 0, 0, 0, 1 + big, PropColor.Trunk);
-            s.Disc(2 + big, 2.2f + big, PropColor.ForestDark);
-            s.Disc(3 + big, 3.1f + big, PropColor.ForestMid);
-            s.Disc(4 + big, 3.1f + big, PropColor.ForestMid);
-            s.Disc(5 + big, 2.2f + big, PropColor.ForestLight);
-            s.Disc(6 + big, 1.2f + (big * 0.5f), PropColor.ForestLight);
-            // 잎 덩어리 요철(수관이 매끈한 원반으로 보이지 않게).
+            PropColor low = tone == 2 ? PropColor.WoodsShadow : tone == 1 ? PropColor.WoodsMid : PropColor.WoodsDark;
+            PropColor mid = tone == 2 ? PropColor.WoodsDark : tone == 1 ? PropColor.WoodsLight : PropColor.WoodsMid;
+            PropColor top = tone == 2 ? PropColor.WoodsMid : tone == 1 ? PropColor.WoodsSun : PropColor.WoodsLight;
             int bump = (int)(variant * 7919f) % 4;
-            s.Set(3 + big, 2 + bump - 2, 7 + big, PropColor.ForestLight);
-            s.Set(-3 - big, bump - 1, 4 + big, PropColor.ForestDark);
+            if (variant < 0.3f)
+            {
+                s.Disc(0, 1.5f, low);
+                s.Disc(1, 1.5f, mid);
+                s.Disc(2, 0.8f, top);
+                s.Set(2 - bump, 1, 1, top);
+            }
+            else if (variant < 0.58f)
+            {
+                s.Box(0, 0, 0, 0, 0, 2, PropColor.WoodsBark);
+                s.Disc(3, 2.2f, low);
+                s.Disc(4, 3.1f, mid);
+                s.Disc(5, 2.6f, mid);
+                s.Disc(6, 1.6f, top);
+                s.Set(3, bump - 1, 5, top);
+                s.Set(-3, 1 - bump, 4, low);
+            }
+            else if (variant < 0.8f)
+            {
+                // 키 큰 원뿔: 층마다 넓어졌다 좁아져 톱니 실루엣이 난다.
+                s.Box(0, 0, 0, 0, 0, 1, PropColor.WoodsBark);
+                s.Disc(2, 2.4f, low);
+                s.Disc(3, 1.5f, low);
+                s.Disc(4, 2.2f, mid);
+                s.Disc(5, 1.2f, mid);
+                s.Disc(6, 1.5f, mid);
+                s.Disc(7, 0.8f, top);
+                s.Set(0, 0, 8, top);
+            }
+            else
+            {
+                s.Box(0, 0, 0, 0, 0, 2, PropColor.WoodsBark);
+                s.Disc(3, 2.2f, low, -1, 0);
+                s.Disc(4, 2.2f, mid, -1, 0);
+                s.Disc(5, 1.3f, top, -1, 0);
+                s.Disc(4, 1.6f, low, 2, 1);
+                s.Disc(5, 2.2f, mid, 2, 1);
+                s.Disc(6, 2.2f, mid, 2, 1);
+                s.Disc(7, 1.3f, top, 2, 1);
+            }
+
             return s;
         }
 
@@ -212,27 +270,83 @@ namespace CUBE.WorldSelect
             return s;
         }
 
-        /// <summary>버섯 숲: 수평으로 층층이 떠 있는 원반형 버섯 갓 선반.</summary>
+        /// <summary>
+        /// 버섯 숲. 확대 화면의 바닥층(<c>DetailWorld.MushroomFloor</c>)과 거대 버섯에 실제로 있는 구성·색을 줄여 옮긴다(디렉터 요청 2026-12-21):
+        /// 먼지버섯, 청록 발광 버섯 밭, 버섯 무리, 요정 고리, 거대 버섯. 0.3 미만의 variant 는 낮은 것들이라 가장자리와 빈터에 쓴다.
+        /// 높이는 9칸 이하(구름 껍질 위로 삐져나오지 않게).
+        /// </summary>
         public static Shape MushroomShelves(float variant)
         {
             var s = new Shape(PropCells);
-            int top = 6 + ((int)(variant * 53f) % 3);
-            s.Box(0, 0, 0, 0, 0, top, PropColor.StemCream);
-            s.Box(1, 1, 0, 0, 0, 2, PropColor.StemCream);
-            // 아래 선반(작은 갓)과 위 선반(큰 갓): 서로 높이·반지름이 다른 원반이 둥둥 떠 있다.
-            int low = 3;
-            s.Disc(low, 3.2f, PropColor.CapRim, 0, 0, 0f);
-            s.Disc(low + 1, 3.2f, PropColor.CapRed);
-            s.Disc(top, 2.6f, PropColor.CapRim);
-            s.Disc(top + 1, 4.4f, PropColor.CapRed);
-            s.Disc(top + 2, 3.2f, PropColor.CapRed);
-            s.Disc(top + 3, 1.4f, PropColor.CapRed);
-            s.Set(2, 1, top + 3, PropColor.CapSpot);
-            s.Set(-2, -2, top + 3, PropColor.CapSpot);
-            s.Set(-1, 2, top + 3, PropColor.CapSpot);
-            s.Set(2, -1, low + 2, PropColor.CapSpot);
-            s.Set(-2, 1, low + 2, PropColor.CapSpot);
+            int pick = (int)(variant * 7919f);
+            int turn = pick % 2 == 0 ? 1 : -1;
+            if (variant < 0.09f)
+            {
+                s.Box(-1, 0, -1, 0, 0, 1, PropColor.Puffball);
+                s.Box(2 * turn, 2 * turn, 1, 1, 0, 0, PropColor.Puffball);
+                s.Set(-2 * turn, 2, 0, PropColor.Puffball);
+            }
+            else if (variant < 0.18f)
+            {
+                s.Disc(0, 2.8f, PropColor.MyceliumTeal);
+                SmallCap(s, -1, -1, 2, PropColor.GlowTeal, PropColor.GlowTeal);
+                SmallCap(s, 2 * turn, 0, 1, PropColor.GlowTeal, PropColor.GlowTeal);
+                SmallCap(s, 0, 2, 0, PropColor.GlowTeal, PropColor.GlowTeal);
+            }
+            else if (variant >= 0.3f && variant < 0.38f)
+            {
+                PropColor ring = pick % 3 == 0 ? PropColor.CapApricot : PropColor.CapRose;
+                s.Disc(0, 2.0f, PropColor.SporeMoss);
+                for (int i = 0; i < 7; i++)
+                {
+                    double angle = i * Math.PI * 2.0 / 7.0;
+                    int u = (int)Math.Round(Math.Cos(angle) * 3.4);
+                    int v = (int)Math.Round(Math.Sin(angle) * 3.4);
+                    s.Set(u, v, 0, PropColor.StemCream);
+                    s.Disc(1, 1f, ring, u, v);
+                }
+            }
+            else if (variant < 0.55f)
+            {
+                SmallCap(s, 0, 0, 2, FloorCap(pick), PropColor.SporeWhite);
+                SmallCap(s, 3 * turn, 2, 1, FloorCap(pick >> 2), PropColor.SporeWhite);
+                SmallCap(s, -2 * turn, 3, 0, FloorCap(pick >> 4), PropColor.SporeWhite);
+            }
+            else
+            {
+                PropColor cap = FloorCap(pick);
+                s.Box(0, 1, 0, 1, 0, 4, PropColor.StemCream);
+                s.Disc(5, 3.8f, cap);
+                s.Disc(6, 2.9f, cap);
+                s.Disc(7, 1.7f, cap);
+                s.Set(-2, turn, 7, PropColor.SporeWhite);
+                s.Set(2 * turn, -1, 7, PropColor.SporeWhite);
+                s.Set(0, 1, 8, PropColor.SporeWhite);
+                s.Set(3, 0, 4, PropColor.GlowTeal);
+                s.Set(-3, 0, 4, PropColor.GlowTeal);
+            }
+
             return s;
+        }
+
+        private static PropColor FloorCap(int pick)
+        {
+            return (pick % 4) switch
+            {
+                0 => PropColor.CapRose,
+                1 => PropColor.CapPlum,
+                2 => PropColor.CapApricot,
+                _ => PropColor.AmanitaRed,
+            };
+        }
+
+        // 작은 버섯 하나: 줄기 위 2단 갓, 윗단 가운데 얼룩 한 점(확대 화면의 AddMiniMushroom 과 같은 구성).
+        private static void SmallCap(Shape s, int u, int v, int stem, PropColor cap, PropColor spot)
+        {
+            s.Box(u, u, v, v, 0, stem, PropColor.StemCream);
+            s.Disc(stem + 1, 1.5f, cap, u, v);
+            s.Disc(stem + 2, 1f, cap, u, v);
+            s.Set(u, v, stem + 2, spot);
         }
 
         /// <summary>초원: 홀로 선 작고 둥근 활엽수.</summary>

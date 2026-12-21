@@ -37,7 +37,7 @@ namespace CUBE.WorldSelect
         private const int ZoneCount = 21;
         // 대형 상징물·시그니처 건물 복셀색(PropColor 값 그대로 오프셋).
         private const int PropBase = ZoneBase + ZoneCount;
-        private const int TotalPaletteCount = PropBase + 40;
+        private const int TotalPaletteCount = PropBase + 56;
 
         // 절삭면 층 두께(표본 칸 단위, 표본 한 칸 = 원본 stride 칸). PROVISIONAL(확정 아님): 표피 1, 중간 1, 심층 2+(절삭면에서 세 단이 한눈에 읽히도록 얇게).
         private const int SkinLayers = 1;
