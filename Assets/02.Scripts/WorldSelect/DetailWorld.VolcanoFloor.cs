@@ -20,87 +20,20 @@ namespace CUBE.WorldSelect
         private static readonly int VolcanoAshLight = BiomeSurfaceBase + ((int)BiomeKind.Volcano * 3) + 2;
         private static readonly int VolcanoAshDark = BiomeSurfaceBase + ((int)BiomeKind.Volcano * 3) + 1;
 
-        private bool UseVolcanoLook(int u, int v)
+        private static readonly FloorLayer VolcanoFloorLayer = new()
         {
-            return _biomes != null && SlotBiomeAt(_surface.SourceColumn(u, v)) == BiomeKind.Volcano;
-        }
-
-        private void AddVolcanoFloorCell(MeshBuilder builder, int u, int v, Int3 source)
-        {
-            if (!UseVolcanoLook(u, v) || u % Refine != 0 || v % Refine != 0 || _surface.IsInEdgeBand(u + 0.5f, v + 0.5f) || IsTrunk(u, v))
+            Salt = 18,
+            ExcludedZone = SurfaceZone.LavaGroove,
+            Props = new FloorProp[]
             {
-                return;
-            }
-
-            int height = _surface.HeightAt(u, v);
-            if (height <= 0 || height > _surface.RockHeight || HeightShown(u, v) != height || InMeadowClear(u, v))
-            {
-                return;
-            }
-
-            if (UseShapedLandmarks && TrunkDistance(u + 1f, v + 1f) < RootReach + 1.5f)
-            {
-                return;
-            }
-
-            AddVolcanoFloor(builder, u, v, height, source);
-        }
-
-        private bool AddVolcanoFloor(MeshBuilder builder, int u, int v, int height, Int3 source)
-        {
-            if (NearCartPath(u, v) || _surface.IsWaterAt(u, v) || MouthColorAt(u, v) != null || _surface.ZoneAt(u, v) == SurfaceZone.LavaGroove)
-            {
-                return false;
-            }
-
-            int hash = Hash(source, 18);
-            int roll = hash % 1000;
-            float du = 0.4f + ((hash >> 8) % 100 * 0.012f);
-            float dv = 0.4f + ((hash >> 15) % 100 * 0.012f);
-            if (OnLedgeWall(u, v, du, dv) || NearCliff(u, v, height, 3))
-            {
-                return false;
-            }
-
-            int edge = 0;
-            if (roll < (edge += VolcanoObsidianPermille))
-            {
-                AddObsidianShards(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += VolcanoLavaRockPermille))
-            {
-                AddLavaRock(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += VolcanoAshPermille))
-            {
-                AddAshMound(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += VolcanoStumpPermille))
-            {
-                AddCharredStump(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += VolcanoEmberPlatePermille))
-            {
-                AddEmberPlate(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge + VolcanoColumnPermille))
-            {
-                AddBasaltColumns(builder, u, v, height, hash);
-                return true;
-            }
-
-            return false;
-        }
+                new(VolcanoObsidianPermille, static (w, b, u, v, h, hash) => w.AddObsidianShards(b, u, v, h, hash)),
+                new(VolcanoLavaRockPermille, static (w, b, u, v, h, hash) => w.AddLavaRock(b, u, v, h, hash)),
+                new(VolcanoAshPermille, static (w, b, u, v, h, hash) => w.AddAshMound(b, u, v, h, hash)),
+                new(VolcanoStumpPermille, static (w, b, u, v, h, hash) => w.AddCharredStump(b, u, v, h, hash)),
+                new(VolcanoEmberPlatePermille, static (w, b, u, v, h, hash) => w.AddEmberPlate(b, u, v, h, hash)),
+                new(VolcanoColumnPermille, static (w, b, u, v, h, hash) => w.AddBasaltColumns(b, u, v, h, hash)),
+            },
+        };
 
         // 흑요석 조각: 검고 윤나는 뾰족한 결정 서넛이 기울어 모여 있고 끝마디는 밝다.
         private void AddObsidianShards(MeshBuilder builder, int u, int v, int height, int hash)

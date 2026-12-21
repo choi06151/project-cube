@@ -3,13 +3,13 @@
 namespace CUBE.WorldSelect
 {
     /// <summary>
-    /// 3차원 복셀 지형 PoC 의 켜짐 상태와 시험 영역(큐브 칸 직육면체). 시험용이라 정적 한 곳에 둔다.
+    /// 복셀 월드의 켜짐 상태와 적용 영역(큐브 칸 직육면체). 정적 한 곳에 둔다.
     /// 끄면(<see cref="Enabled"/> = false) 각 <see cref="DetailWorld"/> 가 기존 열 단위 지형을 그대로 다시 보인다.
     /// 값을 바꾸면 <see cref="Version"/> 이 올라가 월드가 스스로 다시 만든다. 게임 규칙·충돌에는 영향이 없다(화면 전용).
     /// </summary>
-    public static class VoxelPocSettings
+    public static class VoxelWorldSettings
     {
-        /// <summary>PoC 를 쓰는가.</summary>
+        /// <summary>복셀 월드를 쓰는가.</summary>
         public static bool Enabled { get; private set; }
 
         /// <summary>새 방식으로 그리는 영역. <see cref="Enabled"/> 일 때만 의미가 있다.</summary>
@@ -61,7 +61,7 @@ namespace CUBE.WorldSelect
         /// </summary>
         public static UnityEngine.Vector3 Align { get; private set; }
 
-        /// <summary>PoC 를 켜고 영역을 정한다.</summary>
+        /// <summary>복셀 월드를 켜고 영역을 정한다.</summary>
         public static void Enable(VoxelRegion region, bool cutEnabled = true, UnityEngine.Vector3 align = default, bool streaming = false)
         {
             Enabled = true;
@@ -73,7 +73,7 @@ namespace CUBE.WorldSelect
             Version++;
         }
 
-        /// <summary>PoC 를 끈다(기존 방식으로 복귀).</summary>
+        /// <summary>복셀 월드를 끈다(기존 방식으로 복귀).</summary>
         public static void Disable()
         {
             Enabled = false;

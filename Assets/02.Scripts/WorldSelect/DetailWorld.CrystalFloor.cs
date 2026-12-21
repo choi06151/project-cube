@@ -15,75 +15,17 @@ namespace CUBE.WorldSelect
         private const int CrystalSlabPermille = 8;
         private const int CrystalGatePermille = 2;
 
-        private bool UseCrystalLook(int u, int v)
+        private static readonly FloorLayer CrystalFloorLayer = new()
         {
-            return _biomes != null && SlotBiomeAt(_surface.SourceColumn(u, v)) == BiomeKind.Crystal;
-        }
-
-        private void AddCrystalFloorCell(MeshBuilder builder, int u, int v, Int3 source)
-        {
-            if (!UseCrystalLook(u, v) || u % Refine != 0 || v % Refine != 0 || _surface.IsInEdgeBand(u + 0.5f, v + 0.5f) || IsTrunk(u, v))
+            Salt = 19,
+            Props = new FloorProp[]
             {
-                return;
-            }
-
-            int height = _surface.HeightAt(u, v);
-            if (height <= 0 || height > _surface.RockHeight || HeightShown(u, v) != height || InMeadowClear(u, v))
-            {
-                return;
-            }
-
-            if (UseShapedLandmarks && TrunkDistance(u + 1f, v + 1f) < RootReach + 1.5f)
-            {
-                return;
-            }
-
-            AddCrystalFloor(builder, u, v, height, source);
-        }
-
-        private bool AddCrystalFloor(MeshBuilder builder, int u, int v, int height, Int3 source)
-        {
-            if (NearCartPath(u, v) || _surface.IsWaterAt(u, v) || MouthColorAt(u, v) != null)
-            {
-                return false;
-            }
-
-            int hash = Hash(source, 19);
-            int roll = hash % 1000;
-            float du = 0.4f + ((hash >> 8) % 100 * 0.012f);
-            float dv = 0.4f + ((hash >> 15) % 100 * 0.012f);
-            if (OnLedgeWall(u, v, du, dv) || NearCliff(u, v, height, 3))
-            {
-                return false;
-            }
-
-            int edge = 0;
-            if (roll < (edge += CrystalGeodePermille))
-            {
-                AddGeode(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += CrystalShardFieldPermille))
-            {
-                AddShardField(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += CrystalSlabPermille))
-            {
-                AddQuartzSlab(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge + CrystalGatePermille))
-            {
-                AddCrystalGate(builder, u, v, height, hash);
-                return true;
-            }
-
-            return false;
-        }
+                new(CrystalGeodePermille, static (w, b, u, v, h, hash) => w.AddGeode(b, u, v, h, hash)),
+                new(CrystalShardFieldPermille, static (w, b, u, v, h, hash) => w.AddShardField(b, u, v, h, hash)),
+                new(CrystalSlabPermille, static (w, b, u, v, h, hash) => w.AddQuartzSlab(b, u, v, h, hash)),
+                new(CrystalGatePermille, static (w, b, u, v, h, hash) => w.AddCrystalGate(b, u, v, h, hash)),
+            },
+        };
 
         // 정동석: 쪼개진 바위 덩어리 속에 보라 결정이 가득 차 있고, 한쪽에 청록 결정이 비친다.
         private void AddGeode(MeshBuilder builder, int u, int v, int height, int hash)

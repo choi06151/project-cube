@@ -17,87 +17,19 @@ namespace CUBE.WorldSelect
         private const int MushroomThreadPermille = 8;
         private const int MushroomGiantPermille = 4;
 
-        private bool UseMushroomLook(int u, int v)
+        private static readonly FloorLayer MushroomFloorLayer = new()
         {
-            return _biomes != null && SlotBiomeAt(_surface.SourceColumn(u, v)) == BiomeKind.Mushroom;
-        }
-
-        private void AddMushroomFloorCell(MeshBuilder builder, int u, int v, Int3 source)
-        {
-            if (!UseMushroomLook(u, v) || u % Refine != 0 || v % Refine != 0 || _surface.IsInEdgeBand(u + 0.5f, v + 0.5f) || IsTrunk(u, v))
+            Salt = 20,
+            Props = new FloorProp[]
             {
-                return;
-            }
-
-            int height = _surface.HeightAt(u, v);
-            if (height <= 0 || height > _surface.RockHeight || HeightShown(u, v) != height || InMeadowClear(u, v))
-            {
-                return;
-            }
-
-            if (UseShapedLandmarks && TrunkDistance(u + 1f, v + 1f) < RootReach + 1.5f)
-            {
-                return;
-            }
-
-            AddMushroomFloor(builder, u, v, height, source);
-        }
-
-        private bool AddMushroomFloor(MeshBuilder builder, int u, int v, int height, Int3 source)
-        {
-            if (NearCartPath(u, v) || _surface.IsWaterAt(u, v) || MouthColorAt(u, v) != null)
-            {
-                return false;
-            }
-
-            int hash = Hash(source, 20);
-            int roll = hash % 1000;
-            float du = 0.4f + ((hash >> 8) % 100 * 0.012f);
-            float dv = 0.4f + ((hash >> 15) % 100 * 0.012f);
-            if (OnLedgeWall(u, v, du, dv) || NearCliff(u, v, height, 3))
-            {
-                return false;
-            }
-
-            int edge = 0;
-            if (roll < (edge += MushroomClusterPermille))
-            {
-                AddMushroomCluster(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += MushroomRingPermille))
-            {
-                AddFairyRing(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += MushroomGlowPermille))
-            {
-                AddGlowPatch(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += MushroomPuffPermille))
-            {
-                AddPuffballs(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += MushroomThreadPermille))
-            {
-                AddMyceliumPlate(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge + MushroomGiantPermille))
-            {
-                AddGiantMushroom(builder, u, v, height, hash);
-                return true;
-            }
-
-            return false;
-        }
+                new(MushroomClusterPermille, static (w, b, u, v, h, hash) => w.AddMushroomCluster(b, u, v, h, hash)),
+                new(MushroomRingPermille, static (w, b, u, v, h, hash) => w.AddFairyRing(b, u, v, h, hash)),
+                new(MushroomGlowPermille, static (w, b, u, v, h, hash) => w.AddGlowPatch(b, u, v, h, hash)),
+                new(MushroomPuffPermille, static (w, b, u, v, h, hash) => w.AddPuffballs(b, u, v, h, hash)),
+                new(MushroomThreadPermille, static (w, b, u, v, h, hash) => w.AddMyceliumPlate(b, u, v, h, hash)),
+                new(MushroomGiantPermille, static (w, b, u, v, h, hash) => w.AddGiantMushroom(b, u, v, h, hash)),
+            },
+        };
 
         // 버섯 하나: 크림색 줄기에 2단 갓. 갓 윗단 한가운데에 얼룩 한 점을 얹는다.
         private void AddMiniMushroom(MeshBuilder builder, int u, int v, int height, float x, float z, float scale, int cap, int spot)

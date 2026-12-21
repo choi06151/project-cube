@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 namespace CUBE.Tests.EditMode
 {
-    /// <summary>복셀 PoC 의 노출면 추출: 고체·공기 경계 면만, 청크 경계에서도 같은 판정.</summary>
+    /// <summary>복셀 월드의 노출면 추출: 고체·공기 경계 면만, 청크 경계에서도 같은 판정.</summary>
     public class VoxelFaceMesherTests
     {
         private static List<VoxelFace> Mesh(System.Func<int, int, int, bool> solid, Int3 min, Int3 size)

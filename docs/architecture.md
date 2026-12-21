@@ -104,6 +104,26 @@ Assembly-CSharp-Editor (02.Scripts/Editor 등)    에디터 도구. 모든 asmde
 | `DetailWorld.VoxelCrown` | 3D 수관(§86): 새 모양 나무의 수관을 잎 빌보드 대신 블록 격자 복셀 잎 덩어리로(드러난 면만). `DetailLookProfile.VoxelCrowns` 로 켜고 끈다. 나무 반투명(`TreeFadeGroup`)·그림자 그대로 |
 | `TreeFadeGroup`, `TreeFadeMaterials`, `MeadowBillboardField` | 모든 군계의 나무·대형 오브젝트 한 그루(전용 메시, 초원·숲은 잎 빌보드 포함)를 플레이어를 가릴 때 통째로 반투명화(깊이 선기록 + 알파 블렌딩 복제). 03.Art 의 `HeroDepthOcclusion` 이 플레이어 위치를 탐험 화면의 `BillboardFocus`(`SlotExplorer.BillboardFocus`, 정적 전역 아님)로 넘기고, 같은 클래스가 플레이어 스프라이트를 메인 패스(깊이 기록, 알파 0 표식)로 그리게 하며 지형 셰이더의 원형 Bayer 컷아웃 전역 값(`_GtOcc*`)을 넣는다. 원형 컷아웃은 동굴 안(`SlotExplorer.InCave`)과 아레나에서만 쓰고, 지상에서는 플레이어 복제 스프라이트(`GraytailHeroXRay` 셰이더, `_GtHeroXRay`)가 가려진 부분만 반투명하게 덧그린다 |
 
+### 복셀 월드와 군계 연출 (2026-12-21 정리)
+
+**지형 메시는 복셀 월드가 기본이다.** 월드 칸 고체 판정을 16칸 구획으로 읽어 노출면만 메시로 만들고 플레이어 둘레를 스트리밍한다. 기존 열 단위 메시는 렌더러만 끄고, 복셀 구획이 덮는 곳은 충돌도 복셀 메시가 대신한다.
+| 파일 | 하는 일 |
+|---|---|
+| `VoxelWorldController` | 플레이 시작 때 스스로 생겨 전체 월드 프리셋을 적용한다. 에디터·개발 빌드에서 F4 로 비교 프리셋을 순환한다 |
+| `VoxelWorldSettings`, `VoxelWorldNotes` | 켜짐 상태·적용 영역·스트리밍 초점(정적), 개발용 진단 메모 |
+| `DetailWorld.VoxelWorld` | 상태 필드, 프레임 갱신, 설정 적용과 초기화 |
+| `DetailWorld.VoxelStream` | 구획 창·생성 대기열·고체 판정 캐시·단면 갱신 |
+| `DetailWorld.VoxelMesh` | 화면 메시: 면 추출, 병합 키, 군계·지표에 따른 면 색 |
+| `DetailWorld.VoxelCollision` | 충돌 메시와 걷기 좌표계 판정 |
+
+**군계별 화면 연출을 더하는 자리**
+| 연출 | 고치는 곳 |
+|---|---|
+| 바닥 소품 | `DetailWorld.<군계>Floor.cs` 에 확률표(`FloorLayer`)와 모양, `DetailWorld.BiomeFloor.cs` 의 분기에 한 줄. 자리 검사·굴림은 `BiomeFloor` 가 맡는다(숲만 자체 굴림). `Salt` 는 군계마다 달라야 한다 |
+| 바닥 색 지대(셰이더) | `GraytailAtmosphereDriver._grounds` 에 한 줄 + `GraytailAtmosphere.hlsl` 값 선언 + `GraytailBiomeGround.hlsl` 에 함수를 더하고 `GtApplyBiomeGround` 에 한 줄. 구역 바닥 재질은 소품 모드(`plain`)라 `!plain` 조건이 있으면 그려지지 않는다 |
+| 먼 원경 실루엣 | `DistantBackdropView._silhouettes` 에 한 줄 + `DistantBackdrop.shader` 모양 |
+| 조명·색 보정·입자 | `GraytailBiomeLook`, `GraytailBiomeGrade`, `AmbientParticleLook` |
+
 ## 전투 (CUBE.Combat 계산 + CUBE.CombatView 화면)
 | 위치 | 하는 일 |
 |---|---|

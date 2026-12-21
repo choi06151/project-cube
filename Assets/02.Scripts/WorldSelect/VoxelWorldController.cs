@@ -8,14 +8,14 @@ using UnityEngine.InputSystem;
 namespace CUBE.WorldSelect
 {
     /// <summary>
-    /// 복셀 지형 프리셋 적용기. 기본은 전체 월드(<see cref="PocPreset.World"/>)이고, 탐험자가 생기면 스스로 적용한다.
+    /// 복셀 지형 프리셋 적용기. 기본은 전체 월드(<see cref="VoxelPreset.World"/>)이고, 탐험자가 생기면 스스로 적용한다.
     /// 에디터·개발 빌드에서는 인스펙터의 <see cref="Preset"/> 을 바꾸거나 F4 로 순환한다(끔 → 모서리 → 동굴 입구 → 월드 → 끔).
     /// 끄면 기존 방식으로 정상 복귀한다. 플레이 시작 때 스스로 생긴다.
     /// </summary>
-    public sealed class VoxelPocController : MonoBehaviour
+    public sealed class VoxelWorldController : MonoBehaviour
     {
         /// <summary>시험 영역 종류.</summary>
-        public enum PocPreset
+        public enum VoxelPreset
         {
             Off,
             CornerEdge,
@@ -30,10 +30,10 @@ namespace CUBE.WorldSelect
         private const int CaveHalfSize = 36;
 
         // 기본값은 전체 월드 복셀이다(디렉터 결정 2026-12-18). F4 로 다른 프리셋·끔(기존 방식)으로 바꿀 수 있다.
-        [SerializeField] private PocPreset _preset = PocPreset.World;
+        [SerializeField] private VoxelPreset _preset = VoxelPreset.World;
         [SerializeField] private bool _cutEnabled = true;
 
-        private PocPreset _applied;
+        private VoxelPreset _applied;
         private WorldSelectView _view;
         private SlotExplorer _appliedExplorer;
         private Vector2 _autoDirection;
@@ -41,7 +41,7 @@ namespace CUBE.WorldSelect
         private float _autoBlocksPerSecond = 40f;
 
         /// <summary>현재 프리셋(인스펙터 값).</summary>
-        public PocPreset Preset
+        public VoxelPreset Preset
         {
             get => _preset;
             set => _preset = value;
@@ -50,14 +50,14 @@ namespace CUBE.WorldSelect
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
         {
-            if (FindFirstObjectByType<VoxelPocController>() != null)
+            if (FindFirstObjectByType<VoxelWorldController>() != null)
             {
                 return;
             }
 
-            var host = new GameObject("VoxelPocController");
+            var host = new GameObject("VoxelWorldController");
             DontDestroyOnLoad(host);
-            host.AddComponent<VoxelPocController>();
+            host.AddComponent<VoxelWorldController>();
         }
 
         private void Update()
@@ -66,7 +66,7 @@ namespace CUBE.WorldSelect
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && keyboard.f4Key.wasPressedThisFrame)
             {
-                _preset = (PocPreset)(((int)_preset + 1) % 4);
+                _preset = (VoxelPreset)(((int)_preset + 1) % 4);
             }
 #endif
 
@@ -81,8 +81,8 @@ namespace CUBE.WorldSelect
             bool newExplorer = explorerReady && !ReferenceEquals(explorer, _appliedExplorer);
 
             // 탐험에 들어가기 전에는 적용할 면이 없으므로 기다린다. 새 탐험자가 생기면 같은 프리셋을 다시 적용한다.
-            if ((presetChanged && (_preset == PocPreset.Off || explorerReady))
-                || (newExplorer && _preset != PocPreset.Off))
+            if ((presetChanged && (_preset == VoxelPreset.Off || explorerReady))
+                || (newExplorer && _preset != VoxelPreset.Off))
             {
                 Apply(_preset, _cutEnabled);
             }
@@ -101,7 +101,7 @@ namespace CUBE.WorldSelect
 
         /// <summary>
         /// 시험용 자동 걷기: 면 좌표 방향(u, v)으로 일정 시간 기존 이동 API(<c>WalkWorld</c>)를 매 프레임 부른다.
-        /// 입력 시뮬레이터가 키를 못 넣어서 만든 PoC 검증 수단이며 게임 규칙에는 쓰지 않는다.
+        /// 입력 시뮬레이터가 키를 못 넣어서 만든 복셀 검증 수단이며 게임 규칙에는 쓰지 않는다.
         /// </summary>
         public void AutoWalk(Vector2 faceDirection, float seconds, float blocksPerSecond)
         {
@@ -197,12 +197,12 @@ namespace CUBE.WorldSelect
 
             log.AppendLine($"SUMMARY legs={TourLegs.Length} jumps={jumps} airSamples={ungrounded} worstFrame={worstFrame * 1000f:F0}ms");
             log.AppendLine("-- NOTES --");
-            log.AppendLine(VoxelPocNotes.Drain());
+            log.AppendLine(VoxelWorldNotes.Drain());
             File.WriteAllText(logPath, log.ToString(), Encoding.UTF8);
         }
 
         /// <summary>프리셋을 적용한다(실행 중 스크립트에서도 부를 수 있다). 영역은 지금 서 있는 자리에서 정한다.</summary>
-        public void Apply(PocPreset preset, bool cutEnabled)
+        public void Apply(VoxelPreset preset, bool cutEnabled)
         {
             _preset = preset;
             _applied = preset;
@@ -210,26 +210,26 @@ namespace CUBE.WorldSelect
             var view = FindFirstObjectByType<WorldSelectView>();
             SlotExplorer explorer = view != null ? view.ActiveExplorer : null;
             _appliedExplorer = explorer;
-            if (preset == PocPreset.Off || explorer == null || explorer.ActiveSurface == null)
+            if (preset == VoxelPreset.Off || explorer == null || explorer.ActiveSurface == null)
             {
-                VoxelPocSettings.Disable();
-                explorer?.OnVoxelPocChanged();
+                VoxelWorldSettings.Disable();
+                explorer?.OnVoxelWorldChanged();
                 return;
             }
 
             DetailSurface surface = explorer.ActiveSurface;
-            if (preset == PocPreset.World)
+            if (preset == VoxelPreset.World)
             {
                 int top = surface.CoarseWidthInCells - 1;
                 int prot = surface.Terrain.MaxProtrusion;
-                VoxelPocSettings.Enable(new VoxelRegion(new Int3(-prot, -prot, -prot), new Int3(top + prot, top + prot, top + prot)), cutEnabled, default, true);
-                explorer.OnVoxelPocChanged();
+                VoxelWorldSettings.Enable(new VoxelRegion(new Int3(-prot, -prot, -prot), new Int3(top + prot, top + prot, top + prot)), cutEnabled, default, true);
+                explorer.OnVoxelWorldChanged();
                 return;
             }
 
             Int3 center;
             int half;
-            if (preset == PocPreset.CornerEdge)
+            if (preset == VoxelPreset.CornerEdge)
             {
                 center = NearestEdgeCell(explorer, surface);
                 half = CornerHalfSize;
@@ -238,9 +238,9 @@ namespace CUBE.WorldSelect
             {
                 if (!TryNearestMouth(explorer, surface, out center))
                 {
-                    VoxelPocSettings.Disable();
-                    _applied = PocPreset.Off;
-                    _preset = PocPreset.Off;
+                    VoxelWorldSettings.Disable();
+                    _applied = VoxelPreset.Off;
+                    _preset = VoxelPreset.Off;
                     return;
                 }
 
@@ -251,9 +251,9 @@ namespace CUBE.WorldSelect
             var region = new VoxelRegion(
                 new Int3(Mathf.Max(0, center.X - half), Mathf.Max(0, center.Y - half), Mathf.Max(0, center.Z - half)),
                 new Int3(Mathf.Min(max, center.X + half), Mathf.Min(max, center.Y + half), Mathf.Min(max, center.Z + half)));
-            explorer.EnsureVoxelPocFaces(region);
-            VoxelPocSettings.Enable(region, cutEnabled);
-            explorer.OnVoxelPocChanged();
+            explorer.EnsureVoxelWorldFaces(region);
+            VoxelWorldSettings.Enable(region, cutEnabled);
+            explorer.OnVoxelWorldChanged();
         }
 
         // 서 있는 자리에서 가장 가까운 면 가장자리(큐브 모서리) 위의 지표 칸.

@@ -66,7 +66,7 @@ namespace CUBE.WorldSelect
         /// <summary>
         /// 도착 지점 가까운 둘레 지형이 만들어졌는가(반경 <see cref="ArrivalCoreShare"/> 안 구획 전부 + 서 있는 곳 충돌). 구름 로딩이 이게 참이 된 뒤에 걷힌다.
         /// </summary>
-        public bool IsArrivalReady => _world != null && _world.CountUnbuiltChunks(_u, _v, StreamRadius(ArrivalViewHalfHeight) * ArrivalCoreShare) == 0 && _world.HasUsableCollision(_u, _v, _cave.NeedsFullCollision) && _world.PocNearVisualReady;
+        public bool IsArrivalReady => _world != null && _world.CountUnbuiltChunks(_u, _v, StreamRadius(ArrivalViewHalfHeight) * ArrivalCoreShare) == 0 && _world.HasUsableCollision(_u, _v, _cave.NeedsFullCollision) && _world.VoxelNearVisualReady;
 
         // PROVISIONAL(확정 아님): 구름이 걷히기 위해 다 만들어져야 하는 반경 비율. 바깥 고리는 구름이 걷히는 동안·탐험 중 이어 만든다(지면 높이 타일이 처음엔 타일당 약 0.2초라 전부 기다리면 수십 초).
         private const float ArrivalCoreShare = 0.5f;
@@ -679,7 +679,7 @@ namespace CUBE.WorldSelect
             double ms = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             if ((t5 - t0) * ms > 250.0)
             {
-                VoxelPocNotes.Add($"[SlowTick] cave={(t1 - t0) * ms:F0} underground={(t2 - t1) * ms:F0} stream={(t3 - t2) * ms:F0} collision={(t4 - t3) * ms:F0} physics+place={(t5 - t4) * ms:F0} face={_surface.FaceNormal}");
+                VoxelWorldNotes.Add($"[SlowTick] cave={(t1 - t0) * ms:F0} underground={(t2 - t1) * ms:F0} stream={(t3 - t2) * ms:F0} collision={(t4 - t3) * ms:F0} physics+place={(t5 - t4) * ms:F0} face={_surface.FaceNormal}");
             }
         }
 

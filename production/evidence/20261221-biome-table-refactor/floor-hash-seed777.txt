@@ -1,0 +1,6 @@
+face 1,0,0: biome=BiomeMap verts=6098280 boards=45755 hash=347ebf4d9744f768
+face -1,0,0: biome=BiomeMap verts=4583820 boards=14937 hash=fc0a3ae7d2f94c61
+face 0,1,0: biome=BiomeMap verts=1728940 boards=54530 hash=be55045e24767dc6
+face 0,-1,0: biome=BiomeMap verts=1604480 boards=8382 hash=4973ea88ba035e82
+face 0,0,1: biome=BiomeMap verts=588780 boards=54630 hash=e49cca1ab6c780ea
+face 0,0,-1: biome=BiomeMap verts=1226860 boards=90076 hash=410b55f8918e7764

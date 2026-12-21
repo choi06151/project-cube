@@ -764,12 +764,7 @@ namespace CUBE.WorldSelect
                 return;
             }
 
-            AddForestFloorCell(builder, u, v, source);
-            AddSnowFloorCell(builder, u, v, source);
-            AddDesertFloorCell(builder, u, v, source);
-            AddVolcanoFloorCell(builder, u, v, source);
-            AddCrystalFloorCell(builder, u, v, source);
-            AddMushroomFloorCell(builder, u, v, source);
+            AddBiomeFloorCell(builder, u, v, source);
 
             if (u % ClusterSpacing != 0 || v % ClusterSpacing != 0)
             {

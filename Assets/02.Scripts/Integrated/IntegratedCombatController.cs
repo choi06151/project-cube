@@ -731,7 +731,7 @@ namespace CUBE.Integrated
                 t = now;
                 if (ms > 20.0)
                 {
-                    VoxelPocNotes.Add($"[FaceContent] {label} {ms:F0} ms");
+                    VoxelWorldNotes.Add($"[FaceContent] {label} {ms:F0} ms");
                 }
             }
 

@@ -134,16 +134,16 @@ namespace CUBE.WorldSelect
         /// <summary>플레이어가 선 세밀한 열(면 좌표). 지형 높이를 읽지 않는다.</summary>
         public Vector2 PlayerColumn => new(_u, _v);
 
-        /// <summary>지금 서 있는 면의 상세 지면(복셀 PoC 가 영역을 정할 때 읽는다).</summary>
+        /// <summary>지금 서 있는 면의 상세 지면(복셀 월드가 영역을 정할 때 읽는다).</summary>
         public DetailSurface ActiveSurface => _surface;
 
         /// <summary>발 높이(세밀한 블록).</summary>
         public int FeetBlock => _feet;
 
         /// <summary>
-        /// 서 있는 열에서 기존 열 배치의 지표면과 실제 고체(칸) 지표면의 차(면 루트 로컬). 복셀 PoC 를 기존 화면 좌표에 맞추는 시험용 값이다.
+        /// 서 있는 열에서 기존 열 배치의 지표면과 실제 고체(칸) 지표면의 차(면 루트 로컬). 복셀 월드를 기존 화면 좌표에 맞추는 시험용 값이다.
         /// </summary>
-        public Vector3 VoxelPocAlignment()
+        public Vector3 VoxelWorldAlignment()
         {
             int u = Mathf.FloorToInt(_u);
             int v = Mathf.FloorToInt(_v);
@@ -165,10 +165,10 @@ namespace CUBE.WorldSelect
         }
 
         /// <summary>
-        /// 복셀 PoC 영역 칸을 담당하는 면마다 월드(이웃 면 포함)를 미리 만든다. 평소에는 모서리로 다가갈 때만 이웃 면 월드가 생겨,
-        /// 이웃 면이 담당하는 칸이 비는 것을 막는다. PoC 전용이다.
+        /// 복셀 월드 영역 칸을 담당하는 면마다 월드(이웃 면 포함)를 미리 만든다. 평소에는 모서리로 다가갈 때만 이웃 면 월드가 생겨,
+        /// 이웃 면이 담당하는 칸이 비는 것을 막는다. 복셀 월드 전용이다.
         /// </summary>
-        public void EnsureVoxelPocFaces(VoxelRegion region)
+        public void EnsureVoxelWorldFaces(VoxelRegion region)
         {
             int world = _surface.CoarseWidthInCells;
             for (int x = region.Min.X; x <= region.Max.X; x += 6)

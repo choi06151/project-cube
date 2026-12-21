@@ -386,9 +386,9 @@ namespace CUBE.WorldSelect
 
             // 복셀 구획은 만들 때 재질 객체를 쥐므로, 시안이 나중에 적용되면 먼저 만든 구획이 옛 Lit 재질(회색 판)로 남는다.
             // 시안이 바뀐 경우에만 다음 틱에 복셀 구획을 다시 만든다(2026-12-19 수정 지형 회색 판).
-            if (lookChanged && (_pocChunks.Count > 0 || _pocQueue.Count > 0))
+            if (lookChanged && (_voxelChunks.Count > 0 || _voxelQueue.Count > 0))
             {
-                _pocVersion = -1;
+                _voxelVersion = -1;
             }
         }
 
@@ -645,8 +645,8 @@ namespace CUBE.WorldSelect
 
         public int Stream(float u, float v, float radius, int budget, float maxMilliseconds = 0f)
         {
-            SetPocPlayer(u, v);
-            TickVoxelPoc(maxMilliseconds * 0.5f);
+            SetVoxelPlayer(u, v);
+            TickVoxelWorld(maxMilliseconds * 0.5f);
             int last = (_surface.Width - 1) / ChunkSize;
             int minU = Mathf.Max(0, Mathf.FloorToInt((u - radius) / ChunkSize));
             int maxU = Mathf.Min(last, Mathf.FloorToInt((u + radius) / ChunkSize));
@@ -784,13 +784,13 @@ namespace CUBE.WorldSelect
             ReleaseMapTexture();
             ClearAllBillboards();
             ClearCollision();
-            ClearPocCollision();
-            foreach (GameObject pocChunk in _pocChunks.Values)
+            ClearVoxelCollision();
+            foreach (GameObject voxelChunk in _voxelChunks.Values)
             {
-                DestroyPocChunk(pocChunk);
+                DestroyVoxelChunk(voxelChunk);
             }
 
-            _pocChunks.Clear();
+            _voxelChunks.Clear();
             SetUndergroundLighting(false);
             foreach (GameObject chunk in _chunks.Values)
             {
@@ -896,7 +896,7 @@ namespace CUBE.WorldSelect
                 Rows = Mathf.Min(ChunkSize, _surface.Width - firstU),
                 Columns = Mathf.Min(ChunkSize, _surface.Width - firstV),
                 PerBiome = _lookProfile != null && _lookProfile.Graytail && _lookProfile.BiomeLooks != null,
-                TerrainByVoxel = PocHides(key),
+                TerrainByVoxel = VoxelHides(key),
             };
         }
 
@@ -1042,14 +1042,14 @@ namespace CUBE.WorldSelect
             // 복셀이 지형을 그리고 소품만 담은 구획은 켜 둔다(소품이 보여야 한다). 지형이 들어 있는 옛 메시는 복셀과 겹치므로 끈다.
             if (job.TerrainByVoxel)
             {
-                _pocPropsOnlyChunks.Add(key);
+                _voxelPropsOnlyChunks.Add(key);
             }
             else
             {
-                _pocPropsOnlyChunks.Remove(key);
+                _voxelPropsOnlyChunks.Remove(key);
             }
 
-            renderer.enabled = !PocHides(key) || job.TerrainByVoxel;
+            renderer.enabled = !VoxelHides(key) || job.TerrainByVoxel;
             using (BillboardMarker.Auto())
             {
                 SyncBillboards(key);

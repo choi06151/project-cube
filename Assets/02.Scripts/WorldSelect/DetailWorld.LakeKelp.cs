@@ -12,12 +12,12 @@ namespace CUBE.WorldSelect
         // 바닥 칸 하나가 1000 중 이 값 미만이면 수초 다발이 선다.
         private const int LakeKelpChance = 150;
 
-        private void AddPocLakeKelp(MeshBuilder builder, float offset, Vector3 frameRight, Vector3 frameUp, Vector3 frameForward)
+        private void AddVoxelLakeKelp(MeshBuilder builder, float offset, Vector3 frameRight, Vector3 frameUp, Vector3 frameForward)
         {
             var basis = new MeshBasis(frameRight, frameUp, frameForward);
-            for (int q = 0; q < _pocQuads.Count; q++)
+            for (int q = 0; q < _voxelQuads.Count; q++)
             {
-                VoxelQuad quad = _pocQuads[q];
+                VoxelQuad quad = _voxelQuads[q];
                 Int3 n = VoxelFaceMesher.Normal(quad.Direction);
                 if (Vector3.Dot(new Vector3(n.X, n.Y, n.Z), frameUp) < 0.9f)
                 {

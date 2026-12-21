@@ -3,7 +3,7 @@ using System;
 namespace CUBE.World
 {
     /// <summary>
-    /// 복셀 PoC 가 새 방식으로 그리는 큐브 칸 직육면체와 그 칸 구획의 "담당 면"(순수 계산).
+    /// 복셀 월드가 새 방식으로 그리는 큐브 칸 직육면체와 그 칸 구획의 "담당 면"(순수 계산).
     /// 담당 면 = 큐브 중심에서 가장 먼 축의 바깥 방향. 면마다 하나의 월드가 있으므로, 같은 구획을 두 월드가 그리지 않게 가른다.
     /// </summary>
     public readonly struct VoxelRegion

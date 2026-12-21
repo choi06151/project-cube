@@ -23,101 +23,30 @@ namespace CUBE.WorldSelect
         private static readonly int DesertSandLight = BiomeSurfaceBase + ((int)BiomeKind.Desert * 3) + 2;
         private static readonly int DesertSandDark = BiomeSurfaceBase + ((int)BiomeKind.Desert * 3) + 1;
 
-        private bool UseDesertLook(int u, int v)
+        private static readonly FloorLayer DesertFloorLayer = new()
         {
-            return _biomes != null && SlotBiomeAt(_surface.SourceColumn(u, v)) == BiomeKind.Desert;
-        }
+            Salt = 16,
+            PatchSalt = 17,
+            Props = new FloorProp[]
+            {
+                new(DesertDuneNormal, DesertDunePatch, static (w, b, u, v, h, hash) => w.AddSandMound(b, u, v, h, hash)),
+                new(DesertScrubPermille, static (w, b, u, v, h, hash) => w.AddDryScrub(b, u, v, h, hash)),
+                new(DesertBonePermille, static (w, b, u, v, h, hash) => w.AddBonePile(b, u, v, h, hash)),
+                new(DesertRockPermille, static (w, b, u, v, h, hash) => w.AddDesertRockGroup(b, u, v, h, hash)),
+                new(DesertTumblePermille, static (w, b, u, v, h, hash) => w.AddTumbleweed(b, u, v, h, hash)),
+                new(DesertClayPermille, static (w, b, u, v, h, hash) => w.AddClayPlate(b, u, v, h, hash)),
+                new(DesertRuinPermille, static (w, b, u, v, h, hash) => w.AddSandstoneRuin(b, u, v, h, hash)),
+                new(DesertOasisPermille, static (w, b, u, v, h, hash) => w.AddRareOasis(b, u, v, h, hash)),
+            },
+        };
 
-        private void AddDesertFloorCell(MeshBuilder builder, int u, int v, Int3 source)
+        // 오아시스는 랜드마크라 더 드물게: 해당 굴림 중에서도 여덟에 하나만 놓는다(디렉터 2026-12-20 "너무 많다"). PROVISIONAL(확정 아님).
+        private void AddRareOasis(MeshBuilder builder, int u, int v, int height, int hash)
         {
-            if (!UseDesertLook(u, v) || u % Refine != 0 || v % Refine != 0 || _surface.IsInEdgeBand(u + 0.5f, v + 0.5f) || IsTrunk(u, v))
-            {
-                return;
-            }
-
-            int height = _surface.HeightAt(u, v);
-            if (height <= 0 || height > _surface.RockHeight || HeightShown(u, v) != height || InMeadowClear(u, v))
-            {
-                return;
-            }
-
-            if (UseShapedLandmarks && TrunkDistance(u + 1f, v + 1f) < RootReach + 1.5f)
-            {
-                return;
-            }
-
-            AddDesertFloor(builder, u, v, height, source);
-        }
-
-        private bool AddDesertFloor(MeshBuilder builder, int u, int v, int height, Int3 source)
-        {
-            if (NearCartPath(u, v) || _surface.IsWaterAt(u, v) || MouthColorAt(u, v) != null)
-            {
-                return false;
-            }
-
-            int hash = Hash(source, 16);
-            int roll = hash % 1000;
-            int patch = Hash(new Int3(source.X / 6, source.Y, source.Z / 6), 17) % 100;
-            bool dunePatch = patch < 22;
-            float du = 0.4f + ((hash >> 8) % 100 * 0.012f);
-            float dv = 0.4f + ((hash >> 15) % 100 * 0.012f);
-            if (OnLedgeWall(u, v, du, dv) || NearCliff(u, v, height, 3))
-            {
-                return false;
-            }
-
-            int edge = 0;
-            if (roll < (edge += dunePatch ? DesertDunePatch : DesertDuneNormal))
-            {
-                AddSandMound(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += DesertScrubPermille))
-            {
-                AddDryScrub(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += DesertBonePermille))
-            {
-                AddBonePile(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += DesertRockPermille))
-            {
-                AddDesertRockGroup(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += DesertTumblePermille))
-            {
-                AddTumbleweed(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += DesertClayPermille))
-            {
-                AddClayPlate(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += DesertRuinPermille))
-            {
-                AddSandstoneRuin(builder, u, v, height, hash);
-                return true;
-            }
-
-            // 오아시스는 랜드마크라 더 드물게: 해당 굴림 중에서도 여덟에 하나만 놓는다(디렉터 2026-12-20 "너무 많다"). PROVISIONAL(확정 아님).
-            if (roll < (edge + DesertOasisPermille) && ((hash >> 12) & 7) == 0)
+            if (((hash >> 12) & 7) == 0)
             {
                 AddOasis(builder, u, v, height, hash);
-                return true;
             }
-
-            return false;
         }
 
         // 모래 둔덕: 납작한 상자 셋을 쌓아 바람에 쓸린 낮은 언덕으로 만든다. 한쪽으로 쏠려 바람 방향이 보인다.

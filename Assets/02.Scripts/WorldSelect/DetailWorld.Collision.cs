@@ -181,9 +181,9 @@ namespace CUBE.WorldSelect
         public bool HasUsableCollision(float u, float v, bool underground)
         {
             var key = new Vector2Int(Mathf.FloorToInt(Mathf.Clamp(u, 0f, _surface.Width - 1f) / ChunkSize), Mathf.FloorToInt(Mathf.Clamp(v, 0f, _surface.Width - 1f) / ChunkSize));
-            if (PocCoversChunk(key))
+            if (VoxelCoversChunk(key))
             {
-                return PocCollisionReady;
+                return VoxelCollisionReady;
             }
 
             return _collision.TryGetValue(key, out CollisionChunk chunk) && (!underground || chunk.Full);
@@ -213,7 +213,7 @@ namespace CUBE.WorldSelect
                 {
                     var key = new Vector2Int(x, z);
                     // 복셀이 지형 충돌을 맡는 구획은 소품(나무 줄기·바위·세트 피스) 충돌만 이 경로가 만든다.
-                    bool covered = PocCoversChunk(key);
+                    bool covered = VoxelCoversChunk(key);
                     if (!_collision.TryGetValue(key, out CollisionChunk existing)
                         || (!covered && underground && (!existing.Full || existing.Low > wantedLow)))
                     {
@@ -296,7 +296,7 @@ namespace CUBE.WorldSelect
             builder.ColorOffset = 0;
             int firstU = key.x * ChunkSize;
             int firstV = key.y * ChunkSize;
-            bool propsOnly = PocCoversChunk(key);
+            bool propsOnly = VoxelCoversChunk(key);
             ChunkVoxels voxels = propsOnly ? null : new ChunkVoxels(this, firstU, firstV, BuildPurpose.Collision, full, full ? low : -1);
             for (int u = firstU; u < Mathf.Min(firstU + ChunkSize, _surface.Width); u++)
             {

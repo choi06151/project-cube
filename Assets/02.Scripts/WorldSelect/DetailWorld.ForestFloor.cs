@@ -23,37 +23,9 @@ namespace CUBE.WorldSelect
         private const int ForestStumpPermille = 5;
         private const int ForestBranchPermille = 12;
 
-        // 원본 칸마다 한 번: 서 있을 수 있는 열(가장자리·줄기·뿌리·물가 제외)에만 숲 바닥층을 놓는다.
-        private void AddForestFloorCell(MeshBuilder builder, int u, int v, Int3 source)
+        // 숲은 무리 지대에 따라 확률이 바뀌고 바위류만 절벽 곁을 피해 확률표 대신 직접 굴린다.
+        private void AddForestFloor(int u, int v, int height, Int3 source, MeshBuilder builder)
         {
-            if (!UseForestLook(u, v) || u % Refine != 0 || v % Refine != 0 || _surface.IsInEdgeBand(u + 0.5f, v + 0.5f) || IsTrunk(u, v))
-            {
-                return;
-            }
-
-            int height = _surface.HeightAt(u, v);
-            if (height <= 0 || height > _surface.RockHeight || HeightShown(u, v) != height || InMeadowClear(u, v))
-            {
-                return;
-            }
-
-            // 뿌리 위에 소품을 세우면 뿌리가 묻힌다.
-            if (UseShapedLandmarks && TrunkDistance(u + 1f, v + 1f) < RootReach + 1.5f)
-            {
-                return;
-            }
-
-            AddForestFloor(builder, u, v, height, source);
-        }
-
-        // 바닥 소품 하나를 세웠으면 true(그 칸의 일반 풀·꽃은 건너뛴다).
-        private bool AddForestFloor(MeshBuilder builder, int u, int v, int height, Int3 source)
-        {
-            if (!UseForestLook(u, v) || NearCartPath(u, v) || _surface.IsWaterAt(u, v) || MouthColorAt(u, v) != null)
-            {
-                return false;
-            }
-
             int hash = Hash(source, 12);
             int roll = hash % 1000;
             int patch = Hash(new Int3(source.X / 5, source.Y, source.Z / 5), 13) % 100;
@@ -62,25 +34,24 @@ namespace CUBE.WorldSelect
 
             int fern = thicket ? ForestFernThicket : ForestFernNormal;
             int bell = bellPatch ? ForestBellPatch : ForestBellNormal;
-            float du = 0.4f + ((hash >> 8) % 100 * 0.012f);
-            float dv = 0.4f + ((hash >> 15) % 100 * 0.012f);
+            (float du, float dv) = FloorOffset(hash);
             if (OnLedgeWall(u, v, du, dv))
             {
-                return false;
+                return;
             }
 
             int edge = 0;
             if (roll < (edge += fern))
             {
                 AddForestFern(u, v, height, du, dv, hash, thicket);
-                return true;
+                return;
             }
 
             if (roll < (edge += bell))
             {
                 AddContactShadow(u, v, height, du, dv, 1.0f, 0.3f);
                 AddBillboard(Pick(MeadowBillboardSprites.Bells, hash), u, v, height, du, 0f, dv, 0.9f + ((hash >> 21) % 3 * 0.06f));
-                return true;
+                return;
             }
 
             bool cliff = NearCliff(u, v, height, 3);
@@ -89,10 +60,9 @@ namespace CUBE.WorldSelect
                 if (!cliff)
                 {
                     AddMossyRock(builder, u, v, height, hash);
-                    return true;
                 }
 
-                return false;
+                return;
             }
 
             if (roll < (edge += ForestStumpPermille))
@@ -100,19 +70,15 @@ namespace CUBE.WorldSelect
                 if (!cliff)
                 {
                     AddStump(builder, u, v, height, hash);
-                    return true;
                 }
 
-                return false;
+                return;
             }
 
             if (roll < (edge + ForestBranchPermille) && !cliff)
             {
                 AddFallenBranch(builder, u, v, height, hash);
-                return true;
             }
-
-            return false;
         }
 
         // 고사리 한 포기(덤불 안이면 곁에 한 포기 더).

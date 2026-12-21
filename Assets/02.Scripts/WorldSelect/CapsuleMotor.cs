@@ -30,7 +30,7 @@ namespace CUBE.WorldSelect
         private const float StandableNormal = 0.2f;
         private const int SlideIterations = 4;
 
-        /// <summary>자동으로 오르는 턱의 최대 높이. 기본은 한 블록(<see cref="AirbornePhysics.StepUpHeight"/>)이고, 칸 계단(복셀 PoC)은 한 칸이라 키운다.</summary>
+        /// <summary>자동으로 오르는 턱의 최대 높이. 기본은 한 블록(<see cref="AirbornePhysics.StepUpHeight"/>)이고, 칸 계단(복셀 월드)은 한 칸이라 키운다.</summary>
         public float StepUpHeight { get; set; } = AirbornePhysics.StepUpHeight;
 
         private readonly AirbornePhysics _air = new();

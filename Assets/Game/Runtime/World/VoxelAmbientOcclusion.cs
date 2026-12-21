@@ -20,7 +20,7 @@ namespace CUBE.World
             return (side1 ? 1 : 0) + (side2 ? 1 : 0) + (corner ? 1 : 0);
         }
 
-        /// <summary>면의 두 접선 축. 메시 생성(AddPocRect)이 쓰는 폭 축 a·높이 축 b 와 같다: ±X 는 (Y, Z), ±Y 는 (X, Z), ±Z 는 (X, Y).</summary>
+        /// <summary>면의 두 접선 축. 메시 생성(AddVoxelRect)이 쓰는 폭 축 a·높이 축 b 와 같다: ±X 는 (Y, Z), ±Y 는 (X, Z), ±Z 는 (X, Y).</summary>
         public static void Axes(VoxelFaceDirection direction, out Int3 a, out Int3 b)
         {
             switch (direction)

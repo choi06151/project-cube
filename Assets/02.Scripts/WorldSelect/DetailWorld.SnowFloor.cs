@@ -22,84 +22,20 @@ namespace CUBE.WorldSelect
         private static readonly int SnowCoverColor = BiomeSurfaceBase + ((int)BiomeKind.Ice * 3) + 2;
         private static readonly int SnowIceColor = BiomeSurfaceBase + ((int)BiomeKind.Ice * 3) + 1;
 
-        private void AddSnowFloorCell(MeshBuilder builder, int u, int v, Int3 source)
+        private static readonly FloorLayer SnowFloorLayer = new()
         {
-            if (!UseSnowLook(u, v) || u % Refine != 0 || v % Refine != 0 || _surface.IsInEdgeBand(u + 0.5f, v + 0.5f) || IsTrunk(u, v))
+            Salt = 14,
+            PatchSalt = 15,
+            Props = new FloorProp[]
             {
-                return;
-            }
-
-            int height = _surface.HeightAt(u, v);
-            if (height <= 0 || height > _surface.RockHeight || HeightShown(u, v) != height || InMeadowClear(u, v))
-            {
-                return;
-            }
-
-            if (UseShapedLandmarks && TrunkDistance(u + 1f, v + 1f) < RootReach + 1.5f)
-            {
-                return;
-            }
-
-            AddSnowFloor(builder, u, v, height, source);
-        }
-
-        private bool AddSnowFloor(MeshBuilder builder, int u, int v, int height, Int3 source)
-        {
-            if (NearCartPath(u, v) || _surface.IsWaterAt(u, v) || MouthColorAt(u, v) != null)
-            {
-                return false;
-            }
-
-            int hash = Hash(source, 14);
-            int roll = hash % 1000;
-            int patch = Hash(new Int3(source.X / 6, source.Y, source.Z / 6), 15) % 100;
-            bool driftPatch = patch < 22;
-            float du = 0.4f + ((hash >> 8) % 100 * 0.012f);
-            float dv = 0.4f + ((hash >> 15) % 100 * 0.012f);
-            if (OnLedgeWall(u, v, du, dv) || NearCliff(u, v, height, 3))
-            {
-                return false;
-            }
-
-            int edge = 0;
-            if (roll < (edge += driftPatch ? SnowDriftPatch : SnowDriftNormal))
-            {
-                AddSnowDrift(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += SnowRockPermille))
-            {
-                AddSnowyRock(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += SnowShrubPermille))
-            {
-                AddBareShrub(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += SnowIcePermille))
-            {
-                AddIcePuddle(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge += SnowLogPermille))
-            {
-                AddSnowyLog(builder, u, v, height, hash);
-                return true;
-            }
-
-            if (roll < (edge + SnowStumpPermille))
-            {
-                AddSnowyStump(builder, u, v, height, hash);
-                return true;
-            }
-
-            return false;
-        }
+                new(SnowDriftNormal, SnowDriftPatch, static (w, b, u, v, h, hash) => w.AddSnowDrift(b, u, v, h, hash)),
+                new(SnowRockPermille, static (w, b, u, v, h, hash) => w.AddSnowyRock(b, u, v, h, hash)),
+                new(SnowShrubPermille, static (w, b, u, v, h, hash) => w.AddBareShrub(b, u, v, h, hash)),
+                new(SnowIcePermille, static (w, b, u, v, h, hash) => w.AddIcePuddle(b, u, v, h, hash)),
+                new(SnowLogPermille, static (w, b, u, v, h, hash) => w.AddSnowyLog(b, u, v, h, hash)),
+                new(SnowStumpPermille, static (w, b, u, v, h, hash) => w.AddSnowyStump(b, u, v, h, hash)),
+            },
+        };
 
         // 눈더미: 납작한 상자 셋을 쌓아 낮은 봉우리로 만든다.
         private void AddSnowDrift(MeshBuilder builder, int u, int v, int height, int hash)

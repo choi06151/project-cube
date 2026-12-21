@@ -15,14 +15,14 @@ namespace CUBE.WorldSelect
         private const int CaveFloorLandmark = 104;
         private const int CaveCeilingHang = 90;
 
-        private void AddPocCaveProps(MeshBuilder builder, float offset, Vector3 frameRight, Vector3 frameUp, Vector3 frameForward)
+        private void AddVoxelCaveProps(MeshBuilder builder, float offset, Vector3 frameRight, Vector3 frameUp, Vector3 frameForward)
         {
             var basis = new MeshBasis(frameRight, frameUp, frameForward);
             int tintFirst = PC(PropColor.CaveTint);
-            for (int q = 0; q < _pocQuads.Count; q++)
+            for (int q = 0; q < _voxelQuads.Count; q++)
             {
-                VoxelQuad quad = _pocQuads[q];
-                int rel = (quad.Key & PocKeyColorMask) - tintFirst;
+                VoxelQuad quad = _voxelQuads[q];
+                int rel = (quad.Key & VoxelKeyColorMask) - tintFirst;
                 if (rel < 0 || rel >= CaveTintColorCount)
                 {
                     continue;
@@ -36,7 +36,7 @@ namespace CUBE.WorldSelect
                     continue;
                 }
 
-                // 병합 면의 두 축은 AddPocRect 와 같다: 법선이 X 면 (Y, Z), Z 면 (X, Y), 그 밖엔 (X, Z).
+                // 병합 면의 두 축은 AddVoxelRect 와 같다: 법선이 X 면 (Y, Z), Z 면 (X, Y), 그 밖엔 (X, Z).
                 Int3 axisA = n.X != 0 ? new Int3(0, 1, 0) : new Int3(1, 0, 0);
                 Int3 axisB = n.Z != 0 ? new Int3(0, 1, 0) : new Int3(0, 0, 1);
                 if (n.Y != 0)
@@ -72,7 +72,7 @@ namespace CUBE.WorldSelect
                         int variant = Hash(cell, 73);
                         if (up > 0f)
                         {
-                            BuildCaveFloorProp(spot, set, roll, variant, HasPocHeadroom(cell, n, roll < CaveFloorSmall ? 2 : 4));
+                            BuildCaveFloorProp(spot, set, roll, variant, HasVoxelHeadroom(cell, n, roll < CaveFloorSmall ? 2 : 4));
                         }
                         else
                         {
@@ -84,7 +84,7 @@ namespace CUBE.WorldSelect
         }
 
         // 바닥 면 위로 need 칸이 비었는가(고체면 소품이 벽에 박힌다).
-        private bool HasPocHeadroom(Int3 solid, Int3 n, int need)
+        private bool HasVoxelHeadroom(Int3 solid, Int3 n, int need)
         {
             for (int k = 1; k <= need; k++)
             {

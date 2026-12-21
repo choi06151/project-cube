@@ -105,7 +105,7 @@ namespace CUBE.WorldSelect
         {
             Vector3 pos = _motor.Position;
             string ray = _motor.TryGroundBelow(40f, out float below, out _) ? $"{below:F2}" : "none";
-            return $"owner={_world.OwnerAt(pos)} ray={ray} u={_u:F1} v={_v:F1} feet={_feet} rawU={_rawU:F1} rawV={_rawV:F1} usable={_world.HasUsableCollision(_u, _v, _cave.NeedsFullCollision)} pocReady={_world.PocCollisionReady} {_world.PocQueueState()} edge={_edgeRequest} grounded={_motor.Grounded}";
+            return $"owner={_world.OwnerAt(pos)} ray={ray} u={_u:F1} v={_v:F1} feet={_feet} rawU={_rawU:F1} rawV={_rawV:F1} usable={_world.HasUsableCollision(_u, _v, _cave.NeedsFullCollision)} voxelReady={_world.VoxelCollisionReady} {_world.VoxelQueueState()} edge={_edgeRequest} grounded={_motor.Grounded}";
         }
 
         /// <summary>물리(큐브) 위치. 검증 도구가 면 전환 때 위치가 튀는지 볼 때 쓴다.</summary>
@@ -128,7 +128,7 @@ namespace CUBE.WorldSelect
         // 전체 월드 복셀 스트리밍: 플레이어의 큐브 칸 좌표를 초점으로 알리고, 창이 걸치는 면 월드를 미리 만들어 둔다.
         private void UpdateVoxelFocus(float streamRadiusBlocks)
         {
-            if (!VoxelPocSettings.Streaming || !_world.LinearChart)
+            if (!VoxelWorldSettings.Streaming || !_world.LinearChart)
             {
                 return;
             }
@@ -136,7 +136,7 @@ namespace CUBE.WorldSelect
             float offset = (_surface.CoarseWidthInCells - 1) * 0.5f;
             Vector3 p = _motor.Position;
             float radius = (streamRadiusBlocks / DetailWorld.Refine) + 4f;
-            VoxelPocSettings.SetFocus(new Vector3(p.x + offset, p.y + offset, p.z + offset), radius);
+            VoxelWorldSettings.SetFocus(new Vector3(p.x + offset, p.y + offset, p.z + offset), radius);
             var min = new Int3(Mathf.FloorToInt(p.x + offset - radius), Mathf.FloorToInt(p.y + offset - radius), Mathf.FloorToInt(p.z + offset - radius));
             var max = new Int3(Mathf.CeilToInt(p.x + offset + radius), Mathf.CeilToInt(p.y + offset + radius), Mathf.CeilToInt(p.z + offset + radius));
             int world = _surface.CoarseWidthInCells;
@@ -148,7 +148,7 @@ namespace CUBE.WorldSelect
                     long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                     FaceContext context = CreateFaceContext(normal);
                     context.World.Visible = _visible && IsCurrentOrAdjacent(context);
-                    VoxelPocNotes.Add($"[VoxelWorld] face world {normal} created in {(System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency:F0} ms");
+                    VoxelWorldNotes.Add($"[VoxelWorld] face world {normal} created in {(System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency:F0} ms");
                     break;
                 }
             }
@@ -158,7 +158,7 @@ namespace CUBE.WorldSelect
         // 충돌이 덜 만들어졌으면 떨어지지 않게 기다린다(순간이동·빠른 모서리 진입 때 허공 낙하 방지, 2026-12-18 원인 조사).
         private bool BodyOwnerCollisionReady()
         {
-            if (!VoxelPocSettings.Enabled || !_world.LinearChart)
+            if (!VoxelWorldSettings.Enabled || !_world.LinearChart)
             {
                 return true;
             }
@@ -170,7 +170,7 @@ namespace CUBE.WorldSelect
             }
 
             FaceContext context = FindFaceContext(owner);
-            return context != null && context.World.PocCollisionReady;
+            return context != null && context.World.VoxelCollisionReady;
         }
 
         private static readonly Int3[] AxisNormals =
@@ -230,9 +230,9 @@ namespace CUBE.WorldSelect
         }
 
         /// <summary>
-        /// 복셀 PoC 설정이 바뀐 뒤 좌표계를 맞춘다: 모든 면 월드에 적용하고, 서 있는 자리를 새 좌표계에서 다시 놓는다(충돌이 준비되기 전까지 물리는 멈춘다).
+        /// 복셀 월드 설정이 바뀐 뒤 좌표계를 맞춘다: 모든 면 월드에 적용하고, 서 있는 자리를 새 좌표계에서 다시 놓는다(충돌이 준비되기 전까지 물리는 멈춘다).
         /// </summary>
-        public void OnVoxelPocChanged()
+        public void OnVoxelWorldChanged()
         {
             if (_world == null || _surface == null)
             {
@@ -241,7 +241,7 @@ namespace CUBE.WorldSelect
 
             foreach (FaceContext context in _faceContexts)
             {
-                context.World.ApplyVoxelPocSettings();
+                context.World.ApplyVoxelWorldSettings();
                 if (context.World != _world)
                 {
                     context.World.ClearCollision();
@@ -279,7 +279,7 @@ namespace CUBE.WorldSelect
                 surface.MaxHeight,
                 DetailWorld.Refine,
                 (u, v) => MushroomShelf.ExtraClimb(surface.ZoneAt(u, v)) * DetailWorld.Refine);
-            world.ApplyVoxelPocSettings();
+            world.ApplyVoxelWorldSettings();
             var context = new FaceContext(frame, surface, world, walker);
             _faceContexts.Add(context);
             context.World.Visible = _visible && IsCurrentOrAdjacent(context);
@@ -384,7 +384,7 @@ namespace CUBE.WorldSelect
             long tc0 = System.Diagnostics.Stopwatch.GetTimestamp();
             FaceContext next = FindFaceContext(crossing.NewNormal) ?? CreateFaceContext(crossing.NewNormal);
             long tc1 = System.Diagnostics.Stopwatch.GetTimestamp();
-            next.World.ApplyVoxelPocSettings();
+            next.World.ApplyVoxelWorldSettings();
             float u = crossing.U;
             float v = crossing.V;
             next.World.ProjectCanonical(_motor.Position, ref u, ref v, out float height);
@@ -413,7 +413,7 @@ namespace CUBE.WorldSelect
             double ms = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             if ((tc5 - tc0) * ms > 100.0)
             {
-                VoxelPocNotes.Add($"[FaceChange] {crossing.NewNormal} create={(tc1 - tc0) * ms:F0} project={(tc2 - tc1) * ms:F0} setActive={(tc3 - tc2) * ms:F0} collisionStream={(tc5 - tc4) * ms:F0} total={(System.Diagnostics.Stopwatch.GetTimestamp() - tc0) * ms:F0} ms");
+                VoxelWorldNotes.Add($"[FaceChange] {crossing.NewNormal} create={(tc1 - tc0) * ms:F0} project={(tc2 - tc1) * ms:F0} setActive={(tc3 - tc2) * ms:F0} collisionStream={(tc5 - tc4) * ms:F0} total={(System.Diagnostics.Stopwatch.GetTimestamp() - tc0) * ms:F0} ms");
             }
 
             return true;
