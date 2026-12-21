@@ -1,0 +1,130 @@
+{
+ "VFX_TravelerSword_Attack_Ring": {
+  "frameWidth": 73,
+  "frameHeight": 34,
+  "startFrame": 12,
+  "ms": [
+   40,
+   160,
+   80
+  ],
+  "x": 24,
+  "y": -15
+ },
+ "VFX_TravelerSword_Attack_Shards": {
+  "frameWidth": 68,
+  "frameHeight": 59,
+  "startFrame": 13,
+  "ms": [
+   160,
+   80,
+   50
+  ],
+  "x": 29,
+  "y": -2
+ },
+ "VFX_TravelerSword_Attack_Dust": {
+  "frameWidth": 42,
+  "frameHeight": 20,
+  "startFrame": 1,
+  "ms": [
+   90,
+   30,
+   130,
+   50,
+   90,
+   30,
+   130,
+   50,
+   200,
+   30
+  ],
+  "x": -44,
+  "y": -8
+ },
+ "VFX_TravelerSword_Attack_Burst": {
+  "frameWidth": 58,
+  "frameHeight": 63,
+  "startFrame": 3,
+  "ms": [
+   130,
+   50,
+   90,
+   30,
+   130,
+   50,
+   200,
+   30,
+   90
+  ],
+  "x": 34,
+  "y": 9
+ },
+ "VFX_TravelerSword_Attack_Glint": {
+  "frameWidth": 62,
+  "frameHeight": 64,
+  "startFrame": 9,
+  "ms": [
+   200
+  ],
+  "x": -47,
+  "y": 15
+ },
+ "VFX_TravelerSword_Special_Ring": {
+  "frameWidth": 109,
+  "frameHeight": 50,
+  "startFrame": 8,
+  "ms": [
+   50,
+   130,
+   50
+  ],
+  "x": -91,
+  "y": -23
+ },
+ "VFX_TravelerSword_Special_Shards": {
+  "frameWidth": 79,
+  "frameHeight": 63,
+  "startFrame": 9,
+  "ms": [
+   130,
+   50
+  ],
+  "x": -91,
+  "y": 4
+ },
+ "VFX_TravelerSword_Special_Dust": {
+  "frameWidth": 22,
+  "frameHeight": 20,
+  "startFrame": 4,
+  "ms": [
+   30
+  ],
+  "x": -194,
+  "y": -8
+ },
+ "VFX_TravelerSword_Special_Burst": {
+  "frameWidth": 46,
+  "frameHeight": 46,
+  "startFrame": 5,
+  "ms": [
+   80,
+   40,
+   40
+  ],
+  "x": -112,
+  "y": 13
+ },
+ "VFX_TravelerSword_Special_Glint": {
+  "frameWidth": 94,
+  "frameHeight": 74,
+  "startFrame": 1,
+  "ms": [
+   70,
+   70,
+   80
+  ],
+  "x": -65,
+  "y": 6
+ }
+}

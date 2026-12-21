@@ -17,6 +17,9 @@ namespace CUBE.CombatView
     {
         // PROVISIONAL(확정 아님)
         private const float HoverHeight = 0.12f;
+        private const float BobSpeed = 2.2f;
+        private const float FloatHeight = 0.38f;
+        private const float FloatBobHeight = 0.09f;
         private const float ShadowLift = 0.015f;
         private const float ShadowAlpha = 0.28f;
         private const float ShadowWidthShare = 0.7f;
@@ -40,6 +43,7 @@ namespace CUBE.CombatView
         private static readonly int ShadowUpId = Shader.PropertyToID("_ShadowUp");
 
         private bool _planted;
+        private bool _floating;
         private Material _heroMaterial;
         private Material _castMaterial;
         private SpriteRenderer _cast;
@@ -62,6 +66,7 @@ namespace CUBE.CombatView
             _sprite = sprite;
             Weapon = Weapon.Branch;
             _previewGrade = null;
+            _floating = false;
         }
 
         /// <summary>임의의 주무기 도감 항목으로 픽업을 구성한다. Resources/Weapons/&lt;id&gt;가 없으면 큐브 폴백을 쓴다.</summary>
@@ -69,6 +74,7 @@ namespace CUBE.CombatView
         {
             Weapon = weapon ?? Weapon.Branch;
             _previewGrade = null;
+            _floating = false;
             Texture2D realTex = Resources.Load<Texture2D>($"Weapons/{Weapon.Id}");
             if (realTex != null)
             {
@@ -82,6 +88,16 @@ namespace CUBE.CombatView
             {
                 _sprite = null;
             }
+        }
+
+        /// <summary>무기가 아닌 물건(코어 파츠)을 주어진 그림으로 띄워 놓는다.</summary>
+        public void ConfigureSprite(Sprite sprite)
+        {
+            Weapon = Weapon.BareHands;
+            _previewGrade = null;
+            _planted = false;
+            _floating = true;
+            _sprite = sprite;
         }
 
         /// <summary>
@@ -324,7 +340,7 @@ namespace CUBE.CombatView
             }
 
             var offset = new Vector3(-_footprint.CenterX, -_footprint.Bottom, -DepthLift);
-            _renderer.transform.SetPositionAndRotation(ground + (transform.up * HoverHeight) + (view * offset), view);
+            _renderer.transform.SetPositionAndRotation(ground + (transform.up * (_floating ? FloatHeight + (Mathf.Sin((Time.time * BobSpeed) + ground.x) * FloatBobHeight) : HoverHeight)) + (view * offset), view);
             _renderer.sortingOrder = GroundSorting.Order(ground, _camera);
         }
 

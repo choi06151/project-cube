@@ -222,6 +222,9 @@ namespace CUBE.Integrated
             _flinch.Trigger(direction, distance, seconds, 0f, 0f);
         }
 
+        /// <summary>공중에서 더 뛸 수 있는 횟수(삼면 코어).</summary>
+        public int AirJumps { get; set; }
+
         /// <summary>착지하며 쌓인 낙하 피해(하트 수)를 꺼낸다. 한 번 꺼내면 비운다.</summary>
         public int TakeFallDamage()
         {
@@ -366,6 +369,7 @@ namespace CUBE.Integrated
             }
 
             _activeAir = explorer.Air;
+            _activeAir.MaxAirJumps = AirJumps;
             explorer.Tick(deltaTime, null);
             Position = explorer.Focus;
             _up = explorer.SurfaceNormal;
@@ -490,6 +494,7 @@ namespace CUBE.Integrated
 
             // 평평한 방: 지형 충돌이 없으므로 같은 수직 물리를 발밑 바닥에서 뜬 높이 하나로 적분한다.
             _activeAir = _flatAir;
+            _flatAir.MaxAirJumps = AirJumps;
             if (_flatAir.Gliding || _flatAir.Plunging)
             {
                 // 갓을 펴고 내려오거나 내리꽂는 낙하는 다치지 않는다.

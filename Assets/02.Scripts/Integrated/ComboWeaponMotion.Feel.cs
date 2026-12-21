@@ -82,7 +82,7 @@ namespace CUBE.Integrated
             // 모으면 몸 쪽으로 당겨져 돌고, 베면 반대로 밀리고, 돌진은 늦게 따라오며, 마지막 타에 번쩍인다.
             if (ShowsCharge)
             {
-                float progress = Mathf.InverseLerp(ShowChargeSeconds, HoldSeconds, _held);
+                float progress = Mathf.InverseLerp(ShowChargeSeconds, HoldTime, _held);
                 float angle = Time.time * CoreOrbitSpeed;
                 var orbit = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (CoreOrbitPixels * progress);
                 core.React(orbit, CoreChargePull * progress, 1f + (3f * progress), 0f, progress >= 1f);
@@ -263,7 +263,7 @@ namespace CUBE.Integrated
 
             if (ShowsCharge)
             {
-                float progress = Mathf.InverseLerp(ShowChargeSeconds, HoldSeconds, _held);
+                float progress = Mathf.InverseLerp(ShowChargeSeconds, HoldTime, _held);
                 power.Thread = 0.4f + (0.6f * progress);
                 power.Tension = progress;
                 power.Rubble = progress;

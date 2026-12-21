@@ -58,6 +58,7 @@ namespace CUBE.Integrated
         // 처치마다 경험치와, 지금 손에 든 주무기의 숙련도가 한 번씩 오른다.
         private void OnEnemyDefeated(BiomeEnemyField.SpawnEntry entry)
         {
+            _skillCooldown.NoteKill();
             Weapon current = Weapon.Current;
             WeaponStage stage = StageOfWeapon(current);
             int before = Mastery.LevelOf(current.Id, stage);

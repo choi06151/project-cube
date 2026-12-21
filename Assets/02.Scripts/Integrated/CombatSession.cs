@@ -87,6 +87,9 @@ namespace CUBE.Integrated
 
         public PlayerCoreView CoreView { get; private set; }
 
+        /// <summary>삼면 코어에 끼운 파츠. 새 판은 비어 있고, 큐브 화면에 다녀와도 남는다.</summary>
+        public TriCore Core { get; } = new();
+
         /// <summary>날아가는 중인 플레이어 투척물·적 발사체 수.</summary>
         public int ShotCount => _playerShots.Count + _enemyShots.Count + _knockedShots.Count;
 
@@ -104,7 +107,10 @@ namespace CUBE.Integrated
             Pickups.ResetRun();
             Chests.Clear();
             Weapon.Clear();
-            SetMotionWeapon(false);
+            Core.Clear();
+            _skillCooldown.Reset();
+            ShowCoreParts();
+            SetTravelerSword(false);
             PlayerHealth = new Health(PlayerMaxHealth);
             _strike.Update(false, 0, StrikeFrame);
             _playerFlash = 0f;
@@ -124,12 +130,30 @@ namespace CUBE.Integrated
             WeaponView = Player.Body.transform.parent.gameObject.AddComponent<PlayerWeaponView>();
             WeaponView.Configure(_sprites.SwingArc, sheet);
             CoreView = Player.Body.transform.parent.gameObject.AddComponent<PlayerCoreView>();
+            ShowCoreParts();
             Pickups.SwordIcon = TravelerSwordIcon;
-            if (_motionHeld)
+            Pickups.CorePartIcon = (biome, face) => PlayerCoreView.PartIcon((CoreRamp)(int)biome, face == TriCoreFace.Skill);
+            if (_travelerKept)
             {
-                SetMotionWeapon(true);
+                SetTravelerSword(true);
             }
         }
+
+        private void ShowCoreParts()
+        {
+            if (CoreView != null)
+            {
+                CoreView.SetFaces(Ramp(TriCoreFace.Mobility), Ramp(TriCoreFace.Skill), Ramp(TriCoreFace.Fate));
+            }
+
+            if (Player != null)
+            {
+                Player.AirJumps = Core.AirJumps;
+            }
+        }
+
+        // CoreRamp 의 군계 순서는 BiomeKind 와 같다.
+        private CoreRamp Ramp(TriCoreFace face) => Core[face] is { } biome ? (CoreRamp)(int)biome : CoreRamp.Empty;
 
         /// <summary>플레이어와 바닥에 놓인 것을 화면에서 치운다(아이템·장비·체력은 남는다).</summary>
         public void Leave()
@@ -147,12 +171,10 @@ namespace CUBE.Integrated
 
             _zoneView.Clear();
             _reactionView.Clear();
-            bool keepWeapon = _motionHeld;
-            SetMotionWeapon(false);
-            _motionHeld = keepWeapon;
-            _motion = null;
+            ForgetMotions();
             WeaponView = null;
             CoreView = null;
+            _windRing = null;
         }
 
         /// <summary>날아가는 것과, 무기가 땅·적에게 남긴 것을 모두 지운다.</summary>
@@ -162,6 +184,7 @@ namespace CUBE.Integrated
             _reactions.Clear();
             _hits.Clear();
             ClearEnemyShots();
+            ClearCoreSkill();
             for (int i = 0; i < _playerShots.Count; i++)
             {
                 _playerShots[i].Destroy();
@@ -183,6 +206,7 @@ namespace CUBE.Integrated
         public void TickTimers(float deltaTime)
         {
             TickMessages(deltaTime);
+            TickCoreSkill(deltaTime);
             _playerFlash = Mathf.Max(0f, _playerFlash - deltaTime);
         }
 
@@ -513,6 +537,7 @@ namespace CUBE.Integrated
             // 색 곱하기로는 하얗게 못 만들고 붉은색도 어두워져서 물들일 색을 따로 넘긴다. 전역 값은 재질과 달리 자동 변환되지 않아 선형으로 바꿔 준다.
             Shader.SetGlobalVector(HeroFlashId, flash.linear);
             _bodyForward = FacingDirection(Player.Motion.Facing, camera).Normalized;
+            SyncMotion();
             WeaponView.SetFlash(flash);
             WeaponView.Render(Player.Motion, Player.Body, camera, HoldsMotionWeapon ? null : HeldWeapon());
             ActiveMotion?.ReactCore();
@@ -605,6 +630,13 @@ namespace CUBE.Integrated
                 return;
             }
 
+            if (Core.PreventsFallDamage)
+            {
+                Log(CombatEventKind.Gear, $"바람 도약: 낙하 피해 {rawDamage} → 0");
+                _reactions.Landed(Flat(Player.Position));
+                return;
+            }
+
             int damage = Effects.AdjustFallDamage(rawDamage);
             if (damage != rawDamage)
             {
@@ -657,6 +689,11 @@ namespace CUBE.Integrated
                 return false;
             }
 
+            if (entry.CorePart is { } part)
+            {
+                return EquipCorePart(entry, part);
+            }
+
             if (entry.IsSword)
             {
                 return PickUpSword(entry);
@@ -675,9 +712,9 @@ namespace CUBE.Integrated
             }
 
             Pickups.MarkTaken(entry);
-            if (HoldsMotionWeapon)
+            if (_holdsTravelerSword)
             {
-                SetMotionWeapon(false);
+                SetTravelerSword(false);
                 Pickups.DropSword(Player.Position);
             }
 
@@ -691,6 +728,48 @@ namespace CUBE.Integrated
             LogEquipped("주워 장착", dropped);
             _reactions.Equipped(Weapon.Current);
             return true;
+        }
+
+        // 파츠가 정한 면만 바꾼다. 빠진 파츠는 발밑에 떨어진다.
+        private bool EquipCorePart(WorldPickupField.PickupEntry entry, BiomeKind part)
+        {
+            BiomeKind? previous = Core.Equip(entry.CoreFace, part);
+            Pickups.MarkTaken(entry);
+            if (previous is { } dropped)
+            {
+                Pickups.DropCorePart(entry.CoreFace, dropped, Player.Position);
+            }
+
+            ShowCoreParts();
+            string label = CorePartLabel(part, entry.CoreFace);
+            ShowBanner($"{label} 장착");
+            Log(CombatEventKind.Gear, $"{label} 장착");
+            return true;
+        }
+
+        private static string CorePartEffect(BiomeKind part, TriCoreFace face) => (part, face) switch
+        {
+            (BiomeKind.Grass, TriCoreFace.Mobility) => "공중에서 한 번 더 점프 · 낙하 피해 없음",
+            (BiomeKind.Grass, TriCoreFace.Skill) => "R: 주변 적 탄 삭제 · 적 밀침",
+            _ => "효과는 아직 없음",
+        };
+
+        // PROVISIONAL(확정 아님): 문구. 이름은 개편안 §3.1 의 초원 파츠 둘만 있다(다른 파츠를 놓게 되면 표로 옮긴다).
+        private static string CorePartLabel(BiomeKind part, TriCoreFace face)
+        {
+            string faceName = face switch
+            {
+                TriCoreFace.Mobility => "윗면·기동",
+                TriCoreFace.Skill => "왼면·스킬",
+                _ => "오른면·운명",
+            };
+            string name = (part, face) switch
+            {
+                (BiomeKind.Grass, TriCoreFace.Mobility) => "바람 도약",
+                (BiomeKind.Grass, TriCoreFace.Skill) => "돌풍 방출",
+                _ => BiomeMap.DisplayName(part),
+            };
+            return $"{name} 파츠({faceName})";
         }
 
         /// <summary>바닥을 거치지 않고 바로 든다. 들고 있던 무기는 사라진다. 작업장의 공격감 비교용이다.</summary>
