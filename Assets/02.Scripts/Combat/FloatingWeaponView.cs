@@ -33,11 +33,9 @@ namespace CUBE.CombatView
         private const float FollowSeconds = 0.14f;
         private const float SettleSeconds = 0.04f;
         private const float SnapDistance = 2f;
-        // 대기 검을 구운 자리보다 몸 쪽으로 당기는 비율(1 = 구운 자리).
-        private const float RestSideScale = 0.75f;
-
         private Vector3 _float;
         private Vector3 _floatVelocity;
+        private Vector3 _lastBody;
         private Vector3 _drag;
         private bool _floating;
 
@@ -236,17 +234,21 @@ namespace CUBE.CombatView
             Rect size = _data.rects[frame.weapon.i].ToRect();
             var centre = new Vector3(frame.weapon.x + (size.width * 0.5f), frame.weapon.y + (size.height * 0.5f), 0f);
             Vector3 origin =body.transform.position + (view * (centre * unit));
-            centre.x *= RestSideScale;
+            // 좌우 거리는 구운 자리 대신 삼면 코어와 같게 둔다(어느 쪽인지는 구운 자리를 따른다).
+            centre.x = Mathf.Sign(centre.x) * PlayerCoreView.RestDistance * PixelsPerUnit;
             Vector3 target = body.transform.position + (view * (centre * unit));
             if (!_floating || (target - _float).sqrMagnitude > SnapDistance * SnapDistance)
             {
                 _float = origin + _drag;
                 _floatVelocity = Vector3.zero;
                 _floating = true;
+                _lastBody = body.transform.position;
             }
 
             if (Time.deltaTime > 0f)
             {
+                _float += (body.transform.position - _lastBody) * PlayerCoreView.CarryRatio;
+                _lastBody = body.transform.position;
                 _float = Vector3.SmoothDamp(_float, target, ref _floatVelocity, FollowSeconds);
             }
 

@@ -2,6 +2,10 @@
 
 ## 현재 요약 (2026-12-18)
 
+- 2026-12-21 **[걸을 때 검·코어가 뒤처지는 거리 축소, 인게임 미확인, 커밋 전]** 디렉터 피드백(검이 멀리서 따라옴). 몸 이동의 85%는 지연 없이 따라감(`PlayerCoreView.CarryRatio`, PROVISIONAL). 방향 전환 때 미끄러짐과 돌진 특수기의 코어 지연은 그대로. `check-view-compile` PASS.
+
+- 2026-12-21 **[큐브·무기 좌우 거리 통일, 인게임 미확인, 커밋 전]** 디렉터 요청. 대기·걷기 때 몸에서 옆으로 떨어지는 거리를 둘 다 `PlayerCoreView.RestDistance`(18/28, PROVISIONAL)로 맞춤(이전: 코어 0.50, 검 0.60~0.76). 따라가는 지연은 원래 같음(0.14초). 높이는 그대로.
+
 - 2026-12-21 **[부유 무기 구조 정리, 브랜치 `refactor/weapon-motion`, 인게임 미확인]** 디렉터 요청(모든 무기 고려). 동작 방식 `IWeaponMotion` + 본체 창구 `IWeaponMotionHost`, 근접 콤보는 `ComboWeaponMotion`. 무기별 값(이름·설명·판정·돌진 거리·손 자리)은 `traveler-sword-v10/weapon.py` → `Resources/Weapons/<키>/motion.json`. 옛 `Ilseom*` 이름 제거. 띠 판정·파고들기 거리·밀어내기 감속은 `Runtime/Combat/MeleeReach`·`EasedPush`(테스트 먼저: FAIL `evidence/20261221-153520-logic-weapon-motion-red` → PASS `...153534-logic-weapon-motion-green`, 분리 후 `...154533-logic-weapon-motion-split` 1620/1620). `check-view-compile` PASS. 동작 값은 바꾸지 않음. **미검증**: Unity 임포트·콘솔·플레이(디렉터 확인: T 또는 F 로 직검 장착 → 3타·돌진·대시 베기·소리·HUD). **남음**: 새 .cs 의 .meta 커밋, 둘째 무기 전 아트 생성기(v7→v10 연쇄 exec)의 공통/무기별 분리.
 
 - 2026-12-21 **[바닥 직검 '스티커' 수정, 인게임 미확인, 커밋 전]** 디렉터 피드백. 등급선·뜬 높이·둥근 그림자 제거, 끝 9도트를 잘라 땅에 꽂고 주인공과 같은 햇빛 셰이더 + 햇빛 그림자 + 작은 접지 그림자(`WeaponPickup.ConfigureIcon`, 값 PROVISIONAL). 다른 바닥 무기는 변경 없음. `check-view-compile` PASS. **미검증**: 인게임(디렉터 확인).
