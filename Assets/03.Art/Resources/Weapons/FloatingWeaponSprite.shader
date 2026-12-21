@@ -6,6 +6,8 @@ Shader "CUBE/Weapons/FloatingWeaponSprite"
         _MainTex ("Sprite", 2D) = "white" {}
         // 1 이면 모양만 쓰고 색은 통째로 정점색이다(검 테두리의 염력 기운).
         _Solid ("Solid Colour", Float) = 0
+        // 4 = 지형에 가려짐(LEqual), 8 = 가려지지 않음(Always, 검 궤적).
+        _ZTest ("Depth Test", Float) = 4
     }
 
     SubShader
@@ -18,7 +20,7 @@ Shader "CUBE/Weapons/FloatingWeaponSprite"
             Tags { "LightMode" = "UniversalForward" }
             Cull Off
             ZWrite On
-            ZTest LEqual
+            ZTest [_ZTest]
             Blend Off
 
             HLSLPROGRAM

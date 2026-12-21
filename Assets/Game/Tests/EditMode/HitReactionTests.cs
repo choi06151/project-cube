@@ -293,6 +293,52 @@ namespace CUBE.Tests.EditMode
             Assert.AreEqual(phase, brain.Phase);
         }
 
+        [Test]
+        public void Impact_DeepensTheSquash_UpToALimit()
+        {
+            var reaction = new HitReaction();
+            reaction.Trigger(Right, 1f, 0.2f, 0.2f, 0.3f);
+
+            reaction.Impact(1.5f, 0f, 0f);
+            Assert.AreEqual(0.7f, reaction.ScaleY, Tolerance);
+
+            reaction.Impact(10f, 0f, 0f);
+            Assert.AreEqual(1f - HitReaction.MaxSquash, reaction.ScaleY, Tolerance);
+        }
+
+        [Test]
+        public void Impact_PopsAMovableTargetUp_AndItLandsAgain()
+        {
+            var reaction = new HitReaction();
+            reaction.Trigger(Right, 1f, 0.2f, 0.2f, 0.3f);
+            reaction.Impact(1f, 0.4f, 0.2f);
+            Assert.AreEqual(0f, reaction.Lift, Tolerance);
+
+            reaction.Advance(0.1f);
+            Assert.AreEqual(0.4f, reaction.Lift, Tolerance);
+
+            reaction.Advance(0.3f);
+            Assert.AreEqual(0f, reaction.Lift, Tolerance);
+            Assert.IsFalse(reaction.Active);
+        }
+
+        [Test]
+        public void Impact_DoesNotLiftAFixedTarget_NorReviveAClearedReaction()
+        {
+            var reaction = new HitReaction();
+            reaction.Trigger(Right, 0f, 0.2f, 0.2f, 0.3f);
+            reaction.Impact(1f, 0.4f, 0.2f);
+            reaction.Advance(0.1f);
+            Assert.AreEqual(0f, reaction.Lift, Tolerance);
+
+            reaction.Trigger(Right, 1f, 0.2f, 0.2f, 0.3f);
+            reaction.Clear();
+            reaction.Impact(2f, 0.4f, 0.2f);
+            reaction.Advance(0.1f);
+            Assert.AreEqual(1f, reaction.ScaleY, Tolerance);
+            Assert.AreEqual(0f, reaction.Lift, Tolerance);
+        }
+
         private static CombatVector Sum(HitReaction reaction, float seconds, float step = Step)
         {
             CombatVector total = default;

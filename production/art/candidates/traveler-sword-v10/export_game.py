@@ -82,7 +82,8 @@ class Ctx8(Ctx):
 GAP=40   # 손과 검 가운데 사이의 최소 거리(도트)
 def acted(c,name,full,first,last):
     """동작 구간에 자세·뛰어오름·팔 목표(그 프레임의 검 자리)를 붙여 그린다."""
-    full=list(full); poses=rig.MOVES[name]
+    full=list(full); poses=list(rig.MOVES[name])
+    poses=poses[:-3]+[poses[-3+i*3//RETURN] for i in range(RETURN)]     # 몸동작의 복귀 3자세를 늘인 길이에 나눠 쓴다.
     assert len(poses)==last-first,(name,len(poses),last-first)
     for k,i in enumerate(range(first,last)):
         f=dict(full[i]); pose,hop=poses[k]
@@ -96,6 +97,16 @@ TEMPO={'Attack1':[75,90,30,130,50,35,35,40],
        'Attack2':[90,30,130,50,35,35,40],
        'Attack3':[200,30,90,40,160,80,50,40,40,45],
        'Special':[60,70,70,80,30,80,40,40,50,130,50,40,40,40]}
+# 디렉터 피드백 2026-12-21 "팟 하고 돌아온다": 검 복귀를 3프레임에서 8프레임의 부드러운 곡선으로 늘린다.
+# 복귀 구간은 이동·다음 타로 끊을 수 있어 조작은 느려지지 않는다. PROVISIONAL(확정 아님).
+RETURN=MOTION['returnFrames']
+TEMPO={name:ms[:-3]+[40]*RETURN for name,ms in TEMPO.items()}
+def smooth(u): return u*u*(3-2*u)
+def timeline(seq):
+    end=seq[-1]; root=end['b']['fwd']; last=end['sw']
+    head=[I(110,i) for i in range(5)]
+    back=[F(40,('ret',last,root,smooth((i+1)/RETURN)),B(fwd=root),ghost=2 if i<RETURN//2 else 0) for i in range(RETURN)]
+    return head+seq+back+[I(110,i,root) for i in range(6)], len(head), len(head)+len(seq)+len(back)
 for d in ('E','NE','N','NW','W','SW','S','SE'):
     c=Ctx8(d)
     idle=render(c,[dict(I(110,i),aura=0) for i in range(8)])     # 검 주위 점 고리도 효과라 뺀다.
@@ -105,12 +116,12 @@ for d in ('E','NE','N','NW','W','SW','S','SE'):
         full,a0,a1=timeline(X_ATK[:b]); jobs.append((name,acted(c,name,full,a0+a,a1),True))
     full,s0,s1=timeline(X_SP); jobs.append(('Special',acted(c,'Special',full,s0,s1),True))
     for name,fr,acting in jobs:
-        frames=[]; base=fr[0]['root']
+        frames=[]; base=fr[0]['root']; push=(0,0)
         if name in TEMPO: assert len(TEMPO[name])==len(fr),(name,len(fr))
         for k,f in enumerate(fr):
             if name in TEMPO: f['ms']=TEMPO[name][k]
             rx,rd=f['root']; ax,ay=round(CX+rx), round(CY-rd*SQ+GROUND)
-            out=dict(ms=f['ms'],shake=f['shake'],behind=bool(f['behind']),
+            out=dict(ms=f['ms'],angle=round(f['ang'],1),shake=f['shake'],behind=bool(f['behind']),
                      rootX=round(rx-base[0],2),rootY=round(rd-base[1],2))
             for n in ('shadow','after','back','weapon','front'):
                 t=trim(f['L'][n],ax,ay)
@@ -129,14 +140,18 @@ for d in ('E','NE','N','NW','W','SW','S','SE'):
                 hx,hy=f['hand']
                 out['hand']=True; out['handX']=round(hx-CELL/2); out['handY']=round(SHEET_FOOT-hy+hop)
                 # 검은 손에서 GAP 이상 떨어뜨린다. 쥔 것처럼 보이지 않게(마지막 복귀 3프레임은 대기 자리로 돌아가므로 제외).
-                if 'weapon' in out and len(frames)<len(fr)-3:
+                if 'weapon' in out and len(frames)<len(fr)-RETURN:
                     w=out['weapon']; im=images[w['i']]
-                    vx=w['x']+im.width/2-out['handX']; vy=w['y']+im.height/2-out['handY']; gap=math.hypot(vx,vy)
+                    vx=w['x']+im.width/2-out['handX']; vy=w['y']+im.height/2-out['handY']; gap=math.hypot(vx,vy); push=(0,0)
                     if gap<GAP:
                         ux,uy=(vx/gap,vy/gap) if gap>1 else (math.cos(math.radians(c.aim)),0.5)
                         dx,dy=round(ux*(GAP-gap)),round(uy*(GAP-gap))
                         # 검만 민다. back 에는 궤적의 뒤쪽 절반이 있어 같이 밀면 앞쪽 절반과 끊겨 보인다.
-                        w['x']+=dx; w['y']+=dy
+                        w['x']+=dx; w['y']+=dy; push=(dx,dy)
+                elif 'weapon' in out:
+                    # 밀어 둔 거리는 복귀하면서 서서히 푼다(첫 복귀 프레임에서 튀지 않게).
+                    left=1-smooth((len(frames)-(len(fr)-RETURN)+1)/RETURN)
+                    out['weapon']['x']+=round(push[0]*left); out['weapon']['y']+=round(push[1]*left)
             frames.append(out)
         clips.append(dict(name=name,direction=d,frames=frames))
 check_motion(clips)

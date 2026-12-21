@@ -15,6 +15,8 @@ namespace CUBE.CombatView
         // 몸 시트(66도트 칸)와 같은 도트 크기.
         public const float PixelsPerUnit = 28f * 66f / PlayerSheet.FrameSize;
         private const float ShadowAlpha = 0.4f;
+        // 검 궤적은 주인공 몸(AlphaTest-10)보다 먼저 그려야 뒤쪽 궤적이 몸을 덮지 않는다.
+        private const int SlashQueue = 2439;
 
         // 카메라 쪽으로 당기는 거리(월드). 음수는 몸 너머. 화면 위치·크기는 유지한 채 깊이만 바꾼다.
         private const float ShadowDepth = 0.15f;
@@ -30,19 +32,46 @@ namespace CUBE.CombatView
         private const float DriftPixels = 1.4f;
         private const float DriftSpeed = 1.3f;
         private const float FloatPhase = 2f;
-        private const float FollowSeconds = 0.14f;
-        private const float SettleSeconds = 0.04f;
-        private const float SnapDistance = 2f;
+        // 따라오는 스프링: 감쇠비가 1보다 작아 멈추거나 돌아올 때 살짝 지나쳤다가 붙는다.
+        // 걸을 때 뒤처지는 시간(2·감쇠비/각속도 ≈ 0.12초)은 삼면 코어와 비슷하게 둔다.
+        private const float SpringSpeed = 9f;
+        private const float SpringDamping = 0.55f;
+        private const float SpringStep = 1f / 120f;
+        // 휘두른 뒤에는 검이 있던 자리에서 흘러 돌아온다. 처음에는 느슨하고 출렁임 없이, 이 시간에 걸쳐 평소 스프링이 된다.
+        private const float GlideSeconds = 0.55f;
+        private const float GlideSpeed = 6f;
+        private const float GlideDamping = 0.95f;
+        // 그림 사이를 화면 주사율대로 잇는 한계. 이보다 크게 도는·뛰는 컷은 베는 순간이라 잇지 않는다.
+        private const float MaxBlendTurn = 75f;
+        private const float MaxBlendPixels = 110f;
+        // 장착할 때 날아와 자리 잡는 시간과 출발 자리(바깥쪽·위, 도트), 지나치는 정도.
+        private const float ArriveSeconds = 0.3f;
+        private const float ArriveSidePixels = 28f;
+        private const float ArriveUpPixels = 40f;
+        private const float ArriveOvershoot = 1.7f;
+        private const float SettleSeconds = 0.08f;
+        private const float SnapDistance = 6f;
         private Vector3 _float;
         private Vector3 _floatVelocity;
         private Vector3 _lastBody;
         private Vector3 _drag;
         private bool _floating;
+        private bool _swung;
+        private float _glideTime = GlideSeconds;
+        // 마지막으로 그린 검 가운데(몸 발밑에서의 월드 거리).
+        private Vector3 _shownCentre;
+        private float _shownAngle;
+        // 대기로 돌아올 때 남아 있던 각도. 흘러 돌아오는 동안 풀린다.
+        private float _turnLeft;
+        private float _arriveTime = ArriveSeconds;
+        // 장착 중 떠 있는 높이(월드). 그림자는 바닥에 남긴다.
+        private Vector3 _arriveLift;
 
         private Data _data;
         private Sprite[] _layers;
         private Sprite[] _bodies;
         private Material _material;
+        private Material _slashMaterial;
         private SpriteRenderer _shadow;
         private SpriteRenderer _after;
         private SpriteRenderer _back;
@@ -95,7 +124,10 @@ namespace CUBE.CombatView
             _shadow = CreateLayer("WeaponShadow", null);
             _shadow.color = new Color(1f, 1f, 1f, ShadowAlpha);
             _after = CreateLayer("WeaponAfter", _material);
-            _back = CreateLayer("WeaponBack", _material);
+            // 궤적은 화면을 향한 평면이라 앞의 블록이 뚫고 나오면 그 모양대로 잘린다. 깊이 검사 없이 그린다.
+            _slashMaterial = new Material(shader) { renderQueue = SlashQueue };
+            _slashMaterial.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.Always);
+            _back = CreateLayer("WeaponBack", _slashMaterial);
             _weapon = CreateLayer("WeaponWeapon", _material);
             _glowMaterial = new Material(shader);
             _glowMaterial.SetFloat("_Solid", 1f);
@@ -104,7 +136,7 @@ namespace CUBE.CombatView
                 _glow[i] = CreateLayer("WeaponGlow", _glowMaterial);
             }
 
-            _front = CreateLayer("WeaponFront", _material);
+            _front = CreateLayer("WeaponFront", _slashMaterial);
             _aura = gameObject.AddComponent<WeaponAuraView>();
             _aura.Configure(_material, PixelsPerUnit);
             return true;
@@ -139,9 +171,13 @@ namespace CUBE.CombatView
             return null;
         }
 
+        /// <summary>다음 대기 프레임부터 검이 바깥에서 날아와 자리를 잡는다.</summary>
+        public void Arrive() => _arriveTime = 0f;
+
         /// <summary>플레이어 스프라이트를 배치한 뒤에 호출한다. 몸동작이 있는 프레임이면 몸 그림도 바꾼다.</summary>
         /// <param name="idleIndex">대기 클립이면 프레임 번호, 동작 중이면 -1. 대기 때만 검이 늦게 따라오며 떠다닌다.</param>
-        public void Render(Frame frame, SpriteRenderer body, Camera camera, int idleIndex, WeaponPower power)
+        /// <param name="next">다음에 보일 프레임. 있으면 검의 자리·각도를 <paramref name="blend"/>(0~1)만큼 그쪽으로 잇는다.</param>
+        public void Render(Frame frame, SpriteRenderer body, Camera camera, int idleIndex, WeaponPower power, Frame next, float blend)
         {
             if (frame.body.Exists)
             {
@@ -149,17 +185,45 @@ namespace CUBE.CombatView
             }
 
             Vector3 drift = Float(frame, body, camera, idleIndex);
-            Show(_shadow, frame.shadow, body, camera, ShadowDepth, drift);
+            float unit = body.transform.lossyScale.x / PixelsPerUnit;
+            Vector2 slide = default;
+            Vector2 shadowSlide = default;
+            float turn = 0f;
+            if (next != null && frame.weapon.Exists && next.weapon.Exists)
+            {
+                float toward = Mathf.DeltaAngle(frame.angle, next.angle);
+                Vector2 step = Centre(next.weapon) - Centre(frame.weapon);
+                if (Mathf.Abs(toward) <= MaxBlendTurn && step.sqrMagnitude <= MaxBlendPixels * MaxBlendPixels)
+                {
+                    turn = toward * blend;
+                    slide = step * blend;
+                    if (frame.shadow.Exists && next.shadow.Exists)
+                    {
+                        shadowSlide = (Centre(next.shadow) - Centre(frame.shadow)) * blend;
+                    }
+                }
+            }
+            else if (idleIndex >= 0)
+            {
+                float left = 1f - (_glideTime / GlideSeconds);
+                turn = _turnLeft * left * left * (3f - (2f * left));
+            }
+
+            Show(_shadow, frame.shadow, body, camera, ShadowDepth, drift - _arriveLift + (camera.transform.rotation * (Vector3)(shadowSlide * unit)));
             Show(_after, frame.after, body, camera, AfterDepth, Vector3.zero);
             Show(_back, frame.back, body, camera, BackDepth, drift);
             // 치기 직전에는 떠오르며 잘게 떨고, 친 뒤에는 겨눈 쪽으로 출렁인다. 검만 움직인다.
             var shake = new Vector2(Mathf.Sign(Mathf.Sin(Time.time * 90f)), Mathf.Sign(Mathf.Cos(Time.time * 70f)));
             Vector2 extra = (power.Aim * power.Wobble) + (shake * (0.6f * power.Tension)) + new Vector2(0f, 4f * power.Tension);
-            float unit = body.transform.lossyScale.x / PixelsPerUnit;
-            Vector3 moved = drift + (camera.transform.rotation * (Vector3)(extra * unit));
-            Show(_weapon, frame.weapon, body, camera, frame.behind ? BehindWeaponDepth : WeaponDepth, moved);
+            Vector3 moved = drift + (camera.transform.rotation * (Vector3)((extra + slide) * unit));
+            Show(_weapon, frame.weapon, body, camera, frame.behind ? BehindWeaponDepth : WeaponDepth, moved, turn);
+            if (frame.weapon.Exists)
+            {
+                _shownCentre = (camera.transform.rotation * (Vector3)(Centre(frame.weapon) * unit)) + moved;
+                _shownAngle = frame.angle + turn;
+            }
             Show(_front, frame.front, body, camera, FrontDepth, drift);
-            ShowGlow(frame, body, camera, power, moved, unit);
+            ShowGlow(frame, body, camera, power, moved, unit, turn);
             DrawAura(frame, body, camera, power, moved, unit);
         }
 
@@ -175,7 +239,7 @@ namespace CUBE.CombatView
 
         // 검을 단색으로 1도트 밀어 네 번 뒤에 깔면 테두리에 기운이 씌워진 것처럼 보인다.
         // 평소에는 없고 검이 크게 움직일 때(휘두르기·모으기)만 씌운다. 치는 순간에는 밝은색으로 두꺼워진다.
-        private void ShowGlow(Frame frame, SpriteRenderer body, Camera camera, WeaponPower power, Vector3 moved, float unit)
+        private void ShowGlow(Frame frame, SpriteRenderer body, Camera camera, WeaponPower power, Vector3 moved, float unit, float turn)
         {
             if (_data.motion.ownGlow || !IsActing(power))
             {
@@ -193,7 +257,7 @@ namespace CUBE.CombatView
             for (int i = 0; i < _glow.Length; i++)
             {
                 var step = new Vector3(i == 0 ? reach : i == 1 ? -reach : 0f, i == 2 ? reach : i == 3 ? -reach : 0f, 0f);
-                Show(_glow[i], frame.weapon, body, camera, depth, moved + (camera.transform.rotation * (step * unit)));
+                Show(_glow[i], frame.weapon, body, camera, depth, moved + (camera.transform.rotation * (step * unit)), turn);
                 _glow[i].color = (Color)colour * body.color;
             }
         }
@@ -227,6 +291,8 @@ namespace CUBE.CombatView
             {
                 // 공격을 시작할 때 뒤처져 있던 만큼은 짧게 당겨 온다.
                 _floating = false;
+                _swung = true;
+                _arriveLift = Vector3.zero;
                 _drag *= Mathf.Exp(-Time.deltaTime / SettleSeconds);
                 return _drag;
             }
@@ -242,8 +308,12 @@ namespace CUBE.CombatView
             Vector3 target = body.transform.position + (view * (centre * unit));
             if (!_floating || (target - _float).sqrMagnitude > SnapDistance * SnapDistance)
             {
-                _float = origin + _drag;
+                // 휘두른 뒤라면 구운 대기 자리가 아니라 방금 검이 있던 자리에서 출발한다.
+                _float = _swung ? body.transform.position + _shownCentre : origin + _drag;
                 _floatVelocity = Vector3.zero;
+                _glideTime = _swung ? 0f : GlideSeconds;
+                _turnLeft = _swung ? Mathf.DeltaAngle(frame.angle, _shownAngle) : 0f;
+                _swung = false;
                 _floating = true;
                 _lastBody = body.transform.position;
             }
@@ -252,7 +322,7 @@ namespace CUBE.CombatView
             {
                 _float += (body.transform.position - _lastBody) * PlayerCoreView.CarryRatio;
                 _lastBody = body.transform.position;
-                _float = Vector3.SmoothDamp(_float, target, ref _floatVelocity, FollowSeconds);
+                Spring(target, Mathf.Min(Time.deltaTime, 0.1f));
             }
 
             // 구운 그림에 든 계단식 오르내림(내보내기 스크립트의 I())을 지우고 코어처럼 연속으로 흔든다.
@@ -260,7 +330,35 @@ namespace CUBE.CombatView
             float time = Time.time + FloatPhase;
             var sway = new Vector3(Mathf.Sin(time * DriftSpeed) * DriftPixels, (Mathf.Sin(time * BobSpeed) * BobPixels) - (baked * 2), 0f);
             _drag = (_float - origin) + (view * (sway * unit));
+            _arriveLift = Vector3.zero;
+            if (_arriveTime < ArriveSeconds)
+            {
+                _arriveTime += Time.deltaTime;
+                // 끝을 살짝 지나쳤다가 돌아오는 곡선(ease-out-back). left 는 남은 거리의 비율이다.
+                float t = Mathf.Clamp01(_arriveTime / ArriveSeconds) - 1f;
+                float left = -(((ArriveOvershoot + 1f) * t * t * t) + (ArriveOvershoot * t * t));
+                _arriveLift = view * (Vector3.up * (ArriveUpPixels * unit * left));
+                _drag += _arriveLift + (view * (Vector3.right * (Mathf.Sign(centre.x) * ArriveSidePixels * unit * left)));
+            }
+
             return _drag;
+        }
+
+        // 프레임이 길어도 튀지 않게 잘게 나눠 적분한다.
+        private void Spring(Vector3 target, float deltaTime)
+        {
+            _glideTime = Mathf.Min(GlideSeconds, _glideTime + deltaTime);
+            float blend = _glideTime / GlideSeconds;
+            float speed = Mathf.Lerp(GlideSpeed, SpringSpeed, blend);
+            float damping = Mathf.Lerp(GlideDamping, SpringDamping, blend);
+            while (deltaTime > 0f)
+            {
+                float step = Mathf.Min(SpringStep, deltaTime);
+                Vector3 pull = ((target - _float) * (speed * speed)) - (_floatVelocity * (2f * damping * speed));
+                _floatVelocity += pull * step;
+                _float += _floatVelocity * step;
+                deltaTime -= step;
+            }
         }
 
         /// <summary>검과 이펙트를 감춘다.</summary>
@@ -272,7 +370,9 @@ namespace CUBE.CombatView
             }
 
             _floating = false;
+            _swung = false;
             _drag = Vector3.zero;
+            _arriveLift = Vector3.zero;
             _aura.Hide();
             _shadow.enabled = false;
             _after.enabled = false;
@@ -286,11 +386,18 @@ namespace CUBE.CombatView
             _front.enabled = false;
         }
 
-        private void Show(SpriteRenderer layer, Piece piece, SpriteRenderer body, Camera camera, float depth, Vector3 drift) =>
-            Show(layer, piece, body.transform.position, body, camera, depth, drift);
+        // 조각 가운데(발밑 기준 도트).
+        private Vector2 Centre(Piece piece)
+        {
+            Area size = _data.rects[piece.i];
+            return new Vector2(piece.x + (size.w * 0.5f), piece.y + (size.h * 0.5f));
+        }
+
+        private void Show(SpriteRenderer layer, Piece piece, SpriteRenderer body, Camera camera, float depth, Vector3 drift, float turn = 0f) =>
+            Show(layer, piece, body.transform.position, body, camera, depth, drift, turn);
 
         // anchor 는 조각 좌표의 원점(발밑). 크기·정렬·색은 몸을 따른다.
-        private void Show(SpriteRenderer layer, Piece piece, Vector3 anchor, SpriteRenderer body, Camera camera, float depth, Vector3 drift)
+        private void Show(SpriteRenderer layer, Piece piece, Vector3 anchor, SpriteRenderer body, Camera camera, float depth, Vector3 drift, float turn = 0f)
         {
             layer.enabled = piece.Exists;
             if (!piece.Exists)
@@ -301,6 +408,16 @@ namespace CUBE.CombatView
             float scale = body.transform.lossyScale.x;
             Quaternion view = camera.transform.rotation;
             Vector3 at = anchor + (view * (new Vector3(piece.x, piece.y, 0f) * (scale / PixelsPerUnit))) + drift;
+            Quaternion facing = view;
+            if (turn != 0f)
+            {
+                // 피벗이 왼쪽 아래라, 가운데 둘레로 돌리려면 자리도 함께 돌려야 한다.
+                Area size = _data.rects[piece.i];
+                Vector3 middle = at + (view * (new Vector3(size.w * 0.5f, size.h * 0.5f, 0f) * (scale / PixelsPerUnit)));
+                facing = view * Quaternion.Euler(0f, 0f, turn);
+                at = middle + (facing * (Quaternion.Inverse(view) * (at - middle)));
+            }
+
             Vector3 eye = camera.transform.position;
             float distance = Vector3.Dot(at - eye, camera.transform.forward);
             float ratio = camera.orthographic || distance <= depth ? 1f : 1f - (depth / distance);
@@ -313,7 +430,7 @@ namespace CUBE.CombatView
                 layer.color = body.color;
             }
 
-            layer.transform.SetPositionAndRotation(position, view);
+            layer.transform.SetPositionAndRotation(position, facing);
             layer.transform.localScale = Vector3.one * (scale * ratio / transform.lossyScale.x);
         }
 
@@ -356,6 +473,7 @@ namespace CUBE.CombatView
         private void OnDestroy()
         {
             Destroy(_material);
+            Destroy(_slashMaterial);
             Destroy(_glowMaterial);
             if (_data == null)
             {
@@ -410,6 +528,8 @@ namespace CUBE.CombatView
             public int ms;
             public int shake;
             public bool behind;
+            /// <summary>검끝이 가리키는 화면 각도(도, 반시계).</summary>
+            public float angle;
             public float rootX;
             public float rootY;
             public Piece shadow;

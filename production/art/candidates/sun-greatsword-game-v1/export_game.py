@@ -443,6 +443,9 @@ def effect_of(event, picked, durations, first, shift, heading):
     return effect_keys[key]
 
 
+RETURN = 8      # 검 복귀 프레임 수. PROVISIONAL(확정 아님).
+
+
 def attack_clip(film, direction, start, end, log=()):
     global _heading, _shift, _log
     _log = list(log)
@@ -513,7 +516,7 @@ def attack_clip(film, direction, start, end, log=()):
         if frozen:
             hit_index = len(frames)
             ms += round(film.freeze[index] * 0.45)      # 게임의 히트스톱이 더해지므로 미리보기보다 짧게.
-        frames.append(frame_of(ms, layers, not pose['front'], root_xy, body, hand))
+        frames.append(dict(frame_of(ms, layers, not pose['front'], root_xy, body, hand), angle=round(pose['angle'], 1)))
         last_pose, last_state = pose, state
 
     durations = [frame['ms'] for frame in frames]
@@ -525,15 +528,17 @@ def attack_clip(film, direction, start, end, log=()):
         if number is not None:
             frames[first].setdefault('spawns', []).append(number)
 
-    # 복귀 3프레임: 여기부터 다음 타·이동으로 끊을 수 있다.
+    # 복귀 프레임: 여기부터 다음 타·이동으로 끊을 수 있다. 길게 잡아 부드럽게 돌아온다(2026-12-21).
     face = turned_face(last_state['face'], direction)
     offset = turn(last_state['root'] - base - reached, 0.0, heading)
-    for u in (0.34, 0.68, 1.0):
-        pose = blend(last_pose, rest, EASE['io'](u))
+    for step in range(1, RETURN + 1):
+        u = step / RETURN
+        u = u * u * (3 - 2 * u)
+        pose = blend(last_pose, rest, u)
         body_pose = mix(last_state['pose'], IDLE, u)
         body, _, hand = body_art(last_state, body_pose, face, (offset[0] * (1 - u), offset[1] * SQUASH * (1 - u)))
-        frames.append(frame_of(80, dict(shadow=sword_shadow(pose), weapon=sword_art(pose)),
-                               not pose['front'], turn(reached, 0.0, heading), body, hand))
+        frames.append(dict(frame_of(40, dict(shadow=sword_shadow(pose), weapon=sword_art(pose)),
+                                    not pose['front'], turn(reached, 0.0, heading), body, hand), angle=round(pose['angle'], 1)))
     return frames, hit_index, picked
 
 
@@ -548,7 +553,7 @@ def idle_clip(direction):
         shift = round(pose['x'] - ((box[0] + box[2]) / 2 - OX0))
         moved = blank()
         moved.paste(art, (shift, 0), art)
-        frames.append(frame_of(110, dict(shadow=sword_shadow(pose), weapon=moved), True, (0.0, 0.0)))
+        frames.append(dict(frame_of(110, dict(shadow=sword_shadow(pose), weapon=moved), True, (0.0, 0.0)), angle=pose['angle']))
     return frames
 
 
@@ -586,8 +591,8 @@ for direction in HEADINGS:
 # 디렉터 피드백 2026-12-21 "무게감보다 느려서 답답": 그림은 두고 프레임 시간만 다시 매긴다.
 # 무게는 내려치기 직전 한 박자와 타격 프레임에만 남기고, 긴 준비와 굳은 후딜은 줄인다. PROVISIONAL(확정 아님).
 def tempo(name, i, count):
-    if i >= count - 3:          # 복귀
-        return 50
+    if i >= count - RETURN:     # 복귀
+        return 40
     if name == 'Attack1':
         h = hit_frames[name]
         return 18 if i < h - 3 else 45 if i == h - 3 else 25 if i < h else 85 if i == h else 28
@@ -611,11 +616,12 @@ MOTION = dict(
     summary='3연속 큰 베기 · 길게 눌러 회전 돌진',
     help='좌클릭 3단 콤보(3타 빛기둥) · 길게 눌렀다 떼면 회전 돌진',
     sound='Sword',
+    pitch=0.8, heft=1.4,
     ownGlow=True,
     restPixels=REST,
     chargeFrames=charge_frames,
     holdSeconds=0.4,
-    returnFrames=3,
+    returnFrames=RETURN,
     dashPixels=0,
     combo=[
         dict(hits=[hit(hit_frames['Attack1'], -30, 105, 70, 1.0)]),

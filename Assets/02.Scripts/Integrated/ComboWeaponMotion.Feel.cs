@@ -19,6 +19,8 @@ namespace CUBE.Integrated
         private const float AssistDashReachPixels = 130f;
         private const float AssistStopPixels = 45f;
         private const float AssistConeCos = 0.5f;
+        // 콤보 2타부터는 겨눈 쪽에 적이 없으면 옆까지(약 100도) 돌아선다.
+        private const float AssistFollowConeCos = -0.2f;
         private const float AssistSeconds = 0.07f;
         private const float DashStrikePixels = 110f;
         private const float DashStrikeSeconds = 0.09f;
@@ -27,6 +29,11 @@ namespace CUBE.Integrated
         private const float LaunchLight = 0.35f;
         private const float LaunchHeavy = 1.5f;
         private const float LaunchSeconds = 0.14f;
+        // 맞은 적: 찌그러짐 배수(보통·마지막 타)와 마지막 타에 뜨는 높이(월드)·시간. 무기의 heft 를 곱한다.
+        private const float SquashLight = 1.3f;
+        private const float SquashHeavy = 1.6f;
+        private const float PopHeight = 0.3f;
+        private const float PopSeconds = 0.26f;
         // 카메라: 맞는 순간 앞으로 당기는 비율과 풀리는 시간, 돌진 때 뒤처지는 거리(돌진 거리 비율).
         private const float PunchLight = 0.018f;
         private const float PunchHeavy = 0.06f;
@@ -135,7 +142,6 @@ namespace CUBE.Integrated
             _sinceDash = 1f;
             _dashStrike = true;
             _aim = EightWay.Index(input.AimX, input.AimY, _heading);
-            _combo.Reset();
             _combo.Press();
             input.Attack = false;
             input.AttackHeld = false;
@@ -149,25 +155,14 @@ namespace CUBE.Integrated
             _dashStrike = false;
             float unit = Unit;
             float reach = (dashStrike ? AssistDashReachPixels : AssistReachPixels) * unit;
-            CombatVector from = Flat(Player.Position);
-            float best = float.MaxValue;
-            CombatVector toward = default;
-            float radius = 0f;
-            foreach (WeaponTarget target in _host.Targets)
-            {
-                CombatVector offset = target.Brain.Position - from;
-                if (offset.Length < best
-                    && MeleeReach.CanCloseIn(offset, _forward, (AssistBasePixels * unit) + reach, AssistConeCos, target.Radius))
-                {
-                    best = offset.Length;
-                    toward = offset.Normalized;
-                    radius = target.Radius;
-                }
-            }
+            float range = (AssistBasePixels * unit) + reach;
+            bool found = NearestTarget(AssistConeCos, range, out CombatVector toward, out float best, out float radius)
+                || (_stage > 0 && NearestTarget(AssistFollowConeCos, range, out toward, out best, out radius));
 
-            if (best < float.MaxValue)
+            if (found)
             {
                 _forward = toward;
+                _facing = OctantToward(toward);
                 _reach = MeleeReach.ApproachDistance(best, radius, AssistStopPixels * unit, reach);
                 _assisted = true;
                 if (_reach > 0.01f)
@@ -183,9 +178,48 @@ namespace CUBE.Integrated
             }
         }
 
+        private bool NearestTarget(float coneCos, float range, out CombatVector toward, out float distance, out float radius)
+        {
+            CombatVector from = Flat(Player.Position);
+            toward = default;
+            distance = float.MaxValue;
+            radius = 0f;
+            foreach (WeaponTarget target in _host.Targets)
+            {
+                CombatVector offset = target.Brain.Position - from;
+                if (offset.Length < distance && MeleeReach.CanCloseIn(offset, _forward, range, coneCos, target.Radius))
+                {
+                    distance = offset.Length;
+                    toward = offset.Normalized;
+                    radius = target.Radius;
+                }
+            }
+
+            return distance < float.MaxValue;
+        }
+
+        // 월드 방향에 가장 가까운 화면 8방향.
+        private int OctantToward(CombatVector direction)
+        {
+            int nearest = _facing;
+            float best = float.MinValue;
+            for (int octant = 0; octant < 8; octant++)
+            {
+                CombatVector screen = _host.ScreenDirection(octant, _camera);
+                float dot = (screen.X * direction.X) + (screen.Z * direction.Z);
+                if (dot > best)
+                {
+                    best = dot;
+                    nearest = octant;
+                }
+            }
+
+            return nearest;
+        }
+
         private void PlayStart()
         {
-            _audio ??= new WeaponMotionAudio(Player.Body.transform.parent, _data.sound);
+            _audio ??= new WeaponMotionAudio(Player.Body.transform.parent, _data.sound, _data.pitch);
             if (Special)
             {
                 _audio.Dash();
@@ -221,6 +255,9 @@ namespace CUBE.Integrated
 
         private void Launch(EnemyBrain brain)
         {
+            float heft = _data.heft > 0f ? _data.heft : 1f;
+            brain.Reaction.Impact((Finisher ? SquashHeavy : SquashLight) * heft, Finisher ? PopHeight * heft : 0f, PopSeconds);
+
             if (brain.Stats.KnockbackDistance <= 0f)
             {
                 return;

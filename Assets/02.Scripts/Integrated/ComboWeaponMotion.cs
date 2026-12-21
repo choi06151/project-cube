@@ -9,7 +9,7 @@ using PlayerInput = CUBE.Player.PlayerInput;
 namespace CUBE.Integrated
 {
     /// <summary>
-    /// 근접 콤보 무기의 동작: 좌클릭 한 번에 한 단계씩 콤보, 길게 눌렀다 떼면 돌진 특수기, 대시로 끊는다.
+    /// 근접 콤보 무기의 동작: 좌클릭 한 번에 한 단계씩 콤보, 길게 눌렀다 떼면 돌진 특수기, 대시·타격 뒤 점프로 끊는다.
     /// 무기마다 다른 값(판정·돌진 거리·프레임 시간)은 자원의 <see cref="WeaponMotionData"/> 가 정하고,
     /// 여기 상수는 이 방식의 무기에 공통인 값이다. PROVISIONAL(확정 아님).
     /// </summary>
@@ -24,6 +24,8 @@ namespace CUBE.Integrated
         private const float ShowChargeSeconds = 0.14f;
         private const float StepSeconds = 0.03f;
         private const float IdleFrameSeconds = 0.11f;
+        // 휘두르며 걷는 빠르기(평소 대비).
+        private const float SlideSpeedScale = 0.35f;
         // 돌진 시간과 지나가며 베는 판정(도트).
         private const float DashSeconds = 0.14f;
         private const float SweepSlackSeconds = 0.08f;
@@ -56,6 +58,9 @@ namespace CUBE.Integrated
         private float _dashTime;
         private Vector3 _origin;
         private CombatVector _forward;
+        private Camera _camera;
+        // 내려놓았다가 다시 들면 검이 날아와 자리를 잡는다.
+        private bool _arriving = true;
         // 마지막 타격 프레임 뒤 지난 시간.
         private float _sinceStrike = 1f;
 
@@ -118,11 +123,22 @@ namespace CUBE.Integrated
             TickLaunches(deltaTime);
             _view.TickEffects(deltaTime);
             PlayerMotion motion = Player.Motion;
+            Player.ActionSpeedScale = 1f;
             if (_host.IsDead || input.Dash || motion.Action >= PlayerAction.DashStart)
             {
                 _dashBuffered = !_host.IsDead && (_dashBuffered || input.Attack);
                 _sinceDash = 0f;
+                // 대시는 휘두름만 끊는다. 콤보 단계는 남겨 대시 뒤에 다음 타로 잇는다.
                 Cancel();
+                if (_host.IsDead)
+                {
+                    _combo.Reset();
+                }
+                else
+                {
+                    _combo.Interrupt();
+                }
+
                 input.Attack = false;
                 input.AttackHeld = false;
                 return input;
@@ -136,6 +152,16 @@ namespace CUBE.Integrated
             }
 
             ReadButton(input, deltaTime);
+            // 예약해 둔 다음 타는 누른 때가 아니라 시작할 때 겨눈 쪽으로 낸다.
+            if (Mathf.Abs(input.AimX) > 0.01f || Mathf.Abs(input.AimY) > 0.01f)
+            {
+                _aim = EightWay.Index(input.AimX, input.AimY, _heading);
+            }
+            else if (moving)
+            {
+                _aim = EightWay.Index(input.MoveX, input.MoveY, _aim);
+            }
+
             if (_clip != null)
             {
                 Advance(deltaTime);
@@ -153,13 +179,20 @@ namespace CUBE.Integrated
                 Sweep();
             }
 
-            if (_specialQueued && !Swinging)
+            // 타격이 끝난 휘두름은 점프로도 끊는다. 예약해 둔 다음 타는 이번 틱에 시작하지 않아야 점프가 나간다.
+            bool jumpCut = input.Jump && _clip != null && !Special && _frame > LastHitFrame(_data.combo[_stage]);
+            if (jumpCut)
+            {
+                _clip = null;
+            }
+
+            if (!jumpCut && _specialQueued && !Swinging)
             {
                 _specialQueued = false;
                 _combo.Reset();
                 Begin(SpecialClip, camera);
             }
-            else
+            else if (!jumpCut)
             {
                 // 누르고 있는 동안에는 콤보를 이을 시간이 줄지 않는다.
                 int stage = _combo.Tick(Swinging, _charging ? 0f : deltaTime);
@@ -181,8 +214,17 @@ namespace CUBE.Integrated
             if (_clip != null || charging)
             {
                 _heading = Swinging || !charging ? _facing : _aim;
-                input.MoveX = 0f;
-                input.MoveY = 0f;
+                // 콤보를 휘두르는 동안은 천천히 미끄러진다. 모으기·특수기·끝자락은 선다.
+                if (Swinging && !Special)
+                {
+                    Player.ActionSpeedScale = SlideSpeedScale;
+                }
+                else
+                {
+                    input.MoveX = 0f;
+                    input.MoveY = 0f;
+                }
+
                 input.Jump = false;
                 FaceBody(motion, _heading);
             }
@@ -192,6 +234,12 @@ namespace CUBE.Integrated
 
         public void Present(Camera camera)
         {
+            if (_arriving)
+            {
+                _view.Arrive();
+                _arriving = false;
+            }
+
             _view.RenderEffects(Player.Body, camera);
             PlayerMotion motion = Player.Motion;
             if (_host.IsDead || motion.Action > PlayerAction.Attack)
@@ -201,6 +249,8 @@ namespace CUBE.Integrated
             }
 
             FloatingWeaponView.Frame frame;
+            FloatingWeaponView.Frame next = null;
+            float blend = 0f;
             int idleIndex = -1;
             if (ShowsCharge)
             {
@@ -211,6 +261,12 @@ namespace CUBE.Integrated
             else if (_clip != null)
             {
                 frame = _clip.frames[_frame];
+                // 타격 프레임은 멈춰 보여야 하므로 다음 그림으로 흘러가지 않는다.
+                if (_frame + 1 < _clip.frames.Length && !IsHitFrame(_frame))
+                {
+                    next = _clip.frames[_frame + 1];
+                    blend = Mathf.Clamp01(_time / (frame.ms / 1000f));
+                }
             }
             else
             {
@@ -221,19 +277,39 @@ namespace CUBE.Integrated
                 frame = idle.frames[idleIndex];
             }
 
-            _view.Render(frame, Player.Body, camera, idleIndex, PowerNow());
+            _view.Render(frame, Player.Body, camera, idleIndex, PowerNow(), next, blend);
         }
 
         public void Stop()
         {
             _launches.Clear();
+            _arriving = true;
             _dashBuffered = false;
             Cancel();
+            _combo?.Reset();
+            if (Player != null)
+            {
+                Player.ActionSpeedScale = 1f;
+            }
+
             if (_view != null)
             {
                 _view.Hide();
                 _view.ClearEffects();
             }
+        }
+
+        private bool IsHitFrame(int index)
+        {
+            foreach (WeaponMotionData.Hit hit in (Special ? _data.special : _data.combo[_stage]).hits)
+            {
+                if (hit.frame == index)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static int LastHitFrame(WeaponMotionData.Step step) => step.hits[step.hits.Length - 1].frame;
@@ -261,7 +337,6 @@ namespace CUBE.Integrated
             _clip = null;
             _charging = false;
             _specialQueued = false;
-            _combo?.Reset();
             _frame = 0;
             _time = 0f;
         }
@@ -311,20 +386,22 @@ namespace CUBE.Integrated
 
         private void Begin(string clipName, Camera camera)
         {
+            _camera = camera;
             _facing = _aim;
-            _heading = _facing;
-            FaceBody(Player.Motion, _facing);
-            _clip = _view.Find(clipName, _facing);
-            _time = 0f;
             _origin = Player.Position;
             _forward = _host.ScreenDirection(_facing, camera);
             _reach = 0f;
             _assisted = false;
-            if (!Special)
+            // 파고들 적이 있으면 몸과 검 그림도 그쪽을 본다.
+            if (clipName != SpecialClip)
             {
                 CloseIn();
             }
 
+            _heading = _facing;
+            FaceBody(Player.Motion, _facing);
+            _clip = _view.Find(clipName, _facing);
+            _time = 0f;
             PlayStart();
 
             // 특수기는 누르는 동안 이미 모았으므로 돌진부터 잇는다.
@@ -339,6 +416,20 @@ namespace CUBE.Integrated
                 _dashTime = 0f;
                 Player.Lunge(_forward, _data.dashPixels * Unit, DashSeconds);
             }
+        }
+
+        // 판정을 재는 자리. 휘두르며 옆·뒤로 미끄러진 만큼 따라가고, 앞으로 파고든 거리는 판정 길이가 이미 센다.
+        private CombatVector HitOrigin()
+        {
+            CombatVector origin = Flat(_origin);
+            if (Special)
+            {
+                return origin;
+            }
+
+            CombatVector moved = Flat(Player.Position) - origin;
+            float along = (moved.X * _forward.X) + (moved.Z * _forward.Z);
+            return origin + moved - (_forward * Mathf.Max(0f, along));
         }
 
         // 실제로 지나온 거리까지의 적을 한 번씩 벤다. 벽에 막히면 막힌 곳까지만 닿는다.
@@ -406,7 +497,7 @@ namespace CUBE.Integrated
                 Strike(hit.start * unit, (hit.end * unit) + _reach, hit.half * unit, hit.damage);
                 if (opens)
                 {
-                    _host.EndSwing(Flat(_origin), _forward, _struck, Finisher);
+                    _host.EndSwing(HitOrigin(), _forward, _struck, Finisher);
                 }
             }
         }
@@ -426,7 +517,7 @@ namespace CUBE.Integrated
                 Miss();
             }
 
-            _host.StrikeOthers(Flat(_origin), _forward, to, scale);
+            _host.StrikeOthers(HitOrigin(), _forward, to, scale);
             _host.FlushHits();
         }
 
@@ -434,7 +525,7 @@ namespace CUBE.Integrated
         private bool Cut(float from, float to, float half, float scale, HashSet<EnemyBrain> once)
         {
             bool landed = false;
-            CombatVector origin = Flat(_origin);
+            CombatVector origin = HitOrigin();
             _targets.Clear();
             _targets.AddRange(_host.Targets);
             foreach (WeaponTarget target in _targets)

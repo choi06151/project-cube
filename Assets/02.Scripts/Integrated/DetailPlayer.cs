@@ -163,6 +163,9 @@ namespace CUBE.Integrated
         /// </summary>
         public float PreviewSpeedScale { get; set; } = 1f;
 
+        /// <summary>하고 있는 동작에 따른 걷기 배율(무기를 휘두르는 동안 천천히 미끄러진다).</summary>
+        public float ActionSpeedScale { get; set; } = 1f;
+
         /// <summary>스프라이트만 키운다(후보 외형 크기 시험용). 이동·충돌 계산은 그대로다. PROVISIONAL(확정 아님).</summary>
         public float VisualScale { get; set; } = 1f;
 
@@ -260,7 +263,7 @@ namespace CUBE.Integrated
         {
             FollowCameraYaw(camera);
             _motion.Tick(Enabled ? input : default, deltaTime);
-            var delta = new Vector2(_motion.DeltaX, _motion.DeltaY) * (MoveSpeedMultiplier * PreviewSpeedScale);
+            var delta = new Vector2(_motion.DeltaX, _motion.DeltaY) * (MoveSpeedMultiplier * PreviewSpeedScale * ActionSpeedScale);
 
             // 빙판 관성: 미끄러운 노면에서는 입력이 바로 속도가 되지 않고 현재 속도가 천천히 목표로 수렴한다. 그 밖에서는 즉시 제동.
             GroundEffect zoneEffect = GroundEffects.Evaluate(_groundZone, _groundWeather);
@@ -471,7 +474,7 @@ namespace CUBE.Integrated
             _motion.Tick(Enabled ? input : default, deltaTime);
             // 작업장은 평평한 방이라 지형이 없다. 패널에서 고른 노면(SetGroundContext)을 그대로 적용해 상태 줄·이동 배율을 시험한다.
             _groundEffect = GroundEffects.Evaluate(_groundZone, _groundWeather);
-            var delta = new Vector2(_motion.DeltaX, _motion.DeltaY) * (MoveSpeedMultiplier * distanceScale * _groundEffect.SpeedMultiplier);
+            var delta = new Vector2(_motion.DeltaX, _motion.DeltaY) * (MoveSpeedMultiplier * ActionSpeedScale * distanceScale * _groundEffect.SpeedMultiplier);
             if (delta.sqrMagnitude > 0.00001f)
             {
                 Vector3 right = ViewBasis.Right(camera);
