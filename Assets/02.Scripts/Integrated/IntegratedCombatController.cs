@@ -107,16 +107,52 @@ namespace CUBE.Integrated
         public void SetPlayerAppearance(Texture2D sheet)
         {
             _appearanceOverride = sheet;
-            Texture2D shown = sheet != null ? sheet : _playerSheet;
-            Combat.Player?.SetSheet(shown);
+            Texture2D shown = sheet != null ? sheet : DefaultPlayerSheet;
+            bool isDefault = shown == _defaultSheet;
+            Combat.Player?.SetSheet(
+                shown,
+                isDefault ? Resources.Load<Texture2D>(DiagonalSheetResource) : null,
+                isDefault ? Resources.Load<Texture2D>(DashDustResource) : null);
             if (Combat.WeaponView != null)
             {
                 Combat.WeaponView.SetPlayerSheet(shown);
+                // 새 주인공은 무기를 쥐지 않고 띄운다(부유 무기, 2026-12-18 결정).
+                Combat.WeaponView.SetFloating(shown == _defaultSheet);
+            }
+
+            if (Combat.CoreView != null)
+            {
+                Combat.CoreView.SetVisible(shown == _defaultSheet);
             }
         }
 
         private const string AshenCandidatePath = "Assets/03.Art/Player/AshenCandidate/ashen_idle_sheet.png";
         private Texture2D _ashenCandidate;
+
+        // PROVISIONAL(확정 아님): 본체 Idle 후보 A·B 화면 비교(F2 모드 4·5). 32 PPU 크기로 보이게 배율을 맞춘다.
+        private const int IdleCandidateFirstMode = 4;
+        private const string IdleCandidatePathFormat = "Assets/03.Art/Candidates/player-idle-v4/idle_{0}_sheet.png";
+        private const float IdleCandidateVisualScale = (28f / 32f) / SlotExplorer.ExplorationScale;
+
+        // 기본 주인공 시트(디렉터 지정 2026-12-21). 칸 크기는 시트가 정하며 화면 키는 이전 탐험가와 같다.
+        private const string DefaultSheetResource = "Player/player_default";
+        private const string DiagonalSheetResource = "Player/player_default_diagonal";
+        private const string DashDustResource = "Player/dash_dust";
+        private const int ExplorerMode = 6;
+        private Texture2D _defaultSheet;
+
+        private Texture2D DefaultPlayerSheet
+        {
+            get
+            {
+                if (_defaultSheet == null)
+                {
+                    _defaultSheet = Resources.Load<Texture2D>(DefaultSheetResource);
+                }
+
+                return _defaultSheet != null ? _defaultSheet : _playerSheet;
+            }
+        }
 
         // PROVISIONAL(확정 아님): 디렉터 평가 "플레이어가 조금 더 커도 됨" 에 따른 시험 배율.
         private const float AshenVisualScale = 1.3f;
@@ -126,7 +162,8 @@ namespace CUBE.Integrated
         // 0 원래 탐험가(2D) → 1 Ashen 도트(2D, 굵은 도트) → 2 복셀 3D → 3 로우폴리 툰 3D
         private static readonly string[] BodyModeNames =
         {
-            "원래 탐험가(2D 도트)", "Ashen 후보(2D 도트, 굵게)", "복셀 3D 모델", "로우폴리 툰 3D 모델",
+            "새 주인공(기본, 부유 무기)", "Ashen 후보(2D 도트, 굵게)", "복셀 3D 모델", "로우폴리 툰 3D 모델",
+            "Idle 후보 A(원화 전신)", "Idle 후보 B(시트 인게임)", "원래 탐험가(2D 도트)",
         };
 
         private int _bodyMode;
@@ -232,6 +269,15 @@ namespace CUBE.Integrated
                 _ashenCandidate ??= UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(AshenCandidatePath);
                 sheet = _ashenCandidate;
             }
+            else if (_bodyMode == ExplorerMode)
+            {
+                sheet = _playerSheet;
+            }
+            else if (_bodyMode >= IdleCandidateFirstMode)
+            {
+                string variant = _bodyMode == IdleCandidateFirstMode ? "A" : "B";
+                sheet = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(string.Format(IdleCandidatePathFormat, variant));
+            }
 #endif
             SetPlayerAppearance(sheet);
             DetailPlayer player = Combat.Player;
@@ -246,7 +292,13 @@ namespace CUBE.Integrated
                 3 => PlayerBodyStyle.LowPolyToon,
                 _ => PlayerBodyStyle.Sprite,
             });
-            player.VisualScale = _bodyMode == 1 ? AshenVisualScale : ModelVisualScale;
+            player.VisualScale = _bodyMode switch
+            {
+                1 => AshenVisualScale,
+                ExplorerMode => ModelVisualScale,
+                >= IdleCandidateFirstMode => IdleCandidateVisualScale,
+                _ => ModelVisualScale,
+            };
         }
 
         /// <summary>큰 블록 시험 프리셋이 이동 속도 배율을 정한다(기본 1). 규칙에는 쓰이지 않는다. PROVISIONAL(확정 아님).</summary>
@@ -391,6 +443,13 @@ namespace CUBE.Integrated
                 CycleBodyMode();
             }
 
+            // 임시 시험(2026-12-21): T 로 여행자의 직검 "X 일섬" 을 써 본다. 기본 주인공 외형에서만 켠다.
+            if (keyboard != null && keyboard.tKey.wasPressedThisFrame)
+            {
+                _combat.SetIlseomTrial(!_combat.IlseomTrial && _bodyMode == 0 && _appearanceOverride == null);
+                Debug.Log($"X 일섬 시험: {(_combat.IlseomTrial ? "켬" : "끔")} (T)");
+            }
+
             bool mouseLook = TickMouseLook(explorer, keyboard);
             _combat.TickTimers(deltaTime);
             deltaTime = _combat.AdvanceFeel(deltaTime);
@@ -403,6 +462,7 @@ namespace CUBE.Integrated
                 input.AttackHeld = false;
             }
 
+            input = _combat.TickIlseom(input, camera, deltaTime);
             input = _combat.FilterCharge(input, deltaTime);
             bool isWind = !_coreArena.IsInBossArena && explorer.StandingWeather == WeatherKind.WindStorm && !explorer.IsUnderRoof;
             _combat.ApplyInput(input, worldAim, isWind, deltaTime);
@@ -503,8 +563,9 @@ namespace CUBE.Integrated
             _miniboss.Difficulty = MixingDifficulty.For(EnemyTier.Miniboss, _mixingDegree);
 
             explorer.SetDefaultSpriteVisible(false);
-            Texture2D bodySheet = _appearanceOverride != null ? _appearanceOverride : _playerSheet;
+            Texture2D bodySheet = _appearanceOverride != null ? _appearanceOverride : DefaultPlayerSheet;
             Combat.CreatePlayer(explorer.Focus, bodySheet);
+            SetPlayerAppearance(_appearanceOverride);
             if (_bodyMode != 0)
             {
                 ApplyBodyMode();
@@ -875,6 +936,13 @@ namespace CUBE.Integrated
 
             if (_night.TryInteract(_combat))
             {
+                return;
+            }
+
+            // 직검 동작 그림은 기본 주인공 외형에만 맞춰 구워져 있다.
+            if (_combat.Pickups.Reachable != null && _combat.Pickups.Reachable.IsSword && (_bodyMode != 0 || _appearanceOverride != null))
+            {
+                _combat.ShowBanner("직검은 기본 외형에서만 들 수 있다 (F2)");
                 return;
             }
 

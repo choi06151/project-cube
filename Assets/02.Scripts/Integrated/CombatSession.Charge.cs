@@ -68,6 +68,11 @@ namespace CUBE.Integrated
         /// <summary>모으는 동안 머리 위에 막대를 그린다. 끝까지 모이면 금빛으로 깜박인다.</summary>
         public void DrawCharge(Camera camera)
         {
+            if (IlseomTrial)
+            {
+                GUI.Label(new Rect((Screen.width * 0.5f) - 190f, Screen.height - 28f, 420f, 22f), "X 일섬 (T 해제) · 좌클릭 3단 콤보 · 길게 눌렀다 떼면 돌진");
+            }
+
             if (!_charge.IsCharging || Player == null || camera == null)
             {
                 return;

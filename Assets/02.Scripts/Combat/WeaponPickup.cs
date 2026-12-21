@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using CUBE.Combat;
 using CUBE.Loot;
 using CUBE.Shared;
+using CUBE.WorldSelect;
 using UnityEngine;
 
 namespace CUBE.CombatView
@@ -25,6 +27,23 @@ namespace CUBE.CombatView
         [SerializeField] private Sprite _sprite;
 
         private static readonly Color HighlightColor = new(1f, 0.93f, 0.45f, 1f); // PROVISIONAL(확정 아님)
+
+        // PROVISIONAL(확정 아님): 땅에 박히는 도트 수, 새 그림의 여백, 접지 그림자 지름(월드).
+        private const int PlantedDots = 9;
+        private const int Padding = 8;
+        private const float ContactSize = 0.5f;
+
+        private static readonly Dictionary<int, Sprite> PlantedCache = new();
+        private static readonly int HeroFlashId = Shader.PropertyToID("_CubeHeroFlash");
+        private static readonly int ShadowPivotId = Shader.PropertyToID("_ShadowPivot");
+        private static readonly int ShadowGroundId = Shader.PropertyToID("_ShadowGround");
+        private static readonly int ShadowUpId = Shader.PropertyToID("_ShadowUp");
+
+        private bool _planted;
+        private Material _heroMaterial;
+        private Material _castMaterial;
+        private SpriteRenderer _cast;
+        private MeshRenderer _contact;
 
         private SpriteRenderer _renderer;
         private SpriteRenderer _shadow;
@@ -65,6 +84,122 @@ namespace CUBE.CombatView
             }
         }
 
+        /// <summary>
+        /// 무기 목록에 없는 무기(여행자의 직검)를 땅에 꽂힌 모습으로 구성한다. 등급선과 뜬 높이가 있으면 3D 바닥에
+        /// 스티커처럼 보여서(디렉터 2026-12-21) 둘 다 빼고, 주인공과 같은 햇빛 셰이더·그림자를 쓴다.
+        /// </summary>
+        public void ConfigureIcon(Sprite icon)
+        {
+            Weapon = Weapon.BareHands;
+            _previewGrade = null;
+            _sprite = icon == null ? null : Planted(icon);
+            _planted = _sprite != null;
+        }
+
+        // 검 끝 도트를 잘라 땅에 박힌 것처럼 만든다. 셰이더가 실루엣에서 굴곡을 만들므로 다른 조각이 섞이지 않게 여백을 둔 새 그림을 쓴다.
+        private static Sprite Planted(Sprite icon)
+        {
+            if (PlantedCache.TryGetValue(icon.GetInstanceID(), out Sprite cached) && cached != null)
+            {
+                return cached;
+            }
+
+            Color[] pixels = PixelDisintegration.ReadSprite(icon, out int width, out int height);
+            int tip = 0;
+            while (tip < height && !RowHasDot(pixels, width, tip))
+            {
+                tip++;
+            }
+
+            int from = Mathf.Min(height - 1, tip + PlantedDots);
+            int paddedWidth = width + (Padding * 2);
+            int paddedHeight = height - from + Padding;
+            var output = new Color[paddedWidth * paddedHeight];
+            float sum = 0f;
+            int count = 0;
+            for (int y = from; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    Color pixel = pixels[(y * width) + x];
+                    output[((y - from) * paddedWidth) + x + Padding] = pixel;
+                    if (y == from && pixel.a >= 0.5f)
+                    {
+                        sum += x + Padding + 0.5f;
+                        count++;
+                    }
+                }
+            }
+
+            var texture = new Texture2D(paddedWidth, paddedHeight, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.DontUnloadUnusedAsset,
+            };
+            texture.SetPixels(output);
+            texture.Apply();
+            // 피벗은 땅에 박힌 줄의 가운데다.
+            float pivotX = count > 0 ? sum / count / paddedWidth : 0.5f;
+            var sprite = Sprite.Create(
+                texture, new Rect(0f, 0f, paddedWidth, paddedHeight), new Vector2(pivotX, 0f), icon.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            sprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            PlantedCache[icon.GetInstanceID()] = sprite;
+            return sprite;
+        }
+
+        private static bool RowHasDot(Color[] pixels, int width, int y)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                if (pixels[(y * width) + x].a >= 0.5f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void DressPlanted()
+        {
+            if (_heroMaterial == null)
+            {
+                Shader hero = Resources.Load<Shader>("Graytail/GraytailHeroSprite");
+                Shader cast = Resources.Load<Shader>("Graytail/GraytailHeroShadow");
+                if (hero != null)
+                {
+                    _heroMaterial = new Material(hero);
+                    _renderer.sharedMaterial = _heroMaterial;
+                    // 주인공이 맞을 때 번쩍이는 전역 색이 바닥의 검에는 묻지 않게 한다.
+                    var block = new MaterialPropertyBlock();
+                    block.SetVector(HeroFlashId, Vector4.zero);
+                    _renderer.SetPropertyBlock(block);
+                }
+
+                if (cast != null)
+                {
+                    _castMaterial = new Material(cast);
+                    _cast = Child("CastShadow");
+                    _cast.sharedMaterial = _castMaterial;
+                    _cast.sortingOrder = 1;
+                }
+            }
+
+            if (_contact == null)
+            {
+                _contact = ContactShadow.CreateFree("Contact");
+                if (_contact != null)
+                {
+                    _contact.transform.SetParent(transform, false);
+                    _contact.transform.localPosition = new Vector3(0f, 0.03f, 0f);
+                    _contact.transform.localScale = new Vector3(ContactSize, 1f, ContactSize);
+                    _contact.sortingOrder = 1;
+                }
+            }
+        }
+
+        /// <summary>작업장 견본:
         /// <summary>작업장 견본: 카탈로그 등급 대신 <paramref name="grade"/> 로 칠한다. 다음 <see cref="Place"/> 부터 적용된다.</summary>
         public void PreviewGrade(ItemGrade grade)
         {
@@ -76,6 +211,21 @@ namespace CUBE.CombatView
 
         public void Place()
         {
+            if (_planted)
+            {
+                if (_renderer == null)
+                {
+                    _renderer = Child("Sprite");
+                    _shadow = Child("Shadow");
+                }
+
+                _renderer.sprite = _sprite;
+                DressPlanted();
+                SetSpriteVisible(true);
+                Stand();
+                return;
+            }
+
             if (_sprite != null)
             {
                 if (_renderer == null)
@@ -157,6 +307,22 @@ namespace CUBE.CombatView
             }
 
             Quaternion view = _camera.transform.rotation;
+            if (_planted)
+            {
+                _renderer.transform.SetPositionAndRotation(ground + (view * new Vector3(0f, 0f, -DepthLift)), view);
+                _renderer.sortingOrder = GroundSorting.Order(ground, _camera);
+                if (_cast != null)
+                {
+                    Vector3 up = transform.up;
+                    _cast.sprite = _sprite;
+                    _castMaterial.SetVector(ShadowPivotId, _renderer.transform.position);
+                    _castMaterial.SetVector(ShadowGroundId, new Vector4(ground.x, ground.y, ground.z, _sprite.bounds.max.y));
+                    _castMaterial.SetVector(ShadowUpId, new Vector4(up.x, up.y, up.z, 1f));
+                }
+
+                return;
+            }
+
             var offset = new Vector3(-_footprint.CenterX, -_footprint.Bottom, -DepthLift);
             _renderer.transform.SetPositionAndRotation(ground + (transform.up * HoverHeight) + (view * offset), view);
             _renderer.sortingOrder = GroundSorting.Order(ground, _camera);
@@ -167,7 +333,18 @@ namespace CUBE.CombatView
             if (_renderer != null)
             {
                 _renderer.enabled = visible;
-                _shadow.enabled = visible;
+                // 꽂힌 검은 둥근 그림자 대신 접지·햇빛 그림자를 쓴다.
+                _shadow.enabled = visible && !_planted;
+            }
+
+            if (_cast != null)
+            {
+                _cast.enabled = visible && _planted;
+            }
+
+            if (_contact != null)
+            {
+                _contact.enabled = visible && _planted;
             }
         }
 
@@ -184,6 +361,16 @@ namespace CUBE.CombatView
             if (_cubeMaterial != null)
             {
                 Destroy(_cubeMaterial);
+            }
+
+            if (_heroMaterial != null)
+            {
+                Destroy(_heroMaterial);
+            }
+
+            if (_castMaterial != null)
+            {
+                Destroy(_castMaterial);
             }
         }
 

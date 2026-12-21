@@ -30,6 +30,8 @@ namespace CUBE.Integrated
         private float _lastYaw;
         private bool _hasYaw;
         private Sprite[] _sprites;
+        private PlayerDashTrail _trail; // 대시 잔상·먼지. 먼지 그림이 있는 기본 시트만
+        private Sprite[] _diagonalSprites; // 대각선 걷기·대기. 없으면 4방향 시트만 쓴다
         private readonly SpriteRenderer _renderer;
         private readonly GameObject _root;
         private GameObject _shieldRing;
@@ -75,17 +77,19 @@ namespace CUBE.Integrated
 
         private static Sprite[] CutSheet(Texture2D sheet)
         {
-            int columns = sheet.width / PlayerSheet.FrameSize;
+            // 칸 크기는 시트 높이에서 읽는다. 더 촘촘한 시트(112px 등)도 월드에서의 크기와 발 위치는 56px 시트와 같다.
+            int size = sheet.height / PlayerSheet.Rows;
+            float pixelsPerUnit = PixelsPerUnit * size / PlayerSheet.FrameSize;
+            int columns = sheet.width / size;
             var sprites = new Sprite[PlayerSheet.Rows * columns];
-            const int Size = PlayerSheet.FrameSize;
-            var pivot = new Vector2(0.5f, FeetPivotPixels / Size);
+            var pivot = new Vector2(0.5f, FeetPivotPixels / PlayerSheet.FrameSize);
             for (int row = 0; row < PlayerSheet.Rows; row++)
             {
                 for (int column = 0; column < columns; column++)
                 {
-                    var rect = new Rect(column * Size, (PlayerSheet.Rows - 1 - row) * Size, Size, Size);
+                    var rect = new Rect(column * size, (PlayerSheet.Rows - 1 - row) * size, size, size);
                     sprites[(row * columns) + column] =
-                        Sprite.Create(sheet, rect, pivot, PixelsPerUnit, 0, SpriteMeshType.FullRect);
+                        Sprite.Create(sheet, rect, pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect);
                 }
             }
 
@@ -93,14 +97,17 @@ namespace CUBE.Integrated
         }
 
         /// <summary>외형 시트를 바꾼다(탐험가 후보 전환). 이동·공격·피격 계산은 <see cref="PlayerMotion"/> 이 하므로 변하지 않는다.</summary>
-        public void SetSheet(Texture2D sheet)
+        /// <param name="diagonal">같은 열 배치의 대각선 시트. 없으면 4방향만 쓴다.</param>
+        /// <param name="dashDust">대시 먼지 띠. 있으면 잔상·먼지 연출을 켠다.</param>
+        public void SetSheet(Texture2D sheet, Texture2D diagonal = null, Texture2D dashDust = null)
         {
-            foreach (Sprite sprite in _sprites)
-            {
-                UnityEngine.Object.Destroy(sprite);
-            }
-
+            _trail?.Dispose();
+            _trail = dashDust != null ? new PlayerDashTrail(_root.transform, dashDust) : null;
+            DestroySprites();
             _sprites = CutSheet(sheet);
+            _diagonalSprites = diagonal != null && diagonal.width == sheet.width && diagonal.height == sheet.height
+                ? CutSheet(diagonal)
+                : null;
         }
 
         /// <summary>발밑 구역과 그 자리 날씨를 알려 준다. 매 프레임 <see cref="Tick"/> 전에 호출한다(노면 속도·빙판 관성에 쓴다).</summary>
@@ -137,6 +144,9 @@ namespace CUBE.Integrated
 
         /// <summary>발 위치(상세 공간).</summary>
         public Vector3 Position { get; private set; }
+
+        /// <summary>서 있는 면의 위쪽.</summary>
+        public Vector3 Up => _up;
 
         /// <summary>플레이어 스프라이트. 무기 표시가 이 위치를 기준으로 그린다.</summary>
         public SpriteRenderer Body => _renderer;
@@ -563,7 +573,16 @@ namespace CUBE.Integrated
             int columns = _sprites.Length / PlayerSheet.Rows;
             bool tucked = columns > PlayerSheet.Columns && _airborne && _motion.Action <= PlayerAction.Walk;
             int column = tucked ? PlayerSheet.Columns : PlayerSheet.Column(_motion.Action, _motion.Frame);
-            _renderer.sprite = _sprites[((int)_motion.Facing * columns) + column];
+            // 뛰는 그림이 따로 있는 시트만 바꿔 쓴다. 없는 시트는 걷기 그림을 빠르게 돌린다.
+            if (!tucked && _motion.IsRunning && columns > PlayerSheet.RunColumn + _motion.Frame)
+            {
+                column = PlayerSheet.RunColumn + _motion.Frame;
+            }
+
+            int diagonalRow = tucked ? -1 : PlayerSheet.DiagonalRow(_motion.DiagonalOctant);
+            _renderer.sprite = diagonalRow >= 0 && _diagonalSprites != null
+                ? _diagonalSprites[(diagonalRow * columns) + column]
+                : _sprites[((int)_motion.Facing * columns) + column];
             Quaternion view = camera.transform.rotation;
             _renderer.transform.rotation = view;
             _renderer.transform.localScale = new Vector3(_flinch.ScaleXZ * VisualScale, _flinch.ScaleY * VisualScale, 1f);
@@ -573,6 +592,7 @@ namespace CUBE.Integrated
             float sink = _float.Advance(_floating && !_airborne, _movingNow, Time.deltaTime);
             _renderer.transform.position = Position + _up * (_spriteLift - sink) + (view * (Vector3.back * DepthLift));
             _renderer.sortingOrder = GroundSorting.Order(Position, camera);
+            _trail?.Tick(_renderer, _motion.Action, Position, _up, camera, Time.deltaTime);
             _float.Layout(sink, Position, _up, _renderer, _renderer.sortingOrder);
             if (_model != null)
             {
@@ -581,13 +601,23 @@ namespace CUBE.Integrated
 
         }
 
-        public void Dispose()
+        private void DestroySprites()
         {
             foreach (Sprite sprite in _sprites)
             {
                 UnityEngine.Object.Destroy(sprite);
             }
 
+            foreach (Sprite sprite in _diagonalSprites ?? System.Array.Empty<Sprite>())
+            {
+                UnityEngine.Object.Destroy(sprite);
+            }
+        }
+
+        public void Dispose()
+        {
+            DestroySprites();
+            _trail?.Dispose();
             _model?.Dispose();
             _float.Dispose();
             UnityEngine.Object.Destroy(_root);

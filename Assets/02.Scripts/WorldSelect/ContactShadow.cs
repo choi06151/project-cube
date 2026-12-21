@@ -19,6 +19,11 @@ namespace CUBE.WorldSelect
 
         private static Mesh _quad;
         private static Material _material;
+        private static Material _footMaterial;
+
+        // PROVISIONAL(확정 아님): 주인공 발밑 그림자는 햇빛 그림자와 이어져 하나로 보이게 옅게 둔다.
+        private const float FootStrength = 0.45f;
+        private const float FootSoftness = 0.45f;
 
         /// <summary>
         /// 부모 로컬 좌표의 상자(가운데 <paramref name="localCenter"/>, 크기 <paramref name="localSize"/>)가 부모 바닥(y = 0)에 닿아 있으면 밑에 그림자 판을 붙인다.
@@ -43,6 +48,32 @@ namespace CUBE.WorldSelect
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             return shadow;
+        }
+
+        /// <summary>
+        /// 움직이는 대상(주인공)이 직접 위치를 옮기는 접지 그림자 판. 위쪽 축에 눕혀 쓴다. 셰이더가 없으면 null.
+        /// </summary>
+        public static MeshRenderer CreateFree(string name)
+        {
+            if (!EnsureResources())
+            {
+                return null;
+            }
+
+            var shadow = new GameObject(name);
+            shadow.AddComponent<MeshFilter>().sharedMesh = _quad;
+            MeshRenderer renderer = shadow.AddComponent<MeshRenderer>();
+            if (_footMaterial == null)
+            {
+                _footMaterial = new Material(_material) { name = "ContactShadowFoot" };
+                _footMaterial.SetFloat("_Strength", FootStrength);
+                _footMaterial.SetFloat("_Softness", FootSoftness);
+            }
+
+            renderer.sharedMaterial = _footMaterial;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return renderer;
         }
 
         private static bool EnsureResources()

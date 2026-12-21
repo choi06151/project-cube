@@ -25,6 +25,14 @@ namespace CUBE.CombatView
 
         // PROVISIONAL(확정 아님): 몸 너머로 뻗은 손은 화면에서 더 위에 있다. 무기 끝이 머리 위로 보일 만큼 올린 도트 수.
         private const float BehindLift = 20f;
+
+        // PROVISIONAL(확정 아님): 부유 무기 자리. 쉴 때는 등 뒤 어깨 위, 공격 때는 손 궤적을 몸 바깥으로 넓혀 따라간다.
+        private const float FloatRestBack = 21f;
+        private const float FloatRestY = 17f;
+        private const float FloatReachScale = 1.4f;
+        private const float FloatBobPixels = 1.5f;
+        private const float FloatBobSpeed = 2.6f;
+
         private const float PieceSeconds = 0.55f;
         private const float PieceGravity = 7f;
 
@@ -64,6 +72,7 @@ namespace CUBE.CombatView
         [SerializeField] private Texture2D _playerSheet;
 
         private bool _built;
+        private bool _floating;
         private Weapon _shown;
         private Material _plainMaterial;
         private Material _flashMaterial;
@@ -113,6 +122,9 @@ namespace CUBE.CombatView
                 _handSprite = null;
             }
         }
+
+        /// <summary>무기를 손에 쥐지 않고 몸 옆에 띄운다. 켜면 손 덧그림도 그리지 않는다(표시만 바뀌고 판정은 그대로).</summary>
+        public void SetFloating(bool floating) => _floating = floating;
 
         /// <summary>맞은 순간 무기와 손을 몸과 같은 색으로 물들인다. 알파가 0 이면 평소대로 그린다.</summary>
         public void SetFlash(Color color)
@@ -167,7 +179,7 @@ namespace CUBE.CombatView
             _arc.enabled &= hold.Style == WeaponHoldStyle.Swing;
             int facing = (int)motion.Facing;
             int frame = motion.Frame;
-            bool tucked = body.sprite.rect.xMin == PlayerSheet.Columns * PlayerSheet.FrameSize;
+            bool tucked = body.sprite.rect.xMin == PlayerSheet.Columns * body.sprite.rect.width;
             Vector2 hand = tucked ? HandPixel(PlayerAction.Idle, facing, 3) : HandPixel(motion.Action, facing, frame);
             int angle = RestAngle[facing];
             bool mirrored = motion.Facing == PlayerFacing.West;
@@ -197,15 +209,26 @@ namespace CUBE.CombatView
                 hand.y -= BehindLift;
             }
 
+            if (_floating)
+            {
+                hand = FloatingPosition(hand, attacking, mirrored);
+            }
+
             Quaternion view = camera.transform.rotation;
             _bodyScale = body.transform.localScale;
 
             _weapon.sprite = RotatedWeaponSprites.Get(held, angle, mirrored);
             _weapon.color = body.color;
+            // 몸과 떨어져 뜨는 무기는 깊이를 기록하는 몸 재질을 빌려야 화면 후처리가 배경으로 보고 흐리지 않는다.
+            if (_floating && body.sharedMaterial.shader != _plainMaterial.shader)
+            {
+                _weapon.sharedMaterial = body.sharedMaterial;
+            }
+
             _weapon.sortingOrder = body.sortingOrder + (behind ? -1 : 1);
             _weapon.transform.SetPositionAndRotation(World(body.transform.position, view, hand, behind ? BehindClearance : GroundClearance), view);
 
-            if (!behind && hold.Style != WeaponHoldStyle.Carry)
+            if (!_floating && !behind && hold.Style != WeaponHoldStyle.Carry)
             {
                 ShowHand(body, view, hand);
             }
@@ -218,6 +241,19 @@ namespace CUBE.CombatView
                     World(body.transform.position, view, new Vector2(28f, behind ? 36f - BehindLift : 36f), behind ? BehindClearance : GroundClearance),
                     view * Quaternion.Euler(0f, 0f, ArcRotation[facing]));
             }
+        }
+
+        // 쉴 때는 바라보는 방향의 등 뒤에 머문다(아트가 오른쪽을 보므로 서쪽만 반대).
+        private static Vector2 FloatingPosition(Vector2 hand, bool attacking, bool facingWest)
+        {
+            var centre = new Vector2(PlayerSheet.FrameSize * 0.5f, 36f);
+            if (attacking)
+            {
+                return centre + ((hand - centre) * FloatReachScale);
+            }
+
+            float x = centre.x + (facingWest ? FloatRestBack : -FloatRestBack);
+            return new Vector2(x, FloatRestY + (Mathf.Sin(Time.time * FloatBobSpeed) * FloatBobPixels));
         }
 
         private void OnDestroy()

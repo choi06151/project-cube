@@ -44,7 +44,13 @@ namespace CUBE.Integrated
             public Vector3 Up = Vector3.up;
             public WeaponPickup Actor;
             public bool AlwaysVisible;
+
+            /// <summary>여행자의 직검. 무기 목록에 없으므로 <see cref="Weapon"/> 은 맨손으로 둔다.</summary>
+            public bool IsSword;
         }
+
+        /// <summary>바닥에 놓인 직검의 그림을 가져온다. 플레이어가 생긴 뒤에만 읽을 수 있어 함수로 받는다.</summary>
+        public System.Func<Sprite> SwordIcon { get; set; }
 
         public PickupEntry Reachable { get; private set; }
 
@@ -70,8 +76,8 @@ namespace CUBE.Integrated
 
             if (placeStarters)
             {
-                AddStarter("starter-branch", WeaponCatalog.ById("W002"), starterOrigin, new Vector3(-1f, 0f, -1f).normalized * 2.0f);
-                AddStarter("starter-rock", WeaponCatalog.ById("W001"), starterOrigin, new Vector3(1f, 0f, -1f).normalized * 2.2f);
+                // 시작 지점에는 여행자의 직검 하나만 둔다(디렉터 요청 2026-12-21, 나뭇가지·돌 대체).
+                AddStarter("starter-sword", Weapon.BareHands, starterOrigin, new Vector3(0f, 0f, -2f), true);
             }
 
             if (explorer == null || plan == null)
@@ -146,6 +152,27 @@ namespace CUBE.Integrated
                 Ground = position,
                 Up = StandingUp,
                 AlwaysVisible = true,
+            };
+            Spawn(entry);
+            _entries.Add(entry);
+        }
+
+        /// <summary>다른 무기를 주워 내려놓은 직검.</summary>
+        public void DropSword(Vector3 position)
+        {
+            if (_parent == null)
+            {
+                return;
+            }
+
+            var entry = new PickupEntry
+            {
+                Id = $"drop-{++_dynamicId}",
+                Weapon = Weapon.BareHands,
+                Ground = position,
+                Up = StandingUp,
+                AlwaysVisible = true,
+                IsSword = true,
             };
             Spawn(entry);
             _entries.Add(entry);
@@ -232,7 +259,7 @@ namespace CUBE.Integrated
         }
 
         // offset 은 윗면 기준이다. 다른 면에서는 그 면의 땅을 따라 눕혀 같은 거리에 놓는다.
-        private void AddStarter(string id, Weapon weapon, Vector3 origin, Vector3 offset)
+        private void AddStarter(string id, Weapon weapon, Vector3 origin, Vector3 offset, bool isSword)
         {
             if (_takenIds.Contains(id) || weapon == null)
             {
@@ -255,6 +282,7 @@ namespace CUBE.Integrated
                 Ground = position,
                 Up = up,
                 AlwaysVisible = true,
+                IsSword = isSword,
             });
         }
 
@@ -263,7 +291,15 @@ namespace CUBE.Integrated
             var actor = new GameObject($"Weapon_{entry.Weapon.Id}_{entry.Id}").AddComponent<WeaponPickup>();
             actor.transform.SetParent(_parent, false);
             actor.transform.SetPositionAndRotation(entry.Ground, Quaternion.FromToRotation(Vector3.up, entry.Up));
-            actor.Configure(entry.Weapon, _branchFallback);
+            if (entry.IsSword)
+            {
+                actor.ConfigureIcon(SwordIcon?.Invoke());
+            }
+            else
+            {
+                actor.Configure(entry.Weapon, _branchFallback);
+            }
+
             actor.Place();
             entry.Actor = actor;
         }

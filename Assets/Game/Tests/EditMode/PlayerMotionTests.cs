@@ -73,6 +73,61 @@ namespace CUBE.Tests
         }
 
         [Test]
+        public void Running_is_reported_only_while_moving_with_run_held()
+        {
+            var motion = new PlayerMotion();
+            PlayerInput running = Move(1f, 0f);
+            running.Run = true;
+            Run(motion, running, 0.1f);
+            Assert.IsTrue(motion.IsRunning);
+
+            Run(motion, Move(1f, 0f), 0.1f);
+            Assert.IsFalse(motion.IsRunning, "걷기");
+
+            Run(motion, new PlayerInput { Run = true }, 0.1f);
+            Assert.IsFalse(motion.IsRunning, "멈춤");
+        }
+
+        [Test]
+        public void Diagonal_movement_is_kept_for_the_body_picture_until_another_action()
+        {
+            var motion = new PlayerMotion();
+            Run(motion, Move(1f, 1f), 0.1f);
+            Assert.AreEqual(1, motion.DiagonalOctant, "오른쪽 위");
+            Run(motion, default, 0.1f);
+            Assert.AreEqual(1, motion.DiagonalOctant, "멈춰도 유지");
+            Run(motion, Move(1f, 0f), 0.1f);
+            Assert.AreEqual(-1, motion.DiagonalOctant, "정방향");
+            Run(motion, Move(-1f, -1f), 0.1f);
+            Assert.AreEqual(5, motion.DiagonalOctant, "왼쪽 아래");
+            Run(motion, new PlayerInput { Attack = true, AttackHeld = true }, 0.02f);
+            Assert.AreEqual(-1, motion.DiagonalOctant, "공격은 4방향 그림");
+        }
+
+        [Test]
+        public void Diagonal_dash_keeps_the_diagonal_body_picture()
+        {
+            var motion = new PlayerMotion();
+            PlayerInput input = Move(1f, 1f);
+            input.Dash = true;
+            Run(motion, input, 0.02f);
+            Assert.AreEqual(PlayerAction.DashStart, motion.Action);
+            Assert.AreEqual(1, motion.DiagonalOctant);
+        }
+
+        [TestCase(7, 0)]
+        [TestCase(1, 1)]
+        [TestCase(3, 2)]
+        [TestCase(5, 3)]
+        [TestCase(0, -1)]
+        [TestCase(6, -1)]
+        [TestCase(-1, -1)]
+        public void Diagonal_sheet_rows_are_south_east_north_east_north_west_south_west(int octant, int row)
+        {
+            Assert.AreEqual(row, PlayerSheet.DiagonalRow(octant));
+        }
+
+        [Test]
         public void Standing_attack_steps_forward_then_returns_to_idle()
         {
             var motion = new PlayerMotion();
@@ -336,9 +391,9 @@ namespace CUBE.Tests
         }
 
         [Test]
-        public void Dash_goes_farther_than_the_first_version()
+        public void Dash_distance_is_the_directors_value()
         {
-            Assert.GreaterOrEqual(PlayerMotion.DashDistance, 12f);
+            Assert.AreEqual(10f, PlayerMotion.DashDistance); // 디렉터 2026-12-21: 14 는 너무 멀다
         }
 
         [Test]
@@ -379,28 +434,32 @@ namespace CUBE.Tests
         }
 
         [Test]
-        public void Dash_follows_the_movement_keys_not_the_aim()
+        public void Dash_goes_toward_the_aim_not_the_movement_keys()
         {
             var motion = new PlayerMotion();
             var input = Move(0f, 1f);
             input.Dash = true;
             input.AimX = 1f;
-            // 대시 진행 중(0.25초, Cloud 구간)에는 조준(AimX)이 아닌 이동 키 방향(North)으로 이동·바라본다.
-            // 대시 종료 후 걷기로 전환되면 2026-12-10 규칙에 따라 마우스 조준(AimX) 방향을 바라본다.
+            // 디렉터 결정(2026-12-21): 대시는 커서 쪽을 보며 그쪽으로 간다(2026-12-09 의 이동 키 방향을 대체).
             (float x, float y) = Run(motion, input, 0.25f);
-            Assert.AreEqual(PlayerFacing.North, motion.Facing);
-            Assert.AreEqual(0f, x, 0.0001f);
-            Assert.Greater(y, 1f);
+            Assert.AreEqual(PlayerFacing.East, motion.Facing);
+            Assert.Greater(x, 1f);
+            Assert.AreEqual(0f, y, 0.0001f);
         }
 
         [Test]
-        public void Dash_without_movement_keys_goes_where_the_player_faces_not_the_aim()
+        public void Dash_without_aim_follows_movement_keys_then_facing()
         {
-            var motion = new PlayerMotion();
-            Run(motion, Move(-1f, 0f), 0.05f);
-            (float x, float y) = Run(motion, new PlayerInput { Dash = true, AimX = 1f }, 1f);
+            var keys = new PlayerMotion();
+            PlayerInput input = Move(0f, 1f);
+            input.Dash = true;
+            (_, float y) = Run(keys, input, 0.25f);
+            Assert.Greater(y, 1f);
+
+            var standing = new PlayerMotion();
+            Run(standing, Move(-1f, 0f), 0.05f);
+            (float x, _) = Run(standing, new PlayerInput { Dash = true }, 1f);
             Assert.AreEqual(-PlayerMotion.DashDistance, x, 0.001f);
-            Assert.AreEqual(0f, y, 0.0001f);
         }
 
         [Test]

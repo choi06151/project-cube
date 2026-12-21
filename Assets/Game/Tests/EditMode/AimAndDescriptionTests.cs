@@ -7,24 +7,43 @@ namespace CUBE.Tests
 {
     public sealed class AimAndDescriptionTests
     {
+        // 디렉터 결정(2026-12-21): 평소에는 WASD 로 움직이는 쪽을 보고, 공격할 때만 마우스 쪽을 본다.
         [Test]
-        public void PlayerMotion_FacesAimDirectionWhileWalkingInWasdDirection()
+        public void PlayerMotion_FacesMoveDirectionAndIgnoresAimWhenNotAttacking()
         {
             var motion = new PlayerMotion();
-            var input = new PlayerInput
+            motion.Tick(new PlayerInput { MoveX = 1f, AimX = -1f }, 0.1f);
+            Assert.Greater(motion.DeltaX, 0f);
+            Assert.AreEqual(PlayerFacing.East, motion.Facing, "걸을 때는 이동 방향을 본다");
+
+            // 서 있으면 마우스가 어디 있든 마지막 방향을 유지한다.
+            motion.Tick(new PlayerInput { AimY = 1f }, 0.1f);
+            Assert.AreEqual(PlayerFacing.East, motion.Facing);
+        }
+
+        [Test]
+        public void PlayerMotion_AttackFacesTheAimAndKeepsItAfterwards()
+        {
+            var motion = new PlayerMotion();
+            motion.Tick(new PlayerInput { MoveX = 1f }, 0.1f);
+            motion.Tick(new PlayerInput { Attack = true, AimX = -1f }, 0.02f);
+            Assert.AreEqual(PlayerFacing.West, motion.Facing);
+
+            for (int i = 0; i < 100; i++)
             {
-                MoveX = 1f, // 오른쪽(동쪽)으로 걸음
-                MoveY = 0f,
-                AimX = -1f, // 마우스는 왼쪽(서쪽)을 가리킴
-                AimY = 0f,
-            };
+                motion.Tick(new PlayerInput { AimY = 1f }, 0.02f);
+            }
 
-            motion.Tick(input, 0.1f);
-            Assert.Greater(motion.DeltaX, 0f, "걷는 방향은 WASD 그대로여야 한다");
-            Assert.AreEqual(PlayerFacing.West, motion.Facing, "바라보는 방향은 마우스 조준을 따라야 한다");
+            Assert.AreEqual(PlayerAction.Idle, motion.Action);
+            Assert.AreEqual(PlayerFacing.West, motion.Facing, "공격한 방향을 그대로 본다");
+        }
 
-            // 서 있을 때도 마우스 조준 방향을 바라본다.
-            motion.Tick(new PlayerInput { AimX = 0f, AimY = 1f }, 0.1f);
+        [Test]
+        public void PlayerMotion_FaceTowardTurnsAStandingBody()
+        {
+            var motion = new PlayerMotion();
+            motion.FaceToward(0f, 1f);
+            motion.Tick(new PlayerInput(), 0.1f);
             Assert.AreEqual(PlayerFacing.North, motion.Facing);
         }
 

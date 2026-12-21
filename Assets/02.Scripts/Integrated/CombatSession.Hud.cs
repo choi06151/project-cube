@@ -32,6 +32,24 @@ namespace CUBE.Integrated
             ItemStackHud.Draw(Items);
             PlayerStatusHud.Draw(CollectPlayerStatuses());
             BiomeSynergyHud.Draw(Items); // 군계 시너지 열(디렉터 결정 2026-12-16, 발동 아이템 열을 대신한다)
+            // 여행자의 직검을 든 동안에는 손에 보이는 것이 검이므로 주무기 칸도 검을 보여 준다(디렉터 요청 2026-12-21).
+            if (IlseomTrial && _ilseom != null)
+            {
+                DrawTravelerSwordSlot();
+            }
+            else
+            {
+                DrawWeaponSlot();
+            }
+
+            int total = Experience.TotalEarned;
+            PlayerStats shown = Effects.CurrentStats;
+            PlayerStatHud.Draw(PlayerLevel.LevelFor(total), PlayerLevel.Progress(total), StagedDamage(Weapon.Current) + shown.AttackPower, shown.MoveSpeed, shown.AttackSpeed);
+            HudTooltip.DrawPending();
+        }
+
+        private void DrawWeaponSlot()
+        {
             // 무기 그림 호버: 다음 단계에 필요한 조건을 자세히 보여 준다(디렉터 요청 2026-12-16).
             RefreshConditions(Weapon.Current, StageOfWeapon(Weapon.Current));
             // 주무기 그림은 등급선을 입혀 그린다(등급이 없는 무기는 원본 그대로).
@@ -40,10 +58,13 @@ namespace CUBE.Integrated
                 StageTitle(Weapon.Current),
                 ConditionTooltip());
             DrawWeaponInfo();
-            int total = Experience.TotalEarned;
-            PlayerStats shown = Effects.CurrentStats;
-            PlayerStatHud.Draw(PlayerLevel.LevelFor(total), PlayerLevel.Progress(total), StagedDamage(Weapon.Current) + shown.AttackPower, shown.MoveSpeed, shown.AttackSpeed);
-            HudTooltip.DrawPending();
+        }
+
+        // 직검은 아직 무기 카탈로그에 없어 숙련·진화 조건이 없다. 이름 색(일반 등급)과 설명은 PROVISIONAL(확정 아님).
+        private void DrawTravelerSwordSlot()
+        {
+            EquipSlotHud.Draw(_ilseom.Icon);
+            WeaponInfoHud.Draw("여행자의 직검", null, 0, null, 0f, GradePalette.ColorOf(ItemGrade.Common), "3연속 베기 · 길게 눌러 돌진");
         }
 
         // 하트 아래 상태 줄(디렉터 요청 2026-12-16): 지금 플레이어에게 실제로 걸린 효과만 모은다(노면 효과·보호막).
@@ -357,7 +378,11 @@ namespace CUBE.Integrated
         /// <summary>손이 닿는 바닥 무기나 상자의 안내.</summary>
         public void DrawInteractPrompt(Camera camera)
         {
-            if (Pickups.Reachable != null)
+            if (Pickups.Reachable != null && Pickups.Reachable.IsSword)
+            {
+                InteractPrompt.Draw(camera, Pickups.Reachable.Ground, "F - [일반] 여행자의 직검 장착\n3연속 베기 · 길게 눌러 돌진");
+            }
+            else if (Pickups.Reachable != null)
             {
                 Weapon weapon = Pickups.Reachable.Weapon;
                 string grade = ItemGradeCatalog.TryGetWeaponGrade(weapon.Id, out ItemGrade value) ? $"[{ItemGradeCatalog.DisplayName(value)}] " : string.Empty;
