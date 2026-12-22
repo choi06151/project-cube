@@ -1,0 +1,48 @@
+enemy 풍차 골렘
+T shift=False: SporeTome -> 맨손
+T shift=True: 맨손 -> SporeTome
+TravelerSword click dmg 20/20/8 of 30 moved 0.00 fps 75
+TravelerSword hold dmg 14/14/14 of 30 moved 5.33 fps 85
+ShadowDaggers click dmg 15/15/4 of 30 moved 0.00 fps 83
+ShadowDaggers hold dmg 22/22/22 of 30 moved 0.32 fps 80
+WindBow click dmg 13/3/0 of 30 moved 0.00 fps 83
+WindBow hold dmg 12/12/12 of 30 moved 0.00 fps 75
+StarWand click dmg 21/0/0 of 30 moved 0.00 fps 80
+StarWand hold dmg 9/15/15 of 30 moved 0.00 fps 77
+ChainScythes click dmg 24/24/16 of 30 moved 0.00 fps 73
+ChainScythes hold dmg 16/16/0 of 30 moved 0.00 fps 82
+SunGreatsword click dmg 18/18/14 of 30 moved 0.00 fps 71
+SunGreatsword hold dmg 12/12/10 of 30 moved 3.09 fps 76
+VineWhip click dmg 19/30/19 of 30 moved 0.00 fps 54
+VineWhip hold dmg 9/9/9 of 30 moved 0.09 fps 74
+MoonBow click dmg 20/12/6 of 30 moved 0.00 fps 74
+MoonBow hold dmg 6/12/24 of 30 moved 0.00 fps 72
+FrostChakram click dmg 27/30/27 of 30 moved 0.00 fps 75
+FrostChakram hold dmg 1/2/2 of 27 moved 0.00 fps 67
+YetiHammer click dmg 30/30/10 of 30 moved 0.00 fps 45
+YetiHammer hold dmg 13/23/25 of 30 moved 0.13 fps 68
+IceKatana click dmg 19/19/13 of 30 moved 0.00 fps 62
+IceKatana hold dmg 26/14/0 of 30 moved 2.29 fps 68
+DragonSpear click dmg 23/23/23 of 30 moved 0.00 fps 64
+DragonSpear hold dmg 10/10/10 of 30 moved 0.00 fps 68
+EruptGauntlet click dmg 19/19/7 of 30 moved 0.00 fps 67
+EruptGauntlet hold dmg 20/12/12 of 30 moved 0.00 fps 63
+DragonCannon click dmg 27/30/7 of 30 moved 0.00 fps 50
+DragonCannon hold dmg 0/18/30 of 30 moved 0.00 fps 49
+WaveHarpoon click dmg 22/22/22 of 30 moved 0.00 fps 64
+WaveHarpoon hold dmg 12/12/12 of 30 moved 0.00 fps 62
+AbyssAnchor click dmg 27/27/15 of 30 moved 0.00 fps 61
+AbyssAnchor hold dmg 13/13/13 of 30 moved 0.00 fps 64
+CrescentScimitars click dmg 22/22/6 of 30 moved 0.00 fps 58
+CrescentScimitars hold dmg 14/18/12 of 30 moved 0.00 fps 64
+EclipseGlaive click dmg 25/25/17 of 30 moved 0.00 fps 65
+EclipseGlaive hold dmg 30/30/30 of 30 moved 0.00 fps 31
+ResonantRapier click dmg 30/30/29 of 30 moved 0.00 fps 37
+ResonantRapier hold dmg 10/10/10 of 30 moved 0.00 fps 62
+PrismStaff click dmg 14/0/0 of 30 moved 0.00 fps 60
+PrismStaff hold dmg 14/14/14 of 30 moved 0.00 fps 63
+MycelScythe click dmg 30/30/30 of 30 moved 0.00 fps 30
+MycelScythe hold dmg 20/29/30 of 30 moved 0.00 fps 56
+SporeTome click dmg 20/0/0 of 30 moved 0.00 fps 62
+SporeTome hold dmg 0/28/14 of 30 moved 0.00 fps 58
+DONE

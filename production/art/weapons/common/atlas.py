@@ -24,10 +24,10 @@ class Pieces:
         return self._keys[key]
 
 
-def write_atlas(folder, images, max_height, motion, clips, **extra):
+def write_atlas(folder, images, max_height, motion, clips, clip_names=CLIPS, **extra):
     """키 큰 조각부터 선반에 채워 atlas.png 와 motion.json 을 쓰고 아틀라스 높이를 돌려준다."""
     # 게임은 (동작 이름, 방향)으로 찾는다. 하나라도 빠지면 공격이 멈추므로 내보내기 전에 확인한다.
-    assert {(c['name'], c['direction']) for c in clips} == {(n, d) for n in CLIPS for d in DIRECTIONS}
+    assert {(c['name'], c['direction']) for c in clips} == {(n, d) for n in clip_names for d in DIRECTIONS}
     x = y = row = 0
     place = {}
     for i in sorted(range(len(images)), key=lambda i: -images[i].size[1]):
