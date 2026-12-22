@@ -99,10 +99,12 @@ namespace CUBE.CombatView
         /// 스킬 대기 중에는 큐브가 아래에서부터 차오른다. 면에 마우스를 올리면 파츠 설명이 뜬다.
         /// </summary>
         /// <param name="faces">윗면·왼면·오른면 순서의 세 칸.</param>
+        /// <param name="resonanceName">이룬 공명의 이름. 없으면 null.</param>
+        /// <param name="resonanceEffect">공명 효과 문구(호버).</param>
         /// <param name="skillName">스킬 파츠가 있을 때 스킬 이름. 없으면 null.</param>
         /// <param name="cooldownLeft">스킬 남은 대기 시간(초).</param>
         /// <param name="cooldownTotal">스킬 전체 대기 시간(초).</param>
-        public static void Draw(IReadOnlyList<CoreHudFace> faces, string skillName, float cooldownLeft, float cooldownTotal)
+        public static void Draw(IReadOnlyList<CoreHudFace> faces, string resonanceName, string resonanceEffect, string skillName, float cooldownLeft, float cooldownTotal)
         {
             if (Event.current.type != EventType.Repaint)
             {
@@ -113,8 +115,6 @@ namespace CUBE.CombatView
             EnsureStyles();
             int small = Mathf.RoundToInt(11f * u);
             float bigH = (small * 2) + (4f * u);
-            float lineH = small + (4f * u);
-            float barH = 3f * u;
             float width = Width;
             Rect slot = EquipSlotHud.Area();
             float x = Screen.width - slot.x - width;
@@ -135,21 +135,37 @@ namespace CUBE.CombatView
             var cube = new Rect(x + width - size, slot.y, size, size);
             float fraction = !hasSkill || cooldownTotal <= 0f ? 1f : 1f - Mathf.Clamp01(cooldownLeft / cooldownTotal);
             PaintCube(faces, fraction, ready);
+            Vector2 squash = SquashScale(hasSkill, cooldownLeft);
+            Matrix4x4 savedMatrix = GUI.matrix;
+            if (squash != Vector2.one)
+            {
+                // 큐브 바닥 가운데를 붙잡고 눌렀다 튀어 오른다.
+                GUIUtility.ScaleAroundPivot(squash, new Vector2(cube.center.x, cube.y + (56f * k)));
+            }
+
             GUI.color = HudFade.Tint(Color.white);
             GUI.DrawTexture(cube, _cube, ScaleMode.StretchToFill);
 
-            // 대기 중에는 왼면(스킬) 가운데에 남은 초.
+            // 대기 중에는 왼면(스킬)의 정가운데(도트 16, 40)에 남은 초.
             if (hasSkill && !ready)
             {
                 _value.alignment = TextAnchor.MiddleCenter;
                 _value.fontSize = small * 2;
                 _value.normal.textColor = Color.white;
-                WorldSelectHud.PixelLabel(new Rect(cube.x + (4f * k), cube.y + (28f * k), 24f * k, 24f * k), Mathf.CeilToInt(cooldownLeft).ToString(), _value, u);
+                float box = 24f * k;
+                WorldSelectHud.PixelLabel(new Rect(cube.x + (16f * k) - (box * 0.5f), cube.y + (40f * k) - (box * 0.5f), box, box), Mathf.CeilToInt(cooldownLeft).ToString(), _value, u);
                 _value.alignment = TextAnchor.UpperRight;
             }
 
+            GUI.matrix = savedMatrix;
+
             // 큐브 왼쪽: 면별 파츠(주무기 효과 글 자리, 아래 맞춤 오른쪽 맞춤).
             var lines = new System.Text.StringBuilder();
+            if (resonanceName != null)
+            {
+                lines.Append($"<color=#{ColorUtility.ToHtmlStringRGB(ReadyColor)}>공명  {resonanceName}</color>\n");
+            }
+
             for (int i = 0; i < faces.Count; i++)
             {
                 CoreHudFace face = faces[i];
@@ -167,19 +183,16 @@ namespace CUBE.CombatView
             _label.wordWrap = true;
             _label.alignment = TextAnchor.LowerRight;
             _label.normal.textColor = WorldSelectHud.DimText;
-            WorldSelectHud.PixelLabel(new Rect(x, slot.y, Mathf.Max(1f, width - size - gap), slot.height), lines.ToString(), _label, u);
+            var text = new Rect(x, slot.y, Mathf.Max(1f, width - size - gap), slot.height);
+            WorldSelectHud.PixelLabel(text, lines.ToString(), _label, u);
+            if (HudTooltip.IsUnderCursor(text))
+            {
+                HudTooltip.Offer(resonanceName ?? "공명 없음", resonanceEffect, text);
+            }
+
             _label.wordWrap = false;
             _label.alignment = TextAnchor.UpperLeft;
 
-            // 맨 아래: 스킬 줄 + 막대(숙련 줄·막대 자리).
-            y = slot.yMax + (2f * u);
-            _value.fontSize = small;
-            _value.alignment = TextAnchor.UpperRight;
-            _value.normal.textColor = WorldSelectHud.DimText;
-            string status = !hasSkill ? string.Empty : ready ? $"<color=#{ColorUtility.ToHtmlStringRGB(ReadyColor)}>R 준비</color>" : $"R {Mathf.CeilToInt(cooldownLeft)}초";
-            WorldSelectHud.PixelLabel(new Rect(x, y, width, lineH), hasSkill ? $"{skillName}  {status}" : "스킬 파츠 없음", _value, u);
-            y += lineH;
-            WeaponInfoHud.Bar(new Rect(x, y, width, barH), hasSkill ? fraction : 0f, ready ? ReadyColor : CoreColor, fromRight: true);
             GUI.color = HudFade.Tint(Color.white);
 
             if (HudTooltip.IsUnderCursor(cube))
@@ -194,6 +207,50 @@ namespace CUBE.CombatView
                     HudTooltip.Offer($"{hovered.FaceName} · {hovered.PartName}", hovered.Description, cube);
                 }
             }
+        }
+
+        // 스킬 사용·대기 완료 연출. 값이 바뀐 순간을 잡아 감쇠 진동으로 스쿼시/스트레치를 만든다(PROVISIONAL: 시간·세기).
+        private const float PopSeconds = 0.42f;
+        private static float _prevLeft = -1f;
+        private static bool _prevValid;
+        private static float _popStart = -10f;
+        private static float _popSign = 1f; // +1 사용(먼저 납작), -1 완료(먼저 길쭉)
+
+        private static Vector2 SquashScale(bool hasSkill, float cooldownLeft)
+        {
+            float now = Time.unscaledTime;
+            if (!hasSkill)
+            {
+                _prevValid = false;
+                return Vector2.one;
+            }
+
+            if (_prevValid)
+            {
+                if (cooldownLeft > _prevLeft + 0.05f)
+                {
+                    _popStart = now;
+                    _popSign = 1f;
+                }
+                else if (_prevLeft > 0f && cooldownLeft <= 0f)
+                {
+                    _popStart = now;
+                    _popSign = -1f;
+                }
+            }
+
+            _prevLeft = cooldownLeft;
+            _prevValid = true;
+            float t = (now - _popStart) / PopSeconds;
+            if (t < 0f || t >= 1f)
+            {
+                return Vector2.one;
+            }
+
+            // 감쇠 코사인: 처음엔 크게 눌리고(또는 늘어나고) 반대로 튀며 가라앉는다. 세로·가로는 부피 보존 방향.
+            float wave = Mathf.Cos(t * Mathf.PI * 3f) * Mathf.Pow(1f - t, 2f) * _popSign;
+            float amount = _popSign > 0f ? 0.30f : 0.24f;
+            return new Vector2(1f + (wave * amount * 0.6f), 1f - (wave * amount));
         }
 
         // 큐브 그리기: 도트 원본(CoreCubeArt)의 단계 글자를 면마다 끼운 파츠의 군계 램프로 칠한다.
@@ -256,10 +313,19 @@ namespace CUBE.CombatView
                         }
                     }
 
-                    // 아직 안 찬 부분(위쪽)은 어둡게. 먹선은 그대로.
-                    if (!outline && c != 'w' && y < CubeGrid - step)
+                    // 아직 안 찬 부분(위쪽)은 어둡게. 먹선은 그대로. 차오르는 경계 두 줄은 밝게 빛낸다(PROVISIONAL).
+                    int boundary = CubeGrid - step;
+                    if (!outline && c != 'w' && y < boundary)
                     {
                         colour = new Color32((byte)(colour.r * 0.30f), (byte)(colour.g * 0.30f), (byte)((colour.b * 0.30f) + 14f), 255);
+                    }
+                    else if (!outline && !ready && step > 0 && step < CubeGrid && y < boundary + 2)
+                    {
+                        colour = new Color32(
+                            (byte)Mathf.Min(255, (colour.r * 1.25f) + 40f),
+                            (byte)Mathf.Min(255, (colour.g * 1.25f) + 40f),
+                            (byte)Mathf.Min(255, (colour.b * 1.25f) + 40f),
+                            255);
                     }
 
                     Pixels[target] = colour;

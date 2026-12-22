@@ -7,6 +7,8 @@ Shader "CUBE/Comparison/GraytailHeroSprite"
     Properties
     {
         _MainTex ("Sprite", 2D) = "white" {}
+        // 카메라 쪽으로 이만큼 당겨 깊이만 계산한다(화면 위치는 그대로). 땅에 놓인 파츠 판이 앞 복셀에 가려 박혀 보이지 않게 한다.
+        _DepthPull ("Depth Pull", Float) = 0
     }
 
     SubShader
@@ -36,6 +38,7 @@ Shader "CUBE/Comparison/GraytailHeroSprite"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _MainTex_ST;
+                float _DepthPull;
             CBUFFER_END
 
             // 맞은 순간 물들일 색(알파 = 정도). 전투 코드가 정한다(CombatSession.PresentPlayer).
@@ -213,9 +216,11 @@ Shader "CUBE/Comparison/GraytailHeroSprite"
             Varyings vert(Attributes input)
             {
                 Varyings output;
-                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
-                output.uv = TRANSFORM_TEX(input.uv, _MainTex);
                 output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                // 시선 방향으로만 당기므로 화면에서 같은 픽셀에 남고 깊이만 앞선다.
+                float3 pulledWS = output.positionWS + (normalize(_WorldSpaceCameraPos - output.positionWS) * _DepthPull);
+                output.positionCS = TransformWorldToHClip(pulledWS);
+                output.uv = TRANSFORM_TEX(input.uv, _MainTex);
                 // SpriteRenderer.color(그늘·랜턴 조명, 피격 빨강)는 정점 색이 아니라 이 값으로 들어온다. 빼면 무기·손만 물들고 몸은 그대로다.
                 output.color = input.color * unity_SpriteColor;
                 return output;

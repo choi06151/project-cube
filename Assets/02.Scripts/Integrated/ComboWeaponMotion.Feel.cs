@@ -190,7 +190,7 @@ namespace CUBE.Integrated
             if (_clip != null)
             {
                 power.Thread = Swinging ? 1f : 0.4f;
-                if (finisher && _frame < _data.combo[_stage].hits[0].frame)
+                if (finisher && _frame < FirstActFrame(_data.combo[_stage]))
                 {
                     power.Tension = Mathf.Clamp01(_time / (_clip.frames[_frame].ms / 1000f));
                     power.Rubble = 1f;

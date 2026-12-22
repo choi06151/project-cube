@@ -50,6 +50,7 @@ namespace CUBE.Integrated
             }
 
             EnemyBrain brain = target.Brain;
+            damage = Mathf.RoundToInt(damage * _resonance.DamageTaken(target.Id));
             EnemySnapshot before = Snapshot(entry);
             var stateBefore = new TargetState(brain);
             bool wasFrozen = brain.Status.IsFrozen;
@@ -69,6 +70,8 @@ namespace CUBE.Integrated
             _hits.Add((weapon.DisplayName, entry, before, brain.Health.Current));
             Enemies.NotifyDamaged(entry);
             ApplyFateOnStrike(entry, wasFrozen, wasBurning, stateBefore.IsWet, from);
+            _relics.Hit(target, damage);
+            _resonance.Hit(target, wasFrozen);
             if (melee)
             {
                 _feel.Trigger(brain.Health.IsDead ? HitFeelKind.Kill : HitFeelKind.Melee, brain.Position - from);
@@ -102,6 +105,9 @@ namespace CUBE.Integrated
 
             _feel.Trigger(HitFeelKind.Melee, facing);
             _reactions.OtherHit();
+            CombatVector at = origin + (facing * (range * OtherReach));
+            _relics.OtherHit(at, damage);
+            _resonance.OtherHit(at);
             return true;
         }
 

@@ -4,6 +4,7 @@ using CUBE.Combat;
 using CUBE.CombatView;
 using CUBE.Integrated;
 using CUBE.Loot;
+using CUBE.Resonance;
 using CUBE.World;
 using UnityEngine;
 
@@ -311,7 +312,8 @@ namespace CUBE.Workshop
             {
                 GUI.Label(
                     new Rect(rect.x, y, rect.width, rect.yMax - y),
-                    "R 은 왼면 파츠, 우클릭 대시·점프는 윗면 파츠, 오른면 파츠는 타격·처치에 저절로 발동한다. 효과가 문구보다 줄어든 곳은 설명에 적혀 있다. 공명(순수·부분·혼돈)은 아직 없다.",
+                    $"<b>공명: {ResonanceCatalog.NameOf(session.Resonance) ?? "없음"}</b>\n{ResonanceCatalog.EffectOf(session.Resonance)}\n\n"
+                    + "R 은 왼면 파츠, 우클릭 대시·점프는 윗면 파츠, 오른면 파츠는 타격·처치에 저절로 발동한다. 효과가 문구보다 줄어든 곳은 설명에 적혀 있다.",
                     _small);
             }
         }

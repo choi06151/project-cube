@@ -5,6 +5,7 @@ using CUBE.CombatView;
 using CUBE.Inventory;
 using CUBE.Loot;
 using CUBE.Player;
+using CUBE.Relics;
 using CUBE.World;
 using UnityEngine;
 
@@ -59,6 +60,8 @@ namespace CUBE.Integrated
             _zoneView = new WeaponZoneView(host, GroundAt);
             _reactions = new ItemArts(this, Items);
             _reactionView = new WeaponZoneView(host, GroundAt);
+            _relics = new RelicArts(this, Items, Environment.TickCount);
+            _resonance = new CUBE.Resonance.ResonanceArts(this, Core, Environment.TickCount);
             Enemies.ConfigureTextures(sprites.Shadow, sprites.ArrowHead, sprites.ArrowShaft, sprites.Seed);
             Enemies.Defeated += OnEnemyDefeated;
 
@@ -108,6 +111,8 @@ namespace CUBE.Integrated
             Chests.Clear();
             Weapon.Clear();
             Core.Clear();
+            _resonance.ResetRun();
+            _knownResonance = default;
             _skillCooldown.Reset();
             ShowCoreParts();
             SetTravelerSword(false);
@@ -173,6 +178,9 @@ namespace CUBE.Integrated
             ForgetMotions();
             WeaponView = null;
             CoreView = null;
+            _relicView = null;
+            _resonanceView = null;
+            _clones.Clear();
             _skillRing = null;
             ClearCoreFate();
             ClearCoreMobility();
@@ -183,6 +191,8 @@ namespace CUBE.Integrated
         {
             _arts.Clear();
             _reactions.Clear();
+            _relics.Clear();
+            _resonance.Clear();
             _hits.Clear();
             ClearEnemyShots();
             ClearCoreSkill();
@@ -256,7 +266,7 @@ namespace CUBE.Integrated
             Effects.TickMovement(deltaTime, isMoving, isWindStorm);
             float speed = Effects.CurrentStats.MoveSpeed;
             Player.MoveSpeedMultiplier = speed + GrowthBonus(Weapon.Current, ItemStat.MoveSpeed);
-            Player.Motion.AttackSpeed = Effects.CurrentStats.AttackSpeed + GrowthBonus(Weapon.Current, ItemStat.AttackSpeed);
+            Player.Motion.AttackSpeed = (Effects.CurrentStats.AttackSpeed + GrowthBonus(Weapon.Current, ItemStat.AttackSpeed)) * _resonance.Tempo;
             LogMovementItems(isMoving, shieldBefore, speedBefore, speed);
             TickCoreMobility(input, deltaTime);
         }
@@ -277,7 +287,8 @@ namespace CUBE.Integrated
             Weapon current = Weapon.Current;
 
             // 공격력 보너스는 여기서 한 번만 더한다(HUD 의 공격력 표시와 같은 값).
-            int damage = StagedDamage(current) + Effects.CurrentStats.AttackPower + FateAttackBonus();
+            int damage = Mathf.RoundToInt((StagedDamage(current) + Effects.CurrentStats.AttackPower + FateAttackBonus()) * _resonance.DamageScale);
+            _resonance.Attacked(facing);
             if (current.AttackKind == WeaponAttackKind.Melee && WeaponArts.Glides(current) && Player.IsAirborne)
             {
                 // 우산버섯 창: 공중에서 공격하면 갓을 접고 내리꽂는다. 땅에 닿을 때 터진다(TickUmbrella).
@@ -339,6 +350,9 @@ namespace CUBE.Integrated
             _arts.Tick(deltaTime, ownerFlat);
             _reactions.Sense(deltaTime, ownerFlat, _isMoving, _isWet, _isRaining);
             _reactions.Tick(deltaTime, ownerFlat);
+            _relics.Tick(deltaTime, ownerFlat, Flat(_worldAimDirection));
+            bool moving = _isMoving || Player.Motion.Action >= PlayerAction.DashStart;
+            _resonance.Tick(deltaTime, ownerFlat, Flat(_worldAimDirection), moving, Player.GroundEffect.BurnPerSecond > 0f);
             FlushHits();
         }
 
@@ -476,7 +490,7 @@ namespace CUBE.Integrated
                 // 미끼가 들리는 적은 플레이어 대신 그쪽으로 몰려가 헛치게 된다.
                 bool dreaming = enemy.Brain.Status.IsHallucinating;
                 CombatVector? target = dreaming ? InfightTargetFor(entry)
-                    : PlayerHealth.IsDead ? null : LureFor(enemy.Brain.Position) ?? playerPosition;
+                    : PlayerHealth.IsDead ? null : LureFor(enemy.Brain.Position) ?? (_resonance.IsHidden ? null : playerPosition);
                 CombatVector before = enemy.Brain.Position;
                 int healthBefore = enemy.Brain.Health.Current;
                 enemy.Brain.Tick(deltaTime, target);
@@ -534,6 +548,7 @@ namespace CUBE.Integrated
                 : _playerFlash > PlayerFlashSeconds - PlayerWhiteSeconds ? HitFlashMaterial.White
                 : PlayerHurtTint;
             Player.Body.color = PlayerHealth.IsDead ? Color.gray
+                : _resonance.IsHidden ? HiddenTint
                 : Player.GroundEffect.BurnPerSecond > 0f ? new Color(1f, 0.55f + (0.15f * Mathf.Sin(Time.time * 18f)), 0.4f)
                 : Color.white;
 
@@ -546,7 +561,10 @@ namespace CUBE.Integrated
             ActiveMotion?.ReactCore();
 
             CoreView.Render(Player.Motion, Player.Body, camera, Player.Position, Player.Up);
+            PresentResonance(camera);
+            PresentRelics(camera);
             ActiveMotion?.Present(camera);
+            _relicView.End();
 
             _zoneView.Render(_arts.Zones, camera);
             _reactionView.Render(_reactions.Zones, camera);
@@ -558,7 +576,7 @@ namespace CUBE.Integrated
         /// <param name="push">맞아서 밀려날 방향. 모르면 생략하며, 그때는 움찔하기만 한다.</param>
         public void DamageFromAttacker(int amount, int attackerId, CombatVector toAttacker, string source, CombatVector push = default)
         {
-            if (Player != null && IsGhosting())
+            if (Player != null && (IsGhosting() || _resonance.IsCocooned))
             {
                 return;
             }
@@ -615,6 +633,11 @@ namespace CUBE.Integrated
         /// <summary>효과를 거치지 않는 피해(낙하·화상·낙뢰).</summary>
         public void DamageDirect(int amount, string source)
         {
+            if (_resonance.IsCocooned || (amount > 0 && SavedByCocoon(amount, source)))
+            {
+                return;
+            }
+
             int before = PlayerHealth.Current;
             if (!PlayerHealth.TryDamage(amount))
             {
@@ -726,6 +749,11 @@ namespace CUBE.Integrated
                 Pickups.DropSword(Player.Position);
             }
 
+            if (_heldTestKey != null)
+            {
+                SetTestWeapon(null);
+            }
+
             if (dropped != null)
             {
                 _arts.Cancel(dropped);
@@ -750,7 +778,7 @@ namespace CUBE.Integrated
 
             ShowCoreParts();
             string label = CorePartLabel(part, entry.CoreFace);
-            ShowBanner($"{label} 장착");
+            ShowBanner($"{label} 장착{ResonanceNews()}");
             Log(CombatEventKind.Gear, $"{label} 장착");
             return true;
         }
@@ -836,7 +864,7 @@ namespace CUBE.Integrated
                 thrown,
                 Flat(position),
                 facing,
-                WeaponArts.ChargedDamage(thrown, StagedDamage(thrown) + Effects.CurrentStats.AttackPower + FateAttackBonus(), charge),
+                WeaponArts.ChargedDamage(thrown, Mathf.RoundToInt((StagedDamage(thrown) + Effects.CurrentStats.AttackPower + FateAttackBonus()) * _resonance.DamageScale), charge),
                 Effects.ExtraThrowBounces() + WeaponArts.StageBounces(thrown, stage) + FateBounceBonus(),
                 Effects.ExtraThrowPierces() + WeaponArts.InnatePierces(thrown) + WeaponArts.ChargedPierces(thrown, charge)
                     + WeaponArts.StagePierces(thrown, stage),

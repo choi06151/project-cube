@@ -35,5 +35,8 @@ namespace CUBE.Integrated
 
         /// <summary>손에서 내려놓는다: 진행 중인 것을 버리고 그림을 감춘다.</summary>
         void Stop();
+
+        /// <summary>자원을 돌려준다. 다시 쓰려면 새로 만든다.</summary>
+        void Release();
     }
 }

@@ -86,6 +86,12 @@ namespace CUBE.Integrated
         {
             Core.Equip(face, part);
             ShowCoreParts();
+            string news = ResonanceNews();
+            if (news.Length > 0)
+            {
+                ShowBanner($"{CorePartCatalog.NameOf(part, face)} 장착{news}");
+            }
+
             Log(CombatEventKind.Workshop, $"코어 {face}: {CorePartCatalog.NameOf(part, face)} 장착");
         }
 
@@ -93,6 +99,7 @@ namespace CUBE.Integrated
         public void ClearCoreParts()
         {
             Core.Clear();
+            _knownResonance = default;
             ShowCoreParts();
             _skillCooldown.Reset();
             Log(CombatEventKind.Workshop, "코어 비우기");
@@ -137,7 +144,7 @@ namespace CUBE.Integrated
                     break;
                 case BiomeKind.Forest:
                     radius = SnareRange;
-                    result = $"적 {ApplyInCone(center, facing, SnareRange, SnareHalfAngle, e => e.Actor.Brain.Status.ApplyRoot(SnareRootSeconds))}마리 고정";
+                    result = $"적 {ApplyInCone(center, facing, SnareRange, SnareHalfAngle, Snare)}마리 고정";
                     break;
                 case BiomeKind.Snow:
                     radius = BlizzardRadius;
@@ -223,6 +230,12 @@ namespace CUBE.Integrated
             return count;
         }
 
+        private void Snare(BiomeEnemyField.SpawnEntry entry)
+        {
+            entry.Actor.Brain.Status.ApplyRoot(SnareRootSeconds);
+            _resonance.Mark(entry.CombatId);
+        }
+
         private static void FreezeStorm(BiomeEnemyField.SpawnEntry entry)
         {
             entry.Actor.Brain.Status.ApplySlow(BlizzardSlowSeconds);
@@ -259,6 +272,7 @@ namespace CUBE.Integrated
             return ApplyInRadius(center, QuicksandRadius, entry =>
             {
                 entry.Actor.Brain.Status.ApplySlow(QuicksandSlowSeconds);
+                _resonance.Expose(entry.CombatId);
                 if (entry.Spec.Move == EnemyMoveStyle.Rooted)
                 {
                     return;

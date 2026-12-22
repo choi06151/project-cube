@@ -124,6 +124,7 @@ namespace CUBE.Integrated
         {
             _fireTrailHit.Clear();
             CombatVector center = Flat(Player.Position);
+            _resonance.Dashed(center);
             CombatVector dir = SkillFacing();
             switch (Mobility)
             {
@@ -170,6 +171,7 @@ namespace CUBE.Integrated
 
             Player.Lunge((best.Actor.Brain.Position - center).Normalized, Mathf.Max(0f, bestDistance - 1f), HookLungeSeconds);
             best.Actor.Brain.Status.ApplyRoot(HookRootSeconds);
+            _resonance.Mark(best.CombatId);
             Log(CombatEventKind.Gear, "덩굴 갈고리: 적에게 끌려감");
         }
 

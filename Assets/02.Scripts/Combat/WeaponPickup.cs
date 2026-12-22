@@ -21,19 +21,26 @@ namespace CUBE.CombatView
         private const float FloatHeight = 0.38f;
         private const float FloatBobHeight = 0.09f;
         private const float ShadowLift = 0.015f;
+        private const float PartShadowLift = 0.07f; // 경사진 복셀 윗면에 그림자가 묻히지 않게 조금 더 띄운다.
         private const float ShadowAlpha = 0.28f;
         private const float ShadowWidthShare = 0.7f;
         // 코어 파츠: 무기보다 높이, 느리고 크게 떠서 의젓해 보이게 한다. 높이 뜰수록 바닥 빛은 작고 옅어진다.
-        private const float PartFloatHeight = 0.3f;
+        private const float PartFloatHeight = 0.48f;
         private const float PartBobHeight = 0.05f;
         private const float PartBobSpeed = 1.3f;
         private const float PartShadowAlpha = 0.34f;
         private const float PartShadowWidthShare = 0.5f;
+        private const float PartContactSize = 0.75f;
         private const float PartGlintPeriod = 3.4f;
         private const float PartGlintStep = 0.1f;
 
         // 플레이어(DetailPlayer)와 같은 값이어야 몸과 겹칠 때 깊이로 앞뒤가 맞는다.
         private const float DepthLift = 0.4f;
+
+        // 파츠 판은 맵 셰이더(깊이 기록)로 그려서 아래쪽이 앞 복셀에 파묻혀 보이기 쉽다. 카메라 쪽으로 더 당겨 띄운다.
+        private const float PartDepthLift = 0.2f;
+        private const float PartDepthPull = 4f;
+        private static readonly int DepthPullId = Shader.PropertyToID("_DepthPull");
 
         [SerializeField] private Sprite _sprite;
 
@@ -55,6 +62,7 @@ namespace CUBE.CombatView
         private Color _hologramGlow;
         private bool _floating;
         private Material _heroMaterial;
+        private float _partExtraLift;
         private Material _castMaterial;
         private SpriteRenderer _cast;
         private MeshRenderer _contact;
@@ -114,8 +122,9 @@ namespace CUBE.CombatView
         /// 코어 파츠를 문양판으로 높이 띄운다(디렉터 요청 2026-12-21). 프레임 0은 기본이고 나머지는 주기적으로
         /// 지나가는 빛줄기이며, 발밑에는 검은 그림자 대신 <paramref name="glow"/> 색의 은은한 빛이 맺힌다.
         /// </summary>
-        public void ConfigureFloatingPart(Sprite[] frames, Color glow)
+        public void ConfigureFloatingPart(Sprite[] frames, Color glow, float extraLift = 0f)
         {
+            _partExtraLift = extraLift;
             Weapon = Weapon.BareHands;
             _previewGrade = null;
             _planted = false;
@@ -240,6 +249,41 @@ namespace CUBE.CombatView
             }
         }
 
+        // 파츠도 주인공·꽂힌 검과 같은 군계 햇빛 셰이더로 그려 맵의 빛·그늘·안개를 받게 한다(스티커 같다는 평가, 2026-12-22).
+        private void DressPart()
+        {
+            if (_heroMaterial != null)
+            {
+                return;
+            }
+
+            Shader hero = Resources.Load<Shader>("Graytail/GraytailHeroSprite");
+            if (hero == null)
+            {
+                return;
+            }
+
+            _heroMaterial = new Material(hero);
+            _renderer.sharedMaterial = _heroMaterial;
+            var block = new MaterialPropertyBlock();
+            block.SetVector(HeroFlashId, Vector4.zero);
+            block.SetFloat(DepthPullId, PartDepthPull);
+            _renderer.SetPropertyBlock(block);
+
+            // 지면 그림자: 꽂힌 검이 쓰는 접지 그림자 판(복셀 지형에 묻히지 않는다)을 파츠 바로 아래에 깐다.
+            if (_contact == null)
+            {
+                _contact = ContactShadow.CreateFree("Contact");
+                if (_contact != null)
+                {
+                    _contact.transform.SetParent(transform, false);
+                    _contact.transform.localPosition = new Vector3(0f, 0.03f, 0f);
+                    _contact.transform.localScale = new Vector3(PartContactSize, 1f, PartContactSize);
+                    _contact.sortingOrder = 1;
+                }
+            }
+        }
+
         /// <summary>작업장 견본:
         /// <summary>작업장 견본: 카탈로그 등급 대신 <paramref name="grade"/> 로 칠한다. 다음 <see cref="Place"/> 부터 적용된다.</summary>
         public void PreviewGrade(ItemGrade grade)
@@ -282,6 +326,7 @@ namespace CUBE.CombatView
                 _footprint = SpriteFootprint.Of(_sprite);
                 if (_hologram != null)
                 {
+                    DressPart();
                     // 파츠: 판 폭보다 작게, 두 단계로 끊어진 어두운 그림자(색은 군계색을 살짝 섞는다).
                     _shadow.sprite = PixelShapes.Plinth(
                         Mathf.Max(8, Mathf.RoundToInt(_footprint.Width * PartShadowWidthShare * WeaponVisualCatalog.PixelsPerUnit)));
@@ -349,6 +394,12 @@ namespace CUBE.CombatView
                     // 높이에 따라 바닥 빛의 크기와 농도가 변한다(AGENTS §3.3 바닥 그림자 규칙).
                     float lift = 0.5f + (0.5f * Mathf.Sin((Time.time * PartBobSpeed) + transform.position.x));
                     _shadow.transform.localScale = Vector3.one * (1f - (0.18f * lift));
+                    if (_contact != null)
+                    {
+                        float size = PartContactSize * (1f - (0.25f * lift));
+                        _contact.transform.localScale = new Vector3(size, 1f, size);
+                    }
+
                     _shadow.color = PartShadowColor(1f - (0.4f * lift));
                 }
 
@@ -360,7 +411,7 @@ namespace CUBE.CombatView
         private void Stand()
         {
             Vector3 ground = transform.position;
-            _shadow.transform.SetPositionAndRotation(ground + (transform.up * ShadowLift), transform.rotation * Quaternion.Euler(90f, 0f, 0f));
+            _shadow.transform.SetPositionAndRotation(ground + (transform.up * (_hologram != null ? PartShadowLift : ShadowLift)), transform.rotation * Quaternion.Euler(90f, 0f, 0f));
             if (_camera == null)
             {
                 _camera = Camera.main;
@@ -387,9 +438,9 @@ namespace CUBE.CombatView
                 return;
             }
 
-            var offset = new Vector3(-_footprint.CenterX, -_footprint.Bottom, -DepthLift);
+            var offset = new Vector3(-_footprint.CenterX, -_footprint.Bottom, _hologram != null ? -PartDepthLift : -DepthLift);
             float height = _hologram != null
-                ? PartFloatHeight + (Mathf.Sin((Time.time * PartBobSpeed) + ground.x) * PartBobHeight)
+                ? PartFloatHeight + _partExtraLift + (Mathf.Sin((Time.time * PartBobSpeed) + ground.x) * PartBobHeight)
                 : _floating ? FloatHeight + (Mathf.Sin((Time.time * BobSpeed) + ground.x) * FloatBobHeight) : HoverHeight;
             _renderer.transform.SetPositionAndRotation(ground + (transform.up * height) + (view * offset), view);
             _renderer.sortingOrder = GroundSorting.Order(ground, _camera);
@@ -407,7 +458,8 @@ namespace CUBE.CombatView
             {
                 _renderer.enabled = visible;
                 // 꽂힌 검은 둥근 그림자 대신 접지·햇빛 그림자를 쓴다.
-                _shadow.enabled = visible && !_planted;
+                bool part = _hologram != null && _contact != null;
+                _shadow.enabled = visible && !_planted && !part;
             }
 
             if (_cast != null)
@@ -417,7 +469,7 @@ namespace CUBE.CombatView
 
             if (_contact != null)
             {
-                _contact.enabled = visible && _planted;
+                _contact.enabled = visible && (_planted || _hologram != null);
             }
         }
 

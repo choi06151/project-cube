@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using CUBE.Player;
 using UnityEngine;
 
@@ -30,13 +31,19 @@ namespace CUBE.CombatView
         private const float MaxBlendTurn = 75f;
         private const float MaxBlendPixels = 110f;
 
+        // 커진 무기의 그림이 벌어지는 중심(발밑 기준 도트). 몸 가운데다.
+        private static readonly Vector2 GrowCentre = new(0f, 20f);
+
         private readonly WeaponFloat _floating = new();
+        private readonly List<GameObject> _children = new();
 
         private Data _data;
+        private Texture2D _atlas;
         private Sprite[] _layers;
         private Sprite[] _bodies;
         private Material _material;
         private Material _slashMaterial;
+        private Material _weaponMaterial;
         private SpriteRenderer _shadow;
         private SpriteRenderer _after;
         private SpriteRenderer _back;
@@ -45,6 +52,12 @@ namespace CUBE.CombatView
         private Material _glowMaterial;
         private SpriteRenderer _front;
         private WeaponAuraView _aura;
+
+        /// <summary>무기와 궤적의 크기 배율(거인의 벨트). 몸은 그대로다.</summary>
+        public float Grow { get; set; } = 1f;
+
+        // 무기 본체는 제 크기만큼 다 벌리면 손에서 너무 멀어져 절반만 벌린다.
+        private float WeaponSpread => (1f + Grow) * 0.5f;
 
         /// <summary>무기의 동작 값. <see cref="Load"/> 가 성공한 뒤에만 있다.</summary>
         public WeaponMotionData Motion => _data?.motion;
@@ -67,6 +80,7 @@ namespace CUBE.CombatView
                 return false;
             }
 
+            _atlas = atlas;
             _data = JsonUtility.FromJson<Data>(json.text);
             _layers = new Sprite[_data.rects.Length];
             _bodies = new Sprite[_data.rects.Length];
@@ -83,6 +97,19 @@ namespace CUBE.CombatView
                 }
             }
 
+            foreach (ShotArt art in _data.shotArts ?? Array.Empty<ShotArt>())
+            {
+                foreach (Piece piece in art.pieces)
+                {
+                    Cut(atlas, piece);
+                }
+            }
+
+            if (_data.hasIcon)
+            {
+                Cut(atlas, new Piece { i = _data.icon, on = true });
+            }
+
             _material = new Material(shader);
             _shadow = CreateLayer("WeaponShadow", null);
             _shadow.color = new Color(1f, 1f, 1f, ShadowAlpha);
@@ -91,7 +118,10 @@ namespace CUBE.CombatView
             _slashMaterial = new Material(shader) { renderQueue = SlashQueue };
             _slashMaterial.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.Always);
             _back = CreateLayer("WeaponBack", _slashMaterial);
-            _weapon = CreateLayer("WeaponWeapon", _material);
+            // 무기 본체 층만 플레이어 도트와 같은 군계 색·입체 조명을 받는다(배경과 따로 놀지 않게). 직검은 그림에 이미 담겨 있어 제외. PROVISIONAL(확정 아님).
+            _weaponMaterial = new Material(shader);
+            _weaponMaterial.SetFloat("_Lit", key == "ShadowDaggers" || key == "SunGreatsword" || _data.motion.lit ? 1f : 0f);
+            _weapon = CreateLayer("WeaponWeapon", _weaponMaterial);
             _glowMaterial = new Material(shader);
             _glowMaterial.SetFloat("_Solid", 1f);
             for (int i = 0; i < _glow.Length; i++)
@@ -105,11 +135,16 @@ namespace CUBE.CombatView
             return true;
         }
 
-        /// <summary>주무기 칸에 보일 검 그림(남쪽 대기 첫 프레임의 검). <see cref="Load"/> 전이거나 없으면 null.</summary>
+        /// <summary>주무기 칸에 보일 그림(따로 둔 아이콘, 없으면 남쪽 대기 첫 프레임의 검). <see cref="Load"/> 전이거나 없으면 null.</summary>
         public Sprite Icon
         {
             get
             {
+                if (_data != null && _data.hasIcon)
+                {
+                    return _layers[_data.icon];
+                }
+
                 Clip idle = _data == null ? null : Find("Idle", 6);
                 Piece weapon = idle == null ? default : idle.frames[0].weapon;
                 return weapon.Exists ? _layers[weapon.i] : null;
@@ -173,19 +208,19 @@ namespace CUBE.CombatView
                 turn = _floating.IdleTurn;
             }
 
-            Show(_shadow, frame.shadow, body, camera, ShadowDepth, drift - _floating.Lift + (camera.transform.rotation * (Vector3)(shadowSlide * unit)));
-            Show(_after, frame.after, body, camera, AfterDepth, Vector3.zero);
-            Show(_back, frame.back, body, camera, BackDepth, drift);
+            Show(_shadow, frame.shadow, body, camera, ShadowDepth, drift - _floating.Lift + (camera.transform.rotation * (Vector3)(shadowSlide * unit)), 0f, Grow);
+            Show(_after, frame.after, body, camera, AfterDepth, Vector3.zero, 0f, Grow, Grow);
+            Show(_back, frame.back, body, camera, BackDepth, drift, 0f, Grow, Grow);
             // 치기 직전에는 떠오르며 잘게 떨고, 친 뒤에는 겨눈 쪽으로 출렁인다. 검만 움직인다.
             var shake = new Vector2(Mathf.Sign(Mathf.Sin(Time.time * 90f)), Mathf.Sign(Mathf.Cos(Time.time * 70f)));
             Vector2 extra = (power.Aim * power.Wobble) + (shake * (0.6f * power.Tension)) + new Vector2(0f, 4f * power.Tension);
             Vector3 moved = drift + (camera.transform.rotation * (Vector3)((extra + slide) * unit));
-            Show(_weapon, frame.weapon, body, camera, frame.behind ? BehindWeaponDepth : WeaponDepth, moved, turn);
+            Show(_weapon, frame.weapon, body, camera, frame.behind ? BehindWeaponDepth : WeaponDepth, moved, turn, Grow, WeaponSpread);
             if (frame.weapon.Exists)
             {
                 _floating.Shown((camera.transform.rotation * (Vector3)(centre * unit)) + moved, frame.angle + turn);
             }
-            Show(_front, frame.front, body, camera, FrontDepth, drift);
+            Show(_front, frame.front, body, camera, FrontDepth, drift, 0f, Grow, Grow);
             ShowGlow(frame, body, camera, power, moved, unit, turn);
             DrawAura(frame, body, camera, power, moved, unit);
         }
@@ -220,7 +255,7 @@ namespace CUBE.CombatView
             for (int i = 0; i < _glow.Length; i++)
             {
                 var step = new Vector3(i == 0 ? reach : i == 1 ? -reach : 0f, i == 2 ? reach : i == 3 ? -reach : 0f, 0f);
-                Show(_glow[i], frame.weapon, body, camera, depth, moved + (camera.transform.rotation * (step * unit)), turn);
+                Show(_glow[i], frame.weapon, body, camera, depth, moved + (camera.transform.rotation * (step * unit)), turn, Grow, WeaponSpread);
                 _glow[i].color = (Color)colour * body.color;
             }
         }
@@ -256,6 +291,7 @@ namespace CUBE.CombatView
             }
 
             _floating.Reset();
+            HideEcho();
             _aura.Hide();
             _shadow.enabled = false;
             _after.enabled = false;
@@ -276,11 +312,12 @@ namespace CUBE.CombatView
             return new Vector2(piece.x + (size.w * 0.5f), piece.y + (size.h * 0.5f));
         }
 
-        private void Show(SpriteRenderer layer, Piece piece, SpriteRenderer body, Camera camera, float depth, Vector3 drift, float turn = 0f) =>
-            Show(layer, piece, body.transform.position, body, camera, depth, drift, turn);
+        private void Show(SpriteRenderer layer, Piece piece, SpriteRenderer body, Camera camera, float depth, Vector3 drift, float turn = 0f, float grow = 1f, float spread = 1f) =>
+            Show(layer, piece, body.transform.position, body, camera, depth, drift, turn, grow, spread, GrowCentre);
 
         // anchor 는 조각 좌표의 원점(발밑). 크기·정렬·색은 몸을 따른다.
-        private void Show(SpriteRenderer layer, Piece piece, Vector3 anchor, SpriteRenderer body, Camera camera, float depth, Vector3 drift, float turn = 0f)
+        // grow 는 조각 크기, spread 는 조각 가운데가 about 에서 벌어지는 배율이다.
+        private void Show(SpriteRenderer layer, Piece piece, Vector3 anchor, SpriteRenderer body, Camera camera, float depth, Vector3 drift, float turn, float grow, float spread, Vector2 about)
         {
             layer.enabled = piece.Exists;
             if (!piece.Exists)
@@ -290,13 +327,15 @@ namespace CUBE.CombatView
 
             float scale = body.transform.lossyScale.x;
             Quaternion view = camera.transform.rotation;
-            Vector3 at = anchor + (view * (new Vector3(piece.x, piece.y, 0f) * (scale / PixelsPerUnit))) + drift;
+            Area size = _data.rects[piece.i];
+            Vector2 half = new Vector2(size.w, size.h) * (0.5f * grow);
+            Vector2 corner = about + ((Centre(piece) - about) * spread) - half;
+            Vector3 at = anchor + (view * ((Vector3)corner * (scale / PixelsPerUnit))) + drift;
             Quaternion facing = view;
             if (turn != 0f)
             {
                 // 피벗이 왼쪽 아래라, 가운데 둘레로 돌리려면 자리도 함께 돌려야 한다.
-                Area size = _data.rects[piece.i];
-                Vector3 middle = at + (view * (new Vector3(size.w * 0.5f, size.h * 0.5f, 0f) * (scale / PixelsPerUnit)));
+                Vector3 middle = at + (view * ((Vector3)half * (scale / PixelsPerUnit)));
                 facing = view * Quaternion.Euler(0f, 0f, turn);
                 at = middle + (facing * (Quaternion.Inverse(view) * (at - middle)));
             }
@@ -314,13 +353,14 @@ namespace CUBE.CombatView
             }
 
             layer.transform.SetPositionAndRotation(position, facing);
-            layer.transform.localScale = Vector3.one * (scale * ratio / transform.lossyScale.x);
+            layer.transform.localScale = Vector3.one * (scale * grow * ratio / transform.lossyScale.x);
         }
 
         private SpriteRenderer CreateLayer(string layerName, Material material)
         {
             var child = new GameObject(layerName);
             child.transform.SetParent(transform, false);
+            _children.Add(child);
             var layer = child.AddComponent<SpriteRenderer>();
             if (material != null)
             {
@@ -356,8 +396,14 @@ namespace CUBE.CombatView
         private void OnDestroy()
         {
             Destroy(_material);
+            Destroy(_weaponMaterial);
             Destroy(_slashMaterial);
             Destroy(_glowMaterial);
+            foreach (GameObject child in _children)
+            {
+                Destroy(child);
+            }
+
             if (_data == null)
             {
                 return;
@@ -372,6 +418,9 @@ namespace CUBE.CombatView
             {
                 Destroy(sprite);
             }
+
+            // 무기를 바꿔 들 때마다 큰 그림판이 쌓이지 않게 돌려준다.
+            Resources.UnloadAsset(_atlas);
         }
 
         // JsonUtility 는 필드 이름을 그대로 읽으므로 내보내기 스크립트(export_game.py)의 키와 같게 둔다.
@@ -379,8 +428,12 @@ namespace CUBE.CombatView
         private sealed class Data
         {
             public WeaponMotionData motion;
+            /// <summary>주무기 칸 그림을 따로 둔 무기면 true. 아니면 남쪽 대기 첫 프레임의 무기를 보인다.</summary>
+            public bool hasIcon;
+            public int icon;
             public Area[] rects;
             public Clip[] clips;
+            public ShotArt[] shotArts;
         }
 
         [Serializable]
@@ -392,6 +445,20 @@ namespace CUBE.CombatView
             public int h;
 
             public Rect ToRect() => new(x, y, w, h);
+        }
+
+        /// <summary>쏘거나 깔아 두는 것의 그림. 조각은 방향(8 또는 1) × 프레임 순서이고 좌표는 가운데 기준이다.</summary>
+        [Serializable]
+        private sealed class ShotArt
+        {
+            public string name;
+            public int directions;
+            public int frames;
+            public float fps;
+            public bool loop;
+            /// <summary>몸보다 먼저 땅바닥에 깐다.</summary>
+            public bool ground;
+            public Piece[] pieces;
         }
 
         /// <summary>한 방향의 동작.</summary>

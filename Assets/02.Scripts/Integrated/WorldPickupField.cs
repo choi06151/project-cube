@@ -13,6 +13,8 @@ namespace CUBE.Integrated
     /// </summary>
     internal sealed class WorldPickupField
     {
+        // 윗면(기동) 파츠는 눕혀 놓은 판이라 땅에 붙어 보이기 쉬워 더 높이 띄운다. PROVISIONAL(확정 아님).
+        private const float FlatPlateLift = 0.22f;
         private const float SpawnDistance = 32f;
         private const float DespawnDistance = 44f;
 
@@ -332,7 +334,7 @@ namespace CUBE.Integrated
             if (entry.CorePart is { } part)
             {
                 var ramp = (CoreRamp)(int)part;
-                actor.ConfigureFloatingPart(CorePlateArt.Frames(ramp, (int)entry.CoreFace), CorePlateArt.Glow(ramp)); // 문양판이 높이 뜬다(디렉터 요청 2026-12-21)
+                actor.ConfigureFloatingPart(CorePlateArt.Frames(ramp, (int)entry.CoreFace), CorePlateArt.Glow(ramp), entry.CoreFace == TriCoreFace.Mobility ? FlatPlateLift : 0f); // 문양판이 높이 뜬다(디렉터 요청 2026-12-21)
             }
             else if (entry.IsSword)
             {

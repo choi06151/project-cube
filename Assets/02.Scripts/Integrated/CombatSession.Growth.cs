@@ -60,6 +60,12 @@ namespace CUBE.Integrated
         {
             _skillCooldown.NoteKill();
             ApplyFateOnKill(entry);
+            RaiseShadow(entry);
+            if (entry != null)
+            {
+                _resonance.Killed(entry.CombatId);
+            }
+
             Weapon current = Weapon.Current;
             WeaponStage stage = StageOfWeapon(current);
             int before = Mastery.LevelOf(current.Id, stage);

@@ -35,7 +35,11 @@ namespace CUBE.Integrated
 
         bool IItemField.GrantShield() => Effects.GrantShield();
 
-        void IItemField.StrikeByItem(string itemId, WeaponTarget target, int damage, CombatVector from)
+        void IItemField.StrikeByItem(string itemId, WeaponTarget target, int damage, CombatVector from) =>
+            StrikeQuietly(ItemLabel(itemId), target, damage, from);
+
+        // 무기 타격이 아닌 피해(아이템·유물·공명). 적중 효과를 다시 부르지 않는다.
+        private void StrikeQuietly(string source, WeaponTarget target, int damage, CombatVector from)
         {
             BiomeEnemyField.SpawnEntry entry = EntryOf(target.Id);
             if (entry == null)
@@ -44,12 +48,12 @@ namespace CUBE.Integrated
             }
 
             EnemySnapshot before = Snapshot(entry);
-            if (!target.Brain.TakeDamage(damage, from))
+            if (!target.Brain.TakeDamage(UnityEngine.Mathf.RoundToInt(damage * _resonance.DamageTaken(target.Id)), from))
             {
                 return;
             }
 
-            LogHit(ItemLabel(itemId), entry, before, target.Brain.Health.Current);
+            LogHit(source, entry, before, target.Brain.Health.Current);
             Enemies.NotifyDamaged(entry);
             if (target.Brain.Health.IsDead)
             {
@@ -63,17 +67,21 @@ namespace CUBE.Integrated
 
         void IWeaponField.HitWall(WeaponTarget target) => _reactions.WallHit(target);
 
-        // 무기와 아이템이 놓은 미끼 중 가까운 쪽.
+        // 무기·아이템·유물이 놓은 미끼 중 가까운 쪽.
         private CombatVector? LureFor(CombatVector position)
         {
-            CombatVector? byWeapon = _arts.LureFor(position);
-            CombatVector? byItem = _reactions.LureFor(position);
-            if (byWeapon == null || byItem == null)
+            CombatVector? placed = Nearer(position, _arts.LureFor(position), _reactions.LureFor(position));
+            return Nearer(position, placed, _relics.LureFor(position));
+        }
+
+        private static CombatVector? Nearer(CombatVector position, CombatVector? a, CombatVector? b)
+        {
+            if (a == null || b == null)
             {
-                return byWeapon ?? byItem;
+                return a ?? b;
             }
 
-            return (byWeapon.Value - position).Length <= (byItem.Value - position).Length ? byWeapon : byItem;
+            return (a.Value - position).Length <= (b.Value - position).Length ? a : b;
         }
 
         private void SwingMelee(Weapon weapon, CombatVector origin, CombatVector facing, int damage)

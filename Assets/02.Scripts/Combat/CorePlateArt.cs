@@ -30,13 +30,35 @@ namespace CUBE.CombatView
         }
 
         /// <summary>바닥 빛의 색: 군계 램프의 가장 밝은 단계.</summary>
-        public static Color32 Glow(CoreRamp ramp) => PlayerCoreView.RampColor(ramp, 2);
+        public static Color32 Glow(CoreRamp ramp) => Mute(PlayerCoreView.RampColor(ramp, 2));
+
+        // 맵에 놓인 물건답게 램프 색을 가라앉힌다: 채도를 줄이고 조금 어둡게, 맵의 어시 회색 쪽으로 살짝 끈다.
+        // PROVISIONAL(확정 아님): 2026-12-22 "스티커 같다" 평가에 따른 시험값. HUD 의 코어 색(RampColor)은 그대로다.
+        private const float MuteSaturation = 0.68f;
+        private const float MuteValue = 0.90f;
+        private const float MuteToAsh = 0.12f;
+        private static readonly Color Ash = new(0.50f, 0.49f, 0.47f);
+
+        private static Color32 Mute(Color32 colour)
+        {
+            Color source = colour;
+            float luma = (source.r * 0.299f) + (source.g * 0.587f) + (source.b * 0.114f);
+            Color grey = new(luma, luma, luma);
+            Color muted = Color.Lerp(grey, source, MuteSaturation) * MuteValue;
+            muted = Color.Lerp(muted, Ash * luma * 2f, MuteToAsh);
+            return new Color32(
+                (byte)Mathf.RoundToInt(Mathf.Clamp01(muted.r) * 255f),
+                (byte)Mathf.RoundToInt(Mathf.Clamp01(muted.g) * 255f),
+                (byte)Mathf.RoundToInt(Mathf.Clamp01(muted.b) * 255f),
+                colour.a);
+        }
 
         /// <summary>네 장 프레임. 피벗은 판 앞면 가운데.</summary>
         public static Sprite[] Frames(CoreRamp ramp, int face)
         {
             int index = ((int)ramp * 3) + face;
-            if (Cache[index] != null)
+            // 도메인 리로드 없이 Play 를 다시 시작하면 정적 캐시의 스프라이트가 파괴된 채 남는다. 그때는 다시 만든다.
+            if (Cache[index] != null && Cache[index][0] != null)
             {
                 return Cache[index];
             }
@@ -138,11 +160,11 @@ namespace CUBE.CombatView
 
         private static Sprite Build(CoreRamp ramp, int face, int frame)
         {
-            Color32 dark = PlayerCoreView.RampColor(ramp, 0);
-            Color32 mid = PlayerCoreView.RampColor(ramp, 1);
-            Color32 light = PlayerCoreView.RampColor(ramp, 2);
+            Color32 dark = Mute(PlayerCoreView.RampColor(ramp, 0));
+            Color32 mid = Mute(PlayerCoreView.RampColor(ramp, 1));
+            Color32 light = Mute(PlayerCoreView.RampColor(ramp, 2));
             var ink = new Color32(0x1a, 0x14, 0x26, 255);
-            var white = new Color32(0xf4, 0xf1, 0xe4, 255);
+            var white = new Color32(0xe8, 0xe4, 0xd4, 255);
             Hit[] map = Map(face);
             char[] relief = CoreEmblemArt.Relief((int)ramp, face);
             int streak = frame == 0 ? -100 : (frame * 14) - 20;

@@ -2,6 +2,9 @@
 
 ## 현재 요약 (2026-12-18)
 
+- 2026-12-22 **[삼면 코어 공명 1차(프로토타입), 2026-12-23 커밋·main 병합]** 전면개편안 §3.1 의 순수 9종·부분 9종·혼돈. 규칙 `Runtime/Resonance/`, 화면 `CombatSession.Resonance`·`RelicFxView`(폴더 선택·광선·`above`), 그림 `production/art/resonance/`(`bake.py`) → `Resources/Resonance`. 코어 HUD 에 공명 이름·호버 설명, 작업장(백쿼트) 코어 탭에 현재 공명. 파츠를 바꿔 공명이 이루어지면 알림에 이름이 뜬다. **PROVISIONAL(확정 아님)**: 모든 수치, 혼돈의 군계별 상태(초원 돌풍·숲 고정·설원 둔화·빙판 동결·화산 화상·호수 젖음·사막 약화·수정 환각·버섯 중독), 얼음 분신은 무기와 무관한 공용 베기(프로토타입은 이대로). **디렉터 결정(2026-12-22)**: 부분 공명은 순수의 약한 버전 "옅은 ○○", 두 면이 같으면 한 면이 비어도 인정, 얼음 분신은 공용 베기 유지, 거인의 벨트는 2배. 함께 고친 것: ① 스프라이트 그리기 순서(`GroundSorting`)가 월드 좌표 기준이라 큐브의 절반에서 음수가 되어 지형이 나중에 그려지며 바닥 효과 아래쪽을 덮던 문제 → 카메라 둘레 기준(모든 적·주인공·상자·탄에 적용. 전 `20261222-resonance/before-cut.jpg`, 후 `1.jpg`) ② 황금 천칭 공격력이 모션 무기 22종에 빠져 있던 것. 증거: FAIL(의도한 20건) `production/evidence/20261222-221652-logic-resonance-fail` → PASS 1716/1716 `...222512-logic-resonance-pass`, 연쇄 피해를 다음 틱으로 미룬 뒤 `...223507-logic-resonance-defer` 1716/1716(로직 dotnet 검증). `check-view-compile` PASS, Unity 재컴파일·콘솔 오류 0. 배치: `verify.ps1 -Batch` PASS 1716/1716 (`production/evidence/20261222-225007-resonance`). 인게임 캡처 `production/evidence/20261222-resonance/`(1~6.jpg, panel.png)를 열어 확인. 속도(에디터, 적 4기, 화면 갈무리 포함) 대부분 84~137fps, 41~57fps 로 떨어진 5회는 모두 적이 쓰러져 흩어지거나 시험 무기를 바꾼 회차였고 원인은 나누어 재지 않았다(`log1.txt`·`log.txt`). **미검증**: 보스·중간 보스, 부분 공명 숲·빙판·버섯의 인게임 모습, 화산 불길 위 1.5배·사막 소용돌이 1.5배의 인게임 체감, 직검 외 무기와의 조합(그림자 쌍단검은 피해 기록만 봄), 공명 전용 소리 없음, 손맛. **남은 문제(이전부터)**: 투명해진 나무 뒤의 적은 몸이 보이지 않고 체력 바만 보인다(나무 깊이 선기록이 적 그림을 가리는 것으로 추정). 파츠 대부분은 작업장에서만 얻을 수 있다. Notion 미반영(미실행).
+- 2026-12-22 **[공용 유물 12종 1차, 2026-12-23 커밋·main 병합]** 도감 v2 의 C02 고무 심장·C03 삼지창 촉·C04 사냥매의 눈·C05 되돌이 고리·C06 유성우 성도·C09 거인의 벨트·C12 떨어지는 달·C15 쌍둥이 그림자·C17 천 개의 칼자국·C24 천벌·C25 태엽 폭탄병·C30 그림자 군단. 모션 무기 22종에 같은 규칙(근접 무기는 C02~C05 를 들면 검기를 쏜다). 옛 투척 무기에는 명중 효과만 붙고 탄 모양 유물은 적용되지 않는다. 얻는 길은 아직 **시험판(`U` 키)뿐**(상자·보상 연결 전). 코드 `Runtime/Relics/`, `CombatSession.Relics`·`ComboWeaponMotion.Echo`·`RelicFxView`·`RelicTestHud`, 그림 `production/art/relics/`(`export.py`). 수치·그림·효과는 모두 PROVISIONAL(확정 아님). 증거: FAIL(의도한 21건) `production/evidence/20261222-212223-logic-relic-fail` → PASS `...213219-logic-relic-pass` 1685/1685, 최종 `...214847-logic-relic-final` 1686/1686(로직 dotnet 검증). `check-view-compile` PASS, Unity 재컴파일·콘솔 오류 0. `verify.ps1 -Batch` PASS 1686/1686 (`production/evidence/20261222-215358-relics`). 인게임 캡처 `production/evidence/20261222-relics/`(1~9.jpg, panel.png)를 열어 확인. 속도(에디터, 적 4기, 직검 연타 3초씩 3회): 유물 없음 115~123fps, 12종 전부 51~58fps(`fps/log.txt`). **미검증**: 보스·중간 보스, 고무 심장의 벽 튕김(인게임), 다른 방향·다른 군계, 시험판 마우스 클릭, 22종 무기 전부와의 조합(일부만 봄), 유물 전용 소리 없음, 손맛. Notion 미반영(미실행). 거인의 벨트는 디렉터 결정(2026-12-22)으로 1.6배 → **2배**(밀치는 힘은 1.6배 그대로): FAIL `production/evidence/20261222-232907-logic-belt-fail` → PASS 1716/1716 `...233353-logic-belt-pass`, 캡처 `20261222-belt2x/1.jpg`, `verify.ps1 -Batch` PASS 1716/1716 (`production/evidence/20261222-234056-belt2x`).
+
 - 2026-12-21 **[직검 VFX 2차(X 검기·차징 잔상) 철회]** 디렉터 지시로 이번에 넣었던 X 검기·차징 잔상·`SwordWave`·테스트·시트·관련 데이터 필드를 모두 제거함(후보 GIF 는 프로젝트 밖 `pixelfx/records/_cand4/` 에 남음). 타격 스파크(후보 C)는 유지: `SheetFxView`(시트 재생)·`Resources/Fx/HitSparkGold.png`·`WeaponMotionData.hitSpark`·`production/art/weapons/traveler_sword/export_fx.py`. 앞 항목의 `HitSparkView` 는 `SheetFxView` 로 바뀜. **미검증**: 철회 뒤 Unity 컴파일(아래 확인 결과 참조), 인게임.
 
 - 2026-12-21 **[직검 타격 VFX 1차: 후보 C(crit-hit 금색), 인게임 미확인, 커밋 전]** 디렉터가 후보 A/B/C 를 실제 X 일섬 합성 GIF 로 보고 C 선택(GIF: `pixelfx/records/_cand2/`, 프로젝트 밖). 벤 적 자리에서만 한 번 터짐(헛치면 없음): 새 `HitSparkView`(Resources/Fx/HitSparkGold.png 1080x544, 216x136 칸 20장·30fps), `WeaponMotionData.hitSpark`(직검 `motion.json`·`weapon.py` 에 true, 대검은 없음), `ComboWeaponMotion.Spark`. 시트는 무기 팔레트 v1 금색 5색+투명만(알파 이진, 셰이더가 0.5 컷아웃이라 반투명 불가, 글로우 후광 없음). 높이 18도트·크기 1.0 은 PROVISIONAL(확정 아님). `check-view-compile` PASS, **Unity 컴파일은 미확인**(Editor.log 는 다른 프로젝트 SkyCastle 의 것이었음). **미검증**: 인게임 화면(Unity MCP 연결 안 됨 → 캡처 없음, 디렉터 확인), `verify.ps1 -Batch`, 칼끝 정확한 위치(지금은 적 위치). 남음: 베기 궤적 강화, 특수기 효과, 3타 마무리 효과.
@@ -63,7 +66,7 @@
 - 2026-12-21 **[큐브 화면 버섯 숲: 확대 화면 기준, 화면 확인 대기, 커밋 전]** 디렉터 지시 '실제 확대화면 기반'. `DetailWorld.MushroomFloor` 의 구성(먼지버섯·청록 발광 밭·버섯 무리·요정 고리·거대 버섯)과 색상값(로즈·자두·살구·광대버섯 빨강 등)을 `OverviewProps.MushroomShelves` 에 옮김, 숲과 같은 군락·빈터 배치(간격 6칸). 컴파일 오류 0. **미검증: 버섯 면 화면**(촬영한 배치에 버섯 면이 보이지 않았고, 에디터를 디렉터가 조작 중이라 중단). 재검증: Play 후 버섯 숲 면 캡처.
 - 2026-12-21 **[큐브 화면 숲 다양화, 확인 대기, 커밋 전]** (worktree `UnityPluginTest-cube`, 빙판은 디렉터 지시로 보류) 나무 4종(덤불·활엽수·원뿔·쌍둥이 수관) × 잎 색 3톤, 노이즈 군락·빈터, 나무 간격 8→4칸(건물 둘레는 8 유지). `OverviewProps.cs`·`CubeTerrainRenderer.Props.cs`. 모든 값 PROVISIONAL(확정 아님). 증거 `production/evidence/20261221-cube-exterior/forest-top.png`(구름 끈 상태), 콘솔 오류 0. 미검증: 다른 시드·층 회전 뒤 모양, `verify.ps1 -Batch`. Notion 미반영(확인 전).
 - 2026-12-21 **[큐브 화면 구름을 복셀 덩어리로, 디렉터 지시 '구름부터', 확인 대기, 커밋 전]** (worktree `UnityPluginTest-cube`, 브랜치 `feat/cube-exterior`) 납작한 반투명 판 → 껍질 안 복셀 격자를 걷는 셰이더(`CloudShell.shader`, `CloudShellView.cs`), 높이 1~3칸. 날씨별 색·효과, 맑음은 구름 없음. 나무도 구름에 덮이게 바꿈(디렉터 요청, 2026-12-15 "나무만 위로" 대체). 칸 크기 1/14·3층·`_Cover` 0.64·`_Lump` 0.28 은 PROVISIONAL(확정 아님). 증거 `production/evidence/20261221-cube-exterior/`(before-1 → clouds-v4a/b, 배치는 실행마다 다름). 에디터 콘솔 오류 0, 프레임 시간 구름 켬 6.4ms·끔 2.4ms(에디터 관찰값). 미검증: 비 점·바람 줄·번개 번쩍임 움직임, 흐름 중 칸 튐, 층 회전·벌려 보기, `verify.ps1 -Batch`(다른 작업과 캐시를 같이 써서 미실행). Notion 미반영(확인 전).
-- 2026-12-21 **[코어 큐브 생동감, 디렉터 확인 대기, 커밋 전]** `PlayerCoreView`: 16장 자전(반 바퀴), 걷기·대시 때 가속, 좌우 떠다님, 정지 4.5초마다 폴짝 회전(수치 PROVISIONAL). 다른 세션의 `React` 유지. 확인: 뷰 컴파일 PASS. 미검증: 인게임.
+- 2026-12-21 **[코어 큐브 생동감, 2026-12-23 커밋·main 병합]** `PlayerCoreView`: 16장 자전(반 바퀴), 걷기·대시 때 가속, 좌우 떠다님, 정지 4.5초마다 폴짝 회전(수치 PROVISIONAL). 다른 세션의 `React` 유지. 확인: 뷰 컴파일 PASS. 미검증: 인게임.
 - 2026-12-21 **[대시: 커서 방향, 거리 14→10, 디렉터 결정, 커밋 전]** 2026-12-09 "대시는 이동 키 방향" 결정을 대체. 조준이 없으면 WASD→바라보는 방향. 증거 RED `production/evidence/*-logic-dash-aim-red` → GREEN `*-logic-dash-aim-green`. 인게임 확인은 디렉터.
 - 2026-12-21 **[대시 연출 개선, 디렉터 검증 예정, 커밋 전]** 시트 18–34열을 웅크림→런지→제동 동작으로 교체(`player-polish-v1/gen/dash.py`, build.py 가 실행), 대각선 대시는 대각선 그림 유지, 잔상·먼지 `PlayerDashTrail`(수치 PROVISIONAL). 확인: 뷰 컴파일 PASS. 대각선 대시 테스트 RED `production/evidence/*-logic-dash-diagonal-red`; GREEN 은 미확인(1615 중 2 실패는 다른 세션의 `RotateView` 테스트가 구현 전이던 시점). 미검증: 인게임, Unity 임포트.
 - 2026-12-21 **[리팩터링: 숲·설원 전후 비교 스위치 제거 — 완료]** `ForestLookSwitch`·`SnowLookSwitch` 와 참조 조건 삭제(두 스위치는 값을 바꾸는 코드가 없어 항상 켜짐이었음). 검증: 뷰·Unity 컴파일 오류 0, `verify.ps1 -Batch` 1611/1611 통과·종료 코드 1(다른 작업이 추가한 필수 케이스 `PlayerMotionTests.Diagonal_sheet_rows_are_…` 가 매개변수 테스트를 인자 없는 이름으로 등록해 누락 판정). 증거 `production/evidence/20261221-130657-look-switch-removal`. **화면 확인은 미검증**(디렉터 지시로 생략): 숲·설원 슬롯에서 바닥 소품·나무·입자를 확인할 것. 확인 중 숲 캡처 한 장에 나무가 보이지 않았음(원인 미확인, 이번 삭제와 무관). Notion: https://app.notion.com/p/43de0826c84c81b8b8e1eca201dcd755
@@ -431,6 +434,42 @@
 - 인계 시 이 요약을 갱신하고 기능별 증거는 아래 이력에 남긴다.
 
 ## 작업 이력
+
+### 2026-12-22 주무기 19종 프로토타입·게임 연결 (커밋 전)
+- 디렉터 지시: 활 모션 B 확정, 나머지 무기도 프로토타입을 먼저 모두 만들어 연결. 직검·쌍단검·대검과 합쳐 22종. **`T` 다음 / `Shift+T` 이전**(기획서 순서, 끝은 맨손).
+- 제작 원본 `production/art/weapons/proto/`(`python export.py [무기 이름] [--preview 폴더]`), 납품 `Assets/03.Art/Resources/Weapons/<무기>/`(atlas.png·motion.json, 8방향, 팔레트 밖 색 0).
+- 코드: 투사체·장판·유도·귀환·폭발 `MotionShot`·`MotionShotFlight`(순수 로직), `ComboWeaponMotion.Shots.cs`, `FloatingWeaponView.Shots.cs`; 걸으며 쏘기(`walkScale`), 끌어당김·연쇄·상태 이상(`WeaponMotionData.Hit`).
+- 증거: FAIL `production/evidence/20261222-201302-logic-motionshot-fail`(7건) → PASS `20261222-202609-logic-motionshot-pass2` 1660/1660(로직 dotnet 검증), `verify.ps1 -Batch` PASS 1660/1660 `production/evidence/20261222-210248-weapon-prototypes`. `check-view-compile` PASS, Unity 컴파일·플레이 콘솔 오류 0. 인게임 자동 시험(동·북서, 클릭 5회와 홀드) `production/evidence/20261222-weapon-prototypes/`(모음판 jpg 를 열어 확인, 적 3마리 피해량 log-*.txt): 22종 모두 장착·타격. 무기 46회 교체 뒤 그림·재질 수 원복.
+- 피해·시간·거리·투사체 값은 전부 PROVISIONAL(확정 아님). 피해 균형은 맞추지 않음.
+- 기획과 다른 단순화: 레이피어 홀드 탄 반사 없음(관통 광선), 달빛 장궁은 표식 대신 가까운 적 6명에게 화살비, 프리즘 홀드는 벽 반사 없음, 채찍 홀드가 큰 적에게 플레이어를 끌고 가지 않음, 화룡포·마도서·마법봉 홀드는 커서가 아니라 정한 거리 앞에 떨어짐, 원거리 무기 그림은 8방향(탄은 커서로 정확히). 소리는 검 소리의 높낮이만 바꿈.
+- **미검증**: 나머지 6방향의 게임 화면(미리보기는 동·남만 봄), 보스·중간 보스, 벽 충돌 인게임, 다른 군계, 손맛(디렉터 확인). 시험 중 fps 가 약 110 → 40~90 으로 내려간 원인 미확인(교체 찌꺼기는 아님).
+- 남은 일: 디렉터가 고른 무기부터 하나씩 다듬기, 무기 카탈로그·드롭 등록, Notion 미반영(프로토타입 확인 전).
+
+### 2026-12-22 무기 외관 연속 제작 (디렉터: 모션보다 외관 먼저)
+- **수확의 사슬쌍낫 외관 확정**: `production/art/candidates/chain-scythes-v3/icon_B_swirl.png`(강철 날 + 금 등, 소용돌이 구도). v1·v2 는 기각. 모션·게임 연결은 아직 없음.
+- 기존 무기와 맞춘 그림체 기준: 매끈한 곡선 대신 각진 면, 면마다 단색, 왼쪽 위는 밝고 반대쪽은 어둡게, 흰색은 빛 받는 날선·날끝만, 자잘한 무늬 금지. 도구는 `production/art/candidates/weapon-looks-v1/facet.py`, 비교판은 같은 폴더 `compare.py`.
+- **외관 확정**: 바람 사냥활 `weapon-looks-v1/bow_A.png`, 별빛 마법봉 `weapon-looks-v1/wand_B.png`. 공용 무기 4종 외관이 모두 정해졌다.
+- **외관 확정**: 가시 덩굴채찍 `weapon-looks-v1/whip_A.png`, 달빛 장궁 `weapon-looks-v1/moonbow_A.png`.
+- **외관 확정**: 서리 차크람 `weapon-looks-v1/chakram_A.png`, 설인의 대망치 `weapon-looks-v1/hammer_A.png`.
+- **외관 확정**: 빙상 발도검 `weapon-looks-v1/katana_A.png`, 빙룡의 창 `weapon-looks-v1/dragonspear_A.png`.
+- **외관 확정**: 분화 건틀릿 `weapon-looks-v1/gauntlet_C.png`, 화룡포 `weapon-looks-v1/cannon_A.png`.
+- **외관 확정**: 파도 작살 `weapon-looks-v1/harpoon_A.png`, 심해의 거대 닻 `weapon-looks-v1/anchor_A.png`.
+- **외관 확정**: 초승달 쌍곡도 `weapon-looks-v1/scimitars2_B.png`, 일식의 언월도 `weapon-looks-v1/glaive2_B.png`(생성 `desert2.py`, 1차 `desert.png` 는 반려).
+- **외관 확정**: 공명 레이피어 `weapon-looks-v1/rapier_A.png`, 프리즘 스태프 `weapon-looks-v1/prism_C.png`(생성 `crystal.py`).
+- **외관 확정**: 균사 대낫 `weapon-looks-v1/scythe_A.png`, 포자 마도서 `weapon-looks-v1/tome_C.png`(생성 `mushroom.py`). 기획서 주무기 외관 전부 확정.
+- **모션 확정**: 바람 사냥활 B 돌려 쏘기(후보 `production/art/candidates/bow-motion-v1/bow_B.gif`), 홀드는 강풍 관통샷. 게임 연결은 아래 "주무기 19종 프로토타입" 참조.
+
+### 2026-12-22 그림자 쌍단검 제작·게임 연결 (시각 작업)
+- 제작 원본: `production/art/weapons/shadow_daggers/`(dagger.py·weapon.py·engine.py·export_game.py). 시안 기록: `production/art/candidates/shadow-daggers-*`.
+- 납품: `Assets/03.Art/Resources/Weapons/ShadowDaggers/{atlas.png,motion.json}`(1139장, 4096x1421). 6연 콤보(Attack1~6), 홀드 없음(chargeFrames 0), 피격 이펙트 없음(hitSpark false).
+- 코드: `FloatingWeaponView`(아이콘 조각 `hasIcon`/`icon`), `CombatSession.WeaponMotion`(`SetShadowDaggers`, F7 순환에 추가), `CombatSession.Hud`·`CombatSession`(슬롯·줍기 시 해제), `common/atlas.py`(`clip_names`).
+- 검증: check-view-compile PASS, Unity 재컴파일 오류 0, 콘솔 오류 0. 인게임 캡처 `production/evidence/20261222-daggers-ingame/`(idle, swing-b-crop.png에서 Attack1 휘두름 확인).
+- 미검증: Attack2~6·8방향 캡처, 실제 마우스 클릭(시뮬레이션 클릭은 스윙 미시작, `_combo.Press()`로만 확인), `verify.ps1 -Batch`, Notion 미반영.
+- 같은 날 후속(디렉터: "붙어 다녀서 멋없다, 따로따로 개성 있게"): 두 자루를 독립 움직임으로 수정. 대기는 높이·각도·위상이 다른 부유, 1·2타는 반대 손이 엇박 보조 동작, 3타 교차는 한 자루 먼저, 4타는 측면 찌르기, 5타 회전은 반지름·위상 차, 6타는 한 박자 늦게 꽂힘. `engine.py` 수정 후 `export_game.py` 재실행(1251장). 확인 이미지 `production/evidence/20261222-daggers-indep/`(E방향 시트만 봄, 나머지 7방향·인게임 미확인).
+- 5·6타를 몸 앞쪽(약 66~150도트 앞)에서 하도록 수정, 판정 범위도 5타 20~170, 6타 70~200으로 앞으로 이동(PROVISIONAL). 재내보내기 1245장.
+- 배경과 어울리게(디렉터: "따로 논다, 입체감"): `FloatingWeaponSprite.shader`에 `_Lit` 추가(플레이어 도트 셰이더와 같은 군계 색 보정·림·3단 입체 조명·랜턴 조명). `FloatingWeaponView`가 무기 본체 층 전용 재질을 만들어 `ShadowDaggers`·`SunGreatsword`에만 켠다(직검은 제외, 그림에 이미 담겨 있다고 함). 궤적·잔상·광채 층은 그대로. check-view-compile PASS, Unity 재컴파일 오류 0. **인게임 화면 확인은 아직**(디렉터가 플레이 중이라 건드리지 않음). 수치는 플레이어 셰이더 값 복사 = PROVISIONAL.
+- 홀드 특수기 "난도"(디렉터 선택: 후보 `shadow-daggers-nando-v1`의 N2 16연 광란) 연결: `engine.py`에 `nando_seq()`, `weapon.py`에 chargeFrames 4·holdSeconds 0.5·special 판정(16연타 0.3배 + X 일섬 1.5배, 프레임 4~19·21), `export_game.py`에 `Special` 클립. 재내보내기 1990장(Special 27프레임 1080ms). 요약 문구도 줄임("6연 콤보 · 홀드 난도"). C# 변경 없음(기존 ComboWeaponMotion의 Special 경로 사용). **미검증**: 인게임(디렉터가 플레이 중이라 건드리지 않음), 8방향, 판정 범위·몸 전진 감각. 차징 시간에 따른 타수 증가는 아직 없음(고정 16연).
+- PROVISIONAL: 데미지·히트 프레임·pitch 1.3·heft 0.6. 디렉터 확인 대기: "B 버전" 해석(곡선 장검 A2), 홀드 특수기(그림자 일섬), 카탈로그/드롭 등록, 크기·색 다듬기.
 
 ### 2026-12-21 걷기 교체 (디렉터 선택: 전신 달리기 A)
 - 게임 시트 걷기 칸(4~11)을 교체. 생성 순서: `sheet.py` → `recolor.py` → `player-walk-v2/gen/walk.py A`.
@@ -3529,3 +3568,33 @@ OverviewCellsPerSlot 33, BuildingCells 1, 그림자 잔량 0.12, `_FillColor`, L
 - 입력 충돌 방지: `CombatInput.PointerCaptured/KeyboardCaptured`(패널 위 클릭·검색칸 입력 시 공격·이동 차단), `BiomeEnemyField.RemoveWhere`, `IntegratedCombatController.ActiveCombat`.
 - 증거: `production/evidence/20261222-workshop-look/real-3.png`(호수 면에 패널·파츠·적 소환), `real-6.png`(숲 면, 접힌 상태). 콘솔 오류 0(경고는 기존 SRP Batcher 2종). check-view-compile PASS.
 - 미검증: 패널 버튼 직접 클릭, 상자·등급 견본·드롭 동작, 9군계 전부, 지형 높낮이가 있는 곳에서 소환한 적의 높이, `-Batch`. 평지 작업장(CombatWorkshop 씬)은 그대로 남겨 두었다(제거 여부는 디렉터 결정).
+
+## 2026-12-22 파츠가 맵에 어울리게 (스티커 같다는 평가 대응)
+- `WeaponPickup.DressPart`: 땅 위 파츠를 주인공·꽂힌 검과 같은 `GraytailHeroSprite` 셰이더로 그려 군계 햇빛·그늘·안개를 받게 함.
+- `CorePlateArt.Mute`: 판 색(램프 3단·바닥 빛)을 채도 0.68배·명도 0.90배·맵 회색 12% 쪽으로 가라앉힘, 문양 흰색도 한 단계 낮춤. HUD 코어 색(`RampColor`)은 그대로. 전부 PROVISIONAL(시험값).
+- 증거: `production/evidence/20261222-part-lit/part-2.png`(수정 지대 면, 확대본 part-2-crop.png). check-view-compile PASS, 콘솔 오류 없음.
+- 미검증: 9군계 전부·낮/밤·눈/사막처럼 밝은 군계에서의 가독성, 문양이 너무 어두워졌는지(디렉터 눈 확인 필요), `-Batch`.
+
+## 2026-12-22 파츠가 땅에 박혀 보이던 문제
+- 원인 추정: 높이를 0.3으로 낮춘 데다 맵 셰이더(깊이 기록)로 바꾼 뒤 판 아래쪽이 앞 복셀에 가리고, 윗면(기동) 파츠는 눕힌 판이라 바닥에 붙어 보임. 바닥 그림자도 경사 복셀에 묻힘.
+- 수정: 부유 높이 0.3→0.48, 파츠만 카메라 쪽으로 1.2 당김(`PartDepthLift`), 윗면(기동) 파츠 +0.22 추가(`FlatPlateLift`), 파츠 그림자 띄움 0.015→0.07. 전부 PROVISIONAL.
+- 증거: `production/evidence/20261222-part-lit/check-crop.png`(수정 전 비교), `lift-crop.png`(수정 후). check-view-compile PASS.
+- 미검증: 가파른 경사·물가·눈 위 등 다양한 지형, 바닥 그림자가 실제로 보이는지(수정 후에도 뚜렷하지 않음), `-Batch`.
+
+## 2026-12-22 파츠가 땅에 박혀 보이던 문제 2차 (발밑 드롭 포함)
+- 재현이 어려워(맵 시드가 매 플레이 바뀜) 원인을 "땅에 붙은 듯 보이는 것 = 바닥 그림자가 복셀 지형에 묻혀 안 보임 + 윗면 파츠가 눕힌 판"으로 판단.
+- 수정: 파츠 바닥 그림자를 둥근 스프라이트 대신 꽂힌 검이 쓰는 접지 그림자 판(`ContactShadow.CreateFree`, 지형에 묻히지 않음)으로 교체(`WeaponPickup.DressPart`, 크기 0.75 → 높이에 따라 최대 25% 축소). 작업장 평지 판의 기존 그림자 스프라이트는 접지 판이 없을 때만 쓴다.
+- 증거: `production/evidence/20261222-part-lit/contact-1-crop.png`(풀 면, 윗면 파츠 아래에 그림자가 맺히고 떠 있음). check-view-compile PASS.
+- 미검증: 사용자 화면과 같은 장면 비교, 얼음·물 위(반투명 바닥)에서는 파츠가 아예 안 보이는 현상 확인됨(`ring-2.png`, 아직 원인 미조사), `-Batch`.
+
+## 2026-12-22 파츠가 땅 속에 묻혀 보이던 문제 3차 (깊이 당김)
+- 수치 확인: 파츠 기준점 y 는 지면 높이(`SnapToGround`)와 같고 판 아래는 기준점보다 1.2 위라 좌표상 지하는 아니었다. 맵 셰이더로 바꾼 뒤 판이 카메라 앞 복셀 단에 깊이로 가려지는 것이 원인으로 판단.
+- 수정: `GraytailHeroSprite.shader` 에 `_DepthPull` 추가(시선 방향으로만 당겨 깊이만 앞서고 화면 위치는 그대로, 기본 0이라 주인공 영향 없음). 파츠는 4 만큼 당김(`PartDepthPull`), 기존 카메라 쪽 기하 이동은 1.2→0.2.
+- 부수 수정: `CorePlateArt.Frames` 정적 캐시가 도메인 리로드 없이 Play 를 다시 시작하면 파괴된 스프라이트를 들고 있어 파츠가 아예 안 보이던 문제(개발 중에만 발생) 검사 추가.
+- 증거: `production/evidence/20261222-part-lit/pull-2-crop.png`(화산 면, 파츠 4개가 모두 온전히 보임). check-view-compile PASS, 콘솔 오류 0.
+- 미검증: 사용자가 본 장면과 같은 위치 비교, 빙판·호수(반투명 바닥), `-Batch`.
+
+## 2026-12-22 삼면 코어 쿨타임 HUD 개편 (시각 작업)
+- `PlayerStatHud.cs`: 아래 "스킬명 R N초" 줄과 막대 삭제, 남은 초를 큐브 왼면 정중앙(도트 16,40)에 배치, 차오르는 경계 두 줄 밝게(PROVISIONAL), 사용·완료 시 스쿼시/스트레치(감쇠 진동 0.42초, PROVISIONAL).
+- 검증: check-view-compile PASS, Unity 재컴파일 오류 0, 캡처 `production/evidence/20261222-core-hud/hud-5-crop.png`(사용 직후 숫자 8 중앙, 하단 줄 없음).
+- 미검증: 스쿼시 모션은 정지 캡처로 확인 불가(눈으로 플레이 확인 필요), 쿨타임 완료 연출, `-Batch` 미실행.

@@ -33,7 +33,7 @@ namespace CUBE.Integrated
             PlayerStatusHud.Draw(CollectPlayerStatuses());
             BiomeSynergyHud.Draw(Items); // 군계 시너지 열(디렉터 결정 2026-12-16, 발동 아이템 열을 대신한다)
             // 여행자의 직검을 든 동안에는 손에 보이는 것이 검이므로 주무기 칸도 검을 보여 준다(디렉터 요청 2026-12-21).
-            if (_holdsTravelerSword)
+            if (_holdsTravelerSword || _heldTestKey != null)
             {
                 DrawMotionWeaponSlot();
             }
@@ -43,6 +43,11 @@ namespace CUBE.Integrated
             }
 
             DrawCorePanel();
+            if (RelicPanelOpen)
+            {
+                RelicTestHud.Draw(Items);
+            }
+
             HudTooltip.DrawPending();
         }
 
@@ -55,7 +60,8 @@ namespace CUBE.Integrated
             AddCoreFace(TriCoreFace.Mobility, "윗면");
             AddCoreFace(TriCoreFace.Skill, "왼면");
             AddCoreFace(TriCoreFace.Fate, "오른면");
-            PlayerStatHud.Draw(_coreFaces, CoreSkillName, _skillCooldown.Remaining, SkillCooldownSeconds);
+            PlayerStatHud.Draw(
+                _coreFaces, CUBE.Resonance.ResonanceCatalog.NameOf(Resonance), CUBE.Resonance.ResonanceCatalog.EffectOf(Resonance), CoreSkillName, _skillCooldown.Remaining, SkillCooldownSeconds);
         }
 
         private void AddCoreFace(TriCoreFace face, string faceName)

@@ -26,6 +26,8 @@ namespace CUBE.Integrated
         private const float LaunchLight = 0.35f;
         private const float LaunchHeavy = 1.5f;
         private const float LaunchSeconds = 0.14f;
+        private const float PullSeconds = 0.22f;
+        private const float ChainDamageScale = 0.4f;
         // 맞은 적: 찌그러짐 배수(보통·마지막 타)와 마지막 타에 뜨는 높이(월드)·시간. 무기의 heft 를 곱한다.
         private const float SquashLight = 1.3f;
         private const float SquashHeavy = 1.6f;
@@ -41,6 +43,8 @@ namespace CUBE.Integrated
             _dashStrike = false;
             float unit = Unit;
             float reach = (dashStrike ? AssistDashReachPixels : AssistReachPixels) * unit;
+            // 사냥매의 눈: 더 멀리서 파고든다.
+            reach *= Relics.Assist;
             float range = (AssistBasePixels * unit) + reach;
             bool found = NearestTarget(AssistConeCos, range, out CombatVector toward, out float best, out float radius)
                 || (_stage > 0 && NearestTarget(AssistFollowConeCos, range, out toward, out best, out radius));
@@ -104,9 +108,17 @@ namespace CUBE.Integrated
         }
         private bool IsHitFrame(int index)
         {
-            foreach (WeaponMotionData.Hit hit in (Special ? _data.special : _data.combo[_stage]).hits)
+            foreach (WeaponMotionData.Hit hit in CurrentStep.hits)
             {
                 if (hit.frame == index)
+                {
+                    return true;
+                }
+            }
+
+            foreach (WeaponMotionData.Shot shot in CurrentStep.shots ?? System.Array.Empty<WeaponMotionData.Shot>())
+            {
+                if (shot.frame == index)
                 {
                     return true;
                 }
@@ -134,7 +146,8 @@ namespace CUBE.Integrated
             CombatVector moved = Flat(Player.Position) - Flat(_origin);
             float travelled = Mathf.Max(0f, (moved.X * _forward.X) + (moved.Z * _forward.Z));
             float unit = Unit;
-            if (Cut(SweepStartPixels * unit, travelled + (SweepReachPixels * unit), SweepHalfPixels * unit, SweepDamage, _passed))
+            float size = Relics.Size;
+            if (Cut(SweepStartPixels * unit, travelled + (SweepReachPixels * unit * size), SweepHalfPixels * unit * size, SweepDamage, _passed))
             {
                 _sinceStrike = 0f;
                 _host.FlushHits();
@@ -153,7 +166,8 @@ namespace CUBE.Integrated
                 Player.Lunge(_forward, step * unit, StepSeconds);
             }
 
-            WeaponMotionData.Hit[] hits = (Special ? _data.special : _data.combo[_stage]).hits;
+            FireShots(index);
+            WeaponMotionData.Hit[] hits = CurrentStep.hits;
             for (int i = 0; i < hits.Length; i++)
             {
                 WeaponMotionData.Hit hit = hits[i];
@@ -171,7 +185,13 @@ namespace CUBE.Integrated
                 }
 
                 _sinceStrike = 0f;
-                Strike(hit.start * unit, (hit.end * unit) + _reach, hit.half * unit, hit.damage);
+                Strike(hit, unit);
+                EchoHit(hit);
+                if (i == 0)
+                {
+                    FireWave(hit.damage);
+                }
+
                 if (opens)
                 {
                     _host.EndSwing(HitOrigin(), _forward, _struck, Finisher);
@@ -179,19 +199,56 @@ namespace CUBE.Integrated
             }
         }
 
-        private void Strike(float from, float to, float half, float scale)
+        private void Strike(WeaponMotionData.Hit hit, float unit)
         {
-            if (!Cut(from, to, half, scale, null))
+            float size = Relics.Size;
+            float to = (hit.end * unit * size) + _reach;
+            _landed.Clear();
+            if (!Cut(hit.start * unit, to, hit.half * unit * size, hit.damage, null, hit.pull * unit))
             {
                 Miss();
             }
 
-            _host.StrikeOthers(HitOrigin(), _forward, to, scale);
+            foreach (WeaponTarget target in _landed)
+            {
+                ApplyStatus(target.Brain, hit.status, hit.statusSeconds);
+            }
+
+            if (hit.chain > 0f && _landed.Count > 0)
+            {
+                Chain(_landed[0], hit.chain * unit, hit.damage * ChainDamageScale);
+            }
+
+            _host.StrikeOthers(HitOrigin(), _forward, to, hit.damage);
             _host.FlushHits();
         }
 
+        // 맞은 적에게서 가장 가까운 다른 적으로 한 번 번진다.
+        private void Chain(WeaponTarget from, float range, float scale)
+        {
+            WeaponTarget nearest = default;
+            bool found = false;
+            float best = range;
+            foreach (WeaponTarget target in _targets)
+            {
+                float distance = (target.Brain.Position - from.Brain.Position).Length;
+                if (target.Brain != from.Brain && distance < best && !_landed.Contains(target))
+                {
+                    best = distance;
+                    nearest = target;
+                    found = true;
+                }
+            }
+
+            if (found && _host.Strike(nearest, scale, from.Brain.Position))
+            {
+                nearest.Brain.Reaction.Impact(SquashLight, 0f, PopSeconds);
+                ShowBurst(_data.chainArt, nearest.Brain.Position, _shots);
+            }
+        }
+
         // 시작 자리에서 잰 띠 안의 적을 벤다. once 가 있으면 거기 든 적은 건너뛰고 벤 적을 담는다.
-        private bool Cut(float from, float to, float half, float scale, HashSet<EnemyBrain> once)
+        private bool Cut(float from, float to, float half, float scale, HashSet<EnemyBrain> once, float pull = 0f)
         {
             bool landed = false;
             CombatVector origin = HitOrigin();
@@ -205,7 +262,8 @@ namespace CUBE.Integrated
                 {
                     landed = true;
                     _struck.Add(target);
-                    Launch(target.Brain);
+                    _landed.Add(target);
+                    Launch(target.Brain, pull);
                     Spark(target.Brain.Position);
                 }
             }
@@ -230,7 +288,8 @@ namespace CUBE.Integrated
             _fx.Spawn(SheetFxView.HitSpark, position, Player.Body, 0f, screen.x < 0f);
         }
 
-        private void Launch(EnemyBrain brain)
+        // pull 이 있으면 밀지 않고 몸 앞(<see cref="AssistStopPixels"/>)까지 끌어온다.
+        private void Launch(EnemyBrain brain, float pull)
         {
             float heft = _data.heft > 0f ? _data.heft : 1f;
             brain.Reaction.Impact((Finisher ? SquashHeavy : SquashLight) * heft, Finisher ? PopHeight * heft : 0f, PopSeconds);
@@ -240,7 +299,19 @@ namespace CUBE.Integrated
                 return;
             }
 
-            float distance = Finisher ? LaunchHeavy : LaunchLight;
+            if (pull > 0f)
+            {
+                CombatVector home = Flat(Player.Position) - brain.Position;
+                float drag = Mathf.Clamp(home.Length - (AssistStopPixels * Unit), 0f, pull);
+                if (drag > 0f)
+                {
+                    _launches.Add(new Pushed { Brain = brain, Push = new EasedPush(home.Normalized * drag, PullSeconds) });
+                }
+
+                return;
+            }
+
+            float distance = (Finisher ? LaunchHeavy : LaunchLight) * Relics.Push;
             _launches.Add(new Pushed { Brain = brain, Push = new EasedPush(_forward * distance, LaunchSeconds) });
         }
 

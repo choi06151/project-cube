@@ -446,11 +446,17 @@ namespace CUBE.Integrated
                 CycleBodyMode();
             }
 
-            // 임시 시험(2026-12-21): T 로 직검 → 태양의 대검 → 맨손을 바꿔 든다. 기본 주인공 외형에서만 켠다.
+            // 임시 시험(2026-12-21): T 로 만들어 둔 주무기를 차례로 바꿔 든다(Shift+T 는 이전). 기본 주인공 외형에서만 켠다.
             _combat.MotionBodyAllowed = _bodyMode == 0 && _appearanceOverride == null;
             if (keyboard != null && keyboard.tKey.wasPressedThisFrame)
             {
-                _combat.CycleTestWeapon();
+                _combat.CycleTestWeapon(keyboard.shiftKey.isPressed ? -1 : 1);
+            }
+
+            // 임시 시험(2026-12-22): U 로 유물 시험판을 여닫는다.
+            if (keyboard != null && keyboard.uKey.wasPressedThisFrame)
+            {
+                _combat.RelicPanelOpen = !_combat.RelicPanelOpen;
             }
 
             bool mouseLook = TickMouseLook(explorer, keyboard);
@@ -461,6 +467,12 @@ namespace CUBE.Integrated
             if (_worldView != null && _worldView.MapOpen)
             {
                 // 큰 지도(M)를 연 동안의 클릭은 목적지 찍기다. 공격으로 쓰지 않는다.
+                input.Attack = false;
+                input.AttackHeld = false;
+            }
+
+            if (Mouse.current != null && _combat.RelicPanelCovers(Mouse.current.position.ReadValue()))
+            {
                 input.Attack = false;
                 input.AttackHeld = false;
             }

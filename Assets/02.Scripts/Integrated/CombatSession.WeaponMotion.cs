@@ -17,10 +17,21 @@ namespace CUBE.Integrated
         private const string SunGreatswordId = "W014";
         private const string SunGreatswordKey = "SunGreatsword";
 
+        // 시험 순서(정예 주무기 상세 기획 §2~3 의 순서). 카탈로그에 없는 무기는 자원 폴더 이름으로 든다. PROVISIONAL(확정 아님).
+        private static readonly string[] TestWeapons =
+        {
+            TravelerSwordKey, "ShadowDaggers", "WindBow", "StarWand", "ChainScythes", SunGreatswordKey, "VineWhip", "MoonBow",
+            "FrostChakram", "YetiHammer", "IceKatana", "DragonSpear", "EruptGauntlet", "DragonCannon", "WaveHarpoon", "AbyssAnchor",
+            "CrescentScimitars", "EclipseGlaive", "ResonantRapier", "PrismStaff", "MycelScythe", "SporeTome",
+        };
+
+
         private readonly Dictionary<string, IWeaponMotion> _motions = new();
         private IWeaponMotion _motion;
         private string _motionKey;
         private bool _holdsTravelerSword;
+        // 카탈로그에도 직검 칸에도 없는, 시험으로 든 동작 무기의 자원 이름.
+        private string _heldTestKey;
         // 큐브 화면에 다녀와 플레이어를 다시 만들어도 주운 직검은 남는다.
         private bool _travelerKept;
 
@@ -32,40 +43,41 @@ namespace CUBE.Integrated
 
         private IWeaponMotion ActiveMotion => _motion;
 
-        /// <summary>시험용: 직검 → 태양의 대검 → 맨손 순서로 바꿔 든다.</summary>
-        public void CycleTestWeapon()
+        /// <summary>시험용: 만들어 둔 주무기를 기획서 순서로 바꿔 든다. 끝에서 한 번 더 넘기면 맨손이다.</summary>
+        /// <param name="step">1은 다음, -1은 이전.</param>
+        public void CycleTestWeapon(int step = 1)
         {
             if (Player == null || !MotionBodyAllowed)
             {
                 return;
             }
 
-            if (_holdsTravelerSword)
+            // 맨손은 목록의 맨 끝 다음 자리로 친다.
+            int count = TestWeapons.Length + 1;
+            int index = _motionKey == null ? count - 1 : System.Array.IndexOf(TestWeapons, _motionKey);
+            index = (index + step + count) % count;
+            string key = index < TestWeapons.Length ? TestWeapons[index] : null;
+
+            SetTravelerSword(key == TravelerSwordKey);
+            if (Weapon.IsArmed)
             {
-                SetTravelerSword(false);
                 CUBE.Combat.Weapon held = Weapon.Current;
-                if (Weapon.IsArmed)
+                _arts.Cancel(held);
+                Weapon.Clear();
+                if (held.Id != SunGreatswordId)
                 {
-                    _arts.Cancel(held);
-                    Weapon.Clear();
                     Pickups.DropWeapon(held, Player.Position);
                 }
+            }
 
+            if (key == SunGreatswordKey)
+            {
                 Weapon.TryPickUp(WeaponCatalog.ById(SunGreatswordId), 0f, out _);
-                _reactions.Equipped(Weapon.Current);
-            }
-            else if (Weapon.Current.Id == SunGreatswordId)
-            {
-                _arts.Cancel(Weapon.Current);
-                Weapon.Clear();
-                _reactions.Equipped(Weapon.Current);
-            }
-            else
-            {
-                SetTravelerSword(true);
             }
 
-            SyncMotion();
+            _reactions.Equipped(Weapon.Current);
+            SetTestWeapon(key == TravelerSwordKey || key == SunGreatswordKey ? null : key);
+            ShowBanner(_motion != null ? $"{index + 1}/{TestWeapons.Length} {_motion.DisplayName}" : "맨손");
         }
 
         /// <summary>직검을 들거나 내려놓는다.</summary>
@@ -76,10 +88,22 @@ namespace CUBE.Integrated
             SyncMotion();
         }
 
+        /// <summary>시험용 동작 무기를 든다. null 이면 내려놓는다.</summary>
+        private void SetTestWeapon(string key)
+        {
+            _heldTestKey = key != null && LoadMotion(key) != null ? key : null;
+            SyncMotion();
+        }
+
         /// <summary>동작 무기를 들었으면 그 무기가 입력을 먼저 가져간다.</summary>
         public PlayerInput TickWeaponMotion(PlayerInput input, Camera camera, float deltaTime)
         {
             SyncMotion();
+            if (_resonance.IsCocooned)
+            {
+                input = new PlayerInput();
+            }
+
             return ActiveMotion?.Tick(input, camera, deltaTime) ?? input;
         }
 
@@ -88,6 +112,7 @@ namespace CUBE.Integrated
         {
             string key = Player == null || !MotionBodyAllowed ? null
                 : _holdsTravelerSword ? TravelerSwordKey
+                : _heldTestKey != null ? _heldTestKey
                 : Weapon.Current.Id == SunGreatswordId ? SunGreatswordKey
                 : null;
             if (key == _motionKey)
@@ -96,6 +121,12 @@ namespace CUBE.Integrated
             }
 
             _motion?.Stop();
+            // 무기마다 큰 그림판을 쓰므로 내려놓은 것은 돌려준다. 직검은 바닥 그림에도 쓰여 남긴다.
+            if (_motionKey != null && _motionKey != TravelerSwordKey && _motions.Remove(_motionKey, out IWeaponMotion dropped))
+            {
+                dropped.Release();
+            }
+
             _motionKey = key;
             _motion = key == null ? null : LoadMotion(key);
         }
@@ -107,6 +138,7 @@ namespace CUBE.Integrated
             _motion = null;
             _motionKey = null;
             _holdsTravelerSword = false;
+            _heldTestKey = null;
             _motions.Clear();
         }
 
@@ -141,15 +173,17 @@ namespace CUBE.Integrated
         bool IWeaponMotionHost.Strike(WeaponTarget target, float scale, CombatVector from) =>
             ((IWeaponField)this).Strike(Weapon.Current, target, MotionDamage(scale), from, melee: true);
 
-        void IWeaponMotionHost.StrikeOthers(CombatVector origin, CombatVector forward, float range, float scale) =>
+        bool IWeaponMotionHost.StrikeOthers(CombatVector origin, CombatVector forward, float range, float scale) =>
             ((IWeaponField)this).StrikeOthers(Weapon.Current, origin, forward, range, MotionDamage(scale));
+
+        float IWeaponMotionHost.GroundAt(CombatVector point) => GroundAt(point);
 
         void IWeaponMotionHost.FlushHits() => FlushHits();
 
         void IWeaponMotionHost.Feel(HitFeelKind kind, CombatVector direction) => _feel.Trigger(kind, direction);
 
         private int MotionDamage(float scale) =>
-            Mathf.Max(1, Mathf.RoundToInt((StagedDamage(Weapon.Current) + Effects.CurrentStats.AttackPower) * scale));
+            Mathf.Max(1, Mathf.RoundToInt((StagedDamage(Weapon.Current) + Effects.CurrentStats.AttackPower + FateAttackBonus()) * _resonance.DamageScale * scale));
 
         private IWeaponMotion LoadMotion(string key)
         {

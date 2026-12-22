@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CUBE.Relics;
 
 namespace CUBE.Loot
 {
@@ -24,7 +25,7 @@ namespace CUBE.Loot
                 return string.Empty;
             }
 
-            return Find(id)?.Name ?? id;
+            return Find(id)?.Name ?? RelicCatalog.Find(id)?.Name ?? id;
         }
 
         /// <summary>도감 표기 번호(초원-01, G001). 목록에 없으면 빈 문자열.</summary>
@@ -34,7 +35,7 @@ namespace CUBE.Loot
         public static IReadOnlyList<ItemFamily> FamiliesOf(string id) => Find(id)?.Families ?? Array.Empty<ItemFamily>();
 
         /// <summary>누적 아이템 HUD·획득 알림용 효과 문장(도감 효과 칸). 목록에 없으면 빈 문자열.</summary>
-        public static string DescriptionOf(string id) => Find(id)?.Effect ?? string.Empty;
+        public static string DescriptionOf(string id) => Find(id)?.Effect ?? RelicCatalog.Find(id)?.Effect ?? string.Empty;
 
         /// <summary>도감 등급. 목록에 없으면 false.</summary>
         internal static bool TryGetGrade(string id, out ItemGrade grade)
