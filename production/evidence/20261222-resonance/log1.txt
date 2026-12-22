@@ -1,0 +1,17 @@
+Pure hp 3 fx FrostAura,FrostBurst,FrostBurst,FrostBurst snow TravelerSword [Snow Snow Snow] dmg 15/11/2/13 of 30/30/30/30 fps 113 worst 118ms
+Pure hp 5 fx WolfBite,WolfBite forest TravelerSword [Forest Forest Forest] dmg 1/1/3/14 of 1/1/30/30 fps 41 worst 126ms
+Pure hp 5 fx Whirlwind,Gale,Whirlwind grass TravelerSword [Grass Grass Grass] dmg 6/10/10/6 of 30/30/30/30 fps 114 worst 118ms
+Pure hp 5 fx  ice TravelerSword [Ice Ice Ice] dmg 1/2/1/2 of 30/30/30/30 fps 84 worst 135ms
+Pure hp 5 fx FirePatch,FirePatch,FirePatch volcano TravelerSword [Volcano Volcano Volcano] dmg 11/7/12/15 of 29/29/30/29 fps 119 worst 111ms
+Pure hp 5 fx RainCloud,Ripple lake TravelerSword [Lake Lake Lake] dmg 12/9/3/12 of 30/30/30/30 fps 105 worst 103ms
+Pure hp 5 fx SandGuard,SandGuard,SandStrike,SandStrike desert TravelerSword [Desert Desert Desert] dmg 4/0/0/0 of 30/30/30/30 fps 94 worst 108ms
+Pure hp 5 fx StarNode,StarNode,StarNode,StarNode,StarNode crystal TravelerSword [Crystal Crystal Crystal] dmg 11/9/5/11 of 30/30/30/30 fps 119 worst 106ms
+Pure hp 5 fx Mycelium,Mycelium,Mycelium,Mycelium,Mycelium,Mycelium,Mycelium,Mycelium mushroom TravelerSword [Mushroom Mushroom Mushroom] dmg 10/12/10/0 of 30/30/30/30 fps 120 worst 99ms
+Pure hp 2 fx SporeBurst cocoon TravelerSword [Mushroom Mushroom Mushroom] dmg 3/3/3/3 of 30/30/30/30 fps 119 worst 104ms
+Chaos hp 5 fx Overload chaos TravelerSword [Volcano Lake Mushroom] dmg 14/11/11/19 of 30/30/30/30 fps 107 worst 99ms
+Partial hp 5 fx Gale pgrass TravelerSword [Grass Grass Lake] dmg 0/0/0/0 of 30/30/30/30 fps 91 worst 121ms
+Partial hp 5 fx SandGuard,SandStrike pdesert TravelerSword [Desert Desert Lake] dmg 2/0/0/0 of 30/30/30/30 fps 111 worst 121ms
+Partial hp 5 fx LavaBurst pvolcano TravelerSword [Volcano Volcano Lake] dmg 17/11/9/15 of 30/30/30/30 fps 137 worst 101ms
+Partial hp 5 fx StarNode,StarNode pcrystal TravelerSword [Crystal Crystal Lake] dmg 10/4/3/10 of 30/30/30/30 fps 110 worst 120ms
+None hp 5 fx  none TravelerSword [] dmg 4/2/3/4 of 30/30/30/30 fps 124 worst 102ms
+DONE

@@ -1,0 +1,9 @@
+Pure hp 5 fx FrostAura,FrostBurst,FrostBurst,FrostBurst,FrostBurst snow TravelerSword [Snow Snow Snow] dmg 8/8/8/4 of 8/8/8/8 fps 41 worst 140ms
+Pure hp 5 fx  forest TravelerSword [Forest Forest Forest] dmg 1/1/2/2 of 1/1/2/2 fps 45 worst 189ms
+Pure hp 5 fx FirePatch,FirePatch,FirePatch volcano TravelerSword [Volcano Volcano Volcano] dmg 8/6/8/8 of 8/8/8/8 fps 120 worst 138ms
+Pure hp 5 fx SandGuard,SandGuard,SandStrike desert TravelerSword [Desert Desert Desert] dmg 0/0/2/2 of 0/0/2/2 fps 92 worst 133ms
+Pure hp 5 fx StarNode,StarNode,StarNode,StarNode,StarNode,StarNode crystal TravelerSword [Crystal Crystal Crystal] dmg 7/7/4/4 of 7/7/7/7 fps 96 worst 164ms
+Chaos hp 5 fx  chaos TravelerSword [Volcano Lake Mushroom] dmg 4/4/4/4 of 4/4/4/4 fps 57 worst 169ms
+Chaos hp 5 fx Overload bigchaos TravelerSword [Volcano Lake Mushroom] dmg 25/21/20/30 of 30/30/30/30 fps 91 worst 143ms
+Pure hp 5 fx FrostAura,FrostBurst,FrostBurst,FrostBurst,FrostBurst gun SniperRifle [Snow Snow Snow] dmg 8/8/3/3 of 8/8/8/8 fps 56 worst 162ms
+DONE
