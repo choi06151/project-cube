@@ -1,0 +1,10 @@
+plain WindBow [] dmg 3/0/1/0 of 30/30/30/30 fps 12 worst 170ms
+bow WindBow [C03] dmg 8/2/2/0 of 30/30/30/30 fps 18 worst 123ms
+legion SunGreatsword [C30] dmg 1/1/2/2 of 1/1/2/2 fps 33 worst 133ms
+legionbig SunGreatsword [C30] dmg 0/0/18/15 of 0/0/18/15 fps 39 worst 115ms
+cuts ShadowDaggers [C17] dmg 30/30/18/21 of 30/30/30/30 fps 69 worst 121ms
+bomber TravelerSword [C25] dmg 2/2/0/0 of 2/2/2/2 fps 46 worst 121ms
+ring TravelerSword [C03 C05] dmg 2/2/2/2 of 2/2/2/2 fps 44 worst 110ms
+all TravelerSword [C02 C03 C04 C05 C06 C09 C12 C15 C17 C24 C25 C30] dmg 8/12/13/16 of 8/12/13/16 fps 21 worst 261ms
+plain2 WindBow [] dmg 8/0/0/0 of 30/30/30/30 fps 82 worst 108ms
+DONE

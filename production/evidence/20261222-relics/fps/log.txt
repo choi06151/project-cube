@@ -1,0 +1,7 @@
+none1 TravelerSword [] dmg 16/10/8/16 of 30/30/30/30 fps 123 worst 94ms
+full1 TravelerSword [C02 C03 C04 C05 C06 C09 C12 C15 C17 C24 C25 C30] dmg 30/30/30/30 of 30/30/30/30 fps 51 worst 108ms
+none2 TravelerSword [] dmg 19/11/8/16 of 27/28/25/29 fps 120 worst 90ms
+full2 TravelerSword [C02 C03 C04 C05 C06 C09 C12 C15 C17 C24 C25 C30] dmg 30/30/30/30 of 30/30/30/30 fps 58 worst 132ms
+none3 TravelerSword [] dmg 19/10/8/16 of 27/27/27/30 fps 115 worst 95ms
+full3 TravelerSword [C02 C03 C04 C05 C06 C09 C12 C15 C17 C24 C25 C30] dmg 30/30/30/30 of 30/30/30/30 fps 57 worst 114ms
+DONE

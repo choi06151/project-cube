@@ -1,0 +1,5 @@
+none TravelerSword [] dmg 5/3/3/5 of 30/30/30/30 fps 47 worst 131ms
+belt TravelerSword [C09] dmg 5/5/5/5 of 30/30/30/30 fps 47 worst 217ms
+beltgun SniperRifle [C09] dmg 7/7/7/7 of 30/30/30/30 fps 116 worst 106ms
+beltmeteor TravelerSword [C09 C06 C12] dmg 30/30/30/30 of 30/30/30/30 fps 86 worst 132ms
+DONE
