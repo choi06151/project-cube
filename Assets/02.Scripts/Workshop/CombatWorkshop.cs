@@ -38,6 +38,9 @@ namespace CUBE.Workshop
         private const float GradeSampleLabelDrop = 1.0f;
         private const float WetSecondsAfterRain = 3f;
         private const float WetEnemySeconds = 10f;
+        private const string DefaultSheetResource = "Player/player_default";
+        private const string DiagonalSheetResource = "Player/player_default_diagonal";
+        private const string DashDustResource = "Player/dash_dust";
 
         [Header("시작 조건 (씬을 저장하면 유지된다)")]
         [Tooltip("손에 들고 시작할 무기. 맨손(W000)이면 바닥에서 주워 시작한다.")]
@@ -76,6 +79,7 @@ namespace CUBE.Workshop
         [SerializeField] private Sprite _branchSprite;
         [SerializeField] private Texture2D _swingArcTexture;
 
+        private IntegratedCombatController _host;
         private readonly List<CombatEvent> _events = new();
         private readonly List<WorkshopEnemyGroup> _enemyPlan = new();
         private readonly List<int> _usedAtPoint = new();
@@ -95,6 +99,24 @@ namespace CUBE.Workshop
         private int _serial;
         private float _wetRemaining;
 
+        /// <summary>실제 탐험 화면 위에 붙어 있는가(평지 판·벽·날씨·노면 도구는 쓰지 않는다).</summary>
+        public bool Attached => _host != null;
+
+        /// <summary>작업장 패널을 접고 펴는 키 이름.</summary>
+        public string ToggleKeyName => Attached ? "`" : "F1";
+
+        /// <summary>
+        /// 실제 탐험(IntegratedCombatController) 위에 작업장 패널을 붙인다. 평지 판을 따로 만들지 않고
+        /// 탐험의 지형·소품·셰이더·카메라 그대로 쓴다. 전투 본체는 탐험의 것을 공유한다.
+        /// </summary>
+        public static CombatWorkshop Attach(IntegratedCombatController host)
+        {
+            var go = new GameObject("CombatWorkshop (탐험에 붙임)");
+            CombatWorkshop workshop = go.AddComponent<CombatWorkshop>();
+            workshop._host = host;
+            return workshop;
+        }
+
         /// <summary>최근 전투 이벤트(오래된 것부터).</summary>
         public IReadOnlyList<CombatEvent> Events => _events;
 
@@ -102,7 +124,7 @@ namespace CUBE.Workshop
         public IReadOnlyList<WorkshopEnemyGroup> EnemyPlan => _enemyPlan;
 
         /// <summary>스폰 지점 수.</summary>
-        public int SpawnPointCount => _enemySpawns.Count;
+        public int SpawnPointCount => _host != null ? 1 : _enemySpawns.Count;
 
         /// <summary>바람 폭풍 조건(종이 풍차·바람개비 방패)을 켰는가.</summary>
         public bool WindStorm { get; private set; }
@@ -165,6 +187,12 @@ namespace CUBE.Workshop
 
         private void Start()
         {
+            if (_host != null)
+            {
+                _camera = Camera.main;
+                return;
+            }
+
             _camera = Camera.main;
             _arena = _floor.bounds;
             _chestSheet = Resources.Load<Texture2D>("Chest/chest_grass");
@@ -182,7 +210,18 @@ namespace CUBE.Workshop
                 this);
             _session.Logged += Remember;
             _session.ResetRun();
-            _session.CreatePlayer(StartPosition, _playerSheet);
+            // 탐험과 같은 현재 주인공(기본 시트 + 대각 시트 + 대시 먼지, 부유 무기, 삼면 코어)으로 맞춘다.
+            Texture2D bodySheet = Resources.Load<Texture2D>(DefaultSheetResource) ?? _playerSheet;
+            _session.CreatePlayer(StartPosition, bodySheet);
+            if (bodySheet != _playerSheet)
+            {
+                _session.Player.SetSheet(
+                    bodySheet,
+                    Resources.Load<Texture2D>(DiagonalSheetResource),
+                    Resources.Load<Texture2D>(DashDustResource));
+                _session.WeaponView.SetFloating(true);
+                _session.CoreView.SetVisible(true);
+            }
 
             _cameraTarget = new FlatCameraTarget(_session.Player);
             _cameraRig = new WorldSelectCamera(_camera);
@@ -196,12 +235,63 @@ namespace CUBE.Workshop
 
         private void OnDestroy()
         {
+            if (_host != null)
+            {
+                CombatInput.PointerCaptured = null;
+                CombatInput.KeyboardCaptured = null;
+                if (_session != null)
+                {
+                    _session.Logged -= Remember;
+                }
+
+                return;
+            }
+
             _look?.Dispose();
             _session?.Leave();
         }
 
+        // 탐험 위에서는 전투 본체를 탐험이 돌린다. 여기서는 패널·단축키만 다루고, 플레이어가 생기면 연결한다.
+        private void UpdateAttached()
+        {
+            if (_session == null)
+            {
+                CombatSession combat = _host != null ? _host.ActiveCombat : null;
+                if (combat == null || combat.Player == null)
+                {
+                    return;
+                }
+
+                _session = combat;
+                _session.Logged += Remember;
+                _chestSheet = Resources.Load<Texture2D>("Chest/chest_grass");
+                _biomeOpener = new ChestOpener(ThreeBiomeCatalogData.Catalog, _lootSeed, _session.Items);
+                _panel = new WorkshopPanel(this) { Open = false };
+                CombatInput.PointerCaptured = pointer => _panel != null && _panel.Open && _panel.Contains(pointer);
+                CombatInput.KeyboardCaptured = () => _panel != null && _panel.IsTyping;
+                _session.Log(CombatEventKind.Workshop, "작업장이 탐험 화면에 붙음 (` 키로 접기·펴기)");
+            }
+
+            if (_camera == null)
+            {
+                _camera = Camera.main;
+            }
+
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.backquoteKey.wasPressedThisFrame)
+            {
+                _panel.Open = !_panel.Open;
+            }
+        }
+
         private void Update()
         {
+            if (_host != null)
+            {
+                UpdateAttached();
+                return;
+            }
+
             Keyboard keyboard = Keyboard.current;
             bool typing = _panel.IsTyping;
             HandleShortcuts(keyboard);
@@ -263,6 +353,11 @@ namespace CUBE.Workshop
 
         private void LateUpdate()
         {
+            if (_look == null)
+            {
+                return;
+            }
+
             _look.SyncScreen();
         }
 
@@ -270,6 +365,13 @@ namespace CUBE.Workshop
         {
             if (_session == null || _panel == null)
             {
+                return;
+            }
+
+            if (_host != null)
+            {
+                DrawGradeSampleLabels();
+                _panel.Draw();
                 return;
             }
 
@@ -288,6 +390,17 @@ namespace CUBE.Workshop
         /// <summary>시작 조건으로 되돌린다. 장비·아이템·적·체력·발사체·드롭·상태·재사용 시간이 모두 처음 값이 된다.</summary>
         public void RestartBattle()
         {
+            if (_host != null)
+            {
+                // 탐험 위: 진행(장비·아이템·시드)은 그대로 두고 체력·대기 시간·내가 소환한 적만 처음으로.
+                RemoveEnemies();
+                _session.RestoreHealth();
+                _session.ResetSkillCooldown();
+                SummonPlan();
+                _session.Log(CombatEventKind.Workshop, $"체력 회복·적 다시 소환 · {PlanSummary()}");
+                return;
+            }
+
             WorkshopSetup setup = _setupOverride ?? WorkshopSetup.From(_startWeapon, _floorWeapons, _startItems, _enemies);
             _events.Clear();
             _serial = 0;
@@ -522,6 +635,16 @@ namespace CUBE.Workshop
         /// <summary>작업장 바닥에 깔아 둔 노면(화상·둔화·미끄러짐 상태 시험).</summary>
         public SurfaceZone GroundZone => _groundZone;
 
+        /// <summary>바닥·블록·하늘·햇빛에 입힌 군계.</summary>
+        public BiomeKind LookBiome => _look != null ? _look.Biome : BiomeKind.Grass;
+
+        /// <summary>배경(바닥·블록·하늘·햇빛) 색을 군계에 맞춘다. 노면 효과와는 따로다.</summary>
+        public void SetLookBiome(BiomeKind biome)
+        {
+            _look.SetBiome(biome);
+            _session.Log(CombatEventKind.Workshop, $"배경 군계: {BiomeMap.DisplayName(biome)}");
+        }
+
         /// <summary>바닥 노면을 정한다. 플레이어 상태 줄과 이동 배율이 그 노면대로 바뀐다.</summary>
         public void SetGround(SurfaceZone zone)
         {
@@ -722,12 +845,22 @@ namespace CUBE.Workshop
         /// <summary>스폰 지점 이름.</summary>
         public string SpawnPointName(int index)
         {
+            if (_host != null)
+            {
+                return "플레이어 앞";
+            }
+
             return index >= 0 && index < _enemySpawns.Count && _enemySpawns[index] != null ? _enemySpawns[index].name : "-";
         }
 
         private Vector3 StartPosition => PlaceOnFloor(_playerStart.position);
 
-        private Vector3 DropPosition => OnFloor(_itemDrop.position);
+        // 탐험 위에서는 플레이어 앞(화면 위쪽)으로 조금 떨어진 자리.
+        private Vector3 DropPosition => _host != null
+            ? _session.Player.Position + (ViewBasis.Up(_camera) * AttachedDropDistance)
+            : OnFloor(_itemDrop.position);
+
+        private const float AttachedDropDistance = 3f;
 
         private void HandleShortcuts(Keyboard keyboard)
         {
@@ -769,6 +902,14 @@ namespace CUBE.Workshop
 
         private void RemoveEnemies()
         {
+            if (_host != null)
+            {
+                // 탐험의 적은 건드리지 않고 작업장이 소환한 것만 치운다.
+                _session.Enemies.RemoveWhere(entry => entry.Id.StartsWith("workshop-", System.StringComparison.Ordinal));
+                _session.ClearEnemyShots();
+                return;
+            }
+
             // 처치 기록까지 비워야 같은 구성이 다시 나온다.
             _session.Enemies.ResetRun();
             _session.Enemies.EnterFlatArena(transform);
@@ -796,13 +937,13 @@ namespace CUBE.Workshop
         private void Summon(WorkshopEnemyGroup group)
         {
             EnemyKind spec = WorkshopCatalog.EnemyBySlug(group.Slug);
-            if (spec == null || _enemySpawns.Count == 0)
+            if (spec == null || (_host == null && _enemySpawns.Count == 0))
             {
                 Debug.LogWarning($"[CombatWorkshop] 소환할 수 없는 적: {group.Slug}", this);
                 return;
             }
 
-            int point = Mathf.Clamp(group.SpawnPoint, 0, _enemySpawns.Count - 1);
+            int point = _host != null ? 0 : Mathf.Clamp(group.SpawnPoint, 0, _enemySpawns.Count - 1);
             while (_usedAtPoint.Count <= point)
             {
                 _usedAtPoint.Add(0);
@@ -810,7 +951,9 @@ namespace CUBE.Workshop
 
             for (int i = 0; i < group.Count; i++)
             {
-                Vector3 ground = OnFloor(_enemySpawns[point].position + RingOffset(_usedAtPoint[point]++));
+                Vector3 ground = _host != null
+                    ? DropPosition + RingOffset(_usedAtPoint[point]++)
+                    : OnFloor(_enemySpawns[point].position + RingOffset(_usedAtPoint[point]++));
                 int number = CountOf(spec) + 1;
                 var mutations = new EnemyMutationSet(group.Mutation);
                 string name = mutations.Label(spec.Name);
@@ -872,8 +1015,12 @@ namespace CUBE.Workshop
 
         private void PlaceChest(string biomeId, ChestOpener opener)
         {
-            // 같은 자리에 겹치지 않게 앞서 놓은 상자는 치운다.
-            _session.Chests.EnterFlatArena(transform, _chestSheet);
+            // 같은 자리에 겹치지 않게 앞서 놓은 상자는 치운다(탐험 위에서는 탐험의 상자를 지우지 않는다).
+            if (_host == null)
+            {
+                _session.Chests.EnterFlatArena(transform, _chestSheet);
+            }
+
             Vector3 ground = DropPosition + (ViewBasis.Right(_camera) * -2f);
             var spot = new ChestSpot($"workshop-chest-{++_serial}", default, ChestPlace.Surface, "workshop", biomeId);
             _session.Chests.AddAt(spot, PlaceOnFloor(ground), opener);
@@ -1004,6 +1151,11 @@ namespace CUBE.Workshop
         // 새로 놓는 것이 벽 속에 들어가지 않게 가장 가까운 빈 바닥에 놓는다.
         private Vector3 PlaceOnFloor(Vector3 position)
         {
+            if (_host != null)
+            {
+                return position;
+            }
+
             Vector3 inside = ClampToArena(position);
             if (!BlocksOn)
             {
@@ -1034,7 +1186,7 @@ namespace CUBE.Workshop
         }
 
         // 바닥 윗면 높이에 맞춘다. 지점을 Scene 뷰에서 위아래로 움직여도 평지에 선다.
-        private Vector3 OnFloor(Vector3 position) => new(position.x, _arena.max.y, position.z);
+        private Vector3 OnFloor(Vector3 position) => _host != null ? position : new(position.x, _arena.max.y, position.z);
 
         private Vector3 ClampToArena(Vector3 position)
         {

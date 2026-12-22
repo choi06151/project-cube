@@ -53,6 +53,9 @@ namespace CUBE.Workshop
         private int _tab;
         private bool _onlyWorking;
         private int _chestBiome;
+        // 탐험 위에서는 오른쪽 위 미니맵·날씨 표시 아래에 접은 버튼을 둔다.
+        private const float CollapsedTopAttached = 250f;
+
         private int _enemyCount = 1;
         private int _mutationIndex;
         private int _spawnPoint;
@@ -102,7 +105,7 @@ namespace CUBE.Workshop
             {
                 DrawOpen(rect);
             }
-            else if (GUI.Button(rect, "작업장 펼치기 (F1)", _button))
+            else if (GUI.Button(rect, $"작업장 펼치기 ({_workshop.ToggleKeyName})", _button))
             {
                 Open = true;
             }
@@ -121,7 +124,7 @@ namespace CUBE.Workshop
             float screenHeight = Screen.height / Scale;
             return _open
                 ? new Rect(screenWidth - Width - Margin, Margin, Width, screenHeight - (Margin * 2f))
-                : new Rect(screenWidth - 190f - Margin, Margin, 190f, 34f);
+                : new Rect(screenWidth - 190f - Margin, _workshop.Attached ? CollapsedTopAttached : Margin, 190f, 34f);
         }
 
         // 검색칸 밖(패널 버튼 포함)을 누르거나 Enter·Esc 를 치면 글자 입력을 끝내 이동 키를 돌려준다.
@@ -145,7 +148,7 @@ namespace CUBE.Workshop
             float width = rect.width - 24f;
             float y = rect.y + 8f;
             GUI.Label(new Rect(x, y, width, 28f), "전투 작업장", _title);
-            if (GUI.Button(new Rect(rect.xMax - 112f, y, 100f, 26f), "접기 (F1)", _button))
+            if (GUI.Button(new Rect(rect.xMax - 112f, y, 100f, 26f), $"접기 ({_workshop.ToggleKeyName})", _button))
             {
                 Open = false;
             }
@@ -204,22 +207,22 @@ namespace CUBE.Workshop
         private float DrawActions(float x, float y, float width)
         {
             float cell = (width - 12f) / 4f;
-            if (GUI.Button(new Rect(x, y, cell, 32f), "체력 회복 F2", _button))
+            if (GUI.Button(new Rect(x, y, cell, 32f), _workshop.Attached ? "체력 회복" : "체력 회복 F2", _button))
             {
                 _workshop.Heal();
             }
 
-            if (GUI.Button(new Rect(x + cell + 4f, y, cell, 32f), "적만 재소환 F3", _button))
+            if (GUI.Button(new Rect(x + cell + 4f, y, cell, 32f), _workshop.Attached ? "적만 재소환" : "적만 재소환 F3", _button))
             {
                 _workshop.RespawnEnemies();
             }
 
-            if (GUI.Button(new Rect(x + ((cell + 4f) * 2f), y, cell, 32f), "적 정리 F4", _button))
+            if (GUI.Button(new Rect(x + ((cell + 4f) * 2f), y, cell, 32f), _workshop.Attached ? "적 정리" : "적 정리 F4", _button))
             {
                 _workshop.ClearEnemies();
             }
 
-            if (GUI.Button(new Rect(x + ((cell + 4f) * 3f), y, cell, 32f), "전투 재시작 F5", _button))
+            if (GUI.Button(new Rect(x + ((cell + 4f) * 3f), y, cell, 32f), _workshop.Attached ? "회복·재소환" : "전투 재시작 F5", _button))
             {
                 _workshop.RestartBattle();
             }
@@ -525,8 +528,8 @@ namespace CUBE.Workshop
 
         private void DrawConditions(Rect outer)
         {
-            _scrolls[3] = GUI.BeginScrollView(outer, _scrolls[3], new Rect(0f, 0f, outer.width - 18f, 820f));
-            DrawConditionsBody(new Rect(0f, 0f, outer.width - 18f, 820f));
+            _scrolls[3] = GUI.BeginScrollView(outer, _scrolls[3], new Rect(0f, 0f, outer.width - 18f, 960f));
+            DrawConditionsBody(new Rect(0f, 0f, outer.width - 18f, 960f));
             GUI.EndScrollView();
         }
 
@@ -534,6 +537,33 @@ namespace CUBE.Workshop
         {
             float y = rect.y;
             float half = (rect.width - 4f) / 2f;
+            if (_workshop.Attached)
+            {
+                GUI.Label(new Rect(rect.x, y, rect.width, 40f), "실제 탐험 화면에 붙어 있다. 군계·날씨·바닥은 지금 서 있는 곳 그대로이므로 바꾸지 않는다.", _small);
+                y += 44f;
+                DrawStateTools(new Rect(rect.x, y, rect.width, rect.height), half);
+                return;
+            }
+
+            GUI.Label(new Rect(rect.x, y, rect.width, 20f), "배경 군계 (바닥·하늘·햇빛 색)", _label);
+            y += 22f;
+            float third = (rect.width - 8f) / 3f;
+            for (int b = 0; b < 9; b++)
+            {
+                var biome = (BiomeKind)b;
+                string mark = _workshop.LookBiome == biome ? "● " : string.Empty;
+                if (GUI.Button(new Rect(rect.x + ((b % 3) * (third + 4f)), y, third, 28f), $"{mark}{BiomeMap.DisplayName(biome)}", _button))
+                {
+                    _workshop.SetLookBiome(biome);
+                }
+
+                if (b % 3 == 2)
+                {
+                    y += 32f;
+                }
+            }
+
+            y += 6f;
             if (GUI.Button(new Rect(rect.x, y, half, 32f), _workshop.WindStorm ? "바람 폭풍: 켜짐" : "바람 폭풍: 꺼짐", _button))
             {
                 _workshop.SetWindStorm(!_workshop.WindStorm);
@@ -627,6 +657,35 @@ namespace CUBE.Workshop
                 new Rect(rect.x, y, rect.width, 60f),
                 "누적 아이템은 모두 조건이 맞으면 저절로 발동한다. 사용 키가 구현된 아이템은 아직 없다.",
                 _small);
+        }
+
+        // 탐험 위에서도 쓰는 상태 시험 도구(날씨·바닥·낙하는 실제 지형에 맡기므로 뺀다).
+        private void DrawStateTools(Rect rect, float half)
+        {
+            float y = rect.y;
+            if (GUI.Button(new Rect(rect.x, y, half, 32f), "적 모두 적시기 (10초)", _button))
+            {
+                _workshop.WetEnemies();
+            }
+
+            if (GUI.Button(new Rect(rect.x + half + 4f, y, half, 32f), "보호막 1겹 받기", _button))
+            {
+                _workshop.GiveShield();
+            }
+
+            y += 36f;
+            if (GUI.Button(new Rect(rect.x, y, half, 32f), "체력 2로 (낮은 체력)", _button))
+            {
+                _workshop.LowerHealthTo(2);
+            }
+
+            if (GUI.Button(new Rect(rect.x + half + 4f, y, half, 32f), "체력 1로 (빈사)", _button))
+            {
+                _workshop.LowerHealthTo(1);
+            }
+
+            y += 40f;
+            GUI.Label(new Rect(rect.x, y, rect.width, 60f), "누적 아이템은 조건이 맞으면 저절로 발동한다. 소환한 적은 플레이어 앞(화면 위쪽)에 선다.", _small);
         }
 
         private void DrawEvents(Rect rect)

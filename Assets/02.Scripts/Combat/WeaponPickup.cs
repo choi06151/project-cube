@@ -24,10 +24,11 @@ namespace CUBE.CombatView
         private const float ShadowAlpha = 0.28f;
         private const float ShadowWidthShare = 0.7f;
         // 코어 파츠: 무기보다 높이, 느리고 크게 떠서 의젓해 보이게 한다. 높이 뜰수록 바닥 빛은 작고 옅어진다.
-        private const float PartFloatHeight = 0.62f;
-        private const float PartBobHeight = 0.07f;
+        private const float PartFloatHeight = 0.3f;
+        private const float PartBobHeight = 0.05f;
         private const float PartBobSpeed = 1.3f;
-        private const float PartGlowAlpha = 0.34f;
+        private const float PartShadowAlpha = 0.34f;
+        private const float PartShadowWidthShare = 0.5f;
         private const float PartGlintPeriod = 3.4f;
         private const float PartGlintStep = 0.1f;
 
@@ -279,11 +280,17 @@ namespace CUBE.CombatView
                 // 같은 픽업을 다른 무기로 다시 놓을 수 있으므로 매번 지금 무기의 표시 그림을 넣는다.
                 _renderer.sprite = _hologram != null ? _sprite : GradeOutlineSprites.ForWeapon(_sprite, Weapon.Id, _previewGrade);
                 _footprint = SpriteFootprint.Of(_sprite);
-                _shadow.sprite = PixelShapes.Ball(
-                    Mathf.Max(4, Mathf.RoundToInt(_footprint.Width * ShadowWidthShare * WeaponVisualCatalog.PixelsPerUnit)));
                 if (_hologram != null)
                 {
-                    _shadow.color = new Color(_hologramGlow.r, _hologramGlow.g, _hologramGlow.b, PartGlowAlpha);
+                    // 파츠: 판 폭보다 작게, 두 단계로 끊어진 어두운 그림자(색은 군계색을 살짝 섞는다).
+                    _shadow.sprite = PixelShapes.Plinth(
+                        Mathf.Max(8, Mathf.RoundToInt(_footprint.Width * PartShadowWidthShare * WeaponVisualCatalog.PixelsPerUnit)));
+                    _shadow.color = PartShadowColor(1f);
+                }
+                else
+                {
+                    _shadow.sprite = PixelShapes.Ball(
+                        Mathf.Max(4, Mathf.RoundToInt(_footprint.Width * ShadowWidthShare * WeaponVisualCatalog.PixelsPerUnit)));
                 }
 
                 SetSpriteVisible(true);
@@ -342,7 +349,7 @@ namespace CUBE.CombatView
                     // 높이에 따라 바닥 빛의 크기와 농도가 변한다(AGENTS §3.3 바닥 그림자 규칙).
                     float lift = 0.5f + (0.5f * Mathf.Sin((Time.time * PartBobSpeed) + transform.position.x));
                     _shadow.transform.localScale = Vector3.one * (1f - (0.18f * lift));
-                    _shadow.color = new Color(_hologramGlow.r, _hologramGlow.g, _hologramGlow.b, PartGlowAlpha * (1f - (0.4f * lift)));
+                    _shadow.color = PartShadowColor(1f - (0.4f * lift));
                 }
 
                 Stand();
@@ -386,6 +393,12 @@ namespace CUBE.CombatView
                 : _floating ? FloatHeight + (Mathf.Sin((Time.time * BobSpeed) + ground.x) * FloatBobHeight) : HoverHeight;
             _renderer.transform.SetPositionAndRotation(ground + (transform.up * height) + (view * offset), view);
             _renderer.sortingOrder = GroundSorting.Order(ground, _camera);
+        }
+
+        private Color PartShadowColor(float strength)
+        {
+            Color tint = Color.Lerp(Color.black, _hologramGlow, 0.18f);
+            return new Color(tint.r, tint.g, tint.b, PartShadowAlpha * strength);
         }
 
         private void SetSpriteVisible(bool visible)

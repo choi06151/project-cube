@@ -3515,3 +3515,17 @@ OverviewCellsPerSlot 33, BuildingCells 1, 그림자 잔량 0.12, `_FillColor`, L
   상태 줄에 코어 세 면과 R 대기 추가. "환경·상태"는 기존 발동 조건에 바닥 구역(눈길·빙판·용암) 버튼을 합쳤다. "옛 기획"은 누적 아이템과 진화·시너지·효과 표(옛 구조 그대로 보존).
 - `CombatWorkshop`: EquipCorePart/EquipCoreBiome/DropCorePartAtFeet/ClearCore/ResetSkillCooldown. `CombatSession`: EquipCoreNow/ClearCoreParts/ResetSkillCooldown/SkillCooldownRemaining.
 - 검증: 뷰 컴파일 PASS(Workshop 포함). 작업장 화면·Unity 미검증. 이 변경은 아직 커밋하지 않았다.
+
+## 2026-12-22 작업장 화면을 탐험에 맞춤 (시각 작업)
+- 작업장 플레이어를 탐험의 현재 주인공(`Player/player_default` + 대각 시트 + 대시 먼지, 부유 무기, 삼면 코어)으로 교체.
+- `FlatArenaLook.SetBiome`: 바닥·블록·하늘·햇빛 색을 9개 군계 룩(`GraytailBiomeLook`)으로 전환. 작업장 패널 "환경·상태" 탭 맨 위에 군계 버튼 추가(기본 초원).
+- 파츠 떠 있는 높이 0.62→0.3, 바닥 그림자를 두 단계 `PixelShapes.Plinth`로 교체.
+- 증거: `production/evidence/20261222-workshop-look/` (workshop-1.png 새 캐릭터, workshop-desert.png 사막 룩). check-view-compile PASS. 패널 버튼 클릭은 직접 눌러 보지 못함(스크립트로 전환 확인).
+- 미검증: 나머지 8개 군계 화면, 블록 윗면 풀 처마가 비초원 군계에서도 초록으로 남는 점, `-Batch`.
+
+## 2026-12-22 작업장 패널을 실제 탐험 맵에 붙임 (디렉터 결정: 평지 판 대신 실제 맵)
+- `CombatWorkshop.Attach(host)` + `ExplorationWorkshopBootstrap`(AfterSceneLoad): IntegratedCombatController 가 있는 장면(IntegratedCombatScene)에서 작업장 패널이 자동으로 붙는다. 평지 판·벽·날씨·노면 도구는 쓰지 않고(패널에서 숨김) 실제 군계 지형·소품·셰이더·카메라 그대로 시험한다. 패널은 ` (백쿼트) 키로 접고 편다(F1~F5 는 탐험의 시험 키와 겹쳐 쓰지 않음). 기본은 접힘.
+- 탐험 위 동작: 파츠 장착·드롭, 적 소환(플레이어 앞 3칸, `workshop-` ID 만 정리하므로 탐험의 적은 그대로), 체력·보호막·적 적시기, 무기·아이템 지급, 상자 놓기. `RestartBattle` 은 체력 회복·적 재소환만 한다.
+- 입력 충돌 방지: `CombatInput.PointerCaptured/KeyboardCaptured`(패널 위 클릭·검색칸 입력 시 공격·이동 차단), `BiomeEnemyField.RemoveWhere`, `IntegratedCombatController.ActiveCombat`.
+- 증거: `production/evidence/20261222-workshop-look/real-3.png`(호수 면에 패널·파츠·적 소환), `real-6.png`(숲 면, 접힌 상태). 콘솔 오류 0(경고는 기존 SRP Batcher 2종). check-view-compile PASS.
+- 미검증: 패널 버튼 직접 클릭, 상자·등급 견본·드롭 동작, 9군계 전부, 지형 높낮이가 있는 곳에서 소환한 적의 높이, `-Batch`. 평지 작업장(CombatWorkshop 씬)은 그대로 남겨 두었다(제거 여부는 디렉터 결정).

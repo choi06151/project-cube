@@ -34,6 +34,13 @@ namespace CUBE.Art
         private GameObject _blocks;
         private float _floorTop;
         private Material _postMaterial;
+        private GameObject _ground;
+        private ArenaBlocks _blockData;
+        private Camera _camera;
+        private bool _blocksVisible = true;
+
+        /// <summary>지금 입힌 군계.</summary>
+        public BiomeKind Biome { get; private set; } = BiomeKind.Grass;
 
         public FlatArenaLook(Transform host, Renderer floor)
         {
@@ -47,9 +54,50 @@ namespace CUBE.Art
         /// <summary>바닥 재질·햇빛·후처리를 켠다.</summary>
         public void Enable(Camera camera)
         {
-            GraytailBiomeLook look = GraytailBiomeLook.For(BiomeKind.Grass);
+            _camera = camera;
+            ApplyLook(GraytailBiomeLook.For(Biome));
+
+            _postMaterial = Own(new Material(Resources.Load<Shader>("Graytail/GraytailScreenPost")) { name = "Graytail_ScreenPost" });
+            _postMaterial.SetFloat("_Vignette", MeadowCandidateSpec.V3Vignette);
+            _rig.SetActive(true, camera);
+            _rig.PostMaterial = _postMaterial;
+            _pixelPass.TargetCamera = camera;
+            _pixelPass.PostMaterial = _postMaterial;
+            _pixelPass.SetActive(true);
+        }
+
+        /// <summary>바닥·블록·하늘·햇빛을 다른 군계의 색으로 바꾼다. 모양과 도트 밀도는 그대로다.</summary>
+        public void SetBiome(BiomeKind biome)
+        {
+            Biome = biome;
+            if (_camera == null)
+            {
+                return;
+            }
+
+            if (_ground != null)
+            {
+                UnityEngine.Object.Destroy(_ground);
+            }
+
+            if (_blocks != null)
+            {
+                UnityEngine.Object.Destroy(_blocks);
+                _blocks = null;
+            }
+
+            ApplyLook(GraytailBiomeLook.For(biome));
+            if (_blockData != null)
+            {
+                BuildBlocks(_blockData);
+                ShowBlocks(_blocksVisible);
+            }
+        }
+
+        private void ApplyLook(GraytailBiomeLook look)
+        {
             BuildFloor(look);
-            camera.backgroundColor = look.Sky;
+            _camera.backgroundColor = look.Sky;
             foreach (Light light in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
             {
                 if (light.type == LightType.Directional)
@@ -59,14 +107,6 @@ namespace CUBE.Art
                     break;
                 }
             }
-
-            _postMaterial = Own(new Material(Resources.Load<Shader>("Graytail/GraytailScreenPost")) { name = "Graytail_ScreenPost" });
-            _postMaterial.SetFloat("_Vignette", MeadowCandidateSpec.V3Vignette);
-            _rig.SetActive(true, camera);
-            _rig.PostMaterial = _postMaterial;
-            _pixelPass.TargetCamera = camera;
-            _pixelPass.PostMaterial = _postMaterial;
-            _pixelPass.SetActive(true);
         }
 
         /// <summary>한 프레임: 스프라이트 조명·접지 그림자와 초점선을 갱신한다.</summary>
@@ -82,6 +122,7 @@ namespace CUBE.Art
         /// <summary>벽·기둥·턱을 바닥과 같은 초원 재질의 블록으로 만든다. <see cref="Enable"/> 뒤에 부른다.</summary>
         public void BuildBlocks(ArenaBlocks blocks)
         {
+            _blockData = blocks;
             _blocks = new GameObject("ArenaBlocks");
             _blocks.transform.SetParent(_host, false);
             _blocks.AddComponent<MeshFilter>().sharedMesh = Own(ArenaBlockMesh.Build(blocks, _floorTop));
@@ -95,6 +136,7 @@ namespace CUBE.Art
         /// <summary>블록을 보이거나 숨긴다.</summary>
         public void ShowBlocks(bool on)
         {
+            _blocksVisible = on;
             if (_blocks != null)
             {
                 _blocks.SetActive(on);
@@ -135,6 +177,7 @@ namespace CUBE.Art
             _floorTop = bounds.max.y;
 
             var floor = new GameObject("ArenaGround");
+            _ground = floor;
             floor.transform.SetParent(_host, false);
             floor.AddComponent<MeshFilter>().sharedMesh = FloorMesh(bounds);
             floor.AddComponent<MeshRenderer>().sharedMaterials = new[] { top, side };

@@ -83,6 +83,17 @@ namespace CUBE.CombatView
             });
         }
 
+        /// <summary>바깥 띠가 옅고 안쪽이 짙은 두 단계 바닥 그림자. 번지는 가장자리 없이 칸으로 끊어진다.</summary>
+        public static Sprite Plinth(int size)
+        {
+            return Drawn("plinth", size, 0, size, size, (x, y) =>
+            {
+                float half = size * 0.5f;
+                float d = new Vector2(x - half, y - half).magnitude / half;
+                return d <= 0.58f ? 1f : d <= 1f ? 0.45f : 0f;
+            });
+        }
+
         /// <summary>한 칸짜리 흰 점. 늘려서 선으로 쓴다.</summary>
         public static Sprite Dot() => Drawn("dot", 1, 1, 1, 1, (_, _) => 1f);
 

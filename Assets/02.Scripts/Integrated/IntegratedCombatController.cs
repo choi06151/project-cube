@@ -87,6 +87,9 @@ namespace CUBE.Integrated
         /// <summary>켜진 모닥불의 바닥 위치를 담는다(화면 연출의 국소 광원용).</summary>
         public void CollectLitCampfires(List<Vector3> into) => _night.CollectLitCampfires(into);
 
+        /// <summary>지금 전투 본체(아직 만들기 전이면 null). 작업장이 실제 탐험 위에 붙을 때 쓴다.</summary>
+        internal CombatSession ActiveCombat => _combat;
+
         private CombatSession Combat => _combat ??= new CombatSession(
             transform,
             new CombatSpriteSet
@@ -399,7 +402,7 @@ namespace CUBE.Integrated
                 return;
             }
 
-            Keyboard keyboard = Keyboard.current;
+            Keyboard keyboard = CombatInput.KeyboardCaptured != null && CombatInput.KeyboardCaptured() ? null : Keyboard.current;
             GameRun run = _worldView != null ? _worldView.Run : null;
             if (run != null && (run.Phase == RunPhase.Victory || run.Phase == RunPhase.Defeat))
             {

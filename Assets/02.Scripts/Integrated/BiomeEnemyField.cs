@@ -291,6 +291,19 @@ namespace CUBE.Integrated
             entry.HpBarRemaining = 0f;
         }
 
+        /// <summary>조건에 맞는 적만 치운다(작업장이 자기가 소환한 적만 정리할 때 쓴다).</summary>
+        public void RemoveWhere(System.Predicate<SpawnEntry> match)
+        {
+            for (int i = _entries.Count - 1; i >= 0; i--)
+            {
+                if (match(_entries[i]))
+                {
+                    Despawn(_entries[i]);
+                    _entries.RemoveAt(i);
+                }
+            }
+        }
+
         public void ClearFace()
         {
             foreach (SpawnEntry entry in _entries)
